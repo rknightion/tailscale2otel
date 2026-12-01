@@ -50,14 +50,13 @@ The tracker working model is `~/repos/agent-docs/docs/github-tracker.md` (mainta
   directive in all five modules and upgrade local Go; never weaken the gate.
 
 - `golangci-lint` and `govulncheck` install into the shared `~/go/bin`, and another repo's
-  `just setup` can overwrite them with a different pin. Run `just setup </dev/null` before any
-  composed or post-land gate and again if `just lint` or `just vuln` fails its version assertion;
-  never edit the pin or assertion. A mise shim precedes `~/go/bin` on PATH, so run the gate as
-  `PATH="$HOME/go/bin:$PATH" just check </dev/null`.
+  `just setup` can overwrite them with a different pin: if a local `just lint` or `just vuln` fails its
+  version assertion, rerun `just setup </dev/null`; never edit the pin or assertion. A mise shim precedes
+  `~/go/bin` on PATH. Hosted CI runs the gate.
 
 - A `.go` file in gitignored `codex/` outside a nested `go.mod` joins the root module and reddens
-  `fmt-check` and `vet`. Run every composed or post-land gate in a fresh detached worktree of the
-  exact SHA, save Go evidence as `.go.txt`, never exclude `codex/` in `.golangci.yml` or the justfile.
+  `fmt-check` and `vet` in a local run (hosted CI never sees it): save Go evidence as `.go.txt`, never
+  exclude `codex/` in `.golangci.yml` or the justfile.
 
 - `go test -race ./...` at the root stops at the module boundary; the `module-verify` and `lint`
   jobs in ci.yml cover the four tool modules, and a workflow contract test fails if one
@@ -88,7 +87,6 @@ The tracker working model is `~/repos/agent-docs/docs/github-tracker.md` (mainta
 
 ## Mutexes
 
-- gate: check | just setup </dev/null && PATH="$HOME/go/bin:$PATH" just check </dev/null
 - One `grafana-sync` writes the stack at a time and is never cancelled mid-write.
 - Pass the context to every `gcx` call (`--context m7kni`, `just verify-deploy m7kni`): a bare call
   may pick another stack. Live Grafana queries are read-only: `gcx metrics|logs query` needs both `--from` and `--to`;
