@@ -96,14 +96,20 @@ class PaletteDerivationSanityTest(unittest.TestCase):
         # A "small, explicitly-declared set" per the task brief — if this ever grows past a
         # double-digit handful, that is worth a human decision, not a silent pass.
         self.assertGreater(len(DECLARED_PALETTE), 0)
-        self.assertLessEqual(len(DECLARED_PALETTE), 10,
-                              "palette grew unexpectedly large: %r" % sorted(DECLARED_PALETTE))
+        self.assertLessEqual(
+            len(DECLARED_PALETTE),
+            10,
+            "palette grew unexpectedly large: %r" % sorted(DECLARED_PALETTE),
+        )
 
     def test_the_declared_palette_contains_no_raw_hex_codes(self):
         hexish = [c for c in DECLARED_PALETTE if c.startswith("#")]
-        self.assertEqual(hexish, [],
-                         "a raw hex colour is not theme-aware and was allowed into the frozen "
-                         "palette: %r" % hexish)
+        self.assertEqual(
+            hexish,
+            [],
+            "a raw hex colour is not theme-aware and was allowed into the frozen "
+            "palette: %r" % hexish,
+        )
 
 
 class NoColourOutsideDeclaredPaletteTest(unittest.TestCase):
@@ -113,15 +119,20 @@ class NoColourOutsideDeclaredPaletteTest(unittest.TestCase):
     def test_every_colour_used_is_in_the_declared_palette(self):
         used = all_colors_used(self.doc)
         offenders = used - DECLARED_PALETTE
-        self.assertEqual(offenders, set(),
-                         "colour(s) used outside the declared, theme-safe palette: %r" % offenders)
+        self.assertEqual(
+            offenders,
+            set(),
+            "colour(s) used outside the declared, theme-safe palette: %r" % offenders,
+        )
 
     def test_no_raw_hex_colour_appears_anywhere_in_the_built_document(self):
         offenders = [c for c in all_colors_used(self.doc) if c.startswith("#")]
-        self.assertEqual(offenders, [],
-                         "raw hex colour(s) bypass Grafana's theme-aware named-colour "
-                         "resolution and are very likely to render badly in one theme: %r"
-                         % offenders)
+        self.assertEqual(
+            offenders,
+            [],
+            "raw hex colour(s) bypass Grafana's theme-aware named-colour "
+            "resolution and are very likely to render badly in one theme: %r" % offenders,
+        )
 
     def test_the_hex_check_can_fail(self):
         # Guards the guard.
@@ -139,8 +150,9 @@ class BooleanPanelsCarryDistinctTextTest(unittest.TestCase):
         self.panels = list(all_bool_mapped_panels(self.doc))
 
     def test_the_scan_finds_a_reasonable_number_of_boolean_panels(self):
-        self.assertGreaterEqual(len(self.panels), 10,
-                                 "found no boolean-mapped panels — scan is broken")
+        self.assertGreaterEqual(
+            len(self.panels), 10, "found no boolean-mapped panels — scan is broken"
+        )
 
     def test_every_boolean_panel_has_non_empty_text_for_both_states(self):
         offenders = []
@@ -149,9 +161,12 @@ class BooleanPanelsCarryDistinctTextTest(unittest.TestCase):
             t1 = (opts["1"].get("text") or "").strip()
             if not t0 or not t1:
                 offenders.append((title, t0, t1))
-        self.assertEqual(offenders, [],
-                         "boolean panel(s) with a missing text label — colour alone would "
-                         "carry the meaning: %r" % offenders)
+        self.assertEqual(
+            offenders,
+            [],
+            "boolean panel(s) with a missing text label — colour alone would "
+            "carry the meaning: %r" % offenders,
+        )
 
     def test_every_boolean_panel_uses_distinct_text_for_its_two_states(self):
         offenders = []
@@ -160,10 +175,13 @@ class BooleanPanelsCarryDistinctTextTest(unittest.TestCase):
             t1 = (opts["1"].get("text") or "").strip().lower()
             if t0 == t1:
                 offenders.append((title, t0, t1))
-        self.assertEqual(offenders, [],
-                         "boolean panel(s) whose two states render identical text — a "
-                         "colour-blind reader (or a greyscale printout) cannot tell them "
-                         "apart: %r" % offenders)
+        self.assertEqual(
+            offenders,
+            [],
+            "boolean panel(s) whose two states render identical text — a "
+            "colour-blind reader (or a greyscale printout) cannot tell them "
+            "apart: %r" % offenders,
+        )
 
     def test_the_distinct_text_check_can_fail(self):
         # Guards the guard: a synthetic pair with identical text must be caught.
@@ -179,48 +197,117 @@ class NegativeTestFiresTest(unittest.TestCase):
         defaults = {"mappings": mappings or []}
         if thresholds:
             defaults["thresholds"] = thresholds
-        return {"spec": {"elements": {"p": {"spec": {
-            "title": title,
-            "vizConfig": {"group": "stat", "spec": {
-                "fieldConfig": {"defaults": defaults, "overrides": overrides or []}}},
-        }}}}}
+        return {
+            "spec": {
+                "elements": {
+                    "p": {
+                        "spec": {
+                            "title": title,
+                            "vizConfig": {
+                                "group": "stat",
+                                "spec": {
+                                    "fieldConfig": {
+                                        "defaults": defaults,
+                                        "overrides": overrides or [],
+                                    }
+                                },
+                            },
+                        }
+                    }
+                }
+            }
+        }
 
     def test_colour_scan_fires_on_a_raw_hex_threshold(self):
-        doc = self._doc("Fake", thresholds={"mode": "absolute",
-                                             "steps": [{"value": None, "color": "green"},
-                                                       {"value": 1, "color": "#ff00ff"}]})
+        doc = self._doc(
+            "Fake",
+            thresholds={
+                "mode": "absolute",
+                "steps": [{"value": None, "color": "green"}, {"value": 1, "color": "#ff00ff"}],
+            },
+        )
         used = all_colors_used(doc)
         self.assertIn("#ff00ff", used)
         self.assertTrue(used - DECLARED_PALETTE, "expected an out-of-palette colour to be caught")
 
     def test_colour_scan_fires_on_an_undeclared_named_colour(self):
-        doc = self._doc("Fake", mappings=[{"type": "value", "options": {
-            "0": {"text": "off", "color": "blue"}, "1": {"text": "on", "color": "green"}}}])
+        doc = self._doc(
+            "Fake",
+            mappings=[
+                {
+                    "type": "value",
+                    "options": {
+                        "0": {"text": "off", "color": "blue"},
+                        "1": {"text": "on", "color": "green"},
+                    },
+                }
+            ],
+        )
         used = all_colors_used(doc)
         self.assertEqual(used - DECLARED_PALETTE, {"blue"})
 
     def test_colour_scan_stays_silent_on_only_declared_colours(self):
-        doc = self._doc("Fake", mappings=[{"type": "value", "options": {
-            "0": {"text": "off", "color": "red"}, "1": {"text": "on", "color": "green"}}}])
+        doc = self._doc(
+            "Fake",
+            mappings=[
+                {
+                    "type": "value",
+                    "options": {
+                        "0": {"text": "off", "color": "red"},
+                        "1": {"text": "on", "color": "green"},
+                    },
+                }
+            ],
+        )
         self.assertEqual(all_colors_used(doc) - DECLARED_PALETTE, set())
 
     def test_boolean_text_scan_fires_on_identical_text(self):
-        doc = self._doc("Fake", mappings=[{"type": "value", "options": {
-            "0": {"text": "state", "color": "red"}, "1": {"text": "state", "color": "green"}}}])
+        doc = self._doc(
+            "Fake",
+            mappings=[
+                {
+                    "type": "value",
+                    "options": {
+                        "0": {"text": "state", "color": "red"},
+                        "1": {"text": "state", "color": "green"},
+                    },
+                }
+            ],
+        )
         panels = list(all_bool_mapped_panels(doc))
         self.assertEqual(len(panels), 1)
         _title, opts = panels[0]
         self.assertEqual(opts["0"]["text"], opts["1"]["text"])
 
     def test_boolean_text_scan_fires_on_a_missing_text(self):
-        doc = self._doc("Fake", mappings=[{"type": "value", "options": {
-            "0": {"text": "", "color": "red"}, "1": {"text": "on", "color": "green"}}}])
+        doc = self._doc(
+            "Fake",
+            mappings=[
+                {
+                    "type": "value",
+                    "options": {
+                        "0": {"text": "", "color": "red"},
+                        "1": {"text": "on", "color": "green"},
+                    },
+                }
+            ],
+        )
         _title, opts = list(all_bool_mapped_panels(doc))[0]
         self.assertEqual((opts["0"].get("text") or "").strip(), "")
 
     def test_boolean_text_scan_stays_silent_on_distinct_text(self):
-        doc = self._doc("Fake", mappings=[{"type": "value", "options": {
-            "0": {"text": "off", "color": "red"}, "1": {"text": "on", "color": "green"}}}])
+        doc = self._doc(
+            "Fake",
+            mappings=[
+                {
+                    "type": "value",
+                    "options": {
+                        "0": {"text": "off", "color": "red"},
+                        "1": {"text": "on", "color": "green"},
+                    },
+                }
+            ],
+        )
         _title, opts = list(all_bool_mapped_panels(doc))[0]
         self.assertNotEqual(opts["0"]["text"], opts["1"]["text"])
 

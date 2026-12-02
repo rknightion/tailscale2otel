@@ -12,13 +12,25 @@ import ci_status
 
 
 def run(id_, name, suite, created, status="completed", conclusion="success"):
-    return {"id": id_, "name": name, "check_suite_id": suite, "created_at": created,
-            "status": status, "conclusion": conclusion}
+    return {
+        "id": id_,
+        "name": name,
+        "check_suite_id": suite,
+        "created_at": created,
+        "status": status,
+        "conclusion": conclusion,
+    }
 
 
 def check(id_, name, suite, started, status="completed", conclusion="success"):
-    return {"id": id_, "name": name, "check_suite": {"id": suite}, "started_at": started,
-            "status": status, "conclusion": conclusion}
+    return {
+        "id": id_,
+        "name": name,
+        "check_suite": {"id": suite},
+        "started_at": started,
+        "status": status,
+        "conclusion": conclusion,
+    }
 
 
 # A green push to main: CI and Helm both ran and passed.
@@ -32,12 +44,18 @@ MAIN_CHECKS = [
 ]
 
 # The superseded CI run on a pull request head: cancelled, and its gate posted failure.
-SUPERSEDED_RUN = run(44765763745, "CI", 121168967251, "2026-11-20T15:41:16Z", conclusion="cancelled")
-SUPERSEDED_GATE = check(136389868944, "ci-success", 121168967251, "2026-11-20T15:42:34Z", conclusion="failure")
+SUPERSEDED_RUN = run(
+    44765763745, "CI", 121168967251, "2026-11-20T15:41:16Z", conclusion="cancelled"
+)
+SUPERSEDED_GATE = check(
+    136389868944, "ci-success", 121168967251, "2026-11-20T15:42:34Z", conclusion="failure"
+)
 HELM_RUN = run(44765763982, "Helm", 121168967866, "2026-11-20T15:41:16Z")
 HELM_GATE = check(136393107480, "helm-success", 121168967866, "2026-11-20T15:47:22Z")
 # Its replacement, created three seconds later, still queued when the cancelled gate posted.
-REPLACEMENT_QUEUED = run(44765773356, "CI", 121168990590, "2026-11-20T15:41:19Z", status="queued", conclusion=None)
+REPLACEMENT_QUEUED = run(
+    44765773356, "CI", 121168990590, "2026-11-20T15:41:19Z", status="queued", conclusion=None
+)
 
 
 class CiStatusTest(unittest.TestCase):
@@ -72,8 +90,9 @@ class CiStatusTest(unittest.TestCase):
     def test_newest_run_cancelled_is_not_red(self):
         # The replacement was itself cancelled by a later push and posted a failed gate.
         replacement = dict(REPLACEMENT_QUEUED, status="completed", conclusion="cancelled")
-        replacement_gate = check(136394556861, "ci-success", 121168990590, "2026-11-20T15:51:13Z",
-                                 conclusion="failure")
+        replacement_gate = check(
+            136394556861, "ci-success", 121168990590, "2026-11-20T15:51:13Z", conclusion="failure"
+        )
         runs = [SUPERSEDED_RUN, replacement, HELM_RUN]
         checks = [SUPERSEDED_GATE, replacement_gate, HELM_GATE]
         self.assertEqual(self.code(runs, checks), ci_status.PENDING)

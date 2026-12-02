@@ -114,7 +114,7 @@ def scan_file(path, rel):
     hits = []
     try:
         text = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
+    except OSError, UnicodeDecodeError:
         return hits
     lines = text.splitlines()
     for i in range(len(lines)):
@@ -145,19 +145,29 @@ def scan_repo(root):
 def main():
     root = pathlib.Path(__file__).resolve().parent.parent
     problems = scan_repo(root)
-    scanned = sum(1 for p in root.rglob("*") if p.is_file() and should_scan(str(p.relative_to(root))))
+    scanned = sum(
+        1 for p in root.rglob("*") if p.is_file() and should_scan(str(p.relative_to(root)))
+    )
     if scanned == 0:
-        print("check_doc_security_claims: scanned nothing at all — the file selection is broken, "
-              "and an empty scan is not a pass", file=sys.stderr)
+        print(
+            "check_doc_security_claims: scanned nothing at all — the file selection is broken, "
+            "and an empty scan is not a pass",
+            file=sys.stderr,
+        )
         return 1
     for rel, lineno, why in problems:
         print("  %s:%d — %s" % (rel, lineno, why), file=sys.stderr)
     if problems:
-        print("\n%d documentation claim(s) describe a surface as open that the code refuses."
-              % len(problems), file=sys.stderr)
+        print(
+            "\n%d documentation claim(s) describe a surface as open that the code refuses."
+            % len(problems),
+            file=sys.stderr,
+        )
         return 1
-    print("check_doc_security_claims: %d files scanned against %d rules, 0 stale security claims"
-          % (scanned, len(RULES)))
+    print(
+        "check_doc_security_claims: %d files scanned against %d rules, 0 stale security claims"
+        % (scanned, len(RULES))
+    )
     return 0
 
 

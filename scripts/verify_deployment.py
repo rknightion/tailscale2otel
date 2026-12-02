@@ -112,7 +112,10 @@ def check_gcx(context=None):
         command = ["gcx", "config", "check", "--context", name]
     p = run(command)
     if p.returncode != 0 or "Connectivity: online" not in p.stdout:
-        die("gcx cannot reach Grafana (not logged in, or offline):\n%s" % (p.stdout or p.stderr).strip())
+        die(
+            "gcx cannot reach Grafana (not logged in, or offline):\n%s"
+            % (p.stdout or p.stderr).strip()
+        )
     return name
 
 
@@ -147,7 +150,7 @@ def pull_deployed(workdir, context):
         try:
             with open(path, encoding="utf-8") as f:
                 doc = json.load(f)
-        except (OSError, ValueError):
+        except OSError, ValueError:
             continue
         name = (doc.get("metadata") or {}).get("name", "")
         if name.startswith(PREFIX) and doc.get("apiVersion") == OUR_API:
@@ -176,10 +179,14 @@ def compare_specs(shipped, deployed):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--context", default=os.environ.get("TS2OTEL_GCX_CONTEXT") or None,
-                    help="gcx context to use (or TS2OTEL_GCX_CONTEXT)")
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    ap.add_argument(
+        "--context",
+        default=os.environ.get("TS2OTEL_GCX_CONTEXT") or None,
+        help="gcx context to use (or TS2OTEL_GCX_CONTEXT)",
+    )
     ap.add_argument("--json", action="store_true", help="emit a machine-readable summary")
     ap.add_argument("--keep", metavar="DIR", help="retain the sanitized comparison in DIR")
     args = ap.parse_args()
@@ -229,11 +236,16 @@ def main():
         print("context      : %s" % ctx)
         print("shipped      : %d rules (%d paused)" % (len(shipped), shipped_paused))
         print("deployed     : %d rules (%d paused)" % (len(deployed), deployed_paused))
-        print("missing      : %d  (in repo, not on the stack — run `gcx resources push`)" % len(missing))
+        print(
+            "missing      : %d  (in repo, not on the stack — run `gcx resources push`)"
+            % len(missing)
+        )
         for n in missing:
             print("               - %s" % n)
-        print("orphaned     : %d  (on the stack, deleted from the repo — push will NOT remove these)"
-              % len(orphaned))
+        print(
+            "orphaned     : %d  (on the stack, deleted from the repo — push will NOT remove these)"
+            % len(orphaned)
+        )
         for n in orphaned:
             print("               - %s" % n)
         print("drifted      : %d  (same name, different behaviour)" % len(drifted))

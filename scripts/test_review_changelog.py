@@ -36,6 +36,7 @@ class FeedTest(unittest.TestCase):
     def setUp(self):
         import tempfile
         import pathlib
+
         self._dir = tempfile.TemporaryDirectory()
         self.tmp = pathlib.Path(self._dir.name)
 
@@ -64,9 +65,11 @@ class FeedTest(unittest.TestCase):
         defusedxml is unavailable under the stdlib-only rule, so the parser is
         never handed a document carrying one.
         """
-        bomb = ('<?xml version="1.0"?><!DOCTYPE lolz [<!ENTITY lol "lol">]>'
-                '<rss version="2.0"><channel><item><title>x</title>'
-                '<guid>g</guid></item></channel></rss>')
+        bomb = (
+            '<?xml version="1.0"?><!DOCTYPE lolz [<!ENTITY lol "lol">]>'
+            '<rss version="2.0"><channel><item><title>x</title>'
+            "<guid>g</guid></item></channel></rss>"
+        )
         with self.assertRaises(SystemExit) as ctx:
             rc.load_feed(write(self.tmp, "bomb.xml", bomb))
         self.assertEqual(ctx.exception.code, 2)
@@ -79,8 +82,10 @@ class FeedTest(unittest.TestCase):
 
 class RelevanceTest(unittest.TestCase):
     def test_an_observability_surface_matches(self):
-        item = {"title": "New network flow log destination",
-                "text": "Flow log streaming to a new sink"}
+        item = {
+            "title": "New network flow log destination",
+            "text": "Flow log streaming to a new sink",
+        }
         self.assertIn("flow log", rc.is_relevant(item))
 
     def test_an_unrelated_entry_does_not(self):
@@ -100,9 +105,12 @@ class BaselineTest(unittest.TestCase):
         items = [{"guid": "g1", "title": "flow log thing", "text": "flow log"}]
         self.assertEqual(len(rc.review(items, {})), 1)
         reviewed = {"g1": {"verdict": "rejected", "note": "no operator use case"}}
-        self.assertEqual(rc.review(items, reviewed), [],
-                         "a recorded NEGATIVE verdict must suppress the entry; otherwise "
-                         "every run re-raises a decision already made")
+        self.assertEqual(
+            rc.review(items, reviewed),
+            [],
+            "a recorded NEGATIVE verdict must suppress the entry; otherwise "
+            "every run re-raises a decision already made",
+        )
 
     def test_the_real_baseline_is_fully_and_validly_dispositioned(self):
         reviewed = rc.load_baseline()

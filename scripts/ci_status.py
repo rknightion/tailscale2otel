@@ -35,7 +35,10 @@ def decide(workflow_runs, check_runs):
     """Return (exit code, report lines) from the commit's workflow runs and gate check runs."""
     codes, lines = [], []
     for workflow, gate in GATES.items():
-        run = newest([r for r in workflow_runs if r["name"] == workflow], key=lambda r: (r["created_at"], r["id"]))
+        run = newest(
+            [r for r in workflow_runs if r["name"] == workflow],
+            key=lambda r: (r["created_at"], r["id"]),
+        )
         if run is None:
             if workflow in REQUIRED:
                 codes.append(PENDING)
@@ -89,7 +92,9 @@ def main(argv):
     sha = argv[1]
     try:
         runs = gh_items(f"repos/{REPO}/actions/runs?head_sha={sha}&per_page=100", "workflow_runs")
-        checks = gh_items(f"repos/{REPO}/commits/{sha}/check-runs?filter=all&per_page=100", "check_runs")
+        checks = gh_items(
+            f"repos/{REPO}/commits/{sha}/check-runs?filter=all&per_page=100", "check_runs"
+        )
     except (subprocess.SubprocessError, OSError, ValueError) as error:
         print(f"ci-status: cannot read {sha}: {error}", file=sys.stderr)
         return PENDING

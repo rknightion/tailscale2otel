@@ -114,7 +114,9 @@ class Redactor:
                 decoded = json.loads(value)
             except json.JSONDecodeError:
                 return self.replacement("text", value)
-            return json.dumps(self.redact(decoded, key, parents + ("embedded_json",)), sort_keys=True)
+            return json.dumps(
+                self.redact(decoded, key, parents + ("embedded_json",)), sort_keys=True
+            )
 
         if key in {"client_port", "server_port"}:
             replacement = self.replacement("port", value)
@@ -174,7 +176,16 @@ class Redactor:
             "nickname",
         }:
             return self.replacement("name", value)
-        if key in {"description", "country_code", "country_flag", "country_name", "city_name", "region_code", "region_name", "isp"}:
+        if key in {
+            "description",
+            "country_code",
+            "country_flag",
+            "country_name",
+            "city_name",
+            "region_code",
+            "region_name",
+            "isp",
+        }:
             return self.replacement(key, value)
         if "embedded_json" in parents or "tags" in parents:
             return self.replacement("text", value)
@@ -222,10 +233,7 @@ def main() -> None:
             raise SystemExit(f"missing PAM captures in {args.input}: {', '.join(missing)}")
     if not sources:
         raise SystemExit(f"no PAM captures found in {args.input}")
-    if any(
-        (args.output / source.name).resolve() == source.resolve()
-        for source in sources
-    ):
+    if any((args.output / source.name).resolve() == source.resolve() for source in sources):
         raise SystemExit("--output must not overwrite an input capture")
 
     args.output.mkdir(parents=True, exist_ok=True)

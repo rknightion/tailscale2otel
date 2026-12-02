@@ -81,9 +81,13 @@ def _per_dashboard():
     out = []
     for spec in dashboard.dashboards.ALL:
         doc = dashboard.build(spec)
-        out.append((spec.uid,
-                    {name for (_scope, name) in builder._sentinels},
-                    referenced_sentinel_names(doc)))
+        out.append(
+            (
+                spec.uid,
+                {name for (_scope, name) in builder._sentinels},
+                referenced_sentinel_names(doc),
+            )
+        )
     return out
 
 
@@ -92,8 +96,11 @@ def _refs(node):
     cr = node["spec"].get("conditionalRendering")
     if not cr:
         return set()
-    return {i["spec"]["variable"] for i in cr["spec"]["items"]
-            if i["kind"] == "ConditionalRenderingVariable"}
+    return {
+        i["spec"]["variable"]
+        for i in cr["spec"]["items"]
+        if i["kind"] == "ConditionalRenderingVariable"
+    }
 
 
 def _scoped_resolution_failures(doc):
@@ -141,32 +148,76 @@ class SentinelScopeResolutionTest(unittest.TestCase):
     def test_every_gate_resolves_in_the_scope_it_is_referenced_from(self):
         for spec in dashboard.dashboards.ALL:
             bad = _scoped_resolution_failures(dashboard.build(spec))
-            self.assertEqual(bad, [],
-                             "%s: gate(s) reference a sentinel that does not resolve "
-                             "there — declared at another tab's scope, or on the other "
-                             "dashboard. Declare it at the referencing tab's own scope; "
-                             "duplicating a name across tabs is legal and safe." % spec.uid)
+            self.assertEqual(
+                bad,
+                [],
+                "%s: gate(s) reference a sentinel that does not resolve "
+                "there — declared at another tab's scope, or on the other "
+                "dashboard. Declare it at the referencing tab's own scope; "
+                "duplicating a name across tabs is legal and safe." % spec.uid,
+            )
 
     def test_negative_a_sibling_tabs_variable_would_be_caught(self):
         """Proves the check above is not vacuous: a document where tab B gates a row
         on a variable only tab A declares must be reported."""
         v = {"kind": "QueryVariable", "spec": {"name": "has_x"}}
-        gate = {"kind": "ConditionalRenderingGroup", "spec": {"condition": "and", "items": [
-            {"kind": "ConditionalRenderingVariable",
-             "spec": {"variable": "has_x", "operator": "matches", "value": "true"}}]}}
-        doc = {"spec": {"variables": [], "layout": {"kind": "TabsLayout", "spec": {"tabs": [
-            {"kind": "TabsLayoutTab", "spec": {
-                "title": "A", "variables": [v],
-                "layout": {"kind": "RowsLayout", "spec": {"rows": []}}}},
-            {"kind": "TabsLayoutTab", "spec": {
-                "title": "B",
-                "layout": {"kind": "RowsLayout", "spec": {"rows": [
-                    {"kind": "RowsLayoutRow", "spec": {
-                        "title": "borrowed", "conditionalRendering": gate,
-                        "layout": {"kind": "GridLayout", "spec": {"items": []}}}}]}}}},
-        ]}}}}
-        self.assertEqual(_scoped_resolution_failures(doc),
-                         [("B > row 'borrowed'", "has_x")])
+        gate = {
+            "kind": "ConditionalRenderingGroup",
+            "spec": {
+                "condition": "and",
+                "items": [
+                    {
+                        "kind": "ConditionalRenderingVariable",
+                        "spec": {"variable": "has_x", "operator": "matches", "value": "true"},
+                    }
+                ],
+            },
+        }
+        doc = {
+            "spec": {
+                "variables": [],
+                "layout": {
+                    "kind": "TabsLayout",
+                    "spec": {
+                        "tabs": [
+                            {
+                                "kind": "TabsLayoutTab",
+                                "spec": {
+                                    "title": "A",
+                                    "variables": [v],
+                                    "layout": {"kind": "RowsLayout", "spec": {"rows": []}},
+                                },
+                            },
+                            {
+                                "kind": "TabsLayoutTab",
+                                "spec": {
+                                    "title": "B",
+                                    "layout": {
+                                        "kind": "RowsLayout",
+                                        "spec": {
+                                            "rows": [
+                                                {
+                                                    "kind": "RowsLayoutRow",
+                                                    "spec": {
+                                                        "title": "borrowed",
+                                                        "conditionalRendering": gate,
+                                                        "layout": {
+                                                            "kind": "GridLayout",
+                                                            "spec": {"items": []},
+                                                        },
+                                                    },
+                                                }
+                                            ]
+                                        },
+                                    },
+                                },
+                            },
+                        ]
+                    },
+                },
+            }
+        }
+        self.assertEqual(_scoped_resolution_failures(doc), [("B > row 'borrowed'", "has_x")])
 
 
 class SentinelRegistryTest(unittest.TestCase):
@@ -180,20 +231,24 @@ class SentinelRegistryTest(unittest.TestCase):
         # declaring module moved to the other.
         for uid, registered, referenced in self.per_dashboard:
             undefined = referenced - registered
-            self.assertEqual(undefined, set(),
-                              "%s: row/tab references unregistered sentinel(s) %s — typo, "
-                              "the declaring tab's sentinel() call is missing, or the "
-                              "declaring module now lives on the other dashboard"
-                              % (uid, sorted(undefined)))
+            self.assertEqual(
+                undefined,
+                set(),
+                "%s: row/tab references unregistered sentinel(s) %s — typo, "
+                "the declaring tab's sentinel() call is missing, or the "
+                "declaring module now lives on the other dashboard" % (uid, sorted(undefined)),
+            )
 
     def test_every_registered_sentinel_is_referenced(self):
         for uid, registered, referenced in self.per_dashboard:
             dead = registered - referenced
-            self.assertEqual(dead, set(),
-                              "%s: sentinel(s) %s are registered but no row/tab references "
-                              "them. Wire them into a present=/hide_when=, or delete the "
-                              "declaration — there is deliberately no allowlist (#526)."
-                              % (uid, sorted(dead)))
+            self.assertEqual(
+                dead,
+                set(),
+                "%s: sentinel(s) %s are registered but no row/tab references "
+                "them. Wire them into a present=/hide_when=, or delete the "
+                "declaration — there is deliberately no allowlist (#526)." % (uid, sorted(dead)),
+            )
 
 
 class ScopedSentinelTest(unittest.TestCase):
@@ -215,8 +270,8 @@ class ScopedSentinelTest(unittest.TestCase):
         s = builder.tab_scope("Flows")
         builder.sentinel("has_flows", "tailscale_network_flows_total", s)
         self.assertEqual(
-            [v["spec"]["name"] for v in builder.registered_sentinels(s)],
-            ["has_flows"])
+            [v["spec"]["name"] for v in builder.registered_sentinels(s)], ["has_flows"]
+        )
         self.assertEqual(builder.registered_sentinels(builder.DASHBOARD), [])
 
     def test_the_same_name_in_one_scope_twice_raises(self):

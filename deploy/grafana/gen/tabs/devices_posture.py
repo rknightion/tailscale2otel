@@ -50,10 +50,14 @@ from tabs._devices_common import NO_PER_DEVICE, TP, count_flag
 # Tailscale SSH and key-expiry state are not concepts every control plane has: Headscale
 # emits neither metric at all. Zero-filling them would render "0 problems" for a question
 # that was never asked (#385, #392).
-_NO_SSH_STATE = ("Not reported — needs a control plane that reports Tailscale SSH "
-                 "state, and the devices collector.")
-_NO_KEY_EXPIRY_STATE = ("Not reported — needs a control plane that reports node-key "
-                        "expiry state, and the devices collector.")
+_NO_SSH_STATE = (
+    "Not reported — needs a control plane that reports Tailscale SSH "
+    "state, and the devices collector."
+)
+_NO_KEY_EXPIRY_STATE = (
+    "Not reported — needs a control plane that reports node-key "
+    "expiry state, and the devices collector."
+)
 
 
 def tab_devices_posture(scope):
@@ -61,9 +65,12 @@ def tab_devices_posture(scope):
     sentinel("has_device_flags", "tailscale_device_blocks_incoming_connections_ratio", scope)
     sentinel("has_key_expiry_hist", "tailscale_devices_key_expiry_days_count", scope)
     sentinel("has_posture", "tailscale_device_posture_ratio", scope)
-    pii_sentinel("pii_perdevice",
-                 '(%s{category="hostnames"} == 0) and ignoring(category) (%s{category="node_ids"} == 0)'
-                 % (PII, PII), scope)
+    pii_sentinel(
+        "pii_perdevice",
+        '(%s{category="hostnames"} == 0) and ignoring(category) (%s{category="node_ids"} == 0)'
+        % (PII, PII),
+        scope,
+    )
 
     # os_type and host_name stay explicit dropdowns (#526 decision 3): an operator picks
     # from them constantly and a short known option list beats free-form typing. The
@@ -71,11 +78,19 @@ def tab_devices_posture(scope):
     # entirely — they folded into the `device_filters` adhoc variable, which injects its
     # own matchers into every query against this datasource, so naming them here as well
     # would filter twice and pin the panel to whatever the deleted variables defaulted to.
-    df = "{os_type=~\"$os_type\", host_name=~\"$host_name\", %s}" % TP
+    df = '{os_type=~"$os_type", host_name=~"$host_name", %s}' % TP
 
     # Shared infra label exclusion list for instant-vector tables
-    _infra = ["Time", "__name__", "job", "instance", "host_id",
-              "service_instance_id", "service_name", "service_namespace"]
+    _infra = [
+        "Time",
+        "__name__",
+        "job",
+        "instance",
+        "host_id",
+        "service_instance_id",
+        "service_name",
+        "service_namespace",
+    ]
 
     # B2. Device security flags (#401). Two fleet roll-ups plus five aggregates over
     # per-device gauges. Every panel names its own prerequisite instead of zero-filling:
@@ -84,51 +99,90 @@ def tab_devices_posture(scope):
     # Seven same-size (4x5) stats -> AutoGrid, so the row reflows rather than being
     # pinned to a hand-written 24-column split (#526 decision 6).
     secflags = [
-        panel("Tailscale SSH enabled (fleet)", "stat",
-              [prom_t("max(%s)" % lot("tailscale_devices_ssh_enabled_ratio", WIN_SLOW))],
-              unit="short", options=stat_opts(color="value"), novalue=_NO_SSH_STATE,
-              desc="Devices accepting Tailscale SSH sessions, from the fleet roll-up "
-                   "(emitted regardless of cardinality.per_entity.device)."),
-        panel("Key expiry disabled (fleet)", "stat",
-              [prom_t("max(%s)" % lot("tailscale_devices_key_expiry_disabled_ratio", WIN_SLOW))],
-              unit="short", thresholds=thr([(None, "green"), (1, "yellow")]),
-              options=stat_opts(color="background"), novalue=_NO_KEY_EXPIRY_STATE,
-              desc="Devices whose node key never expires. These are invisible to every "
-                   "key-expiry panel on this tab, so this is the only place they show up."),
-        panel("Tailscale SSH enabled (devices)", "stat",
-              [prom_t(count_flag(lot("tailscale_device_ssh_enabled_ratio" + df)))],
-              unit="short", options=stat_opts(color="value"), novalue=_NO_SSH_STATE,
-              desc="Same count derived from the per-device gauge, so it honours the tab's "
-                   "OS/host/user/tag filters. Diverging from the fleet roll-up means the filters bite."),
-        panel("Key expiry disabled (devices)", "stat",
-              [prom_t(count_flag(lot("tailscale_device_key_expiry_disabled_ratio" + df)))],
-              unit="short", thresholds=thr([(None, "green"), (1, "yellow")]),
-              options=stat_opts(color="background"), novalue=_NO_KEY_EXPIRY_STATE,
-              desc="Per-device view of never-expiring node keys, filterable to a host or tag."),
-        panel("Blocking incoming connections", "stat",
-              [prom_t(count_flag(lot("tailscale_device_blocks_incoming_connections_ratio" + df)))],
-              unit="short", options=stat_opts(color="value"), novalue=NO_PER_DEVICE,
-              desc="Devices refusing inbound tailnet connections. Protective, but it also makes a "
-                   "device unreachable for admin access — read it as configuration, not as a fault."),
-        panel("Multiple simultaneous connections", "stat",
-              [prom_t(count_flag(lot("tailscale_device_multiple_connections_ratio" + df)))],
-              unit="short", thresholds=thr([(None, "green"), (1, "red")]),
-              options=stat_opts(color="background"), novalue=NO_PER_DEVICE,
-              desc="Devices whose identity is in use by more than one client at once — a duplicated "
-                   "node key or a cloned state store."),
-        panel("Posture identity disabled", "stat",
-              [prom_t(count_flag(lot("tailscale_device_posture_identity_disabled_ratio" + df)))],
-              unit="short", thresholds=thr([(None, "green"), (1, "yellow")]),
-              options=stat_opts(color="background"), novalue=NO_PER_DEVICE,
-              desc="Devices exempted from posture-identity collection, so posture-gated ACL rules "
-                   "cannot evaluate them."),
-        panel("Posture attribute keys dropped", "stat",
-              [prom_t("max(%s)" % lot("tailscale_device_attributes_dropped_ratio", WIN_SLOW))],
-              unit="short", thresholds=thr([(None, "green"), (1, "red")]),
-              options=stat_opts(color="background"),
-              desc="Distinct posture attribute keys suppressed by attribute_key_limit on the latest "
-                   "collection tick. Zero means every promoted key fits; adjust the cap only after "
-                   "checking why the additional vendor-defined attributes are needed."),
+        panel(
+            "Tailscale SSH enabled (fleet)",
+            "stat",
+            [prom_t("max(%s)" % lot("tailscale_devices_ssh_enabled_ratio", WIN_SLOW))],
+            unit="short",
+            options=stat_opts(color="value"),
+            novalue=_NO_SSH_STATE,
+            desc="Devices accepting Tailscale SSH sessions, from the fleet roll-up "
+            "(emitted regardless of cardinality.per_entity.device).",
+        ),
+        panel(
+            "Key expiry disabled (fleet)",
+            "stat",
+            [prom_t("max(%s)" % lot("tailscale_devices_key_expiry_disabled_ratio", WIN_SLOW))],
+            unit="short",
+            thresholds=thr([(None, "green"), (1, "yellow")]),
+            options=stat_opts(color="background"),
+            novalue=_NO_KEY_EXPIRY_STATE,
+            desc="Devices whose node key never expires. These are invisible to every "
+            "key-expiry panel on this tab, so this is the only place they show up.",
+        ),
+        panel(
+            "Tailscale SSH enabled (devices)",
+            "stat",
+            [prom_t(count_flag(lot("tailscale_device_ssh_enabled_ratio" + df)))],
+            unit="short",
+            options=stat_opts(color="value"),
+            novalue=_NO_SSH_STATE,
+            desc="Same count derived from the per-device gauge, so it honours the tab's "
+            "OS/host/user/tag filters. Diverging from the fleet roll-up means the filters bite.",
+        ),
+        panel(
+            "Key expiry disabled (devices)",
+            "stat",
+            [prom_t(count_flag(lot("tailscale_device_key_expiry_disabled_ratio" + df)))],
+            unit="short",
+            thresholds=thr([(None, "green"), (1, "yellow")]),
+            options=stat_opts(color="background"),
+            novalue=_NO_KEY_EXPIRY_STATE,
+            desc="Per-device view of never-expiring node keys, filterable to a host or tag.",
+        ),
+        panel(
+            "Blocking incoming connections",
+            "stat",
+            [prom_t(count_flag(lot("tailscale_device_blocks_incoming_connections_ratio" + df)))],
+            unit="short",
+            options=stat_opts(color="value"),
+            novalue=NO_PER_DEVICE,
+            desc="Devices refusing inbound tailnet connections. Protective, but it also makes a "
+            "device unreachable for admin access — read it as configuration, not as a fault.",
+        ),
+        panel(
+            "Multiple simultaneous connections",
+            "stat",
+            [prom_t(count_flag(lot("tailscale_device_multiple_connections_ratio" + df)))],
+            unit="short",
+            thresholds=thr([(None, "green"), (1, "red")]),
+            options=stat_opts(color="background"),
+            novalue=NO_PER_DEVICE,
+            desc="Devices whose identity is in use by more than one client at once — a duplicated "
+            "node key or a cloned state store.",
+        ),
+        panel(
+            "Posture identity disabled",
+            "stat",
+            [prom_t(count_flag(lot("tailscale_device_posture_identity_disabled_ratio" + df)))],
+            unit="short",
+            thresholds=thr([(None, "green"), (1, "yellow")]),
+            options=stat_opts(color="background"),
+            novalue=NO_PER_DEVICE,
+            desc="Devices exempted from posture-identity collection, so posture-gated ACL rules "
+            "cannot evaluate them.",
+        ),
+        panel(
+            "Posture attribute keys dropped",
+            "stat",
+            [prom_t("max(%s)" % lot("tailscale_device_attributes_dropped_ratio", WIN_SLOW))],
+            unit="short",
+            thresholds=thr([(None, "green"), (1, "red")]),
+            options=stat_opts(color="background"),
+            desc="Distinct posture attribute keys suppressed by attribute_key_limit on the latest "
+            "collection tick. Zero means every promoted key fits; adjust the cap only after "
+            "checking why the additional vendor-defined attributes are needed.",
+        ),
     ]
 
     # C. Key-expiry distribution row (gate present="has_key_expiry_hist")
@@ -149,76 +203,221 @@ def tab_devices_posture(scope):
         ("180-365d", "%s >= 180*86400 and %s < 365*86400" % (_kdte, _kdte)),
         (">365d", "%s >= 365*86400" % _kdte),
     ]
-    _kdist = " or ".join('label_replace(count(%s), "band", "%s", "", "")' % (cond, name)
-                         for (name, cond) in _kbands)
+    _kdist = " or ".join(
+        'label_replace(count(%s), "band", "%s", "", "")' % (cond, name) for (name, cond) in _kbands
+    )
     keylife = [
-        (panel("Keys already expired", "stat",
-               [prom_t('count((%s - time()) <= 0) or vector(0)'
-                       % lot("tailscale_device_key_expiry_seconds", WIN_SLOW))],
-               unit="short", thresholds=thr([(None, "green"), (1, "red")]),
-               options=stat_opts(color="background"),
-               desc="Devices whose node key has already expired (per-device expiry gauge; clears after re-auth)."), 6, 5),
-        (panel("Median days-to-expiry", "timeseries",
-               [prom_t(hq("0.5", "tailscale_devices_key_expiry_days"), legend="p50")],
-               unit="d", custom=ts_custom(fill=10), options=ts_opts(),
-               desc="Median days until device key expiry across the fleet."), 18, 5),
-        (panel("Devices by days-to-expiry bucket", "barchart",
-               [prom_t(_kdist, instant=True, fmt="table")],
-               options=barchart_opts(),
-               transformations=[organize(exclude=["Time"])],
-               desc="Current device count per days-to-key-expiry band, from the per-device expiry gauge "
-                    "(point-in-time, non-cumulative; clears after re-auth)."), 24, 7),
+        (
+            panel(
+                "Keys already expired",
+                "stat",
+                [
+                    prom_t(
+                        "count((%s - time()) <= 0) or vector(0)"
+                        % lot("tailscale_device_key_expiry_seconds", WIN_SLOW)
+                    )
+                ],
+                unit="short",
+                thresholds=thr([(None, "green"), (1, "red")]),
+                options=stat_opts(color="background"),
+                desc="Devices whose node key has already expired (per-device expiry gauge; clears after re-auth).",
+            ),
+            6,
+            5,
+        ),
+        (
+            panel(
+                "Median days-to-expiry",
+                "timeseries",
+                [prom_t(hq("0.5", "tailscale_devices_key_expiry_days"), legend="p50")],
+                unit="d",
+                custom=ts_custom(fill=10),
+                options=ts_opts(),
+                desc="Median days until device key expiry across the fleet.",
+            ),
+            18,
+            5,
+        ),
+        (
+            panel(
+                "Devices by days-to-expiry bucket",
+                "barchart",
+                [prom_t(_kdist, instant=True, fmt="table")],
+                options=barchart_opts(),
+                transformations=[organize(exclude=["Time"])],
+                desc="Current device count per days-to-key-expiry band, from the per-device expiry gauge "
+                "(point-in-time, non-cumulative; clears after re-auth).",
+            ),
+            24,
+            7,
+        ),
     ]
 
     posture = [
-        (panel("Posture overview", "table",
-               [prom_t(lot("tailscale_device_posture_ratio{host_name=~\"$host_name\"}", WIN_SLOW), instant=True, fmt="table")],
-               transformations=[organize(exclude=_infra + ["Value"])],
-               desc="Per-device posture: OS, client version, auto-update, encryption, track."), 16, 8),
-        (panel("Clients by version", "barchart",
-               [prom_t("count by (ts_version) (max by (ts_version, host_name) (%s))" % lot("tailscale_device_posture_ratio", WIN_SLOW), legend="{{ts_version}}", instant=True, fmt="table")],
-               unit="short", options=barchart_opts(),
-               transformations=[organize(exclude=["Time"])],
-               desc="Device count by reported Tailscale client version, from posture data."), 8, 8),
-        (panel("Compliance failures", "barchart",
-               [prom_t("max by (check) (%s)" % lot("tailscale_devices_posture_compliance_failed_ratio", WIN_SLOW),
-                       legend="{{check}}", instant=True, fmt="table")],
-               unit="short", options=barchart_opts(),
-               transformations=[organize(exclude=["Time"])],
-               novalue="No compliance checks configured — set collectors.devices.posture_compliance_checks "
-                       "and collect_posture.",
-               desc="Devices failing each configured exact-match posture check. A missing, non-scalar, "
-                    "or different attribute value fails; devices whose posture fetch failed are absent "
-                    "rather than counted as non-compliant."), 24, 8),
+        (
+            panel(
+                "Posture overview",
+                "table",
+                [
+                    prom_t(
+                        lot('tailscale_device_posture_ratio{host_name=~"$host_name"}', WIN_SLOW),
+                        instant=True,
+                        fmt="table",
+                    )
+                ],
+                transformations=[organize(exclude=_infra + ["Value"])],
+                desc="Per-device posture: OS, client version, auto-update, encryption, track.",
+            ),
+            16,
+            8,
+        ),
+        (
+            panel(
+                "Clients by version",
+                "barchart",
+                [
+                    prom_t(
+                        "count by (ts_version) (max by (ts_version, host_name) (%s))"
+                        % lot("tailscale_device_posture_ratio", WIN_SLOW),
+                        legend="{{ts_version}}",
+                        instant=True,
+                        fmt="table",
+                    )
+                ],
+                unit="short",
+                options=barchart_opts(),
+                transformations=[organize(exclude=["Time"])],
+                desc="Device count by reported Tailscale client version, from posture data.",
+            ),
+            8,
+            8,
+        ),
+        (
+            panel(
+                "Compliance failures",
+                "barchart",
+                [
+                    prom_t(
+                        "max by (check) (%s)"
+                        % lot("tailscale_devices_posture_compliance_failed_ratio", WIN_SLOW),
+                        legend="{{check}}",
+                        instant=True,
+                        fmt="table",
+                    )
+                ],
+                unit="short",
+                options=barchart_opts(),
+                transformations=[organize(exclude=["Time"])],
+                novalue="No compliance checks configured — set collectors.devices.posture_compliance_checks "
+                "and collect_posture.",
+                desc="Devices failing each configured exact-match posture check. A missing, non-scalar, "
+                "or different attribute value fails; devices whose posture fetch failed are absent "
+                "rather than counted as non-compliant.",
+            ),
+            24,
+            8,
+        ),
     ]
 
     status_rollups = [
-        (panel("Devices failing impacting postures", "timeseries",
-               [prom_t("max by (tailscale_tailnet, tailscale2otel_provider, tailscale_posture_name) (%s)" % lot('tailscale_devices_posture_failed_ratio{tailscale_posture_impacting="true"}', WIN_SLOW),
-                       legend="{{tailscale_tailnet}} {{tailscale_posture_name}}")],
-               unit="short", options=ts_opts(),
-               desc="Server-evaluated failing device count per impacting posture, from fields=all. Available with per-device metrics disabled. Zero means a reported posture has no impacting failures; absence means no posture verdicts reported. Up to 50 lexical posture names per poll."), 16, 7),
-        (panel("Posture names dropped", "stat",
-               [prom_t("max(%s)" % lot("tailscale_devices_posture_names_dropped_ratio", WIN_SLOW))],
-               unit="short", thresholds=thr([(None, "green"), (1, "yellow")]),
-               options=stat_opts(color="background"),
-               desc="Posture names omitted beyond the fleet-wide 50-name cap on this poll. Dropped postures are absent from verdict gauges, rollups and assertion change logs."), 8, 7),
+        (
+            panel(
+                "Devices failing impacting postures",
+                "timeseries",
+                [
+                    prom_t(
+                        "max by (tailscale_tailnet, tailscale2otel_provider, tailscale_posture_name) (%s)"
+                        % lot(
+                            'tailscale_devices_posture_failed_ratio{tailscale_posture_impacting="true"}',
+                            WIN_SLOW,
+                        ),
+                        legend="{{tailscale_tailnet}} {{tailscale_posture_name}}",
+                    )
+                ],
+                unit="short",
+                options=ts_opts(),
+                desc="Server-evaluated failing device count per impacting posture, from fields=all. Available with per-device metrics disabled. Zero means a reported posture has no impacting failures; absence means no posture verdicts reported. Up to 50 lexical posture names per poll.",
+            ),
+            16,
+            7,
+        ),
+        (
+            panel(
+                "Posture names dropped",
+                "stat",
+                [
+                    prom_t(
+                        "max(%s)" % lot("tailscale_devices_posture_names_dropped_ratio", WIN_SLOW)
+                    )
+                ],
+                unit="short",
+                thresholds=thr([(None, "green"), (1, "yellow")]),
+                options=stat_opts(color="background"),
+                desc="Posture names omitted beyond the fleet-wide 50-name cap on this poll. Dropped postures are absent from verdict gauges, rollups and assertion change logs.",
+            ),
+            8,
+            7,
+        ),
     ]
     status_devices = [
-        (panel("Server posture passing by device", "table",
-               [prom_t(lot("tailscale_device_posture_passing_ratio{host_name=~\"$host_name\"}", WIN_SLOW), instant=True, fmt="table")],
-               transformations=[organize(exclude=_infra)],
-               desc="Server-evaluated posture verdict per device: 1 passing, 0 failing. Requires per-device metrics. Assertion text is log-only."), 12, 8),
-        (panel("Server posture impacting by device", "table",
-               [prom_t(lot("tailscale_device_posture_impacting_ratio{host_name=~\"$host_name\"}", WIN_SLOW), instant=True, fmt="table")],
-               transformations=[organize(exclude=_infra)],
-               desc="Server-reported impacting flag per device and posture: 1 impacting, 0 non-impacting. Requires per-device metrics."), 12, 8),
+        (
+            panel(
+                "Server posture passing by device",
+                "table",
+                [
+                    prom_t(
+                        lot(
+                            'tailscale_device_posture_passing_ratio{host_name=~"$host_name"}',
+                            WIN_SLOW,
+                        ),
+                        instant=True,
+                        fmt="table",
+                    )
+                ],
+                transformations=[organize(exclude=_infra)],
+                desc="Server-evaluated posture verdict per device: 1 passing, 0 failing. Requires per-device metrics. Assertion text is log-only.",
+            ),
+            12,
+            8,
+        ),
+        (
+            panel(
+                "Server posture impacting by device",
+                "table",
+                [
+                    prom_t(
+                        lot(
+                            'tailscale_device_posture_impacting_ratio{host_name=~"$host_name"}',
+                            WIN_SLOW,
+                        ),
+                        instant=True,
+                        fmt="table",
+                    )
+                ],
+                transformations=[organize(exclude=_infra)],
+                desc="Server-reported impacting flag per device and posture: 1 impacting, 0 non-impacting. Requires per-device metrics.",
+            ),
+            12,
+            8,
+        ),
     ]
 
     status_logs = [
-        (panel("Posture assertion changes", "logs",
-               [loki_t(LOKI_TN + ' | event_name=`tailscale.device.posture.failing_assertions` | host_name=~"$host_name"')],
-               desc="One record per device when its failing posture assertions change. Assertion text is in the free-text PII-filtered details attribute; posture_log_mode=off suppresses these logs."), 24, 8),
+        (
+            panel(
+                "Posture assertion changes",
+                "logs",
+                [
+                    loki_t(
+                        LOKI_TN
+                        + ' | event_name=`tailscale.device.posture.failing_assertions` | host_name=~"$host_name"'
+                    )
+                ],
+                desc="One record per device when its failing posture assertions change. Assertion text is in the free-text PII-filtered details attribute; posture_log_mode=off suppresses these logs.",
+            ),
+            24,
+            8,
+        ),
     ]
 
     return [

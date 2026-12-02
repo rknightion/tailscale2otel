@@ -39,9 +39,11 @@ class ExpectedManifestTest(unittest.TestCase):
         archives = [n for n in names if n.endswith((".tar.gz", ".zip"))]
         self.assertEqual(len(archives), 5)
         for a in archives:
-            self.assertIn(a + ".sbom.json", names,
-                          "%s has no SBOM; its absence is invisible until someone "
-                          "needs provenance" % a)
+            self.assertIn(
+                a + ".sbom.json",
+                names,
+                "%s has no SBOM; its absence is invisible until someone needs provenance" % a,
+            )
 
     def test_the_manifest_is_version_scoped(self):
         # A gate that matched on a fixed version string would pass a release that
@@ -77,8 +79,10 @@ class CheckTest(unittest.TestCase):
 
     def test_a_rename_shows_up_as_missing_plus_unexpected(self):
         assets = complete("3.0.0")
-        assets = [n.replace("_SHA256SUMS", "_CHECKSUMS") if n.endswith("_SHA256SUMS") else n
-                  for n in assets]
+        assets = [
+            n.replace("_SHA256SUMS", "_CHECKSUMS") if n.endswith("_SHA256SUMS") else n
+            for n in assets
+        ]
         missing, unexpected = gate.check("3.0.0", assets)
         self.assertIn("tailscale2otel_3.0.0_SHA256SUMS", missing)
         self.assertIn("tailscale2otel_3.0.0_CHECKSUMS", unexpected)
@@ -90,9 +94,11 @@ class CheckTest(unittest.TestCase):
 
     def test_an_empty_release_is_not_silently_complete(self):
         missing, _ = gate.check("3.0.0", [])
-        self.assertEqual(len(missing), 17,
-                         "a release with no assets at all must report every one missing, "
-                         "not pass vacuously")
+        self.assertEqual(
+            len(missing),
+            17,
+            "a release with no assets at all must report every one missing, not pass vacuously",
+        )
 
 
 if __name__ == "__main__":

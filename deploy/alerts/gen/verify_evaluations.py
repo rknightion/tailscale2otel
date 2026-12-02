@@ -140,7 +140,7 @@ def _timestamp(value: Any) -> tuple[_dt.datetime | None, str | None]:
             return None, "zero"
         try:
             result = _as_utc(value)
-        except (OverflowError, OSError, ValueError):
+        except OverflowError, OSError, ValueError:
             return None, "invalid"
         return (None, "zero") if result <= EPOCH else (result, None)
 
@@ -158,7 +158,7 @@ def _timestamp(value: Any) -> tuple[_dt.datetime | None, str | None]:
 
     try:
         result = _as_utc(text)
-    except (OverflowError, OSError, ValueError):
+    except OverflowError, OSError, ValueError:
         return None, "invalid"
     return (None, "zero") if result <= EPOCH else (result, None)
 
@@ -434,11 +434,11 @@ def verify(
         # "no evaluation error" value as JSON null. Preserve the distinction
         # from an absent lastError field by normalizing only the former.
         record["last_error"] = (
-            None if last_error is _MISSING
-            else "" if last_error is None
-            else last_error
+            None if last_error is _MISSING else "" if last_error is None else last_error
         )
-        record["runtime_paused"] = None if runtime_paused is _MISSING else _bool_value(runtime_paused)
+        record["runtime_paused"] = (
+            None if runtime_paused is _MISSING else _bool_value(runtime_paused)
+        )
 
         if rule.paused:
             # Paused rules are deliberately inventory-only.  In particular, a
@@ -447,12 +447,14 @@ def verify(
             continue
 
         missing_fields = [
-            field for field, value in (
+            field
+            for field, value in (
                 ("state", state),
                 ("health", health),
                 ("last_evaluation", last_evaluation),
                 ("last_error", last_error),
-            ) if value is _MISSING
+            )
+            if value is _MISSING
         ]
         if missing_fields:
             reason = "readback_fields_missing"
@@ -650,8 +652,13 @@ def _print_report(report: VerificationReport) -> None:
     for name, record in data["rules"].items():
         print(
             "%s state=%r health=%r lastEvaluation=%r lastError=%r"
-            % (name, record["state"], record["health"],
-               record["last_evaluation"], record["last_error"])
+            % (
+                name,
+                record["state"],
+                record["health"],
+                record["last_evaluation"],
+                record["last_error"],
+            )
         )
 
 
@@ -659,8 +666,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--shipped-dir",
-        default=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                             "grafana-managed"),
+        default=os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "grafana-managed"
+        ),
         help="directory containing shipped Grafana-managed manifests",
     )
     parser.add_argument(
@@ -674,10 +682,15 @@ def main(argv: list[str] | None = None) -> int:
         help="RFC3339 or Unix timestamp recorded immediately after publication",
     )
     parser.add_argument("--now", help="override verification time (tests/debugging)")
-    parser.add_argument("--max-age", type=float, default=300,
-                        help="maximum allowed evaluation age in seconds (default: 300)")
-    parser.add_argument("--clock-skew", type=float, default=5,
-                        help="allowed clock skew in seconds (default: 5)")
+    parser.add_argument(
+        "--max-age",
+        type=float,
+        default=300,
+        help="maximum allowed evaluation age in seconds (default: 300)",
+    )
+    parser.add_argument(
+        "--clock-skew", type=float, default=5, help="allowed clock skew in seconds (default: 5)"
+    )
     parser.add_argument("--json", action="store_true", help="emit JSON instead of a human summary")
     args = parser.parse_args(argv)
 

@@ -35,8 +35,10 @@ class TestScan(unittest.TestCase):
             "Empty = open (a WARN fires when prometheus.enabled).\n",
         ):
             with self.subTest(text=text):
-                self.assertTrue(self._scan("deploy/x.yaml", text),
-                                "an empty-token-is-open claim was not flagged")
+                self.assertTrue(
+                    self._scan("deploy/x.yaml", text),
+                    "an empty-token-is-open claim was not flagged",
+                )
 
     def test_flags_streaming_token_described_as_a_no_op(self):
         hits = self._scan("deploy/x.yaml", "Empty makes streaming token auth a no-op.\n")
@@ -84,7 +86,8 @@ class TestRepository(unittest.TestCase):
         root = pathlib.Path(__file__).resolve().parent.parent
         problems = mod.scan_repo(root)
         self.assertEqual(
-            problems, [],
+            problems,
+            [],
             "documentation claims a surface is open when the code refuses it:\n"
             + "\n".join("  %s:%s: %s" % (p[0], p[1], p[2]) for p in problems),
         )
@@ -105,12 +108,18 @@ class TestWrappedClaims(unittest.TestCase):
             return mod.scan_file(p, "deploy/helm/tailscale2otel/values.yaml")
 
     def test_flags_a_claim_wrapped_across_two_comment_lines(self):
-        hits = self._scan("  # -- Shared token. Empty leaves the\n  # status page open (a WARN fires).\n")
+        hits = self._scan(
+            "  # -- Shared token. Empty leaves the\n  # status page open (a WARN fires).\n"
+        )
         self.assertTrue(hits, "a wrapped claim was not flagged")
 
     def test_reports_a_wrapped_claim_once(self):
-        hits = self._scan("  # -- Shared token. Empty leaves the\n  # status page open (a WARN fires).\n")
-        self.assertEqual(len(hits), 1, "a wrapped claim was reported %d times: %r" % (len(hits), hits))
+        hits = self._scan(
+            "  # -- Shared token. Empty leaves the\n  # status page open (a WARN fires).\n"
+        )
+        self.assertEqual(
+            len(hits), 1, "a wrapped claim was reported %d times: %r" % (len(hits), hits)
+        )
 
 
 if __name__ == "__main__":

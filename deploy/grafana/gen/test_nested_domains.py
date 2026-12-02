@@ -45,30 +45,56 @@ builder = dashboard.builder
 # are still asserted somewhere, so no split can quietly drop one.
 ORIGINAL_LEAF_TABS = {
     "Overview",
-    "Inventory & Hygiene", "Posture & Security", "Connectivity & Routing", "Node Metrics",
+    "Inventory & Hygiene",
+    "Posture & Security",
+    "Connectivity & Routing",
+    "Node Metrics",
     "Network & Flows",
-    "Audit Trail", "Risk & ACL", "Posture & Compliance", "Identity & Keys",
+    "Audit Trail",
+    "Risk & ACL",
+    "Posture & Compliance",
+    "Identity & Keys",
     "Kubernetes Audit",
-    "Access & ACL", "DNS & Settings", "Identity & Credentials", "Integrations", "PAM",
+    "Access & ACL",
+    "DNS & Settings",
+    "Identity & Credentials",
+    "Integrations",
+    "PAM",
 }
 
 # Leaves that must NOT exist. A renamed-away tab is invisible to a set-equality
 # assertion on the leaves that DO exist if the new set was updated at the same time,
 # which is exactly how a "fold this into that" decision gets quietly reverted.
-DISSOLVED_LEAF_TABS = {"Tailnets", "Events & Logs", "Fleet & Devices",
-                       "Exporter Diagnostics", "Cardinality & Cost"}
+DISSOLVED_LEAF_TABS = {
+    "Tailnets",
+    "Events & Logs",
+    "Fleet & Devices",
+    "Exporter Diagnostics",
+    "Cardinality & Cost",
+}
 
 # The health dashboard's leaves after #526 reorganised it by PIPELINE STAGE — where a
 # failure actually occurs in this exporter, rather than which subsystem emitted the
 # metric. The single 83-panel "Exporter Diagnostics" tab is gone. A 7th residue leaf,
 # "Exporter internals", existed between waves 2 and 3 and was distributed into the
 # stage tabs; it must not come back as a dumping ground.
-HEALTH_LEAF_TABS = {"Overview", "Collection", "Ingestion", "Delivery", "Runtime",
-                    "Cost & Cardinality"}
+HEALTH_LEAF_TABS = {
+    "Overview",
+    "Collection",
+    "Ingestion",
+    "Delivery",
+    "Runtime",
+    "Cost & Cardinality",
+}
 HEALTH_TOP_LEVEL = ["Overview", "Data pipeline", "Runtime & capacity"]
 
-EXPECTED_TOP_LEVEL = ["Overview", "Fleet operations", "Network & service telemetry",
-                      "Security, identity & governance", "Policy & configuration"]
+EXPECTED_TOP_LEVEL = [
+    "Overview",
+    "Fleet operations",
+    "Network & service telemetry",
+    "Security, identity & governance",
+    "Policy & configuration",
+]
 
 # Leaves that carry conditional rendering ONLY because their entire content is
 # feature-gated (present= on the tab() call in build.py's tab_defs) — the case #495
@@ -82,8 +108,12 @@ EXPECTED_GATED_LEAVES = {
 # Domains that must stay UNGATED because every one carries at least one always-present
 # leaf — gating the domain would hide that core content whenever the domain's optional
 # sibling's feature happens to be absent.
-UNGATED_DOMAINS = {"Fleet operations", "Network & service telemetry",
-                   "Security, identity & governance", "Policy & configuration"}
+UNGATED_DOMAINS = {
+    "Fleet operations",
+    "Network & service telemetry",
+    "Security, identity & governance",
+    "Policy & configuration",
+}
 
 
 def _matching_gate(conditional_rendering):
@@ -91,8 +121,11 @@ def _matching_gate(conditional_rendering):
     None. Test fixtures here only ever build single-condition groups."""
     if not conditional_rendering:
         return None
-    items = [i["spec"]["variable"] for i in conditional_rendering["spec"]["items"]
-             if i["kind"] == "ConditionalRenderingVariable" and i["spec"]["operator"] == "matches"]
+    items = [
+        i["spec"]["variable"]
+        for i in conditional_rendering["spec"]["items"]
+        if i["kind"] == "ConditionalRenderingVariable" and i["spec"]["operator"] == "matches"
+    ]
     return items[0] if len(items) == 1 else tuple(items)
 
 
@@ -142,13 +175,15 @@ class NestedStructureIsRealTest(unittest.TestCase):
         for title in UNGATED_DOMAINS:
             domain = next(t for t in self.top_tabs if t["spec"]["title"] == title)
             layout = domain["spec"]["layout"]
-            self.assertEqual(layout["kind"], "TabsLayout",
-                              "domain %r must nest a TabsLayout, not flatten its "
-                              "children into rows" % title)
+            self.assertEqual(
+                layout["kind"],
+                "TabsLayout",
+                "domain %r must nest a TabsLayout, not flatten its children into rows" % title,
+            )
             children = layout["spec"]["tabs"]
-            self.assertGreater(len(children), 1,
-                                "domain %r has too few children to justify nesting "
-                                "at all" % title)
+            self.assertGreater(
+                len(children), 1, "domain %r has too few children to justify nesting at all" % title
+            )
             for child in children:
                 self.assertEqual(child["kind"], "TabsLayoutTab")
                 # Domains contain direct leaves. A second nested TabsLayout would restore
@@ -161,13 +196,20 @@ class NestedStructureIsRealTest(unittest.TestCase):
         # TabsLayout, which would add a dead sub-tab bar above a single tab.
         for title in ("Overview",):
             leaf = next(t for t in self.top_tabs if t["spec"]["title"] == title)
-            self.assertEqual(leaf["spec"]["layout"]["kind"], "RowsLayout",
-                              "%r must stay a plain leaf tab, not a one-child domain" % title)
+            self.assertEqual(
+                leaf["spec"]["layout"]["kind"],
+                "RowsLayout",
+                "%r must stay a plain leaf tab, not a one-child domain" % title,
+            )
 
     def test_negative_a_flattened_fake_would_be_caught(self):
         """A flattened fake domain must still fail the structural assertion."""
-        fake_domain = {"spec": {"title": "Fleet operations",
-                                 "layout": {"kind": "RowsLayout", "spec": {"rows": []}}}}
+        fake_domain = {
+            "spec": {
+                "title": "Fleet operations",
+                "layout": {"kind": "RowsLayout", "spec": {"rows": []}},
+            }
+        }
         with self.assertRaises(AssertionError):
             self.assertEqual(fake_domain["spec"]["layout"]["kind"], "TabsLayout")
 
@@ -281,29 +323,36 @@ class TwoLevelGatingTest(unittest.TestCase):
 
     def _leaf(self, domain_title, leaf_title):
         domain = self._domain(domain_title)
-        return next(c for c in domain["spec"]["layout"]["spec"]["tabs"]
-                     if c["spec"]["title"] == leaf_title)
+        return next(
+            c for c in domain["spec"]["layout"]["spec"]["tabs"] if c["spec"]["title"] == leaf_title
+        )
 
     def test_feature_gated_leaves_keep_their_own_conditional_rendering_when_nested(self):
         for leaf_title, (domain_title, sentinel) in EXPECTED_GATED_LEAVES.items():
             leaf = self._leaf(domain_title, leaf_title)
             gate = _matching_gate(leaf["spec"].get("conditionalRendering"))
-            self.assertEqual(gate, sentinel,
-                              "%r must stay gated on %r once nested under its domain" %
-                              (leaf_title, sentinel))
+            self.assertEqual(
+                gate,
+                sentinel,
+                "%r must stay gated on %r once nested under its domain" % (leaf_title, sentinel),
+            )
 
     def test_core_leaves_carry_no_conditional_rendering(self):
         # A core (always-present) leaf must not accidentally inherit gating either from
         # a copy-paste of a neighbouring optional leaf's present= or from the grouping
         # step itself.
-        core_leaves = [("Fleet operations", "Inventory & Hygiene"),
-                       ("Network & service telemetry", "Network & Flows"),
-                       ("Security, identity & governance", "Audit Trail"),
-                       ("Policy & configuration", "Access & ACL")]
+        core_leaves = [
+            ("Fleet operations", "Inventory & Hygiene"),
+            ("Network & service telemetry", "Network & Flows"),
+            ("Security, identity & governance", "Audit Trail"),
+            ("Policy & configuration", "Access & ACL"),
+        ]
         for domain_title, leaf_title in core_leaves:
             leaf = self._leaf(domain_title, leaf_title)
-            self.assertIsNone(leaf["spec"].get("conditionalRendering"),
-                               "%r is core content and must not be gated" % leaf_title)
+            self.assertIsNone(
+                leaf["spec"].get("conditionalRendering"),
+                "%r is core content and must not be gated" % leaf_title,
+            )
 
     def test_domains_with_any_core_leaf_are_not_gated_at_the_domain_level(self):
         # Every current domain carries at least one always-present leaf (Devices,
@@ -312,9 +361,10 @@ class TwoLevelGatingTest(unittest.TestCase):
         # happens to be absent — worse than the ungrouped flat tab ever was.
         for title in UNGATED_DOMAINS:
             domain = self._domain(title)
-            self.assertIsNone(domain["spec"].get("conditionalRendering"),
-                               "domain %r contains always-present content and must "
-                               "not be gated" % title)
+            self.assertIsNone(
+                domain["spec"].get("conditionalRendering"),
+                "domain %r contains always-present content and must not be gated" % title,
+            )
 
     def test_negative_an_ungated_optional_leaf_would_be_caught(self):
         """Proves test_feature_gated_leaves_keep_their_own_conditional_rendering_when_nested
@@ -324,8 +374,8 @@ class TwoLevelGatingTest(unittest.TestCase):
         unggated_leaf = builder.tab("Node Metrics", [])
         self.assertIsNone(_matching_gate(unggated_leaf["spec"].get("conditionalRendering")))
         self.assertNotEqual(
-            _matching_gate(unggated_leaf["spec"].get("conditionalRendering")),
-            "has_nodemetrics")
+            _matching_gate(unggated_leaf["spec"].get("conditionalRendering")), "has_nodemetrics"
+        )
 
     def test_negative_a_wrongly_gated_core_domain_would_be_caught(self):
         """Proves test_domains_with_any_core_leaf_are_not_gated_at_the_domain_level is
@@ -340,16 +390,26 @@ class CollapsedDetailRowsTest(unittest.TestCase):
 
     EXPECTED = {
         dashboard.dashboards.TAILNET.uid: {
-            "Connectivity detail (per device)", "Exit-node inventory", "Subnet routes",
-            "Connectivity / DERP", "Peer & port topology — ROLLUP",
-            "Throughput & talkers — RAW (full detail)", "Top talkers — RAW",
-            "Top node-pair talkers (flow logs)", "Flow log stream",
-            "Configuration audit — actors & correlation", "Log explorer",
+            "Connectivity detail (per device)",
+            "Exit-node inventory",
+            "Subnet routes",
+            "Connectivity / DERP",
+            "Peer & port topology — ROLLUP",
+            "Throughput & talkers — RAW (full detail)",
+            "Top talkers — RAW",
+            "Top node-pair talkers (flow logs)",
+            "Flow log stream",
+            "Configuration audit — actors & correlation",
+            "Log explorer",
         },
         dashboard.dashboards.HEALTH.uid: {
-            "Object-store ingestion throughput & faults", "Per-entity subrequest fan-out",
-            "Receiver loss detail", "Cross-source dedup", "Log truncation",
-            "Audit pipeline latency", "Audit schema drift",
+            "Object-store ingestion throughput & faults",
+            "Per-entity subrequest fan-out",
+            "Receiver loss detail",
+            "Cross-source dedup",
+            "Log truncation",
+            "Audit pipeline latency",
+            "Audit schema drift",
         },
     }
 

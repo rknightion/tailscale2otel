@@ -25,8 +25,11 @@ builder = load_builder()
 
 
 def panel_spec(doc, title):
-    found = [element["spec"] for element in doc["spec"]["elements"].values()
-             if element["spec"]["title"] == title]
+    found = [
+        element["spec"]
+        for element in doc["spec"]["elements"].values()
+        if element["spec"]["title"] == title
+    ]
     if len(found) != 1:
         raise AssertionError("expected one panel titled %r, found %d" % (title, len(found)))
     return found[0]
@@ -64,58 +67,105 @@ class SpecialistOptionContracts(unittest.TestCase):
     def test_specialist_options_encode_the_field_contracts(self):
         self.assertEqual(
             builder.pie_opts(),
-            {"displayLabels": ["name", "percent"], "legend": {
-                "displayMode": "table", "placement": "right", "showLegend": True}},
+            {
+                "displayLabels": ["name", "percent"],
+                "legend": {"displayMode": "table", "placement": "right", "showLegend": True},
+            },
         )
         self.assertEqual(
             builder.geomap_opts(),
-            {"view": {"id": "fit", "lat": 0, "lon": 0, "zoom": 1},
-             "controls": {"showZoom": True, "showAttribution": True},
-             "layers": [{"type": "markers", "name": "Devices",
-                         "location": {"mode": "lookup", "lookup": "lookup",
-                                      "gazetteer": "public/gazetteer/countries.json"},
-                         "config": {"showLegend": True,
-                                    "style": {"size": {"field": "Devices", "fixed": 5,
-                                                       "min": 4, "max": 20}}}}]},
+            {
+                "view": {"id": "fit", "lat": 0, "lon": 0, "zoom": 1},
+                "controls": {"showZoom": True, "showAttribution": True},
+                "layers": [
+                    {
+                        "type": "markers",
+                        "name": "Devices",
+                        "location": {
+                            "mode": "lookup",
+                            "lookup": "lookup",
+                            "gazetteer": "public/gazetteer/countries.json",
+                        },
+                        "config": {
+                            "showLegend": True,
+                            "style": {
+                                "size": {"field": "Devices", "fixed": 5, "min": 4, "max": 20}
+                            },
+                        },
+                    }
+                ],
+            },
         )
         self.assertEqual(
             builder.state_timeline_opts(),
-            {"mergeValues": True, "showValue": "auto", "alignValue": "left",
-             "legend": {"displayMode": "list", "placement": "bottom", "showLegend": True},
-             "tooltip": {"mode": "single", "sort": "none"},
-             "annotations": {"lines": {"width": 0}, "regions": {"opacity": 0}}},
+            {
+                "mergeValues": True,
+                "showValue": "auto",
+                "alignValue": "left",
+                "legend": {"displayMode": "list", "placement": "bottom", "showLegend": True},
+                "tooltip": {"mode": "single", "sort": "none"},
+                "annotations": {"lines": {"width": 0}, "regions": {"opacity": 0}},
+            },
         )
         self.assertEqual(
             builder.heatmap_opts(),
-            {"calculate": False, "cellValues": {"unit": "cps"}, "yAxis": {"axisPlacement": "left", "unit": "s"},
-             "legend": {"show": True}, "tooltip": {"show": True, "yHistogram": False}},
+            {
+                "calculate": False,
+                "cellValues": {"unit": "cps"},
+                "yAxis": {"axisPlacement": "left", "unit": "s"},
+                "legend": {"show": True},
+                "tooltip": {"show": True, "yHistogram": False},
+            },
         )
-        self.assertEqual(builder.sankey_opts("Bytes/s"), {
-            "monochrome": False, "nodeColor": "grey", "nodeWidth": 30,
-            "nodePadding": 24, "labelSize": 12, "iteration": 7,
-            "valueField": "Bytes/s",
-        })
-        self.assertEqual(builder.treemap_opts("Metric", "Series", "Group"), {
-            "labelBy": "Metric", "sizeBy": "Series", "colorBy": "Series",
-            "groupBy": "Group", "tiling": "squarify", "separator": "",
-        })
+        self.assertEqual(
+            builder.sankey_opts("Bytes/s"),
+            {
+                "monochrome": False,
+                "nodeColor": "grey",
+                "nodeWidth": 30,
+                "nodePadding": 24,
+                "labelSize": 12,
+                "iteration": 7,
+                "valueField": "Bytes/s",
+            },
+        )
+        self.assertEqual(
+            builder.treemap_opts("Metric", "Series", "Group"),
+            {
+                "labelBy": "Metric",
+                "sizeBy": "Series",
+                "colorBy": "Series",
+                "groupBy": "Group",
+                "tiling": "squarify",
+                "separator": "",
+            },
+        )
 
     def test_ordered_organize_defaults_to_declared_columns(self):
         legacy = builder.organize(exclude=["Time"], rename={"Value": "Count"})
         self.assertEqual(legacy["spec"]["options"]["indexByName"], {"Value": 0})
 
         ordered = builder.organize(
-            exclude=["Time"], rename={"src": "Source", "dst": "Destination", "Value": "Bytes/s"},
+            exclude=["Time"],
+            rename={"src": "Source", "dst": "Destination", "Value": "Bytes/s"},
             index={"src": 0, "dst": 1, "Value": 2},
         )
-        self.assertEqual(ordered["spec"]["options"]["indexByName"], {
-            "src": 0, "dst": 1, "Value": 2,
-        })
+        self.assertEqual(
+            ordered["spec"]["options"]["indexByName"],
+            {
+                "src": 0,
+                "dst": 1,
+                "Value": 2,
+            },
+        )
 
     def test_panel_preserves_optional_plugin_identity(self):
         name = builder.panel(
-            "Traffic topology", "netsage-sankey-panel", [builder.prom_t("vector(1)")],
-            options=builder.sankey_opts("Bytes/s"), version="1.1.4",
+            "Traffic topology",
+            "netsage-sankey-panel",
+            [builder.prom_t("vector(1)")],
+            options=builder.sankey_opts("Bytes/s"),
+            version="1.1.4",
         )
         viz = builder.ELEMENTS[name]["spec"]["vizConfig"]
         self.assertEqual(viz["group"], "netsage-sankey-panel")
@@ -134,8 +184,10 @@ class FleetAndRelationshipPanelContracts(unittest.TestCase):
         self.assertEqual(spec["vizConfig"]["group"], "geomap")
         layer = spec["vizConfig"]["spec"]["options"]["layers"][0]
         self.assertEqual(layer["type"], "markers")
-        self.assertEqual(layer.get("location"), {"mode": "lookup", "lookup": "lookup",
-                                              "gazetteer": "public/gazetteer/countries.json"})
+        self.assertEqual(
+            layer.get("location"),
+            {"mode": "lookup", "lookup": "lookup", "gazetteer": "public/gazetteer/countries.json"},
+        )
         for element in self.doc["spec"]["elements"].values():
             viz = element["spec"]["vizConfig"]
             if viz["group"] != "geomap":
@@ -147,17 +199,29 @@ class FleetAndRelationshipPanelContracts(unittest.TestCase):
                     self.assertIsInstance(size.get("min"), (int, float))
                     self.assertIsInstance(size.get("max"), (int, float))
                     self.assertLess(size["min"], size["max"])
-        self.assertIn("tailscale_devices_by_country_ratio",
-                      spec["data"]["spec"]["queries"][0]["spec"]["query"]["spec"]["expr"])
+        self.assertIn(
+            "tailscale_devices_by_country_ratio",
+            spec["data"]["spec"]["queries"][0]["spec"]["query"]["spec"]["expr"],
+        )
         transform = spec["data"]["spec"]["transformations"][0]["spec"]["options"]
-        self.assertEqual(transform["renameByName"], {
-            "geo_country_iso_code": "lookup", "Value": "Devices",
-        })
-        self.assertEqual(transform["indexByName"], {
-            "geo_country_iso_code": 0, "Value": 1,
-        })
-        self.assertIn("No device geolocation series",
-                      spec["vizConfig"]["spec"]["fieldConfig"]["defaults"]["noValue"])
+        self.assertEqual(
+            transform["renameByName"],
+            {
+                "geo_country_iso_code": "lookup",
+                "Value": "Devices",
+            },
+        )
+        self.assertEqual(
+            transform["indexByName"],
+            {
+                "geo_country_iso_code": 0,
+                "Value": 1,
+            },
+        )
+        self.assertIn(
+            "No device geolocation series",
+            spec["vizConfig"]["spec"]["fieldConfig"]["defaults"]["noValue"],
+        )
 
     def test_fleet_composition_panels_are_native_pies(self):
         cases = {
@@ -168,41 +232,63 @@ class FleetAndRelationshipPanelContracts(unittest.TestCase):
             spec = panel_spec(self.doc, title)
             self.assertEqual(spec["vizConfig"]["group"], "piechart")
             if title == "Devices by OS":
-                self.assertEqual(spec["vizConfig"]["spec"]["options"], {
-                    "displayLabels": [],
-                    "legend": {"displayMode": "table", "placement": "bottom",
-                               "showLegend": True, "values": ["value", "percent"]},
-                })
-                self.assertEqual(spec["vizConfig"]["spec"]["fieldConfig"]["defaults"]["decimals"], 1)
+                self.assertEqual(
+                    spec["vizConfig"]["spec"]["options"],
+                    {
+                        "displayLabels": [],
+                        "legend": {
+                            "displayMode": "table",
+                            "placement": "bottom",
+                            "showLegend": True,
+                            "values": ["value", "percent"],
+                        },
+                    },
+                )
+                self.assertEqual(
+                    spec["vizConfig"]["spec"]["fieldConfig"]["defaults"]["decimals"], 1
+                )
             else:
                 self.assertEqual(spec["vizConfig"]["spec"]["options"], builder.pie_opts())
-            self.assertIn(metric,
-                          spec["data"]["spec"]["queries"][0]["spec"]["query"]["spec"]["expr"])
+            self.assertIn(
+                metric, spec["data"]["spec"]["queries"][0]["spec"]["query"]["spec"]["expr"]
+            )
 
     def test_device_online_history_is_a_pii_gated_state_timeline(self):
         spec = panel_spec(self.doc, "Device online state by node")
         self.assertEqual(spec["vizConfig"]["group"], "state-timeline")
-        self.assertIn("tailscale_device_online_ratio",
-                      spec["data"]["spec"]["queries"][0]["spec"]["query"]["spec"]["expr"])
+        self.assertIn(
+            "tailscale_device_online_ratio",
+            spec["data"]["spec"]["queries"][0]["spec"]["query"]["spec"]["expr"],
+        )
         self.assertIn("Device online state by node", self.rows)
-        self.assertEqual(conditions(self.rows["Device online state by node"]),
-                         (None, {"pii_perdevice"}))
+        self.assertEqual(
+            conditions(self.rows["Device online state by node"]), (None, {"pii_perdevice"})
+        )
 
     def test_kubernetes_request_paths_are_bounded_and_gated(self):
         spec = panel_spec(self.doc, "Kubernetes request paths")
         self.assertEqual(spec["vizConfig"]["group"], "netsage-sankey-panel")
         self.assertEqual(spec["vizConfig"]["version"], "1.1.4")
         self.assertIn("netsage-sankey-panel", spec["description"])
-        self.assertIn("https://grafana.com/grafana/plugins/netsage-sankey-panel/",
-                      spec["description"])
+        self.assertIn(
+            "https://grafana.com/grafana/plugins/netsage-sankey-panel/", spec["description"]
+        )
         query = spec["data"]["spec"]["queries"][0]["spec"]["query"]["spec"]["expr"]
         self.assertIn("topk($topn,", query)
         self.assertIn("tailscale_k8s_api_requests_total", query)
         order = spec["data"]["spec"]["transformations"][0]["spec"]["options"]["indexByName"]
-        self.assertEqual(order, {"tailscale_k8s_user": 0, "tailscale_k8s_verb": 1,
-                                 "tailscale_k8s_resource": 2, "Value": 3})
-        self.assertEqual(conditions(self.rows["Kubernetes request paths"]),
-                         ("has_k8s_audit", {"pii_emails"}))
+        self.assertEqual(
+            order,
+            {
+                "tailscale_k8s_user": 0,
+                "tailscale_k8s_verb": 1,
+                "tailscale_k8s_resource": 2,
+                "Value": 3,
+            },
+        )
+        self.assertEqual(
+            conditions(self.rows["Kubernetes request paths"]), ("has_k8s_audit", {"pii_emails"})
+        )
 
     def test_vip_service_topology_is_bounded_and_gated(self):
         spec = panel_spec(self.doc, "VIP service topology")
@@ -211,13 +297,11 @@ class FleetAndRelationshipPanelContracts(unittest.TestCase):
         self.assertIn("topk($topn,", query)
         self.assertIn("tailscale_service_host_info_ratio", query)
         order = spec["data"]["spec"]["transformations"][0]["spec"]["options"]["indexByName"]
-        self.assertEqual(order, {"tailscale_service_display_name": 0, "host_name": 1,
-                                 "Value": 2})
+        self.assertEqual(order, {"tailscale_service_display_name": 0, "host_name": 1, "Value": 2})
         excluded = spec["data"]["spec"]["transformations"][0]["spec"]["options"]["excludeByName"]
         self.assertIn("tailscale_tailnet", excluded)
         self.assertIn("tailscale2otel_provider", excluded)
-        self.assertEqual(conditions(self.rows["VIP service topology"]),
-                         (None, {"pii_perdevice"}))
+        self.assertEqual(conditions(self.rows["VIP service topology"]), (None, {"pii_perdevice"}))
 
 
 class HealthAndCostPanelContracts(unittest.TestCase):
@@ -264,7 +348,10 @@ class HealthAndCostPanelContracts(unittest.TestCase):
         self.assertEqual(viz["group"], "barchart")
         query = spec["data"]["spec"]["queries"][0]["spec"]["query"]["spec"]["expr"]
         self.assertIn("topk($topn,", query)
-        self.assertIn('max by (metric_name) (tailscale2otel_series_active{tailscale_tailnet=~"$tailnet"})', query)
+        self.assertIn(
+            'max by (metric_name) (tailscale2otel_series_active{tailscale_tailnet=~"$tailnet"})',
+            query,
+        )
         order = spec["data"]["spec"]["transformations"][0]["spec"]["options"]["indexByName"]
         self.assertEqual(order, {"metric_name": 0, "Value": 1})
         excluded = spec["data"]["spec"]["transformations"][0]["spec"]["options"]["excludeByName"]

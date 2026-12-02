@@ -14,8 +14,12 @@ from builder import vmap
 
 def bool_map(off_text="off", on_text="on", off_color="red", on_color="green"):
     """Custom 0/1 value map, for flags the three constants below do not describe."""
-    return vmap({"0": {"text": off_text, "color": off_color, "index": 0},
-                 "1": {"text": on_text, "color": on_color, "index": 1}})
+    return vmap(
+        {
+            "0": {"text": off_text, "color": off_color, "index": 0},
+            "1": {"text": on_text, "color": on_color, "index": 1},
+        }
+    )
 
 
 UP_MAP = bool_map("DOWN", "UP", "red", "green")

@@ -107,7 +107,10 @@ def run():
         envdir = tmp / "venv"
         subprocess.run([sys.executable, "-m", "venv", str(envdir)], check=True)
         python = envdir / "bin" / "python"
-        subprocess.run([str(python), "-m", "pip", "install", "--disable-pip-version-check", ZENSICAL], check=True)
+        subprocess.run(
+            [str(python), "-m", "pip", "install", "--disable-pip-version-check", ZENSICAL],
+            check=True,
+        )
         project = tmp / "project"
         docs = project / "docs"
         docs.mkdir(parents=True)
@@ -119,11 +122,11 @@ def run():
         start = original.index(heading) + len(heading)
         table = original.index("| Key | Default | Description |", start)
         malformed = original
-        if original[table - 2:table] == "\n\n":
-            malformed = original[:table - 1] + original[table:]
+        if original[table - 2 : table] == "\n\n":
+            malformed = original[: table - 1] + original[table:]
         (docs / "index.md").write_text(original)
         (docs / "malformed.md").write_text(malformed)
-        (docs / "forms.md").write_text('''# Forms
+        (docs / "forms.md").write_text("""# Forms
 
 `first.enabled` and `collectors.flowlogs.objectstore.bucket`.
 `collectors.auditlogs.objectstore.*` and `collectors.k8s_audit.objectstore.*`.
@@ -138,11 +141,13 @@ def run():
 | --- | --- |
 | interval | Poll period |
 | enabled | Another shared leaf |
-''')
+""")
         subprocess.run([str(envdir / "bin" / "zensical"), "build"], cwd=project, check=True)
-        for name, source in (("reference", project / "site/index.html"),
-                             ("malformed", project / "site/malformed/index.html"),
-                             ("forms", project / "site/forms/index.html")):
+        for name, source in (
+            ("reference", project / "site/index.html"),
+            ("malformed", project / "site/malformed/index.html"),
+            ("forms", project / "site/forms/index.html"),
+        ):
             parser = ReferenceHTML()
             parser.row_cell = False
             parser.feed(source.read_text())
@@ -150,7 +155,20 @@ def run():
         env = os.environ.copy()
         env["TS2OTEL_RENDERED_CONFIG_REFERENCE"] = str(tmp / "reference.txt")
         env["TS2OTEL_RENDERED_CONFIG_CONTROLS"] = str(tmp)
-        subprocess.run(["go", "test", "-count=1", "-timeout=90s", "-run", "^TestDocsConfigurationMentionsEveryKey$", "./internal/config/"], cwd=ROOT, env=env, check=True)
+        subprocess.run(
+            [
+                "go",
+                "test",
+                "-count=1",
+                "-timeout=90s",
+                "-run",
+                "^TestDocsConfigurationMentionsEveryKey$",
+                "./internal/config/",
+            ],
+            cwd=ROOT,
+            env=env,
+            check=True,
+        )
 
 
 if __name__ == "__main__":
