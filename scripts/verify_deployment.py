@@ -150,7 +150,7 @@ def pull_deployed(workdir, context):
         try:
             with open(path, encoding="utf-8") as f:
                 doc = json.load(f)
-        except OSError, ValueError:
+        except (OSError, ValueError):
             continue
         name = (doc.get("metadata") or {}).get("name", "")
         if name.startswith(PREFIX) and doc.get("apiVersion") == OUR_API:

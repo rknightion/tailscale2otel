@@ -140,7 +140,7 @@ def _timestamp(value: Any) -> tuple[_dt.datetime | None, str | None]:
             return None, "zero"
         try:
             result = _as_utc(value)
-        except OverflowError, OSError, ValueError:
+        except (OverflowError, OSError, ValueError):
             return None, "invalid"
         return (None, "zero") if result <= EPOCH else (result, None)
 
@@ -158,7 +158,7 @@ def _timestamp(value: Any) -> tuple[_dt.datetime | None, str | None]:
 
     try:
         result = _as_utc(text)
-    except OverflowError, OSError, ValueError:
+    except (OverflowError, OSError, ValueError):
         return None, "invalid"
     return (None, "zero") if result <= EPOCH else (result, None)
 

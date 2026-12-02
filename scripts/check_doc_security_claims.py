@@ -114,7 +114,7 @@ def scan_file(path, rel):
     hits = []
     try:
         text = path.read_text(encoding="utf-8")
-    except OSError, UnicodeDecodeError:
+    except (OSError, UnicodeDecodeError):
         return hits
     lines = text.splitlines()
     for i in range(len(lines)):
