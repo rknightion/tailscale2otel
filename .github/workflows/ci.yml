@@ -545,56 +545,6 @@ jobs:
       - name: Compose stack starts healthy with file-based secrets
         run: just smoke tailscale2otel:ci
 
-  # Test coverage -> Codacy. Deliberately NOT in ci-success's `needs`: coverage reporting is
-  # informational, so a Codacy outage — or a fork PR with no secret — must never block merges or
-  # Renovate automerge. Builds a coverage profile over the root module and uploads it via the
-  # pinned official reporter action (no curl|bash, which zizmor flags as a remote-script hazard).
-  coverage:
-    # push-only, for the same reason as `fuzz` below: informational, outside
-    # ci-success, and one more job competing for the account-wide 20-slot cap on
-    # every PR. Codacy's project coverage is a trunk number anyway — reporting it
-    # once per merge is the signal, not once per Renovate bump.
-    if: github.event_name == 'push'
-    timeout-minutes: 15
-    name: coverage (Codacy)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
-        with:
-          just-version: '1.59.0'
-
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          # zizmor: ignore[cache-poisoning] - no artifacts published or credentials held while cached or dependency code runs
-          cache: true
-
-      - name: go test (coverage profile)
-        run: just coverage
-
-      - name: Check for a Codacy upload token
-        id: codacy
-        env:
-          CODACY_PROJECT_TOKEN: ${{ secrets.CODACY_PROJECT_TOKEN }}
-        run: |
-          if [[ -n "$CODACY_PROJECT_TOKEN" ]]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Upload coverage to Codacy
-        if: steps.codacy.outputs.present == 'true'
-        uses: codacy/codacy-coverage-reporter-action@89d6c85cfafaec52c72b6c5e8b2878d33104c699 # v1.3.0
-        with:
-          project-token: ${{ secrets.CODACY_PROJECT_TOKEN }}
-          coverage-reports: coverage.out
-          force-coverage-parser: go
-
   # Bounded exploratory fuzzing of the untrusted-input decode paths: the HEC receiver's
   # envelope parser (its body is attacker-reachable — the token is optional), the flow/audit
   # record decoders, whose wire format is polymorphic by design, the webhook batch decode and

@@ -1747,24 +1747,12 @@ func TestDocumentedInstallCommandsAreChecked(t *testing.T) {
 	}
 }
 
-// nonGatingCILanes are ci.yml's jobs that are deliberately absent from
-// ci-success's `needs`. Both are advisory by design — `fuzz` explores for NEW
-// crashers (nondeterministic; the seed corpora gate inside go test -race) and
-// `coverage` reports to Codacy (a Codacy outage must never block a merge).
-//
-// Because they gate nothing, running them on `pull_request` buys no signal a
-// merge depends on, and it is not free: this account is on GitHub Free, so the
-// whole fleet shares ONE pool of 20 concurrent standard-runner jobs. The fuzz
-// matrix alone is 9 of ci.yml's 25 jobs. Multiplied across a Renovate batch,
-// these two lanes were the difference between a queue that drains and one that
-// does not — 15 open PRs x 30 jobs against 20 slots, with automerge unable to
-// free a slot because it was waiting on the same queue.
-//
-// They still run on every push to main, which is where a post-merge advisory
-// signal belongs.
+// nonGatingCILanes lists the jobs deliberately absent from ci-success's `needs`.
+// The fuzz matrix explores for new crashes on push to main. Its seed corpora
+// still gate merges through go test -race. Running the exploratory matrix on
+// pull requests would spend nine shared runner slots per PR without gating it.
 var nonGatingCILanes = map[string]bool{
-	"coverage": true,
-	"fuzz":     true,
+	"fuzz": true,
 }
 
 // pushOnlyGuard is the exact expression a non-gating lane must carry, and it is
@@ -1775,8 +1763,8 @@ var nonGatingCILanes = map[string]bool{
 // that string.
 //
 // Equality means a lane that legitimately needs a compound condition trips this
-// test. That is the intended outcome: widening when one of these two runs is a
-// decision about the account's shared runner budget, not a refactor.
+// test. Widening when an advisory lane runs is a decision about the account's
+// shared runner budget, not a refactor.
 const pushOnlyGuard = "github.event_name == 'push'"
 
 // A non-gating lane that runs on pull_request spends the account's scarcest
