@@ -101,16 +101,23 @@ def live_rules(namespace: str, folders: set[str], context: str | None) -> list[t
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--folder", action="append", required=True,
-                    help="folder UID to prune within (repeatable)")
-    ap.add_argument("--keep-file", required=True,
-                    help="file of newline-separated rule names the repo defines")
-    ap.add_argument("--context", default=os.environ.get("GRAFANA_CONTEXT") or None,
-                    help="gcx context name; omit to use env-var auth")
-    ap.add_argument("--stack-id", default=os.environ.get("GRAFANA_STACK_ID"),
-                    help="Grafana stack id; namespace is stacks-<id>")
-    ap.add_argument("--dry-run", action="store_true",
-                    help="report orphans without deleting them")
+    ap.add_argument(
+        "--folder", action="append", required=True, help="folder UID to prune within (repeatable)"
+    )
+    ap.add_argument(
+        "--keep-file", required=True, help="file of newline-separated rule names the repo defines"
+    )
+    ap.add_argument(
+        "--context",
+        default=os.environ.get("GRAFANA_CONTEXT") or None,
+        help="gcx context name; omit to use env-var auth",
+    )
+    ap.add_argument(
+        "--stack-id",
+        default=os.environ.get("GRAFANA_STACK_ID"),
+        help="Grafana stack id; namespace is stacks-<id>",
+    )
+    ap.add_argument("--dry-run", action="store_true", help="report orphans without deleting them")
     args = ap.parse_args()
 
     if not args.stack_id:

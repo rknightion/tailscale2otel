@@ -20,8 +20,7 @@ class ACLProvenanceTests(unittest.TestCase):
     def test_acl_age_panels_prefer_audit_and_label_fallback(self):
         doc = dashboard.build_family()
         titles = {"ACL change evidence age", "ACL change evidence age (summary)"}
-        panels = [p for p in doc["spec"]["elements"].values()
-                  if p["spec"].get("title") in titles]
+        panels = [p for p in doc["spec"]["elements"].values() if p["spec"].get("title") in titles]
         self.assertEqual(len(panels), 2)
         for panel in panels:
             expr = panel["spec"]["data"]["spec"]["queries"][0]["spec"]["query"]["spec"]["expr"]

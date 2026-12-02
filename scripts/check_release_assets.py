@@ -84,20 +84,24 @@ def fetch_asset_names(tag):
     try:
         p = subprocess.run(
             ["gh", "release", "view", tag, "--json", "assets"],
-            capture_output=True, text=True, check=False,
+            capture_output=True,
+            text=True,
+            check=False,
         )
     except FileNotFoundError:
         print("check_release_assets: gh is not on PATH", file=sys.stderr)
         raise SystemExit(2)
     if p.returncode != 0:
-        print("check_release_assets: cannot read release %s:\n%s"
-              % (tag, (p.stderr or p.stdout).strip()), file=sys.stderr)
+        print(
+            "check_release_assets: cannot read release %s:\n%s"
+            % (tag, (p.stderr or p.stdout).strip()),
+            file=sys.stderr,
+        )
         raise SystemExit(2)
     try:
         return [a["name"] for a in json.loads(p.stdout).get("assets", [])]
     except (ValueError, KeyError, TypeError) as exc:
-        print("check_release_assets: unreadable response for %s: %s" % (tag, exc),
-              file=sys.stderr)
+        print("check_release_assets: unreadable response for %s: %s" % (tag, exc), file=sys.stderr)
         raise SystemExit(2)
 
 
@@ -111,12 +115,16 @@ def check(version, present):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--version", required=True, help="release version without the leading v")
     ap.add_argument("--tag", help="git tag to read back (default: v<version>)")
-    ap.add_argument("--names-from", metavar="FILE",
-                    help="read asset names from a file, one per line, instead of calling gh")
+    ap.add_argument(
+        "--names-from",
+        metavar="FILE",
+        help="read asset names from a file, one per line, instead of calling gh",
+    )
     args = ap.parse_args()
 
     if args.names_from:
@@ -127,8 +135,10 @@ def main():
 
     missing, unexpected = check(args.version, present)
 
-    print("release %s: %d assets present, %d expected"
-          % (args.version, len(present), len(expected_assets(args.version))))
+    print(
+        "release %s: %d assets present, %d expected"
+        % (args.version, len(present), len(expected_assets(args.version)))
+    )
     for name in missing:
         print("  MISSING   %s" % name)
     # Extra assets do not fail the gate — a deliberate addition should not break
@@ -138,9 +148,11 @@ def main():
         print("  unexpected %s" % name)
 
     if missing:
-        print("\nrelease %s is INCOMPLETE. Do not leave it published in this state: the "
-              "asset set is what users verify downloads against." % args.version,
-              file=sys.stderr)
+        print(
+            "\nrelease %s is INCOMPLETE. Do not leave it published in this state: the "
+            "asset set is what users verify downloads against." % args.version,
+            file=sys.stderr,
+        )
         return 1
     return 0
 

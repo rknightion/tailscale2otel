@@ -13,7 +13,9 @@ def load_module(name, path):
     return module
 
 
-dashboard = load_module("tailscale2otel_dashboard_coordination", Path(__file__).with_name("build.py"))
+dashboard = load_module(
+    "tailscale2otel_dashboard_coordination", Path(__file__).with_name("build.py")
+)
 
 
 class CoordinationLeaderPanelTest(unittest.TestCase):

@@ -46,7 +46,8 @@ SUMMARY_PATTERNS = (
     ),
     SummaryPattern("README.md", r"All (?P<metrics>\d+) metrics and (?P<log_events>\d+) log events"),
     SummaryPattern(
-        "docs/index.md", r"all (?P<metrics>\d+) metrics and (?P<log_events>\d+) log-event types",
+        "docs/index.md",
+        r"all (?P<metrics>\d+) metrics and (?P<log_events>\d+) log-event types",
     ),
     SummaryPattern("docs/index.md", r"(?P<collectors>\d+) collectors run on independent schedules"),
     SummaryPattern(
@@ -55,7 +56,8 @@ SUMMARY_PATTERNS = (
         r"(?P<collectors>\d+) collectors",
     ),
     SummaryPattern(
-        "docs/comparison.md", r"all (?P<metrics>\d+) metrics and (?P<log_events>\d+) log-event types",
+        "docs/comparison.md",
+        r"all (?P<metrics>\d+) metrics and (?P<log_events>\d+) log-event types",
     ),
     SummaryPattern("docs/comparison.md", r"(?P<collectors>\d+) collectors, four ingestion paths"),
     SummaryPattern("docs/faq.md", r"Each of the (?P<collectors>\d+) collectors runs"),
@@ -74,7 +76,9 @@ SUMMARY_PATTERNS = (
 
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description=__doc__)
-    result.add_argument("--write", action="store_true", help="regenerate the deterministic count source")
+    result.add_argument(
+        "--write", action="store_true", help="regenerate the deterministic count source"
+    )
     result.add_argument("--root", type=Path, help=argparse.SUPPRESS)
     result.add_argument("--skip-source-check", action="store_true", help=argparse.SUPPRESS)
     return result

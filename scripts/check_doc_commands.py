@@ -90,9 +90,7 @@ HUB_SOCIAL_IMAGES = frozenset(("assets/social-card.png", "assets/social-card.svg
 # meaningful. Restricting this scan to the opening YAML block avoids treating a
 # prose example or a Markdown image link as a metadata declaration.
 FRONT_MATTER_RE = re.compile(r"\A---\r?\n(.*?)\r?\n---(?:\r?\n|$)", re.S)
-IMAGE_RE = re.compile(
-    r"^\s*image\s*:\s*(?:['\"]([^'\"]+)['\"]|(\S+?))(?:\s+#.*)?\s*$", re.M
-)
+IMAGE_RE = re.compile(r"^\s*image\s*:\s*(?:['\"]([^'\"]+)['\"]|(\S+?))(?:\s+#.*)?\s*$", re.M)
 
 # --set/--set-string flags, quoted or bare, up to the '='. NOT --set-file: that
 # reads the value from a file rather than argv, which is the whole point of
@@ -103,7 +101,8 @@ SET_RE = re.compile(r"--set(?:-string)?[= ]+[\"']?([A-Za-z0-9_.\[\]-]+)=")
 SET_FILE_RE = re.compile(r"--set-file[= ]+[\"']?([A-Za-z0-9_.\[\]-]+)=")
 # The chart's authoritative credential list, between the define and its end.
 CRED_BLOCK_RE = re.compile(
-    r'{{-\s*define\s+"tailscale2otel\.credentialPaths"\s*-}}(.*?){{-\s*end\s*-}}', re.S)
+    r'{{-\s*define\s+"tailscale2otel\.credentialPaths"\s*-}}(.*?){{-\s*end\s*-}}', re.S
+)
 # -e / --env NAME=..., restricted to this project's prefix.
 ENV_RE = re.compile(r"(?:-e|--env)[= ]+[\"']?(TS2OTEL_[A-Z0-9_]+)")
 # `kubectl create secret ... --from-literal=TS2OTEL_X=value`. Same exposure as
@@ -162,8 +161,10 @@ def load_known_env():
         die("cannot read %s: %s" % (ENV_DOC, exc))
     names = set(ENV_DOC_RE.findall(body))
     if not names:
-        die("%s lists no TS2OTEL_* variables; the reference table may have changed shape, "
-            "and an empty set here would make every check below pass vacuously" % ENV_DOC)
+        die(
+            "%s lists no TS2OTEL_* variables; the reference table may have changed shape, "
+            "and an empty set here would make every check below pass vacuously" % ENV_DOC
+        )
     return names
 
 
@@ -183,9 +184,11 @@ def load_credential_prefixes():
         die("cannot read %s: %s" % (HELPERS, exc))
     m = CRED_BLOCK_RE.search(body)
     if not m:
-        die("%s no longer defines tailscale2otel.credentialPaths in the expected shape; "
+        die(
+            "%s no longer defines tailscale2otel.credentialPaths in the expected shape; "
             "an empty credential set would make the inline-credential check pass vacuously"
-            % HELPERS)
+            % HELPERS
+        )
     paths = [p.strip() for p in m.group(1).split("\n") if p.strip()]
     if not paths:
         die("tailscale2otel.credentialPaths parsed as empty; refusing to check nothing")
@@ -259,8 +262,10 @@ def hub_injected_asset(path):
         return True
     if result.returncode == 1:
         return False
-    die("cannot verify hub-generated asset %s: git check-ignore exited %d"
-        % (path, result.returncode))
+    die(
+        "cannot verify hub-generated asset %s: git check-ignore exited %d"
+        % (path, result.returncode)
+    )
 
 
 def check_social_images():
@@ -274,10 +279,18 @@ def check_social_images():
             problems.append((source, field, "declared social-image path is empty"))
             continue
         path = raw_path.strip()
-        if (path.startswith(("/", "//")) or re.match(r"^[A-Za-z][A-Za-z0-9+.-]*://", path)
-                or "\\" in path):
-            problems.append((source, "%s=%s" % (field, path),
-                             "social-image metadata must name a repository-relative asset"))
+        if (
+            path.startswith(("/", "//"))
+            or re.match(r"^[A-Za-z][A-Za-z0-9+.-]*://", path)
+            or "\\" in path
+        ):
+            problems.append(
+                (
+                    source,
+                    "%s=%s" % (field, path),
+                    "social-image metadata must name a repository-relative asset",
+                )
+            )
             continue
         target = os.path.realpath(os.path.join(docs_root, path))
         try:
@@ -285,21 +298,32 @@ def check_social_images():
         except ValueError:
             inside_docs = False
         if not inside_docs:
-            problems.append((source, "%s=%s" % (field, path),
-                             "social-image path escapes the docs directory"))
+            problems.append(
+                (source, "%s=%s" % (field, path), "social-image path escapes the docs directory")
+            )
             continue
         if path in HUB_SOCIAL_IMAGES:
             if hub_injected_asset(path):
                 continue
             if os.path.isfile(target):
-                problems.append((source, "%s=%s" % (field, path),
-                                 "hub-generated asset exists but is not git-ignored"))
+                problems.append(
+                    (
+                        source,
+                        "%s=%s" % (field, path),
+                        "hub-generated asset exists but is not git-ignored",
+                    )
+                )
                 continue
         elif os.path.isfile(target):
             continue
-        problems.append((source, "%s=%s" % (field, path),
-                         "declared social-image asset is missing; add the asset or remove "
-                         "unsupported metadata"))
+        problems.append(
+            (
+                source,
+                "%s=%s" % (field, path),
+                "declared social-image asset is missing; add the asset or remove "
+                "unsupported metadata",
+            )
+        )
     return checked, problems
 
 
@@ -329,13 +353,18 @@ def extract(path):
     """
     with open(path, encoding="utf-8") as f:
         body = f.read()
-    return (SET_RE.findall(body), ENV_RE.findall(body),
-            SET_FILE_RE.findall(body), FROM_LITERAL_RE.findall(body))
+    return (
+        SET_RE.findall(body),
+        ENV_RE.findall(body),
+        SET_FILE_RE.findall(body),
+        FROM_LITERAL_RE.findall(body),
+    )
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--list", action="store_true", help="print everything extracted")
     args = ap.parse_args()
 
@@ -358,55 +387,91 @@ def main():
         set_keys, env_vars, set_file_keys, literals = extract(path)
         for var in literals:
             inline_cred_checked += 1
-            problems.append((rel, "--from-literal %s=<value>" % var,
-                             "puts a CREDENTIAL inline on the command line, same exposure as "
-                             "--set. Use --from-file or --from-env-file with a mode-0600 file "
-                             "(#341)"))
+            problems.append(
+                (
+                    rel,
+                    "--from-literal %s=<value>" % var,
+                    "puts a CREDENTIAL inline on the command line, same exposure as "
+                    "--set. Use --from-file or --from-env-file with a mode-0600 file "
+                    "(#341)",
+                )
+            )
         for key in set_keys + set_file_keys:
             checked += 1
             if not resolves(key):
-                problems.append((rel, "--set %s" % key,
-                                 "no such chart value; helm accepts unknown --set paths "
-                                 "SILENTLY, so this documented command installs without it"))
+                problems.append(
+                    (
+                        rel,
+                        "--set %s" % key,
+                        "no such chart value; helm accepts unknown --set paths "
+                        "SILENTLY, so this documented command installs without it",
+                    )
+                )
         for key in set_keys:
             inline_cred_checked += 1
             if is_credential(key, cred_prefixes):
-                problems.append((rel, "--set %s=<value>" % key,
-                                 "puts a CREDENTIAL inline on the command line, where it lands "
-                                 "in shell history and is visible in `ps` to every other user on "
-                                 "the machine. Document a pre-created existingSecret, --set-file, "
-                                 "or -f with a mode-0600 values file instead (#341)"))
+                problems.append(
+                    (
+                        rel,
+                        "--set %s=<value>" % key,
+                        "puts a CREDENTIAL inline on the command line, where it lands "
+                        "in shell history and is visible in `ps` to every other user on "
+                        "the machine. Document a pre-created existingSecret, --set-file, "
+                        "or -f with a mode-0600 values file instead (#341)",
+                    )
+                )
         for var in env_vars:
             checked += 1
             if var not in known_env:
-                problems.append((rel, "-e %s" % var,
-                                 "not a real TS2OTEL_* variable; the config loader ignores "
-                                 "unknown variables, so this silently takes the default"))
+                problems.append(
+                    (
+                        rel,
+                        "-e %s" % var,
+                        "not a real TS2OTEL_* variable; the config loader ignores "
+                        "unknown variables, so this silently takes the default",
+                    )
+                )
         if args.list and (set_keys or env_vars or set_file_keys):
-            print("%s: %d --set keys, %d --set-file keys, %d env vars"
-                  % (rel, len(set_keys), len(set_file_keys), len(env_vars)))
+            print(
+                "%s: %d --set keys, %d --set-file keys, %d env vars"
+                % (rel, len(set_keys), len(set_file_keys), len(env_vars))
+            )
 
-    print("checked %d documented keys across %d files (%d --set keys screened for inline "
-          "credentials against %d credential prefixes; %d social-image declarations checked)"
-          % (checked, len(doc_files()), inline_cred_checked, len(cred_prefixes),
-             social_images_checked))
+    print(
+        "checked %d documented keys across %d files (%d --set keys screened for inline "
+        "credentials against %d credential prefixes; %d social-image declarations checked)"
+        % (
+            checked,
+            len(doc_files()),
+            inline_cred_checked,
+            len(cred_prefixes),
+            social_images_checked,
+        )
+    )
     if not inline_cred_checked:
-        print("check_doc_commands: no --set key was screened for inline credentials — the "
-              "extractor is broken or the docs carry no helm commands; either way the #341 "
-              "check passed vacuously and this is not a pass", file=sys.stderr)
+        print(
+            "check_doc_commands: no --set key was screened for inline credentials — the "
+            "extractor is broken or the docs carry no helm commands; either way the #341 "
+            "check passed vacuously and this is not a pass",
+            file=sys.stderr,
+        )
         return 1
     if not checked:
-        print("check_doc_commands: extracted nothing at all — the extractor is broken or the "
-              "docs no longer carry install commands, either way this is not a pass",
-              file=sys.stderr)
+        print(
+            "check_doc_commands: extracted nothing at all — the extractor is broken or the "
+            "docs no longer carry install commands, either way this is not a pass",
+            file=sys.stderr,
+        )
         return 1
 
     problems += metadata_problems
     for rel, what, why in problems:
         print("  %s: %s — %s" % (rel, what, why), file=sys.stderr)
     if problems:
-        print("\n%d documented command or metadata declaration(s) failed validation."
-              % len(problems), file=sys.stderr)
+        print(
+            "\n%d documented command or metadata declaration(s) failed validation." % len(problems),
+            file=sys.stderr,
+        )
         return 1
     return 0
 

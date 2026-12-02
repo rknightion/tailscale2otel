@@ -39,8 +39,11 @@ MIN_DESC_LEN = 20
 
 
 def _matching_gates(conditional_rendering):
-    return [i["spec"]["variable"] for i in conditional_rendering["spec"]["items"]
-            if i["kind"] == "ConditionalRenderingVariable" and i["spec"]["operator"] == "matches"]
+    return [
+        i["spec"]["variable"]
+        for i in conditional_rendering["spec"]["items"]
+        if i["kind"] == "ConditionalRenderingVariable" and i["spec"]["operator"] == "matches"
+    ]
 
 
 def gated_row_panels(doc):
@@ -89,16 +92,21 @@ class GatedRowPanelDescriptionTest(unittest.TestCase):
     def test_the_scan_finds_a_reasonable_number_of_gated_panels(self):
         # Guards the guard: if the layout walk regresses to finding nothing, the checks
         # below pass vacuously on an empty population.
-        self.assertGreaterEqual(len(self.rows), 150,
-                                 "found suspiciously few panels in conditionally-rendered rows")
+        self.assertGreaterEqual(
+            len(self.rows), 150, "found suspiciously few panels in conditionally-rendered rows"
+        )
 
     def test_every_panel_in_a_conditionally_rendered_row_has_a_real_description(self):
-        offenders = [(row, panel) for (row, panel, desc) in self.rows
-                     if len(desc.strip()) < MIN_DESC_LEN]
-        self.assertEqual(offenders, [],
-                         "panel(s) in a conditionally-rendered row with no (or too short) a "
-                         "description — an operator who sees the row rendered has no idea "
-                         "what it shows or what its absence would have meant: %r" % offenders)
+        offenders = [
+            (row, panel) for (row, panel, desc) in self.rows if len(desc.strip()) < MIN_DESC_LEN
+        ]
+        self.assertEqual(
+            offenders,
+            [],
+            "panel(s) in a conditionally-rendered row with no (or too short) a "
+            "description — an operator who sees the row rendered has no idea "
+            "what it shows or what its absence would have meant: %r" % offenders,
+        )
 
 
 class NegativeTestFiresTest(unittest.TestCase):
@@ -111,19 +119,50 @@ class NegativeTestFiresTest(unittest.TestCase):
         for i, desc in enumerate(panel_descs):
             name = "p%d" % i
             elements[name] = {"spec": {"title": "Panel %d" % i, "description": desc}}
-            items.append({"kind": "GridLayoutItem",
-                          "spec": {"element": {"kind": "ElementReference", "name": name}}})
-        row = {"kind": "RowsLayoutRow", "spec": {
-            "title": "Fake row", "layout": {"kind": "GridLayout", "spec": {"items": items}}}}
+            items.append(
+                {
+                    "kind": "GridLayoutItem",
+                    "spec": {"element": {"kind": "ElementReference", "name": name}},
+                }
+            )
+        row = {
+            "kind": "RowsLayoutRow",
+            "spec": {
+                "title": "Fake row",
+                "layout": {"kind": "GridLayout", "spec": {"items": items}},
+            },
+        }
         if row_gate:
-            row["spec"]["conditionalRendering"] = {"spec": {"items": [
-                {"kind": "ConditionalRenderingVariable", "spec": {"variable": row_gate, "operator": "matches"}}]}}
-        tab = {"spec": {"title": "Fake tab", "layout": {"kind": "RowsLayout", "spec": {"rows": [row]}}}}
+            row["spec"]["conditionalRendering"] = {
+                "spec": {
+                    "items": [
+                        {
+                            "kind": "ConditionalRenderingVariable",
+                            "spec": {"variable": row_gate, "operator": "matches"},
+                        }
+                    ]
+                }
+            }
+        tab = {
+            "spec": {"title": "Fake tab", "layout": {"kind": "RowsLayout", "spec": {"rows": [row]}}}
+        }
         if tab_gate:
-            tab["spec"]["conditionalRendering"] = {"spec": {"items": [
-                {"kind": "ConditionalRenderingVariable", "spec": {"variable": tab_gate, "operator": "matches"}}]}}
-        return {"spec": {"elements": elements,
-                         "layout": {"kind": "TabsLayout", "spec": {"tabs": [tab]}}}}
+            tab["spec"]["conditionalRendering"] = {
+                "spec": {
+                    "items": [
+                        {
+                            "kind": "ConditionalRenderingVariable",
+                            "spec": {"variable": tab_gate, "operator": "matches"},
+                        }
+                    ]
+                }
+            }
+        return {
+            "spec": {
+                "elements": elements,
+                "layout": {"kind": "TabsLayout", "spec": {"tabs": [tab]}},
+            }
+        }
 
     def test_gate_fires_on_a_missing_description_in_a_row_gated_panel(self):
         doc = self._doc(tab_gate=None, row_gate="has_x", panel_descs=[""])

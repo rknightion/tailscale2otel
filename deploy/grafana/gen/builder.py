@@ -36,16 +36,35 @@ TEMPO_DS_TEXT = TEMPO_DS_VALUE = "grafanacloud-traces"
 PYROSCOPE_DS_TEXT = PYROSCOPE_DS_VALUE = "grafanacloud-profiles"
 
 RI = "$__rate_interval"
-WIN_FAST = "10m"   # last_over_time window for frequently-scraped series (devices, nodes, scrape, runtime)
-WIN_SLOW = "2h"    # last_over_time window for slowly-scraped config series (acl, dns, settings, keys, users)
+WIN_FAST = (
+    "10m"  # last_over_time window for frequently-scraped series (devices, nodes, scrape, runtime)
+)
+WIN_SLOW = (
+    "2h"  # last_over_time window for slowly-scraped config series (acl, dns, settings, keys, users)
+)
 
 # Resource/infra labels that clutter every instant-vector table; hidden by default.
-TBL_NOISE = ["Time", "__name__", "job", "instance", "service_instance_id",
-             "service_name", "service_namespace", "deployment_environment_name",
-             "otel_scope_name", "otel_scope_version", "Value"]
+TBL_NOISE = [
+    "Time",
+    "__name__",
+    "job",
+    "instance",
+    "service_instance_id",
+    "service_name",
+    "service_namespace",
+    "deployment_environment_name",
+    "otel_scope_name",
+    "otel_scope_version",
+    "Value",
+]
 
-TBL_META = ["tailscale_tailnet", "tailscale2otel_provider", "deployment_environment_name",
-            "otel_scope_name", "otel_scope_version"]
+TBL_META = [
+    "tailscale_tailnet",
+    "tailscale2otel_provider",
+    "deployment_environment_name",
+    "otel_scope_name",
+    "otel_scope_version",
+]
 
 ELEMENTS = {}
 _id = 0
@@ -90,8 +109,11 @@ def q_hist(quantile, metric):
     builder.hq() cannot be reused here: it appends `_bucket` to whatever string
     it is given, so a selector would come out as `metric{...}_bucket`.
     """
-    return ("histogram_quantile(%s, sum by (le) (rate(%s[%s])))"
-            % (quantile, sel(metric + "_bucket"), RI))
+    return "histogram_quantile(%s, sum by (le) (rate(%s[%s])))" % (
+        quantile,
+        sel(metric + "_bucket"),
+        RI,
+    )
 
 
 # The state key #393 is shared by the audit-pipeline panels that moved to the
@@ -117,12 +139,28 @@ STATE_KEY = (
 # low-level builders
 # ---------------------------------------------------------------------------
 
+
 def prom_t(expr, legend="", refid="A", instant=False, fmt="time_series"):
-    return {"kind": "PanelQuery", "spec": {"refId": refid, "hidden": False,
-            "query": {"kind": "DataQuery", "version": "v0", "group": "",
-                      "datasource": {"name": "${ds_prometheus}"},
-                      "spec": {"expr": expr, "instant": instant, "range": (not instant),
-                               "legendFormat": legend, "format": fmt}}}}
+    return {
+        "kind": "PanelQuery",
+        "spec": {
+            "refId": refid,
+            "hidden": False,
+            "query": {
+                "kind": "DataQuery",
+                "version": "v0",
+                "group": "",
+                "datasource": {"name": "${ds_prometheus}"},
+                "spec": {
+                    "expr": expr,
+                    "instant": instant,
+                    "range": (not instant),
+                    "legendFormat": legend,
+                    "format": fmt,
+                },
+            },
+        },
+    }
 
 
 def acl_change_evidence(authoritative, observed, window=WIN_SLOW):
@@ -137,11 +175,25 @@ def acl_change_evidence(authoritative, observed, window=WIN_SLOW):
 
 
 def loki_t(expr, refid="A", instant=False, maxlines=200, legend=""):
-    return {"kind": "PanelQuery", "spec": {"refId": refid, "hidden": False,
-            "query": {"kind": "DataQuery", "version": "v0", "group": "",
-                      "datasource": {"name": "${ds_loki}"},
-                      "spec": {"expr": expr, "queryType": ("instant" if instant else "range"),
-                               "maxLines": maxlines, "legendFormat": legend}}}}
+    return {
+        "kind": "PanelQuery",
+        "spec": {
+            "refId": refid,
+            "hidden": False,
+            "query": {
+                "kind": "DataQuery",
+                "version": "v0",
+                "group": "",
+                "datasource": {"name": "${ds_loki}"},
+                "spec": {
+                    "expr": expr,
+                    "queryType": ("instant" if instant else "range"),
+                    "maxLines": maxlines,
+                    "legendFormat": legend,
+                },
+            },
+        },
+    }
 
 
 def tempo_t(query, refid="A", query_type="traceql", table_type="traces"):
@@ -154,26 +206,54 @@ def tempo_t(query, refid="A", query_type="traceql", table_type="traces"):
     # Raw strings preserve Grafana's regex escapes for dotted tailnet names.
     selector, closing, pipeline = query.partition("}")
     body = selector.removeprefix("{")
-    query = ('({' + body + ' && `${tailnet:regex}` = `.*`} || {' + body +
-             ' && `${tailnet:regex}` != `.*` && '
-             'span.tailscale.tailnet =~ `${tailnet:regex}`})' + pipeline)
-    return {"kind": "PanelQuery", "spec": {"refId": refid, "hidden": False,
-            "query": {"kind": "DataQuery", "version": "v0", "group": "",
-                      "datasource": {"name": "${ds_tempo}"},
-                      "spec": {"query": query, "queryType": query_type, "tableType": table_type}}}}
+    query = (
+        "({"
+        + body
+        + " && `${tailnet:regex}` = `.*`} || {"
+        + body
+        + " && `${tailnet:regex}` != `.*` && "
+        "span.tailscale.tailnet =~ `${tailnet:regex}`})" + pipeline
+    )
+    return {
+        "kind": "PanelQuery",
+        "spec": {
+            "refId": refid,
+            "hidden": False,
+            "query": {
+                "kind": "DataQuery",
+                "version": "v0",
+                "group": "",
+                "datasource": {"name": "${ds_tempo}"},
+                "spec": {"query": query, "queryType": query_type, "tableType": table_type},
+            },
+        },
+    }
 
 
 def pyroscope_t(profile_type, refid="A", query_type="metrics", max_nodes=None):
     """Pyroscope query for a time series (`metrics`) or bounded flame graph (`profile`)."""
-    spec = {"profileTypeId": profile_type,
-            "labelSelector": '{service_name="tailscale2otel"}',
-            "groupBy": [], "queryType": query_type}
+    spec = {
+        "profileTypeId": profile_type,
+        "labelSelector": '{service_name="tailscale2otel"}',
+        "groupBy": [],
+        "queryType": query_type,
+    }
     if max_nodes is not None:
         spec["maxNodes"] = max_nodes
-    return {"kind": "PanelQuery", "spec": {"refId": refid, "hidden": False,
-            "query": {"kind": "DataQuery", "version": "v0",
-                      "group": "grafana-pyroscope-datasource",
-                      "datasource": {"name": "${ds_pyroscope}"}, "spec": spec}}}
+    return {
+        "kind": "PanelQuery",
+        "spec": {
+            "refId": refid,
+            "hidden": False,
+            "query": {
+                "kind": "DataQuery",
+                "version": "v0",
+                "group": "grafana-pyroscope-datasource",
+                "datasource": {"name": "${ds_pyroscope}"},
+                "spec": spec,
+            },
+        },
+    }
 
 
 def thr(steps, mode="absolute"):
@@ -201,12 +281,13 @@ def check_bool_polarity(title, mappings, thresholds):
         opts = m.get("options") or {}
         if "0" not in opts or "1" not in opts:
             continue
-        for (key, step) in (("0", steps[0]), ("1", steps[1])):
+        for key, step in (("0", steps[0]), ("1", steps[1])):
             if opts[key]["color"] != step["color"]:
                 raise ValueError(
                     "panel %r: value map colours %s for %s but its threshold says %s — "
                     "pick the semantic map that matches the panel's polarity (see maps.py)"
-                    % (title, opts[key]["color"], key, step["color"]))
+                    % (title, opts[key]["color"], key, step["color"])
+                )
 
 
 def organize(exclude=None, rename=None, index=None):
@@ -214,9 +295,17 @@ def organize(exclude=None, rename=None, index=None):
         raise ValueError("a renamed table column cannot also be excluded")
     if index is None and rename:
         index = {name: i for i, name in enumerate(rename)}
-    return {"kind": "Transformation", "group": "organize", "spec": {"options": {
-        "excludeByName": {k: True for k in (exclude or [])},
-        "renameByName": rename or {}, "indexByName": index or {}}}}
+    return {
+        "kind": "Transformation",
+        "group": "organize",
+        "spec": {
+            "options": {
+                "excludeByName": {k: True for k in (exclude or [])},
+                "renameByName": rename or {},
+                "indexByName": index or {},
+            }
+        },
+    }
 
 
 def joined(expr, by):
@@ -250,17 +339,34 @@ def merge():
 def has_verdict_color(value):
     """Whether a mapping declares a color beyond the neutral text/absence colors."""
     if isinstance(value, dict):
-        return (value.get("color") not in (None, "gray", "text")
-                or any(has_verdict_color(v) for v in value.values()))
+        return value.get("color") not in (None, "gray", "text") or any(
+            has_verdict_color(v) for v in value.values()
+        )
     if isinstance(value, list):
         return any(has_verdict_color(v) for v in value)
     return False
 
 
-def panel(title, ptype, targets, unit=None, desc="", min_=None, max_=None,
-          mappings=None, thresholds=None, custom=None, options=None,
-          overrides=None, decimals=None, version=VERSION, novalue=None,
-          transformations=None, population="selected", late=False):
+def panel(
+    title,
+    ptype,
+    targets,
+    unit=None,
+    desc="",
+    min_=None,
+    max_=None,
+    mappings=None,
+    thresholds=None,
+    custom=None,
+    options=None,
+    overrides=None,
+    decimals=None,
+    version=VERSION,
+    novalue=None,
+    transformations=None,
+    population="selected",
+    late=False,
+):
     global _id, _late_id
     if ptype == "table" and any(t.get("group") == "merge" for t in transformations or []):
         check_merged_table(title, targets)
@@ -268,14 +374,33 @@ def panel(title, ptype, targets, unit=None, desc="", min_=None, max_=None,
         raise ValueError("unknown panel population: %s" % population)
     if ptype == "barchart" and "reduceOptions" in (options or {}):
         raise ValueError("bar charts cannot use reducer options")
-    if ptype in {"stat", "gauge", "bargauge"} and thresholds and not any(
+    if (
+        ptype in {"stat", "gauge", "bargauge"}
+        and thresholds
+        and not any(
             m.get("type") == "special" and m.get("options", {}).get("match") == "null"
-            for m in mappings or []):
-        mappings = list(mappings or []) + [{"type": "special", "options": {
-            "match": "null", "result": {"text": novalue if novalue is not None else "No data",
-                                         "color": "gray"}}}]
+            for m in mappings or []
+        )
+    ):
+        mappings = list(mappings or []) + [
+            {
+                "type": "special",
+                "options": {
+                    "match": "null",
+                    "result": {
+                        "text": novalue if novalue is not None else "No data",
+                        "color": "gray",
+                    },
+                },
+            }
+        ]
     options = dict(options or {})
-    if ptype == "stat" and not thresholds and not has_verdict_color(mappings) and options.get("colorMode") == "value":
+    if (
+        ptype == "stat"
+        and not thresholds
+        and not has_verdict_color(mappings)
+        and options.get("colorMode") == "value"
+    ):
         options["colorMode"] = "none"
     if ptype == "bargauge" and thresholds and options.get("displayMode") == "gradient":
         options["displayMode"] = "basic"
@@ -287,7 +412,9 @@ def panel(title, ptype, targets, unit=None, desc="", min_=None, max_=None,
         _id += 1
         pid = _id
     name = "panel-%d" % pid
-    for i, _t in enumerate(targets):  # distinct refIds (A, B, C, ...) — duplicate refIds blank a panel
+    for i, _t in enumerate(
+        targets
+    ):  # distinct refIds (A, B, C, ...) — duplicate refIds blank a panel
         _t["spec"]["refId"] = chr(65 + i)
     defaults = {}
     if unit is not None:
@@ -295,13 +422,18 @@ def panel(title, ptype, targets, unit=None, desc="", min_=None, max_=None,
             measures = []
             for transform in transformations or []:
                 if transform.get("group") == "organize":
-                    for field, display in transform["spec"]["options"].get("renameByName", {}).items():
+                    for field, display in (
+                        transform["spec"]["options"].get("renameByName", {}).items()
+                    ):
                         if field == "Value" or field.startswith("Value #"):
                             measures.append(display)
             overrides = list(overrides or []) + [
-                {"matcher": {"id": "byName", "options": field},
-                 "properties": [{"id": "unit", "value": unit}]}
-                for field in measures or ["Value"]]
+                {
+                    "matcher": {"id": "byName", "options": field},
+                    "properties": [{"id": "unit", "value": unit}],
+                }
+                for field in measures or ["Value"]
+            ]
         else:
             defaults["unit"] = unit
     if decimals is not None:
@@ -317,18 +449,42 @@ def panel(title, ptype, targets, unit=None, desc="", min_=None, max_=None,
     if novalue is not None:
         defaults["noValue"] = novalue
         if ptype == "table":
-            overrides = [{"matcher": {"id": "byRegexp", "options": ".*"},
-                          "properties": [{"id": "noValue", "value": "-"}]}] + list(overrides or [])
+            overrides = [
+                {
+                    "matcher": {"id": "byRegexp", "options": ".*"},
+                    "properties": [{"id": "noValue", "value": "-"}],
+                }
+            ] + list(overrides or [])
     if custom:
         defaults["custom"] = custom
     if ptype == "table" and transformations is None:
         transformations = [organize(exclude=TBL_NOISE + TBL_META)]
-    ELEMENTS[name] = {"kind": "Panel", "spec": {
-        "id": pid, "title": title, "description": desc, "links": [],
-        "data": {"kind": "QueryGroup", "spec": {
-            "queries": targets, "queryOptions": {}, "transformations": transformations or []}},
-        "vizConfig": {"kind": "VizConfig", "group": ptype, "version": version, "spec": {
-            "options": options or {}, "fieldConfig": {"defaults": defaults, "overrides": overrides or []}}}}}
+    ELEMENTS[name] = {
+        "kind": "Panel",
+        "spec": {
+            "id": pid,
+            "title": title,
+            "description": desc,
+            "links": [],
+            "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                    "queries": targets,
+                    "queryOptions": {},
+                    "transformations": transformations or [],
+                },
+            },
+            "vizConfig": {
+                "kind": "VizConfig",
+                "group": ptype,
+                "version": version,
+                "spec": {
+                    "options": options or {},
+                    "fieldConfig": {"defaults": defaults, "overrides": overrides or []},
+                },
+            },
+        },
+    }
     if population == "fleet":
         # Generator-only metadata, consumed at the leaf-tab scoping boundary.
         ELEMENTS[name]["_population"] = population
@@ -337,9 +493,15 @@ def panel(title, ptype, targets, unit=None, desc="", min_=None, max_=None,
 
 # convenience option blocks -------------------------------------------------
 
+
 def stat_opts(calc="lastNotNull", color="value", graph="none", text="auto"):
-    return {"reduceOptions": {"calcs": [calc], "fields": "", "values": False},
-            "colorMode": color, "graphMode": graph, "textMode": text, "justifyMode": "auto"}
+    return {
+        "reduceOptions": {"calcs": [calc], "fields": "", "values": False},
+        "colorMode": color,
+        "graphMode": graph,
+        "textMode": text,
+        "justifyMode": "auto",
+    }
 
 
 # Grafana's own "Hide lines and areas" annotation option (#1211). Stored point annotations
@@ -352,15 +514,28 @@ def annotations_off_canvas():
 
 
 def ts_opts(placement="bottom", mode="list", calcs=None, tt="multi"):
-    return {"legend": {"displayMode": mode, "placement": placement, "showLegend": True,
-                       "calcs": calcs or []},
-            "tooltip": {"mode": tt, "sort": "desc"},
-            "annotations": annotations_off_canvas()}
+    return {
+        "legend": {
+            "displayMode": mode,
+            "placement": placement,
+            "showLegend": True,
+            "calcs": calcs or [],
+        },
+        "tooltip": {"mode": tt, "sort": "desc"},
+        "annotations": annotations_off_canvas(),
+    }
 
 
 def ts_custom(style="line", fill=15, width=1, stack=None, points="never", grad="opacity"):
-    c = {"drawStyle": style, "lineInterpolation": "smooth", "lineWidth": width,
-         "fillOpacity": fill, "showPoints": points, "gradientMode": grad, "axisPlacement": "auto"}
+    c = {
+        "drawStyle": style,
+        "lineInterpolation": "smooth",
+        "lineWidth": width,
+        "fillOpacity": fill,
+        "showPoints": points,
+        "gradientMode": grad,
+        "axisPlacement": "auto",
+    }
     if stack:
         c["stacking"] = {"mode": stack, "group": "A"}
     return c
@@ -370,37 +545,62 @@ def bargauge_opts(calc="lastNotNull", orient="horizontal", mode="gradient"):
     # values=False: reduce each series to ONE bar via `calc`. values=True renders one
     # bar per sample over the time range (a wall of identical bars), which hides the
     # per-series legend (the "loads of 6's" / "just owner/active/member" symptom).
-    return {"reduceOptions": {"calcs": [calc], "fields": "", "values": False},
-            "orientation": orient, "displayMode": mode, "showUnfilled": True}
+    return {
+        "reduceOptions": {"calcs": [calc], "fields": "", "values": False},
+        "orientation": orient,
+        "displayMode": mode,
+        "showUnfilled": True,
+    }
 
 
 def barchart_opts(legend=False):
-    return {"orientation": "horizontal", "showValue": "auto", "stacking": "none",
-            "legend": {"showLegend": legend, "displayMode": "list", "placement": "bottom"},
-            "tooltip": {"mode": "single", "sort": "none"}}
+    return {
+        "orientation": "horizontal",
+        "showValue": "auto",
+        "stacking": "none",
+        "legend": {"showLegend": legend, "displayMode": "list", "placement": "bottom"},
+        "tooltip": {"mode": "single", "sort": "none"},
+    }
 
 
 def pie_opts():
-    return {"displayLabels": ["name", "percent"],
-            "legend": {"displayMode": "table", "placement": "right", "showLegend": True}}
+    return {
+        "displayLabels": ["name", "percent"],
+        "legend": {"displayMode": "table", "placement": "right", "showLegend": True},
+    }
 
 
 def geomap_opts(location_field="lookup"):
-    return {"view": {"id": "fit", "lat": 0, "lon": 0, "zoom": 1},
-            "controls": {"showZoom": True, "showAttribution": True},
-            "layers": [{"type": "markers", "name": "Devices",
-                        "location": {"mode": "lookup", "lookup": location_field,
-                                     "gazetteer": "public/gazetteer/countries.json"},
-                        "config": {"showLegend": True,
-                                   "style": {"size": {"field": "Devices", "fixed": 5,
-                                                      "min": 4, "max": 20}}}}]}
+    return {
+        "view": {"id": "fit", "lat": 0, "lon": 0, "zoom": 1},
+        "controls": {"showZoom": True, "showAttribution": True},
+        "layers": [
+            {
+                "type": "markers",
+                "name": "Devices",
+                "location": {
+                    "mode": "lookup",
+                    "lookup": location_field,
+                    "gazetteer": "public/gazetteer/countries.json",
+                },
+                "config": {
+                    "showLegend": True,
+                    "style": {"size": {"field": "Devices", "fixed": 5, "min": 4, "max": 20}},
+                },
+            }
+        ],
+    }
 
 
 def state_timeline_opts(per_page=None):
-    options = {"mergeValues": True, "showValue": "auto", "alignValue": "left",
-               "legend": {"displayMode": "list", "placement": "bottom", "showLegend": True},
-               "tooltip": {"mode": "single", "sort": "none"},
-               "annotations": annotations_off_canvas()}
+    options = {
+        "mergeValues": True,
+        "showValue": "auto",
+        "alignValue": "left",
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": True},
+        "tooltip": {"mode": "single", "sort": "none"},
+        "annotations": annotations_off_canvas(),
+    }
     if per_page is not None:
         options["perPage"] = per_page
     return options
@@ -408,26 +608,50 @@ def state_timeline_opts(per_page=None):
 
 def annolist_opts(tags, limit=100):
     """Grafana annotation list over the org-wide store, within the dashboard time range."""
-    return {"onlyFromThisDashboard": False, "onlyInTimeRange": True, "tags": list(tags),
-            "limit": limit, "showUser": False, "showTime": True, "showTags": True,
-            "navigateBefore": "10m", "navigateAfter": "10m", "navigateToPanel": False}
+    return {
+        "onlyFromThisDashboard": False,
+        "onlyInTimeRange": True,
+        "tags": list(tags),
+        "limit": limit,
+        "showUser": False,
+        "showTime": True,
+        "showTags": True,
+        "navigateBefore": "10m",
+        "navigateAfter": "10m",
+        "navigateToPanel": False,
+    }
 
 
 def heatmap_opts():
-    return {"calculate": False, "cellValues": {"unit": "cps"}, "yAxis": {"axisPlacement": "left", "unit": "s"},
-            "legend": {"show": True},
-            "tooltip": {"show": True, "yHistogram": False}}
+    return {
+        "calculate": False,
+        "cellValues": {"unit": "cps"},
+        "yAxis": {"axisPlacement": "left", "unit": "s"},
+        "legend": {"show": True},
+        "tooltip": {"show": True, "yHistogram": False},
+    }
 
 
 def sankey_opts(value_field="Value"):
-    return {"monochrome": False, "nodeColor": "grey", "nodeWidth": 30,
-            "nodePadding": 24, "labelSize": 12, "iteration": 7,
-            "valueField": value_field}
+    return {
+        "monochrome": False,
+        "nodeColor": "grey",
+        "nodeWidth": 30,
+        "nodePadding": 24,
+        "labelSize": 12,
+        "iteration": 7,
+        "valueField": value_field,
+    }
 
 
 def treemap_opts(label_field, size_field, group_field=None):
-    options = {"labelBy": label_field, "sizeBy": size_field, "colorBy": size_field,
-               "tiling": "squarify", "separator": ""}
+    options = {
+        "labelBy": label_field,
+        "sizeBy": size_field,
+        "colorBy": size_field,
+        "tiling": "squarify",
+        "separator": "",
+    }
     if group_field is not None:
         options["groupBy"] = group_field
     return options
@@ -442,9 +666,17 @@ def treemap_opts(label_field, size_field, group_field=None):
 # exactly what the live top-talker panels rendered (#391: "no device labels, a
 # time-like category"). Excluding the noise is not enough on its own: pin xField too,
 # so the category is stated rather than inferred from column order.
-BAR_NOISE = ["Time", "__name__", "job", "instance", "service_instance_id",
-             "service_name", "service_namespace", "tailscale_tailnet",
-             "tailscale2otel_provider"]
+BAR_NOISE = [
+    "Time",
+    "__name__",
+    "job",
+    "instance",
+    "service_instance_id",
+    "service_name",
+    "service_namespace",
+    "tailscale_tailnet",
+    "tailscale2otel_provider",
+]
 
 
 def category_bar_opts(xfield):
@@ -455,24 +687,40 @@ def category_bar_opts(xfield):
 
 
 def logs_opts(wrap=True):
-    return {"showTime": True, "showLabels": False, "wrapLogMessage": wrap,
-            "prettifyLogMessage": False, "enableLogDetails": True,
-            "dedupStrategy": "none", "sortOrder": "Descending"}
+    return {
+        "showTime": True,
+        "showLabels": False,
+        "wrapLogMessage": wrap,
+        "prettifyLogMessage": False,
+        "enableLogDetails": True,
+        "dedupStrategy": "none",
+        "sortOrder": "Descending",
+    }
 
 
 # layout builders -----------------------------------------------------------
 
+
 def place(panel_specs):
     items = []
     x = y = rowh = 0
-    for (name, w, h) in panel_specs:
+    for name, w, h in panel_specs:
         if x + w > 24:
             x = 0
             y += rowh
             rowh = 0
-        items.append({"kind": "GridLayoutItem", "spec": {
-            "x": x, "y": y, "width": w, "height": h,
-            "element": {"kind": "ElementReference", "name": name}}})
+        items.append(
+            {
+                "kind": "GridLayoutItem",
+                "spec": {
+                    "x": x,
+                    "y": y,
+                    "width": w,
+                    "height": h,
+                    "element": {"kind": "ElementReference", "name": name},
+                },
+            }
+        )
         x += w
         rowh = max(rowh, h)
     return {"kind": "GridLayout", "spec": {"items": items}}
@@ -493,21 +741,29 @@ def derp_byte_fraction(by=""):
     series is lost. Numerator restricts to path="derp"; denominator is all paths. `by` adds a
     grouping label (e.g. "tailscale_node") for the per-node breakdown; empty = fleet-wide."""
     grp = ("by (%s) " % by) if by else ""
+
     def _u(sel):
-        return ('sum %s(label_replace(rate(tailscaled_inbound_bytes_total%s[%s]), "dir", "in", "", "") '
-                'or label_replace(rate(tailscaled_outbound_bytes_total%s[%s]), "dir", "out", "", ""))'
-                % (grp, sel, RI, sel, RI))
-    return '%s / clamp_min(%s, 1)' % (_u('{path="derp"}'), _u(''))
+        return (
+            'sum %s(label_replace(rate(tailscaled_inbound_bytes_total%s[%s]), "dir", "in", "", "") '
+            'or label_replace(rate(tailscaled_outbound_bytes_total%s[%s]), "dir", "out", "", ""))'
+            % (grp, sel, RI, sel, RI)
+        )
+
+    return "%s / clamp_min(%s, 1)" % (_u('{path="derp"}'), _u(""))
 
 
 def cond_item(var, op="matches", value=".+"):
-    return {"kind": "ConditionalRenderingVariable",
-            "spec": {"variable": var, "operator": op, "value": value}}
+    return {
+        "kind": "ConditionalRenderingVariable",
+        "spec": {"variable": var, "operator": op, "value": value},
+    }
 
 
 def cond_group(items, condition="and"):
-    return {"kind": "ConditionalRenderingGroup",
-            "spec": {"visibility": "show", "condition": condition, "items": items}}
+    return {
+        "kind": "ConditionalRenderingGroup",
+        "spec": {"visibility": "show", "condition": condition, "items": items},
+    }
 
 
 def cond_present(var):  # back-compat: show when presence var is non-empty
@@ -536,32 +792,82 @@ _SENTINEL_ORDER = [
     # a pure declaration-order refactor cannot reorder the rendered variables
     # array. Extend at the END for a brand-new sentinel; never reorder
     # existing entries to match a new declaration site.
-    "has_flows", "has_raw_flow", "has_rollup_flow", "has_unique", "has_posture",
-    "has_routes", "has_derp", "has_nodemetrics", "has_stream", "has_webhook",
-    "has_keys", "has_users_pe", "has_invites", "has_api_retry", "has_scrape_err",
+    "has_flows",
+    "has_raw_flow",
+    "has_rollup_flow",
+    "has_unique",
+    "has_posture",
+    "has_routes",
+    "has_derp",
+    "has_nodemetrics",
+    "has_stream",
+    "has_webhook",
+    "has_keys",
+    "has_users_pe",
+    "has_invites",
+    "has_api_retry",
+    "has_scrape_err",
     "is_degraded",
-    "has_path", "has_audit", "has_posture_integration", "has_logstream",
-    "has_services", "has_tailnet_lock", "has_derp_rollup", "has_connectivity",
-    "has_exit", "has_subnet", "has_exit_io", "has_acl_risk", "has_audit_changes",
-    "has_invites_dev", "has_key_scopes", "has_dns_resolver", "has_version_skew",
-    "has_selfobs", "has_api_hist", "has_export_hist", "has_recv_dur", "has_ingest",
-    "has_staleness", "has_pii", "has_key_expiry_hist", "has_rdns", "has_device_attr",
-    "has_svc", "has_dropped", "has_node_curated",
-    "has_device_flags", "has_multitailnet",
-    "pii_node", "pii_perdevice", "pii_emails", "pii_usernames",
-    "pii_actor", "pii_topology",
+    "has_path",
+    "has_audit",
+    "has_posture_integration",
+    "has_logstream",
+    "has_services",
+    "has_tailnet_lock",
+    "has_derp_rollup",
+    "has_connectivity",
+    "has_exit",
+    "has_subnet",
+    "has_exit_io",
+    "has_acl_risk",
+    "has_audit_changes",
+    "has_invites_dev",
+    "has_key_scopes",
+    "has_dns_resolver",
+    "has_version_skew",
+    "has_selfobs",
+    "has_api_hist",
+    "has_export_hist",
+    "has_recv_dur",
+    "has_ingest",
+    "has_staleness",
+    "has_pii",
+    "has_key_expiry_hist",
+    "has_rdns",
+    "has_device_attr",
+    "has_svc",
+    "has_dropped",
+    "has_node_curated",
+    "has_device_flags",
+    "has_multitailnet",
+    "pii_node",
+    "pii_perdevice",
+    "pii_emails",
+    "pii_usernames",
+    "pii_actor",
+    "pii_topology",
     # #462: Kubernetes-audit tab (tabs/k8saudit.py). Appended at the end per the
     # append-only rule — never reorder the entries above.
-    "has_k8s_audit", "has_k8s_sensitive_reads", "has_k8s_exec_sessions",
-    "has_k8s_mutations", "has_k8s_rbac_probes", "has_k8s_sessions",
-    "has_k8s_schema_drift", "pii_command_text",
+    "has_k8s_audit",
+    "has_k8s_sensitive_reads",
+    "has_k8s_exec_sessions",
+    "has_k8s_mutations",
+    "has_k8s_rbac_probes",
+    "has_k8s_sessions",
+    "has_k8s_schema_drift",
+    "pii_command_text",
     # #526: the health dashboard's opt-in subsystems. Appended at the end per the
     # append-only rule. A name listed here but never registered is simply not
     # emitted — this list is an ORDERING allowlist, not a declaration — so it is
     # safe to reserve a name before the row that gates on it exists. The reverse
     # is not: registering a name absent from this list raises.
-    "has_profiling", "has_tls", "has_annotations", "has_metrics_endpoint",
-    "has_processor_queue", "has_log_truncation", "has_siem",
+    "has_profiling",
+    "has_tls",
+    "has_annotations",
+    "has_metrics_endpoint",
+    "has_processor_queue",
+    "has_log_truncation",
+    "has_siem",
     # Wave 12: the opt-in Border0 PAM collector's dedicated tab.
     "has_pam",
     "has_node_service_io",
@@ -640,17 +946,20 @@ def _claim_sentinel(name, scope):
         raise TypeError(
             "sentinel %r: scope must be builder.DASHBOARD or builder.tab_scope(...), "
             "got %r. It is required with no default so a tab module cannot forget "
-            "it and silently re-create a dashboard-level variable." % (name, scope))
+            "it and silently re-create a dashboard-level variable." % (name, scope)
+        )
     if (scope, name) in _sentinels:
         raise ValueError(
             "sentinel %r is already registered in %r; two presence variables cannot "
-            "share a name in one scope (give the second one its own)" % (name, scope))
+            "share a name in one scope (give the second one its own)" % (name, scope)
+        )
     for other in _scopes_by_name.get(name, ()):
         if (other is DASHBOARD) != (scope is DASHBOARD):
             raise ValueError(
                 "sentinel %r is registered at both dashboard scope and tab scope "
                 "(%r and %r). A row referencing it would resolve to whichever "
-                "declaration Grafana finds first — pick one scope." % (name, other, scope))
+                "declaration Grafana finds first — pick one scope." % (name, other, scope)
+            )
     _scopes_by_name.setdefault(name, []).append(scope)
 
 
@@ -663,14 +972,30 @@ def sentinel(name, metric, scope):
     call site can optionally capture it: `HAS_X = sentinel("has_x", "...")`.
     """
     _claim_sentinel(name, scope)
-    _sentinels[(scope, name)] = {"kind": "QueryVariable", "spec": {
-        "name": name, "label": name, "hide": "hideVariable",
-        "query": {"kind": "DataQuery", "version": "v0", "group": "",
-                  "datasource": {"name": "${ds_prometheus}"},
-                  "spec": {"query": "label_values(%s, __name__)" % metric, "refId": name}},
-        "current": {"text": "", "value": ""}, "options": [], "multi": False,
-        "includeAll": False, "allowCustomValue": False, "refresh": "onDashboardLoad",
-        "regex": "", "skipUrlSync": True, "sort": "disabled"}}
+    _sentinels[(scope, name)] = {
+        "kind": "QueryVariable",
+        "spec": {
+            "name": name,
+            "label": name,
+            "hide": "hideVariable",
+            "query": {
+                "kind": "DataQuery",
+                "version": "v0",
+                "group": "",
+                "datasource": {"name": "${ds_prometheus}"},
+                "spec": {"query": "label_values(%s, __name__)" % metric, "refId": name},
+            },
+            "current": {"text": "", "value": ""},
+            "options": [],
+            "multi": False,
+            "includeAll": False,
+            "allowCustomValue": False,
+            "refresh": "onDashboardLoad",
+            "regex": "",
+            "skipUrlSync": True,
+            "sort": "disabled",
+        },
+    }
     return name
 
 
@@ -680,14 +1005,30 @@ def pii_sentinel(name, expr, scope):
     -> notMatches so panels hide only on explicit redaction and stay visible when
     the pii_filter gauge is absent."""
     _claim_sentinel(name, scope)
-    _sentinels[(scope, name)] = {"kind": "QueryVariable", "spec": {
-        "name": name, "label": name, "hide": "hideVariable",
-        "query": {"kind": "DataQuery", "version": "v0", "group": "",
-                  "datasource": {"name": "${ds_prometheus}"},
-                  "spec": {"query": "query_result(%s)" % expr, "refId": name}},
-        "current": {"text": "", "value": ""}, "options": [], "multi": False,
-        "includeAll": False, "allowCustomValue": False, "refresh": "onDashboardLoad",
-        "regex": "", "skipUrlSync": True, "sort": "disabled"}}
+    _sentinels[(scope, name)] = {
+        "kind": "QueryVariable",
+        "spec": {
+            "name": name,
+            "label": name,
+            "hide": "hideVariable",
+            "query": {
+                "kind": "DataQuery",
+                "version": "v0",
+                "group": "",
+                "datasource": {"name": "${ds_prometheus}"},
+                "spec": {"query": "query_result(%s)" % expr, "refId": name},
+            },
+            "current": {"text": "", "value": ""},
+            "options": [],
+            "multi": False,
+            "includeAll": False,
+            "allowCustomValue": False,
+            "refresh": "onDashboardLoad",
+            "regex": "",
+            "skipUrlSync": True,
+            "sort": "disabled",
+        },
+    }
     return name
 
 
@@ -700,14 +1041,30 @@ def raw_sentinel(name, query, scope):
     sentinel().
     """
     _claim_sentinel(name, scope)
-    _sentinels[(scope, name)] = {"kind": "QueryVariable", "spec": {
-        "name": name, "label": name, "hide": "hideVariable",
-        "query": {"kind": "DataQuery", "version": "v0", "group": "",
-                  "datasource": {"name": "${ds_prometheus}"},
-                  "spec": {"query": query, "refId": name}},
-        "current": {"text": "", "value": ""}, "options": [], "multi": False,
-        "includeAll": False, "allowCustomValue": False, "refresh": "onDashboardLoad",
-        "regex": "", "skipUrlSync": True, "sort": "disabled"}}
+    _sentinels[(scope, name)] = {
+        "kind": "QueryVariable",
+        "spec": {
+            "name": name,
+            "label": name,
+            "hide": "hideVariable",
+            "query": {
+                "kind": "DataQuery",
+                "version": "v0",
+                "group": "",
+                "datasource": {"name": "${ds_prometheus}"},
+                "spec": {"query": query, "refId": name},
+            },
+            "current": {"text": "", "value": ""},
+            "options": [],
+            "multi": False,
+            "includeAll": False,
+            "allowCustomValue": False,
+            "refresh": "onDashboardLoad",
+            "regex": "",
+            "skipUrlSync": True,
+            "sort": "disabled",
+        },
+    }
     return name
 
 
@@ -721,7 +1078,8 @@ def registered_sentinels(scope):
         raise ValueError(
             "sentinel(s) %r registered but missing from _SENTINEL_ORDER — add "
             "them there (at the end, unless intentionally matching a specific "
-            "historical position)" % unordered)
+            "historical position)" % unordered
+        )
     return [_sentinels[(scope, n)] for n in _SENTINEL_ORDER if (scope, n) in _sentinels]
 
 
@@ -730,7 +1088,7 @@ def _gating(present, hide_when):
     items = []
     if present:
         items.append(cond_item(present))
-    for hv in (hide_when or []):
+    for hv in hide_when or []:
         # show UNLESS the redaction var is non-empty (==0 observed) -> hide-only-on-explicit-redaction
         items.append(cond_item(hv, op="notMatches"))
     return cond_group(items) if items else None
@@ -758,8 +1116,15 @@ def row(title, panel_specs, present=None, hide_when=None, collapse=False, variab
     return {"kind": "RowsLayoutRow", "spec": _scoped(spec, variables)}
 
 
-def autogrid_row(title, panel_names, present=None, hide_when=None, collapse=False,
-                 max_columns=None, variables=None):
+def autogrid_row(
+    title,
+    panel_names,
+    present=None,
+    hide_when=None,
+    collapse=False,
+    max_columns=None,
+    variables=None,
+):
     """A row of N SAME-SIZE panels that reflows responsively (AutoGridLayout).
 
     `panel_names` is a flat list of element names — NOT the (name, w, h) triples
@@ -769,15 +1134,21 @@ def autogrid_row(title, panel_names, present=None, hide_when=None, collapse=Fals
     timeseries beside two stats — because AutoGrid cannot express that and would
     flatten it to equal cells (#526 decision 6).
     """
-    lay = {"items": [{"kind": "AutoGridLayoutItem",
-                      "spec": {"element": {"kind": "ElementReference", "name": n}}}
-                     for n in panel_names],
-           "columnWidthMode": "standard", "rowHeightMode": "standard",
-           "fillScreen": False}
+    lay = {
+        "items": [
+            {
+                "kind": "AutoGridLayoutItem",
+                "spec": {"element": {"kind": "ElementReference", "name": n}},
+            }
+            for n in panel_names
+        ],
+        "columnWidthMode": "standard",
+        "rowHeightMode": "standard",
+        "fillScreen": False,
+    }
     if max_columns is not None:
         lay["maxColumnCount"] = max_columns
-    spec = {"title": title, "collapse": collapse,
-            "layout": {"kind": "AutoGridLayout", "spec": lay}}
+    spec = {"title": title, "collapse": collapse, "layout": {"kind": "AutoGridLayout", "spec": lay}}
     gate = _gating(present, hide_when)
     if gate:
         spec["conditionalRendering"] = gate
@@ -793,10 +1164,19 @@ def dashboard_link(title, uid, link_vars):
     artifact shipped `spec.links: []` — no cross-navigation at all.
     """
     qs = "".join("&${%s:queryparam}" % v for v in link_vars)
-    return {"title": title, "type": "link", "icon": "external link",
-            "tooltip": "", "tags": [], "asDropdown": False, "targetBlank": False,
-            "includeVars": True, "keepTime": True, "placement": "inControlsMenu",
-            "url": "/d/%s?${__url_time_range}%s" % (uid, qs)}
+    return {
+        "title": title,
+        "type": "link",
+        "icon": "external link",
+        "tooltip": "",
+        "tags": [],
+        "asDropdown": False,
+        "targetBlank": False,
+        "includeVars": True,
+        "keepTime": True,
+        "placement": "inControlsMenu",
+        "url": "/d/%s?${__url_time_range}%s" % (uid, qs),
+    }
 
 
 def tab(title, rowlist, present=None, variables=None):

@@ -75,9 +75,7 @@ class IngestFreshnessArtifactsTest(unittest.TestCase):
         # (decision 9): it measures whether the EXPORTER decoded the audit feed's
         # fields, not what happened on the tailnet, and it sat on a tab an operator
         # opened to read the latter.
-        ingestion = json.dumps(
-            dashboard.build(dashboard.dashboards.HEALTH, True, only="Ingestion")
-        )
+        ingestion = json.dumps(dashboard.build(dashboard.dashboards.HEALTH, True, only="Ingestion"))
         self.assertIn("Audit schema drift", ingestion)
         self.assertIn("tailscale_config_audit_schema_drift_total", ingestion)
 

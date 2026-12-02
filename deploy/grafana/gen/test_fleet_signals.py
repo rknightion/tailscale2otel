@@ -191,8 +191,7 @@ def rows_of_tab(doc, tab_title):
     if t is None:
         return
     for r in t["spec"]["layout"]["spec"]["rows"]:
-        names = [i["spec"]["element"]["name"]
-                 for i in r["spec"]["layout"]["spec"]["items"]]
+        names = [i["spec"]["element"]["name"] for i in r["spec"]["layout"]["spec"]["items"]]
         yield r["spec"]["title"], r["spec"], [titles[n] for n in names]
 
 
@@ -227,22 +226,25 @@ class NewSignalCoverageTest(unittest.TestCase):
         self.all_panels = list(panels(self.doc))
         # guards the guard: a shape change that makes the scan yield nothing must
         # fail loudly rather than pass every emptiness-tolerant assertion below.
-        self.assertGreater(len(self.all_panels), 100,
-                           "panel scan found almost nothing — the extraction is broken")
+        self.assertGreater(
+            len(self.all_panels), 100, "panel scan found almost nothing — the extraction is broken"
+        )
 
     def test_every_assigned_signal_is_queried_by_its_named_panel(self):
         for metric, title in sorted(NEWLY_COVERED.items()):
             title_, _ptype, _d, _o, exprs = panel_by_title(self.doc, title)
-            self.assertTrue(any(metric in e for e in exprs),
-                            "panel %r no longer queries %s" % (title_, metric))
+            self.assertTrue(
+                any(metric in e for e in exprs), "panel %r no longer queries %s" % (title_, metric)
+            )
 
     def test_no_assigned_signal_is_charted_only_by_a_variable(self):
         # A presence sentinel's label_values() query mentions the metric too, so
         # coverage proven only by a sentinel would be a false positive.
         exprs = [e for (_t, _p, _d, _o, es) in self.all_panels for e in es]
         for metric in sorted(NEWLY_COVERED):
-            self.assertTrue(any(metric in e for e in exprs),
-                            "%s appears in no PANEL query" % metric)
+            self.assertTrue(
+                any(metric in e for e in exprs), "%s appears in no PANEL query" % metric
+            )
 
 
 class AuthorizationSplitTest(unittest.TestCase):
@@ -261,22 +263,34 @@ class AuthorizationSplitTest(unittest.TestCase):
         for title, want in POPULATION_PANELS.items():
             got = self._selector(title)
             for label, value in want.items():
-                self.assertEqual(got.get(label), value,
-                                 "%s: expected %s=%r, got %r" % (title, label, value, got.get(label)))
+                self.assertEqual(
+                    got.get(label),
+                    value,
+                    "%s: expected %s=%r, got %r" % (title, label, value, got.get(label)),
+                )
 
     def test_the_populations_partition_the_fleet_exactly_once(self):
         selectors = {t: self._selector(t) for t in POPULATION_PANELS}
         for authorized in ("true", "false"):
             for external in ("true", "false"):
                 series = {"tailscale_authorized": authorized, "tailscale_external": external}
-                hits = [t for (t, sel) in selectors.items()
-                        if all(series.get(k) == v for (k, v) in sel.items()
-                               if k in ("tailscale_authorized", "tailscale_external"))]
-                self.assertEqual(len(hits), 1,
-                                 "a device with authorized=%s external=%s is counted by %d "
-                                 "population panels (%s); the split must be a partition — "
-                                 "two hits double-counts it, zero hits hides it"
-                                 % (authorized, external, len(hits), hits))
+                hits = [
+                    t
+                    for (t, sel) in selectors.items()
+                    if all(
+                        series.get(k) == v
+                        for (k, v) in sel.items()
+                        if k in ("tailscale_authorized", "tailscale_external")
+                    )
+                ]
+                self.assertEqual(
+                    len(hits),
+                    1,
+                    "a device with authorized=%s external=%s is counted by %d "
+                    "population panels (%s); the split must be a partition — "
+                    "two hits double-counts it, zero hits hides it"
+                    % (authorized, external, len(hits), hits),
+                )
 
     def test_os_breakdowns_keep_the_authorization_dimension(self):
         # #392: an OS total that sums authorization state away hides the thing an
@@ -285,11 +299,10 @@ class AuthorizationSplitTest(unittest.TestCase):
             _t, _p, _d, _o, exprs = panel_by_title(self.doc, title)
             joined = " ".join(exprs)
             for label in ("tailscale_authorized", "tailscale_external"):
-                self.assertIn(label, joined,
-                              "%r collapses %s out of its grouping" % (title, label))
+                self.assertIn(label, joined, "%r collapses %s out of its grouping" % (title, label))
             self.assertNotRegex(
-                joined, r"sum by \(os_type\)",
-                "%r sums the state labels away again" % title)
+                joined, r"sum by \(os_type\)", "%r sums the state labels away again" % title
+            )
 
 
 class InverseRiskPolarityTest(unittest.TestCase):
@@ -301,22 +314,31 @@ class InverseRiskPolarityTest(unittest.TestCase):
             _t, _p, defaults, _o, _e = panel_by_title(self.doc, title)
             steps = (defaults.get("thresholds") or {}).get("steps") or []
             self.assertGreaterEqual(len(steps), 2, "%s: no threshold steps" % title)
-            self.assertEqual(steps[0]["color"], "green",
-                             "%s counts a problem, so zero of them must be green" % title)
-            self.assertNotEqual(steps[-1]["color"], "green",
-                                "%s never leaves green, so a rising count reads as healthy" % title)
+            self.assertEqual(
+                steps[0]["color"],
+                "green",
+                "%s counts a problem, so zero of them must be green" % title,
+            )
+            self.assertNotEqual(
+                steps[-1]["color"],
+                "green",
+                "%s never leaves green, so a rising count reads as healthy" % title,
+            )
 
     def test_capability_coverage_reaches_green(self):
         for title in POSITIVE_COVERAGE_STATS:
             _t, _p, defaults, _o, _e = panel_by_title(self.doc, title)
             steps = (defaults.get("thresholds") or {}).get("steps") or []
             self.assertGreaterEqual(len(steps), 2, "%s: no threshold steps" % title)
-            self.assertEqual(steps[-1]["color"], "green",
-                             "%s measures a good thing, so its top step must be green" % title)
+            self.assertEqual(
+                steps[-1]["color"],
+                "green",
+                "%s measures a good thing, so its top step must be green" % title,
+            )
 
     def test_flag_table_columns_map_1_to_the_right_colour(self):
         seen = {}
-        for (_t, _p, _d, overrides, _e) in panels(self.doc):
+        for _t, _p, _d, overrides, _e in panels(self.doc):
             for ov in overrides:
                 name = ov.get("matcher", {}).get("options")
                 if name not in FLAG_COLUMN_POLARITY:
@@ -326,21 +348,28 @@ class InverseRiskPolarityTest(unittest.TestCase):
                         continue
                     opts = prop["value"][0]["options"]
                     seen[name] = opts["1"]["color"]
-        self.assertEqual(set(seen), set(FLAG_COLUMN_POLARITY),
-                         "flag-column value-map inventory drifted")
+        self.assertEqual(
+            set(seen), set(FLAG_COLUMN_POLARITY), "flag-column value-map inventory drifted"
+        )
         for name, want in FLAG_COLUMN_POLARITY.items():
-            self.assertEqual(seen[name], want,
-                             "column %r maps 1 to %r, expected %r — an inverse-risk flag "
-                             "coloured green at 1 is the #385 defect" % (name, seen[name], want))
+            self.assertEqual(
+                seen[name],
+                want,
+                "column %r maps 1 to %r, expected %r — an inverse-risk flag "
+                "coloured green at 1 is the #385 defect" % (name, seen[name], want),
+            )
 
     def test_the_polarity_guard_itself_still_fires(self):
         # guards the guard: every assertion above trusts check_bool_polarity to
         # reject a contradictory panel. Prove it still rejects one.
         from maps import BOOL_HEALTHY_OFF
+
         with self.assertRaises(ValueError):
             builder.check_bool_polarity(
-                "deliberately inverted", BOOL_HEALTHY_OFF,
-                builder.thr([(None, "green"), (1, "green")]))
+                "deliberately inverted",
+                BOOL_HEALTHY_OFF,
+                builder.thr([(None, "green"), (1, "green")]),
+            )
 
 
 class UnsupportedVersusZeroTest(unittest.TestCase):
@@ -349,27 +378,33 @@ class UnsupportedVersusZeroTest(unittest.TestCase):
 
     def test_unsupported_signals_are_never_zero_filled(self):
         offenders = []
-        for (title, _p, _d, _o, exprs) in panels(self.doc):
+        for title, _p, _d, _o, exprs in panels(self.doc):
             for expr in exprs:
                 if "vector(0)" not in expr:
                     continue
                 for metric in UNSUPPORTED_WHEN_ABSENT:
                     if metric in expr:
                         offenders.append("%s: %s" % (title, metric))
-        self.assertEqual(offenders, [],
-                         "a control plane that never reports these (Headscale) would render "
-                         "a green zero instead of an absence")
+        self.assertEqual(
+            offenders,
+            [],
+            "a control plane that never reports these (Headscale) would render "
+            "a green zero instead of an absence",
+        )
 
     def test_panels_reading_them_name_a_config_key_or_prerequisite(self):
         checked = 0
-        for (title, _p, defaults, _o, exprs) in panels(self.doc):
+        for title, _p, defaults, _o, exprs in panels(self.doc):
             if not any(m in e for m in UNSUPPORTED_WHEN_ABSENT for e in exprs):
                 continue
             novalue = defaults.get("noValue") or ""
-            self.assertGreater(len(novalue), 20,
-                               "%s: no empty state, so absence reads as a value" % title)
-            self.assertTrue(any(k in novalue for k in CONFIG_KEY_HINTS),
-                            "%s: empty state %r names no config key or prerequisite" % (title, novalue))
+            self.assertGreater(
+                len(novalue), 20, "%s: no empty state, so absence reads as a value" % title
+            )
+            self.assertTrue(
+                any(k in novalue for k in CONFIG_KEY_HINTS),
+                "%s: empty state %r names no config key or prerequisite" % (title, novalue),
+            )
             checked += 1
         self.assertGreaterEqual(checked, 5, "scan found no panels on these signals")
 
@@ -385,14 +420,15 @@ class RowGatingTest(unittest.TestCase):
         # wholesale, so ungated it rendered seven empty-state panels — which reads
         # as "nothing to report" rather than "not collected".
         ("Posture & Security", "Device security flags"): ("has_device_flags", set()),
-        ("Connectivity & Routing", "Connectivity detail (per device)"):
-            ("has_connectivity", {"pii_perdevice"}),
+        ("Connectivity & Routing", "Connectivity detail (per device)"): (
+            "has_connectivity",
+            {"pii_perdevice"},
+        ),
         ("Identity & Keys", "Key inventory & age"): (None, set()),
         # Renamed from "OAuth client tag scope" in wave 3: the row now also carries
         # the API privilege class and the tag-authority class, which are different
         # fields from the tag COUNT it originally charted. Gates unchanged.
-        ("Identity & Keys", "Credential scope & blast radius"):
-            ("has_key_scopes", {"pii_actor"}),
+        ("Identity & Keys", "Credential scope & blast radius"): ("has_key_scopes", {"pii_actor"}),
         ("Identity & Keys", "Identity & invite hygiene"): (None, set()),
     }
 
@@ -400,14 +436,14 @@ class RowGatingTest(unittest.TestCase):
         self.doc = dashboard.build_family()
         self.rows = {}
         for tab in SCANNED_TABS:
-            for (title, spec, ptitles) in rows_of_tab(self.doc, tab):
+            for title, spec, ptitles in rows_of_tab(self.doc, tab):
                 self.rows[(tab, title)] = (spec, ptitles)
         self.assertGreater(len(self.rows), 15, "row scan found almost nothing")
 
     def _conditions(self, spec):
         present, hidden = None, set()
         group = spec.get("conditionalRendering")
-        for item in ((group or {}).get("spec", {}).get("items") or []):
+        for item in (group or {}).get("spec", {}).get("items") or []:
             if item["spec"]["operator"] == "notMatches":
                 hidden.add(item["spec"]["variable"])
             else:
@@ -426,7 +462,7 @@ class RowGatingTest(unittest.TestCase):
         # Widening PII exposure is the failure this catches: a new per-device table
         # dropped into an ungated row leaks host names whenever redaction is on.
         for tab in SCANNED_TABS:
-            for (title, spec, ptitles) in rows_of_tab(self.doc, tab):
+            for title, spec, ptitles in rows_of_tab(self.doc, tab):
                 _present, hidden = self._conditions(spec)
                 exposes = False
                 for pt in ptitles:
@@ -437,14 +473,21 @@ class RowGatingTest(unittest.TestCase):
                         if "host_name" in (tr["spec"]["options"].get("renameByName") or {}):
                             exposes = True
                 if exposes:
-                    self.assertTrue(hidden & {"pii_perdevice", "pii_host"},
-                                    "row %r/%r renders a host-name column but is not PII-gated"
-                                    % (tab, title))
+                    self.assertTrue(
+                        hidden & {"pii_perdevice", "pii_host"},
+                        "row %r/%r renders a host-name column but is not PII-gated" % (tab, title),
+                    )
 
 
 class OperatorTableHygieneTest(unittest.TestCase):
-    INFRA = {"__name__", "job", "instance", "service_instance_id",
-             "service_name", "service_namespace"}
+    INFRA = {
+        "__name__",
+        "job",
+        "instance",
+        "service_instance_id",
+        "service_name",
+        "service_namespace",
+    }
 
     def setUp(self):
         self.doc = dashboard.build_family()
@@ -454,15 +497,17 @@ class OperatorTableHygieneTest(unittest.TestCase):
         # answer to an operator's question and they push the real columns off-screen.
         checked = 0
         for tab in SCANNED_TABS:
-            for (_rtitle, _spec, ptitles) in rows_of_tab(self.doc, tab):
+            for _rtitle, _spec, ptitles in rows_of_tab(self.doc, tab):
                 for pt in ptitles:
                     ps = raw_panel(self.doc, pt)
                     if ps["vizConfig"]["group"] != "table":
                         continue
                     missing = self.INFRA - transformation_excludes(ps)
-                    self.assertEqual(missing, set(),
-                                     "table %r still renders infrastructure columns %s"
-                                     % (pt, sorted(missing)))
+                    self.assertEqual(
+                        missing,
+                        set(),
+                        "table %r still renders infrastructure columns %s" % (pt, sorted(missing)),
+                    )
                     checked += 1
         self.assertGreaterEqual(checked, 10, "found almost no tables — the scan is broken")
 
@@ -482,24 +527,28 @@ class SelectorAndDrilldownTest(unittest.TestCase):
 
     def test_host_columns_offer_a_drilldown_link(self):
         linked = []
-        for (title, _p, _d, overrides, _e) in panels(self.doc):
+        for title, _p, _d, overrides, _e in panels(self.doc):
             for ov in overrides:
                 for prop in ov["properties"]:
                     if prop["id"] == "links" and prop["value"]:
                         linked.append((title, prop["value"][0]["url"]))
         self.assertTrue(linked, "no panel offers a drill-down link")
-        for (title, url) in linked:
+        for title, url in linked:
             # A "d/<uid>" path would pin the link to one generated uid; a bare
             # query string resolves against whichever dashboard is open.
-            self.assertTrue(url.startswith("?"),
-                            "%s: drill-down %r hardcodes a dashboard path" % (title, url))
+            self.assertTrue(
+                url.startswith("?"), "%s: drill-down %r hardcodes a dashboard path" % (title, url)
+            )
             self.assertIn("var-host_name=", url)
 
 
 class OnlineTimelinePagingTest(unittest.TestCase):
     def test_only_device_online_timeline_is_paged(self):
-        timelines = [e["spec"] for e in dashboard.build_family()["spec"]["elements"].values()
-                     if e["spec"]["vizConfig"]["group"] == "state-timeline"]
+        timelines = [
+            e["spec"]
+            for e in dashboard.build_family()["spec"]["elements"].values()
+            if e["spec"]["vizConfig"]["group"] == "state-timeline"
+        ]
         self.assertGreater(len(timelines), 1)
         for panel in timelines:
             options = panel["vizConfig"]["spec"]["options"]

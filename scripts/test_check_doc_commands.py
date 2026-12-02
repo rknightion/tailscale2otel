@@ -16,8 +16,14 @@ class SchemaTest(unittest.TestCase):
         self.assertGreater(len(self.known), 50)
 
     def test_the_real_chart_keys_resolve(self):
-        for path in ("secret", "config", "config.tailscale.tailnet", "image.tag",
-                     "persistence.enabled", "rolloutTrigger"):
+        for path in (
+            "secret",
+            "config",
+            "config.tailscale.tailnet",
+            "image.tag",
+            "persistence.enabled",
+            "rolloutTrigger",
+        ):
             self.assertIn(path, self.known, "%s should be a real chart value" % path)
 
     def test_the_readme_typo_does_not_resolve(self):
@@ -52,7 +58,7 @@ class ExtractionTest(unittest.TestCase):
         self.assertIn("image.tag", keys)
 
     def test_it_finds_docker_env_flags(self):
-        body = 'docker run -e TS2OTEL_TAILSCALE__TAILNET=a --env TS2OTEL_LOG_LEVEL=debug img'
+        body = "docker run -e TS2OTEL_TAILSCALE__TAILNET=a --env TS2OTEL_LOG_LEVEL=debug img"
         found = doc.ENV_RE.findall(body)
         self.assertEqual(sorted(found), ["TS2OTEL_LOG_LEVEL", "TS2OTEL_TAILSCALE__TAILNET"])
 
@@ -62,7 +68,7 @@ class ExtractionTest(unittest.TestCase):
         A column-zero fence matcher finds nothing there — in the single file that
         carries the most install commands — and reports a clean pass.
         """
-        body = '    ```sh\n    helm install x --set-string config.tailscale.tailnet=e.com\n    ```'
+        body = "    ```sh\n    helm install x --set-string config.tailscale.tailnet=e.com\n    ```"
         self.assertIn("config.tailscale.tailnet", doc.SET_RE.findall(body))
 
     def test_it_finds_unquoted_social_image_before_inline_comment(self):

@@ -1,4 +1,5 @@
 """Portable contracts over the real generated cardinality layout and queries."""
+
 import json
 from pathlib import Path
 import unittest
@@ -15,8 +16,9 @@ class ConsolidatedCardinalityTest(unittest.TestCase):
         cls.doc = build.build(build.dashboards.HEALTH)
         cls.elements = cls.doc["spec"]["elements"]
         cls.panels = {e["spec"]["title"]: e["spec"] for e in cls.elements.values()}
-        cls.tab = next(t for t in _collect_leaf_tabs(cls.doc)
-                       if t["spec"]["title"] == "Cost & Cardinality")
+        cls.tab = next(
+            t for t in _collect_leaf_tabs(cls.doc) if t["spec"]["title"] == "Cost & Cardinality"
+        )
 
     def query(self, title):
         queries = self.panels[title]["data"]["spec"]["queries"]
@@ -31,12 +33,19 @@ class ConsolidatedCardinalityTest(unittest.TestCase):
         self.assertTrue(query["instant"])
         self.assertFalse(query["range"])
         self.assertIn("max by (metric_name)", query["expr"])
-        self.assertIn('tailscale2otel_series_limit{tailscale_tailnet=~"$tailnet"}) > 0', query["expr"])
+        self.assertIn(
+            'tailscale2otel_series_limit{tailscale_tailnet=~"$tailnet"}) > 0', query["expr"]
+        )
         self.assertIn('"Utilization"', json.dumps(current["data"]["spec"]["transformations"]))
-        same = [p for p in self.panels.values()
-                if any(q["spec"]["query"]["spec"].get("instant") and
-                       q["spec"]["query"]["spec"].get("expr") == query["expr"]
-                       for q in p["data"]["spec"]["queries"])]
+        same = [
+            p
+            for p in self.panels.values()
+            if any(
+                q["spec"]["query"]["spec"].get("instant")
+                and q["spec"]["query"]["spec"].get("expr") == query["expr"]
+                for q in p["data"]["spec"]["queries"]
+            )
+        ]
         self.assertEqual([p["title"] for p in same], [current["title"]])
         self.assertTrue(self.query("Series cap utilization over time (top $topn)")["range"])
         self.assertIn("Busiest metric — % of cap", self.panels)
@@ -44,12 +53,18 @@ class ConsolidatedCardinalityTest(unittest.TestCase):
     def test_overflow_sources_share_one_visible_diagnostic_row(self):
         titles = {"Metrics overflowing now", "Overflowing families"}
         rows = self.tab["spec"]["layout"]["spec"]["rows"]
-        matching = [r for r in rows if titles.issubset(
-            {self.elements[n]["spec"]["title"] for n in _refs(r)})]
+        matching = [
+            r
+            for r in rows
+            if titles.issubset({self.elements[n]["spec"]["title"] for n in _refs(r)})
+        ]
         self.assertEqual(len(matching), 1)
         self.assertFalse(matching[0]["spec"]["collapse"])
         self.assertNotIn("conditionalRendering", matching[0]["spec"])
-        self.assertIn("last_over_time(tailscale2otel_series_overflowing_ratio", self.query("Metrics overflowing now")["expr"])
+        self.assertIn(
+            "last_over_time(tailscale2otel_series_overflowing_ratio",
+            self.query("Metrics overflowing now")["expr"],
+        )
         self.assertIn('otel_metric_overflow="true"', self.query("Overflowing families")["expr"])
         for title in titles:
             self.assertIn("disagree", self.panels[title]["description"])
@@ -66,7 +81,9 @@ class ConsolidatedCardinalityTest(unittest.TestCase):
         self.assertEqual(len(self.panels), len(self.elements))
         self.assertIn("Active series by metric family", self.panels)
         self.assertIn("Metric families tracked", self.panels)
-        self.assertEqual(self.panels["Active series by metric family"]["vizConfig"]["group"], "barchart")
+        self.assertEqual(
+            self.panels["Active series by metric family"]["vizConfig"]["group"], "barchart"
+        )
         self.assertIn("Per-metric utilization (top-N)", self.panels)
         self.assertIn("Series cap utilization over time (top $topn)", self.panels)
 
@@ -79,7 +96,9 @@ class ConsolidatedCardinalityTest(unittest.TestCase):
             "ts2o-nodemetrics-name-budget": "Forwarded metric-name drops/s by reason",
         }
         for name, title in expected.items():
-            rule = json.loads((ROOT / "deploy/alerts/grafana-managed" / (name + ".json")).read_text())
+            rule = json.loads(
+                (ROOT / "deploy/alerts/grafana-managed" / (name + ".json")).read_text()
+            )
             annotations = rule["spec"]["annotations"]
             self.assertEqual(annotations["__dashboardUid__"], self.doc["metadata"]["name"])
             self.assertEqual(str(annotations["__panelId__"]), str(self.panels[title]["id"]))

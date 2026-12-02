@@ -8,40 +8,97 @@ that tab (see tabs/*.py). This module only builds the base variables
 whatever sentinels got registered, via builder.registered_sentinels().
 """
 
-from builder import (DASHBOARD, PROM_DS_TEXT, PROM_DS_VALUE, LOKI_DS_TEXT, LOKI_DS_VALUE,
-                     TEMPO_DS_TEXT, TEMPO_DS_VALUE, PYROSCOPE_DS_TEXT,
-                     PYROSCOPE_DS_VALUE, registered_sentinels)
+from builder import (
+    DASHBOARD,
+    PROM_DS_TEXT,
+    PROM_DS_VALUE,
+    LOKI_DS_TEXT,
+    LOKI_DS_VALUE,
+    TEMPO_DS_TEXT,
+    TEMPO_DS_VALUE,
+    PYROSCOPE_DS_TEXT,
+    PYROSCOPE_DS_VALUE,
+    registered_sentinels,
+)
 
 
 def ds_var(name, label, plugin, text, value):
-    return {"kind": "DatasourceVariable", "spec": {
-        "name": name, "label": label, "pluginId": plugin,
-        "current": {"text": text, "value": value}, "options": [],
-        "multi": False, "includeAll": False, "allowCustomValue": True,
-        "hide": "dontHide", "refresh": "onDashboardLoad", "regex": "", "skipUrlSync": False}}
+    return {
+        "kind": "DatasourceVariable",
+        "spec": {
+            "name": name,
+            "label": label,
+            "pluginId": plugin,
+            "current": {"text": text, "value": value},
+            "options": [],
+            "multi": False,
+            "includeAll": False,
+            "allowCustomValue": True,
+            "hide": "dontHide",
+            "refresh": "onDashboardLoad",
+            "regex": "",
+            "skipUrlSync": False,
+        },
+    }
 
 
-def query_var(name, label, query, multi=True, allval=True, hide="dontHide",
-              ds="${ds_prometheus}", refresh="onTimeRangeChanged", regex="", sort="alphabeticalAsc"):
+def query_var(
+    name,
+    label,
+    query,
+    multi=True,
+    allval=True,
+    hide="dontHide",
+    ds="${ds_prometheus}",
+    refresh="onTimeRangeChanged",
+    regex="",
+    sort="alphabeticalAsc",
+):
     spec = {
-        "name": name, "label": label, "hide": hide,
-        "query": {"kind": "DataQuery", "version": "v0", "group": "",
-                  "datasource": {"name": ds}, "spec": {"query": query, "refId": name}},
+        "name": name,
+        "label": label,
+        "hide": hide,
+        "query": {
+            "kind": "DataQuery",
+            "version": "v0",
+            "group": "",
+            "datasource": {"name": ds},
+            "spec": {"query": query, "refId": name},
+        },
         "current": {"text": ("All" if allval else ""), "value": ("$__all" if allval else "")},
-        "options": [], "multi": multi, "includeAll": allval, "allowCustomValue": True,
-        "refresh": refresh, "regex": regex, "skipUrlSync": False, "sort": sort}
+        "options": [],
+        "multi": multi,
+        "includeAll": allval,
+        "allowCustomValue": True,
+        "refresh": refresh,
+        "regex": regex,
+        "skipUrlSync": False,
+        "sort": sort,
+    }
     if allval:
-        spec["allValue"] = ".*"  # make $__all expand to match-all even if the renderer can't resolve options
+        spec["allValue"] = (
+            ".*"  # make $__all expand to match-all even if the renderer can't resolve options
+        )
     return {"kind": "QueryVariable", "spec": spec}
 
 
 def custom_var(name, label, csv, current_text, current_value, multi=False, allval=False):
     opts = [{"selected": (v == current_value), "text": t, "value": v} for (t, v) in csv]
-    return {"kind": "CustomVariable", "spec": {
-        "name": name, "label": label, "query": ", ".join("%s : %s" % (t, v) for (t, v) in csv),
-        "current": {"text": current_text, "value": current_value}, "options": opts,
-        "multi": multi, "includeAll": allval, "allowCustomValue": False,
-        "hide": "dontHide", "skipUrlSync": False}}
+    return {
+        "kind": "CustomVariable",
+        "spec": {
+            "name": name,
+            "label": label,
+            "query": ", ".join("%s : %s" % (t, v) for (t, v) in csv),
+            "current": {"text": current_text, "value": current_value},
+            "options": opts,
+            "multi": multi,
+            "includeAll": allval,
+            "allowCustomValue": False,
+            "hide": "dontHide",
+            "skipUrlSync": False,
+        },
+    }
 
 
 def adhoc_var(name, label, base_filters, ds="${ds_prometheus}", group="prometheus"):
@@ -58,22 +115,36 @@ def adhoc_var(name, label, base_filters, ds="${ds_prometheus}", group="prometheu
     `layout.kind` and never mentions the variable, so the real cause is masked;
     bisect from a known-valid fragment if a v2 push ever 422s (#526).
     """
-    return {"kind": "AdhocVariable",
-            "group": group,
-            "datasource": {"name": ds},
-            "spec": {
-                "name": name, "label": label, "description": "",
-                "hide": "dontHide", "skipUrlSync": False, "allowCustomValue": True,
-                "defaultKeys": [],
-                "baseFilters": [{"key": k, "operator": op, "value": v}
-                                for (k, op, v) in base_filters],
-                "filters": []}}
+    return {
+        "kind": "AdhocVariable",
+        "group": group,
+        "datasource": {"name": ds},
+        "spec": {
+            "name": name,
+            "label": label,
+            "description": "",
+            "hide": "dontHide",
+            "skipUrlSync": False,
+            "allowCustomValue": True,
+            "defaultKeys": [],
+            "baseFilters": [{"key": k, "operator": op, "value": v} for (k, op, v) in base_filters],
+            "filters": [],
+        },
+    }
 
 
 def textbox_var(name, label):
-    return {"kind": "TextVariable", "spec": {
-        "name": name, "label": label, "current": {"text": "", "value": ""},
-        "hide": "dontHide", "query": "", "skipUrlSync": False}}
+    return {
+        "kind": "TextVariable",
+        "spec": {
+            "name": name,
+            "label": label,
+            "current": {"text": "", "value": ""},
+            "hide": "dontHide",
+            "query": "",
+            "skipUrlSync": False,
+        },
+    }
 
 
 # --- the base controls, one builder each -----------------------------------
@@ -81,6 +152,7 @@ def textbox_var(name, label):
 # Named rather than inlined into a single list because #526 places each one
 # either on a dashboard or on a specific tab, and a builder can be called from
 # both tables below without the definition being duplicated.
+
 
 def _ds_prometheus():
     return ds_var("ds_prometheus", "Prometheus", "prometheus", PROM_DS_TEXT, PROM_DS_VALUE)
@@ -95,35 +167,54 @@ def _ds_tempo():
 
 
 def _ds_pyroscope():
-    return ds_var("ds_pyroscope", "Pyroscope", "grafana-pyroscope-datasource",
-                  PYROSCOPE_DS_TEXT, PYROSCOPE_DS_VALUE)
+    return ds_var(
+        "ds_pyroscope",
+        "Pyroscope",
+        "grafana-pyroscope-datasource",
+        PYROSCOPE_DS_TEXT,
+        PYROSCOPE_DS_VALUE,
+    )
 
 
 def _topn():
-    return custom_var("topn", "Top N",
-                      [("5", "5"), ("10", "10"), ("15", "15"), ("20", "20"), ("30", "30")],
-                      "10", "10")
+    return custom_var(
+        "topn",
+        "Top N",
+        [("5", "5"), ("10", "10"), ("15", "15"), ("20", "20"), ("30", "30")],
+        "10",
+        "10",
+    )
 
 
 def _tailnet():
-    return query_var("tailnet", "Tailnet",
-                     'label_values({__name__=~"tailscale_.+", tailscale_tailnet!=""}, tailscale_tailnet)')
+    return query_var(
+        "tailnet",
+        "Tailnet",
+        'label_values({__name__=~"tailscale_.+", tailscale_tailnet!=""}, tailscale_tailnet)',
+    )
 
 
 def _provider():
-    return query_var("provider", "Provider",
-                     'label_values({__name__=~"tailscale.+", tailscale2otel_provider!=""}, tailscale2otel_provider)')
+    return query_var(
+        "provider",
+        "Provider",
+        'label_values({__name__=~"tailscale.+", tailscale2otel_provider!=""}, tailscale2otel_provider)',
+    )
 
 
 def _deployment_filters():
     """One ad-hoc control for multi-install stacks."""
-    return adhoc_var("deployment_filters", "Instance / environment",
-                     [("service_name", "=", "tailscale2otel")])
+    return adhoc_var(
+        "deployment_filters", "Instance / environment", [("service_name", "=", "tailscale2otel")]
+    )
 
 
 def _collector():
-    return query_var("collector", "Collector",
-                     "label_values(tailscale2otel_scrape_success_ratio, tailscale_collector)")
+    return query_var(
+        "collector",
+        "Collector",
+        "label_values(tailscale2otel_scrape_success_ratio, tailscale_collector)",
+    )
 
 
 def _os_type():
@@ -131,8 +222,11 @@ def _os_type():
 
 
 def _host_name():
-    return query_var("host_name", "Host",
-                     "label_values(tailscale_device_online_ratio{os_type=~\"$os_type\"}, host_name)")
+    return query_var(
+        "host_name",
+        "Host",
+        'label_values(tailscale_device_online_ratio{os_type=~"$os_type"}, host_name)',
+    )
 
 
 def _device_filters():
@@ -146,26 +240,42 @@ def _device_filters():
     suggestions to the device metric family so the operator is offered labels
     that mean something here rather than every label in the TSDB.
     """
-    return adhoc_var("device_filters", "Device filters",
-                     [("__name__", "=~", "tailscale_device_.*")])
+    return adhoc_var(
+        "device_filters", "Device filters", [("__name__", "=~", "tailscale_device_.*")]
+    )
 
 
 def _net_transport():
-    return query_var("net_transport", "Transport",
-                     "label_values(tailscale_network_flows_total, network_transport)")
+    return query_var(
+        "net_transport",
+        "Transport",
+        "label_values(tailscale_network_flows_total, network_transport)",
+    )
 
 
 def _traffic_type():
-    return query_var("traffic_type", "Traffic type",
-                     "label_values(tailscale_network_flows_total, tailscale_traffic_type)")
+    return query_var(
+        "traffic_type",
+        "Traffic type",
+        "label_values(tailscale_network_flows_total, tailscale_traffic_type)",
+    )
 
 
 def _log_event():
-    return custom_var("log_event", "Log event",
-                      [("All", ".+"), ("audit", "tailscale.config.audit"),
-                       ("flow", "tailscale.network.flow"), ("posture", "tailscale.device.posture"),
-                       ("key expiring", "tailscale.key.expiring"),
-                       ("webhook", "tailscale.webhook.*")], "All", ".+")
+    return custom_var(
+        "log_event",
+        "Log event",
+        [
+            ("All", ".+"),
+            ("audit", "tailscale.config.audit"),
+            ("flow", "tailscale.network.flow"),
+            ("posture", "tailscale.device.posture"),
+            ("key expiring", "tailscale.key.expiring"),
+            ("webhook", "tailscale.webhook.*"),
+        ],
+        "All",
+        ".+",
+    )
 
 
 def _log_filter():
@@ -184,14 +294,28 @@ def _log_filter():
 DASHBOARD_CONTROLS = {
     # Product: the five the whole tailnet view is read through, plus the log
     # filter, which every per-signal log stream on every domain tab honours.
-    "tailscale2otel-tailnet": (_ds_prometheus, _ds_loki, _topn, _tailnet, _provider,
-                                _deployment_filters, _log_filter),
+    "tailscale2otel-tailnet": (
+        _ds_prometheus,
+        _ds_loki,
+        _topn,
+        _tailnet,
+        _provider,
+        _deployment_filters,
+        _log_filter,
+    ),
     # Health: the three datasources its panels query plus the two dimensions
     # they split by. ds_tempo and collector left the product dashboard entirely
     # — they were only ever read by the old Exporter Diagnostics tab, which is
     # what this dashboard replaced.
-    "tailscale2otel-health": (_ds_prometheus, _ds_loki, _ds_tempo, _ds_pyroscope,
-                               _collector, _tailnet, _deployment_filters),
+    "tailscale2otel-health": (
+        _ds_prometheus,
+        _ds_loki,
+        _ds_tempo,
+        _ds_pyroscope,
+        _collector,
+        _tailnet,
+        _deployment_filters,
+    ),
 }
 
 # Leaf tab title -> the controls scoped to it. A title appearing here must be a
@@ -212,9 +336,9 @@ TAB_CONTROLS = {
     # widening that bar. Each arrived with a panel that #526 moved onto this
     # dashboard from one where the variable was global — a query keeps its
     # `$var` reference when it moves, and the variable does not follow it.
-    "Ingestion": (_provider,),          # the audit-pipeline rows, ex-Events & Logs
-    "Delivery": (_log_filter,),         # the SIEM delivery-error log panel
-    "Cost & Cardinality": (_topn,),     # the top-N series tables
+    "Ingestion": (_provider,),  # the audit-pipeline rows, ex-Events & Logs
+    "Delivery": (_log_filter,),  # the SIEM delivery-error log panel
+    "Cost & Cardinality": (_topn,),  # the top-N series tables
 }
 
 

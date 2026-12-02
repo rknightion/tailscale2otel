@@ -93,7 +93,7 @@ def metrics_in_expr(expr):
     found = set()
     for m in METRIC_RE.finditer(expr):
         tok = m.group(1)
-        if expr[m.end(1):m.end(1) + 1] == "=":
+        if expr[m.end(1) : m.end(1) + 1] == "=":
             continue
         found.add(tok)
     return found
@@ -156,8 +156,7 @@ def series_specs(doc):
                 if matcher["id"] == "byName":
                     by_name_unit[matcher.get("options")] = prop["value"]
                 else:
-                    by_regexp_unit.append((re.compile(matcher.get("options", "")),
-                                           prop["value"]))
+                    by_regexp_unit.append((re.compile(matcher.get("options", "")), prop["value"]))
 
         def _unit_for(legend):
             if legend in by_name_unit:
@@ -190,8 +189,7 @@ def is_duration_rate(expr, metric):
     """A direct rate of accumulated seconds is seconds per second, not duration."""
     if "histogram_quantile" in expr or "/" in expr:
         return False
-    return bool(re.search(r"\b(?:i?rate)\(\s*" + re.escape(metric)
-                          + r"(?:\{[^}]*\})?\s*\[", expr))
+    return bool(re.search(r"\b(?:i?rate)\(\s*" + re.escape(metric) + r"(?:\{[^}]*\})?\s*\[", expr))
 
 
 SECONDS_RE = re.compile(r"_seconds(_bucket|_sum)?$")
@@ -216,7 +214,9 @@ def find_family_violations(doc):
         if _exempt(expr):
             continue
         for metric in metrics_in_expr(expr):
-            if (SECONDS_RE.search(metric) or metric.endswith("_seconds_total")) and is_duration_rate(expr, metric):
+            if (
+                SECONDS_RE.search(metric) or metric.endswith("_seconds_total")
+            ) and is_duration_rate(expr, metric):
                 if metric.endswith(("_seconds_sum", "_seconds_total")) and unit in SECONDS_UNITS:
                     offenders.append((title, legend, metric, unit, "seconds per second"))
                 continue
@@ -249,13 +249,16 @@ def find_ratio_violations(doc):
             if metric in COUNT_RATIO_METRICS and unit in FRACTION_UNITS:
                 offenders.append((title, legend, metric, unit, "not-a-fraction (documented count)"))
             elif metric in FRACTION_RATIO_METRICS and unit not in FRACTION_UNITS:
-                offenders.append((title, legend, metric, unit, "percentunit/percent (documented fraction)"))
+                offenders.append(
+                    (title, legend, metric, unit, "percentunit/percent (documented fraction)")
+                )
     return offenders
 
 
 # ---------------------------------------------------------------------------
 # decimals / legend convention (dominant-usage derivation)
 # ---------------------------------------------------------------------------
+
 
 def all_defaults(doc):
     for el in doc["spec"]["elements"].values():
@@ -275,13 +278,15 @@ def all_timeseries_legend_calcs(doc):
 # tests
 # ---------------------------------------------------------------------------
 
+
 class DerivationSanityTest(unittest.TestCase):
     """Guards the guard: if the docs/metrics.md parse breaks, every check below passes
     vacuously (nothing is ever classified, so nothing is ever checked)."""
 
     def test_docs_parse_finds_a_reasonable_number_of_count_ratio_metrics(self):
-        self.assertGreaterEqual(len(COUNT_RATIO_METRICS), 30,
-                                 "found suspiciously few '_ratio, a count' metrics")
+        self.assertGreaterEqual(
+            len(COUNT_RATIO_METRICS), 30, "found suspiciously few '_ratio, a count' metrics"
+        )
 
     def test_docs_parse_finds_the_five_known_genuine_fraction_metrics(self):
         # Only five metrics in the whole catalog are explicitly documented as a genuine
@@ -310,16 +315,24 @@ class UnitFamilyConsistencyTest(unittest.TestCase):
     def test_no_direct_seconds_bytes_or_days_value_read_uses_the_wrong_unit_family(self):
         offenders = find_family_violations(self.doc)
         if offenders:
-            self.fail("unit-family violations:\n" + "\n".join(
-                "%r (series %r): metric %r rendered %r, expected a %s unit"
-                % (t, l, m, u, fam) for (t, l, m, u, fam) in offenders))
+            self.fail(
+                "unit-family violations:\n"
+                + "\n".join(
+                    "%r (series %r): metric %r rendered %r, expected a %s unit" % (t, l, m, u, fam)
+                    for (t, l, m, u, fam) in offenders
+                )
+            )
 
     def test_no_ratio_metric_is_rendered_against_its_documented_count_vs_fraction_meaning(self):
         offenders = find_ratio_violations(self.doc)
         if offenders:
-            self.fail("count-vs-fraction violations:\n" + "\n".join(
-                "%r (series %r): metric %r rendered %r, expected %s"
-                % (t, l, m, u, exp) for (t, l, m, u, exp) in offenders))
+            self.fail(
+                "count-vs-fraction violations:\n"
+                + "\n".join(
+                    "%r (series %r): metric %r rendered %r, expected %s" % (t, l, m, u, exp)
+                    for (t, l, m, u, exp) in offenders
+                )
+            )
 
 
 class NegativeTestFiresTest(unittest.TestCase):
@@ -327,34 +340,81 @@ class NegativeTestFiresTest(unittest.TestCase):
     real one, independent of whatever state tabs/*.py is in right now."""
 
     def _doc(self, title, viz_group, unit, expr, overrides=None, mappings=None):
-        return {"spec": {"elements": {"p": {"spec": {
-            "title": title,
-            "vizConfig": {"group": viz_group, "spec": {
-                "fieldConfig": {"defaults": {"unit": unit, "mappings": mappings or []},
-                                 "overrides": overrides or []}}},
-            "data": {"spec": {"queries": [{"spec": {"query": {"spec": {
-                "expr": expr, "legendFormat": "x"}}}}]}},
-        }}}}}
+        return {
+            "spec": {
+                "elements": {
+                    "p": {
+                        "spec": {
+                            "title": title,
+                            "vizConfig": {
+                                "group": viz_group,
+                                "spec": {
+                                    "fieldConfig": {
+                                        "defaults": {"unit": unit, "mappings": mappings or []},
+                                        "overrides": overrides or [],
+                                    }
+                                },
+                            },
+                            "data": {
+                                "spec": {
+                                    "queries": [
+                                        {
+                                            "spec": {
+                                                "query": {
+                                                    "spec": {"expr": expr, "legendFormat": "x"}
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            },
+                        }
+                    }
+                }
+            }
+        }
 
     def test_seconds_rate_rejects_duration_units(self):
         for fn in ("rate", "irate"):
-            doc = self._doc("Accumulated time rate", "timeseries", "s",
-                            f"sum({fn}(tailscale_synthetic_seconds_sum[5m]))")
+            doc = self._doc(
+                "Accumulated time rate",
+                "timeseries",
+                "s",
+                f"sum({fn}(tailscale_synthetic_seconds_sum[5m]))",
+            )
             self.assertEqual(find_family_violations(doc)[0][4], "seconds per second")
-            doc = self._doc("Accumulated time rate", "timeseries", "none",
-                            f"sum({fn}(tailscale_synthetic_seconds_sum[5m]))")
+            doc = self._doc(
+                "Accumulated time rate",
+                "timeseries",
+                "none",
+                f"sum({fn}(tailscale_synthetic_seconds_sum[5m]))",
+            )
             self.assertEqual(find_family_violations(doc), [])
-        self.assertFalse(is_duration_rate("histogram_quantile(0.9, rate(tailscale_synthetic_seconds_bucket[5m]))", "tailscale_synthetic_seconds_bucket"))
-        self.assertFalse(is_duration_rate("rate(tailscale_synthetic_seconds_sum[5m])/rate(tailscale_synthetic_seconds_count[5m])", "tailscale_synthetic_seconds_sum"))
+        self.assertFalse(
+            is_duration_rate(
+                "histogram_quantile(0.9, rate(tailscale_synthetic_seconds_bucket[5m]))",
+                "tailscale_synthetic_seconds_bucket",
+            )
+        )
+        self.assertFalse(
+            is_duration_rate(
+                "rate(tailscale_synthetic_seconds_sum[5m])/rate(tailscale_synthetic_seconds_count[5m])",
+                "tailscale_synthetic_seconds_sum",
+            )
+        )
 
     def test_non_duration_rates_keep_their_unit_family_checks(self):
-        for metric, family in (("tailscale_synthetic_bytes_total", "bytes"),
-                               ("tailscale_synthetic_days", "days")):
+        for metric, family in (
+            ("tailscale_synthetic_bytes_total", "bytes"),
+            ("tailscale_synthetic_days", "days"),
+        ):
             doc = self._doc("Other rate", "timeseries", "s", f"rate({metric}[5m])")
             self.assertEqual(find_family_violations(doc)[0][4], family)
 
     def test_seconds_family_gate_fires_on_a_raw_duration_rendered_short(self):
-        doc = self._doc("Fake duration", "stat", "short", "max(tailscale_device_key_expiry_seconds)")
+        doc = self._doc(
+            "Fake duration", "stat", "short", "max(tailscale_device_key_expiry_seconds)"
+        )
         offenders = find_family_violations(doc)
         self.assertEqual(len(offenders), 1)
         self.assertEqual(offenders[0][3], "short")
@@ -365,39 +425,57 @@ class NegativeTestFiresTest(unittest.TestCase):
         self.assertEqual(find_family_violations(doc), [])
 
     def test_seconds_family_gate_stays_silent_on_a_count_wrapped_read(self):
-        doc = self._doc("Fake count", "stat", "short",
-                         "count(tailscale_device_key_expiry_seconds - time() < 0)")
+        doc = self._doc(
+            "Fake count", "stat", "short", "count(tailscale_device_key_expiry_seconds - time() < 0)"
+        )
         self.assertEqual(find_family_violations(doc), [])
 
     def test_bytes_family_gate_fires_on_a_raw_byte_value_rendered_short(self):
-        doc = self._doc("Fake bytes", "timeseries", "short",
-                         "max(tailscale2otel_runtime_memory_heap_alloc_bytes)")
+        doc = self._doc(
+            "Fake bytes",
+            "timeseries",
+            "short",
+            "max(tailscale2otel_runtime_memory_heap_alloc_bytes)",
+        )
         offenders = find_family_violations(doc)
         self.assertEqual(len(offenders), 1)
         self.assertEqual(offenders[0][4], "bytes")
 
     def test_bytes_family_gate_respects_a_byname_override(self):
-        doc = self._doc("Fake mixed", "timeseries", "short",
-                         "max(tailscale2otel_runtime_memory_heap_alloc_bytes)",
-                         overrides=[{"matcher": {"id": "byName", "options": "x"},
-                                     "properties": [{"id": "unit", "value": "bytes"}]}])
+        doc = self._doc(
+            "Fake mixed",
+            "timeseries",
+            "short",
+            "max(tailscale2otel_runtime_memory_heap_alloc_bytes)",
+            overrides=[
+                {
+                    "matcher": {"id": "byName", "options": "x"},
+                    "properties": [{"id": "unit", "value": "bytes"}],
+                }
+            ],
+        )
         self.assertEqual(find_family_violations(doc), [])
 
     def test_days_family_gate_fires_on_a_raw_day_value_rendered_short(self):
-        doc = self._doc("Fake days", "stat", "short", "max(tailscale_setting_devices_key_duration_days)")
+        doc = self._doc(
+            "Fake days", "stat", "short", "max(tailscale_setting_devices_key_duration_days)"
+        )
         offenders = find_family_violations(doc)
         self.assertEqual(len(offenders), 1)
         self.assertEqual(offenders[0][4], "days")
 
     def test_ratio_gate_fires_on_a_documented_count_rendered_as_a_fraction(self):
-        doc = self._doc("Fake count", "stat", "percentunit", "max(tailscale_devices_ephemeral_ratio)")
+        doc = self._doc(
+            "Fake count", "stat", "percentunit", "max(tailscale_devices_ephemeral_ratio)"
+        )
         offenders = find_ratio_violations(doc)
         self.assertEqual(len(offenders), 1)
         self.assertIn("not-a-fraction", offenders[0][4])
 
     def test_ratio_gate_fires_on_a_documented_fraction_rendered_as_a_count(self):
-        doc = self._doc("Fake fraction", "stat", "short",
-                         "max(tailscale2otel_subrequest_coverage_ratio)")
+        doc = self._doc(
+            "Fake fraction", "stat", "short", "max(tailscale2otel_subrequest_coverage_ratio)"
+        )
         offenders = find_ratio_violations(doc)
         self.assertEqual(len(offenders), 1)
         self.assertIn("percentunit", offenders[0][4])
@@ -405,13 +483,24 @@ class NegativeTestFiresTest(unittest.TestCase):
     def test_ratio_gate_stays_silent_on_a_division_derived_fraction_of_a_count_metric(self):
         # A genuine derived ratio (division of two count metrics) legitimately renders
         # percentunit even though each operand is individually a documented count.
-        doc = self._doc("Fake coverage", "stat", "percentunit",
-                         "count(tailscale_devices_ephemeral_ratio == 1) / clamp_min(count(tailscale_devices_ephemeral_ratio), 1)")
+        doc = self._doc(
+            "Fake coverage",
+            "stat",
+            "percentunit",
+            "count(tailscale_devices_ephemeral_ratio == 1) / clamp_min(count(tailscale_devices_ephemeral_ratio), 1)",
+        )
         self.assertEqual(find_ratio_violations(doc), [])
 
     def test_ratio_gate_stays_silent_on_a_bool_mapped_panel(self):
-        doc = self._doc("Fake bool", "stat", "percentunit", "max(tailscale_devices_ephemeral_ratio)",
-                         mappings=[{"type": "value", "options": {"0": {"color": "red"}, "1": {"color": "green"}}}])
+        doc = self._doc(
+            "Fake bool",
+            "stat",
+            "percentunit",
+            "max(tailscale_devices_ephemeral_ratio)",
+            mappings=[
+                {"type": "value", "options": {"0": {"color": "red"}, "1": {"color": "green"}}}
+            ],
+        )
         self.assertEqual(find_ratio_violations(doc), [])
 
 
@@ -434,15 +523,20 @@ class DecimalsAndLegendConventionTest(unittest.TestCase):
                     self.assertEqual(spec["vizConfig"]["group"], "piechart")
                     self.assertEqual(defaults.get("decimals"), 1)
                 else:
-                    self.assertIsNone(defaults.get("decimals"),
-                                      "non-OS panels must retain Grafana's default precision")
+                    self.assertIsNone(
+                        defaults.get("decimals"),
+                        "non-OS panels must retain Grafana's default precision",
+                    )
         self.assertEqual(os_panels, 1)
 
     def test_no_timeseries_legend_requests_summary_calcs(self):
         offenders = [(t, c) for (t, c) in all_timeseries_legend_calcs(self.doc) if c]
-        self.assertEqual(offenders, [],
-                         "a timeseries panel's legend requests summary calcs, breaking the "
-                         "dashboard-wide convention of a plain list legend")
+        self.assertEqual(
+            offenders,
+            [],
+            "a timeseries panel's legend requests summary calcs, breaking the "
+            "dashboard-wide convention of a plain list legend",
+        )
 
     def test_the_decimals_check_can_fail(self):
         # Guards the guard.
@@ -459,10 +553,17 @@ class FractionAxisBoundsTest(unittest.TestCase):
         for element in dashboard.build_family()["spec"]["elements"].values():
             panel = element["spec"]
             defaults = panel["vizConfig"]["spec"]["fieldConfig"]["defaults"]
-            if panel["vizConfig"]["group"] == "timeseries" and defaults.get("unit") == "percentunit" and "min" in defaults:
+            if (
+                panel["vizConfig"]["group"] == "timeseries"
+                and defaults.get("unit") == "percentunit"
+                and "min" in defaults
+            ):
                 self.assertIn("max", defaults, panel["title"])
             if panel["title"] == "Delivery failure ratio by type":
-                self.assertEqual((defaults.get("unit"), defaults.get("min"), defaults.get("max")), ("percentunit", 0, 1))
+                self.assertEqual(
+                    (defaults.get("unit"), defaults.get("min"), defaults.get("max")),
+                    ("percentunit", 0, 1),
+                )
 
 
 if __name__ == "__main__":

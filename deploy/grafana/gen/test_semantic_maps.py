@@ -33,9 +33,9 @@ dashboard = load_module("tailscale2otel_dashboard", Path(__file__).with_name("bu
 # This is an INVENTORY, not a sample: the test asserts the set of boolean-mapped
 # panels in the built dashboard is exactly these keys, so a new inverse-risk flag
 # added with the wrong map fails here instead of shipping.
-HEALTHY_ON = {"0": ("off", "red"), "1": ("on", "green")}        # 1 is the healthy state
-HEALTHY_OFF = {"0": ("off", "green"), "1": ("on", "red")}       # 0 is the healthy state
-NEUTRAL = {"0": ("off", "text"), "1": ("on", "text")}           # neither value is good or bad
+HEALTHY_ON = {"0": ("off", "red"), "1": ("on", "green")}  # 1 is the healthy state
+HEALTHY_OFF = {"0": ("off", "green"), "1": ("on", "red")}  # 0 is the healthy state
+NEUTRAL = {"0": ("off", "text"), "1": ("on", "text")}  # neither value is good or bad
 UP = {"0": ("DOWN", "red"), "1": ("UP", "green")}
 
 BOOL_PANELS = {
@@ -44,8 +44,10 @@ BOOL_PANELS = {
     ("MagicDNS", "stat"): NEUTRAL,
     ("Override local DNS", "stat"): NEUTRAL,
     ("Config valid", "stat"): HEALTHY_ON,
-    ("Device online state by node", "state-timeline"):
-        {"0": ("Offline", "red"), "1": ("Online", "green")},
+    ("Device online state by node", "state-timeline"): {
+        "0": ("Offline", "red"),
+        "1": ("Online", "green"),
+    },
     ("Scrape success by collector", "state-timeline"): UP,
     # #393/#403 — audit-pipeline and inventory flags. All three are "1 is the
     # state you want": the poll scrape succeeded, the policy validated, the
@@ -75,8 +77,10 @@ BOOL_PANELS = {
     # --- custom labels/colours ---------------------------------------------
     # inverse risk, but the panel's threshold rates it yellow rather than red
     ("SSH wildcard enabled", "stat"): {"0": ("off", "green"), "1": ("on", "yellow")},
-    ("Exporter update available", "stat"): {"0": ("up to date", "green"),
-                                            "1": ("update available", "yellow")},
+    ("Exporter update available", "stat"): {
+        "0": ("up to date", "green"),
+        "1": ("update available", "yellow"),
+    },
     ("Last delivery error", "stat"): {"0": ("OK", "green"), "1": ("ERROR", "red")},
     ("PII filter status", "table"): {"0": ("REDACTED", "red"), "1": ("emitted", "green")},
     # object-store feed health: gap.healthy is 1-is-healthy, scan.truncated is inverse
@@ -88,30 +92,30 @@ BOOL_PANELS = {
     #   discovery OK      1 = healthy   (normal polarity: UP is good)
     #   delivery degraded 1 = DEGRADED  (inverse risk: 1 is the bad state)
     ("Node-metrics discovery OK", "stat"): {"0": ("DOWN", "red"), "1": ("UP", "green")},
-    ("Annotation delivery degraded", "stat"): {"0": ("healthy", "green"),
-                                               "1": ("degraded", "red")},
-    ("Object listing complete", "stat"): {"0": ("complete", "green"),
-                                          "1": ("truncated", "red")},
-    ("OAuth scope preflight by capability", "table"): {"0": ("NOT SATISFIED", "red"),
-                                                       "1": ("satisfied", "green")},
+    ("Annotation delivery degraded", "stat"): {"0": ("healthy", "green"), "1": ("degraded", "red")},
+    ("Object listing complete", "stat"): {"0": ("complete", "green"), "1": ("truncated", "red")},
+    ("OAuth scope preflight by capability", "table"): {
+        "0": ("NOT SATISFIED", "red"),
+        "1": ("satisfied", "green"),
+    },
 }
 
 # Metrics whose absence means "we do not know", not "zero". No query anywhere in the
 # dashboard may zero-fill these.
 UNKNOWN_WHEN_ABSENT = [
-    "tailscale_device_update_available_ratio",   # suppressed when the control plane omits it (Headscale)
-    "tailscale2otel_update_available_ratio",     # only with version_checks.self, never on dev builds
-    "tailscale_devices_outdated_ratio",          # only with version_checks.devices + a known upstream latest
-    "tailscale_user_connected_ratio",            # per-user, gated by cardinality.per_entity.user
-    "tailscale_user_last_seen_seconds",          # per-user, gated by cardinality.per_entity.user
-    "tailscale_key_preauthorized_ratio",         # per-key, gated by cardinality.per_entity.key
-    "tailscale2otel_series_limit",               # only when a positive metric_limit is configured
+    "tailscale_device_update_available_ratio",  # suppressed when the control plane omits it (Headscale)
+    "tailscale2otel_update_available_ratio",  # only with version_checks.self, never on dev builds
+    "tailscale_devices_outdated_ratio",  # only with version_checks.devices + a known upstream latest
+    "tailscale_user_connected_ratio",  # per-user, gated by cardinality.per_entity.user
+    "tailscale_user_last_seen_seconds",  # per-user, gated by cardinality.per_entity.user
+    "tailscale_key_preauthorized_ratio",  # per-key, gated by cardinality.per_entity.key
+    "tailscale2otel_series_limit",  # only when a positive metric_limit is configured
     "tailscale2otel_checkpoint_disk_size_bytes",  # only for a file-backed checkpoint store
     "tailscale2otel_checkpoint_persist_age_seconds",
-    "tailscale_logstream_error_ratio",           # only for a configured stream
+    "tailscale_logstream_error_ratio",  # only for a configured stream
     "tailscale_posture_integration_last_sync_seconds",  # only once a sync has happened
     "tailscale_contact_needs_verification_ratio",  # only when the contacts collector runs
-    "tailscale_webhook_endpoints_count_ratio",   # an under-scoped credential emits nothing
+    "tailscale_webhook_endpoints_count_ratio",  # an under-scoped credential emits nothing
 ]
 
 # (title, panel type, metric) for every panel whose zero-fill was removed: it must
@@ -176,32 +180,38 @@ class BooleanPolarityTest(unittest.TestCase):
         # every expected panel must be reached, and a title duplicated across tabs
         # ("Exporter up") must map identically in both places.
         covered = set()
-        for (title, ptype, defaults, _exprs) in panels(self.doc):
+        for title, ptype, defaults, _exprs in panels(self.doc):
             opts = bool_mapping(defaults)
             if opts is None:
                 continue
             want = BOOL_PANELS[(title, ptype)]
             for value, (text, color) in want.items():
-                self.assertEqual(opts[value]["text"], text,
-                                 "%s: value %s text" % (title, value))
-                self.assertEqual(opts[value]["color"], color,
-                                 "%s: value %s colour" % (title, value))
+                self.assertEqual(opts[value]["text"], text, "%s: value %s text" % (title, value))
+                self.assertEqual(
+                    opts[value]["color"], color, "%s: value %s colour" % (title, value)
+                )
             covered.add((title, ptype))
         self.assertEqual(covered, set(BOOL_PANELS))
 
     def test_value_map_polarity_agrees_with_panel_thresholds(self):
         checked = 0
-        for (title, _ptype, defaults, _exprs) in panels(self.doc):
+        for title, _ptype, defaults, _exprs in panels(self.doc):
             opts = bool_mapping(defaults)
             steps = (defaults.get("thresholds") or {}).get("steps") or []
             if opts is None or len(steps) != 2:
                 continue
             if steps[0]["value"] is not None or steps[1]["value"] != 1:
                 continue
-            self.assertEqual(opts["0"]["color"], steps[0]["color"],
-                             "%s: value-map 0 disagrees with its base threshold" % title)
-            self.assertEqual(opts["1"]["color"], steps[1]["color"],
-                             "%s: value-map 1 disagrees with its 1 threshold" % title)
+            self.assertEqual(
+                opts["0"]["color"],
+                steps[0]["color"],
+                "%s: value-map 0 disagrees with its base threshold" % title,
+            )
+            self.assertEqual(
+                opts["1"]["color"],
+                steps[1]["color"],
+                "%s: value-map 1 disagrees with its 1 threshold" % title,
+            )
             checked += 1
         self.assertGreaterEqual(checked, 8, "found no thresholded boolean panels — scan is broken")
 
@@ -212,7 +222,7 @@ class AbsentStateTest(unittest.TestCase):
 
     def test_unknown_when_absent_metrics_are_never_zero_filled(self):
         offenders = []
-        for (title, _ptype, _defaults, exprs) in panels(self.doc):
+        for title, _ptype, _defaults, exprs in panels(self.doc):
             for expr in exprs:
                 if "or vector(0)" not in expr:
                     continue
@@ -222,22 +232,35 @@ class AbsentStateTest(unittest.TestCase):
         self.assertEqual(offenders, [], "zero-filled unknown-state signals")
 
     def test_panels_with_removed_zero_fill_explain_the_empty_state(self):
-        for (title, ptype, metric) in EMPTY_STATE_PANELS:
-            matches = [d for (t, p, d, exprs) in panels(self.doc)
-                       if t == title and p == ptype and any(metric in e for e in exprs)]
+        for title, ptype, metric in EMPTY_STATE_PANELS:
+            matches = [
+                d
+                for (t, p, d, exprs) in panels(self.doc)
+                if t == title and p == ptype and any(metric in e for e in exprs)
+            ]
             self.assertTrue(matches, "no panel %r (%s) queries %s" % (title, ptype, metric))
             for defaults in matches:
                 novalue = defaults.get("noValue")
                 self.assertTrue(novalue, "%s: no empty-state string" % title)
-                self.assertNotEqual(novalue.strip(), "0",
-                                    "%s: '0' is not an empty state" % title)
+                self.assertNotEqual(novalue.strip(), "0", "%s: '0' is not an empty state" % title)
                 explanation = novalue
                 if len(novalue) <= 20:
-                    descriptions = [e["spec"]["description"] for e in self.doc["spec"]["elements"].values()
-                                    if e["spec"]["title"] == title]
-                    explanation = next((d.split("When empty: ", 1)[1] for d in descriptions
-                                        if "When empty: " in d), "")
-                self.assertGreater(len(explanation), 20, f"{title}: empty-state text says too little")
+                    descriptions = [
+                        e["spec"]["description"]
+                        for e in self.doc["spec"]["elements"].values()
+                        if e["spec"]["title"] == title
+                    ]
+                    explanation = next(
+                        (
+                            d.split("When empty: ", 1)[1]
+                            for d in descriptions
+                            if "When empty: " in d
+                        ),
+                        "",
+                    )
+                self.assertGreater(
+                    len(explanation), 20, f"{title}: empty-state text says too little"
+                )
 
 
 if __name__ == "__main__":

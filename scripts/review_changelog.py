@@ -58,12 +58,26 @@ FEED_URL = "https://tailscale.com/changelog/index.xml"
 # ignored, and breadth is what gets it ignored.
 RELEVANT = (
     # Log and metric surfaces — the things that become signals directly.
-    "audit log", "flow log", "log stream", "webhook",
-    "metric", "prometheus", "opentelemetry", "otel",
+    "audit log",
+    "flow log",
+    "log stream",
+    "webhook",
+    "metric",
+    "prometheus",
+    "opentelemetry",
+    "otel",
     # Collected entities whose shape or availability could change.
-    "posture", "tailnet lock", "acl", "session recording",
-    "derp", "exit node", "subnet router", "app connector",
-    "oauth", "api key", "device approval",
+    "posture",
+    "tailnet lock",
+    "acl",
+    "session recording",
+    "derp",
+    "exit node",
+    "subnet router",
+    "app connector",
+    "oauth",
+    "api key",
+    "device approval",
 )
 # Bare "api" is deliberately NOT a term, despite being the most frequent match in
 # the archive (26 of 287). Every published API operation is already classified
@@ -112,9 +126,11 @@ def load_feed(source):
     if len(raw) > MAX_FEED_BYTES:
         die("feed exceeds %d bytes; refusing to parse" % MAX_FEED_BYTES)
     if DTD_RE.search(raw):
-        die("feed carries a DOCTYPE or ENTITY declaration. A legitimate RSS feed has "
+        die(
+            "feed carries a DOCTYPE or ENTITY declaration. A legitimate RSS feed has "
             "neither, and both are the prerequisite for entity-expansion attacks against "
-            "the stdlib XML parser — refusing to parse it.")
+            "the stdlib XML parser — refusing to parse it."
+        )
     try:
         root = ET.fromstring(raw)
     except ET.ParseError as exc:
@@ -125,16 +141,20 @@ def load_feed(source):
         title = (item.findtext("title") or "").strip()
         if not guid or not title:
             continue
-        items.append({
-            "guid": guid,
-            "title": title,
-            "link": (item.findtext("link") or "").strip(),
-            "date": (item.findtext("pubDate") or "").strip(),
-            "text": TAG_RE.sub(" ", item.findtext("description") or ""),
-        })
+        items.append(
+            {
+                "guid": guid,
+                "title": title,
+                "link": (item.findtext("link") or "").strip(),
+                "date": (item.findtext("pubDate") or "").strip(),
+                "text": TAG_RE.sub(" ", item.findtext("description") or ""),
+            }
+        )
     if not items:
-        die("feed contained no usable entries; the format may have changed, and an empty "
-            "result here would read as 'nothing new' forever")
+        die(
+            "feed contained no usable entries; the format may have changed, and an empty "
+            "result here would read as 'nothing new' forever"
+        )
     return items
 
 
@@ -150,9 +170,11 @@ def load_baseline():
     for guid, entry in reviewed.items():
         verdict = entry.get("verdict")
         if verdict not in VERDICTS:
-            die("%s: entry %s has verdict %r, which is not one of %s. An unrecognised "
+            die(
+                "%s: entry %s has verdict %r, which is not one of %s. An unrecognised "
                 "verdict must fail rather than be treated as reviewed."
-                % (BASELINE, guid, verdict, ", ".join(VERDICTS)))
+                % (BASELINE, guid, verdict, ", ".join(VERDICTS))
+            )
     return reviewed
 
 
@@ -175,11 +197,14 @@ def review(items, reviewed):
 
 def write_baseline(items, reviewed, verdict, note):
     for item in items:
-        reviewed.setdefault(item["guid"], {
-            "title": item["title"],
-            "verdict": verdict,
-            "note": note,
-        })
+        reviewed.setdefault(
+            item["guid"],
+            {
+                "title": item["title"],
+                "verdict": verdict,
+                "note": note,
+            },
+        )
     doc = {
         "//": [
             "Reviewed Tailscale changelog entries (#446).",
@@ -202,26 +227,34 @@ def write_baseline(items, reviewed, verdict, note):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--feed", help="feed URL or a local file (default: the live feed)")
     ap.add_argument("--report", help="write a markdown report here when candidates are found")
-    ap.add_argument("--seed", action="store_true",
-                    help="record every current entry as reviewed and exit")
+    ap.add_argument(
+        "--seed", action="store_true", help="record every current entry as reviewed and exit"
+    )
     args = ap.parse_args()
 
     items = load_feed(args.feed)
     reviewed = load_baseline()
 
     if args.seed:
-        total = write_baseline(items, reviewed, "pre-baseline",
-                               "predates the changelog review lane; not individually reviewed")
+        total = write_baseline(
+            items,
+            reviewed,
+            "pre-baseline",
+            "predates the changelog review lane; not individually reviewed",
+        )
         print("baseline now records %d entries" % total)
         return 0
 
     candidates = review(items, reviewed)
-    print("feed: %d entries, %d already reviewed, %d new candidate(s)"
-          % (len(items), len(reviewed), len(candidates)))
+    print(
+        "feed: %d entries, %d already reviewed, %d new candidate(s)"
+        % (len(items), len(reviewed), len(candidates))
+    )
     if not candidates:
         return 0
 

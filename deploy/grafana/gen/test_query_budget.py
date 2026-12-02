@@ -36,8 +36,10 @@ ROOT = Path(__file__).resolve().parents[3]
 # The dashboard family (#526). The budget is measured over the union: the load a
 # stack carries is the sum of what the project ships, and a per-file budget would
 # be satisfiable by moving panels to the other dashboard.
-DASHBOARDS = [ROOT / "deploy" / "grafana" / "tailscale2otel-tailnet.json",
-              ROOT / "deploy" / "grafana" / "tailscale2otel-health.json"]
+DASHBOARDS = [
+    ROOT / "deploy" / "grafana" / "tailscale2otel-tailnet.json",
+    ROOT / "deploy" / "grafana" / "tailscale2otel-health.json",
+]
 
 
 # --- the query budget ------------------------------------------------------
@@ -53,7 +55,7 @@ DASHBOARDS = [ROOT / "deploy" / "grafana" / "tailscale2otel-tailnet.json",
 # other dashboard, which is not a saving.
 #
 MAX_QUERIES_TOTAL = 640
-MAX_SENTINELS = 70          # the fixed per-load cost — see the module docstring
+MAX_SENTINELS = 70  # the fixed per-load cost — see the module docstring
 MAX_QUERIES_PER_TAB = 130
 
 
@@ -114,7 +116,8 @@ def measure(doc):
             queries += json.dumps(el).count('"expr"')
         tabs.append((tab["spec"].get("title", "?"), panels, queries))
     sentinels = sum(
-        1 for v in doc["spec"].get("variables", [])
+        1
+        for v in doc["spec"].get("variables", [])
         if v["spec"].get("name", "").startswith(("has_", "pii_"))
     )
     return tabs, {
@@ -141,31 +144,40 @@ class QueryBudgetTest(unittest.TestCase):
         # budget below pass vacuously, which is the failure mode of this whole idea.
         self.assertGreater(len(self.tabs), 5, "found suspiciously few tabs")
         self.assertGreater(self.totals["panels"], 300, "found suspiciously few panels")
-        self.assertGreater(self.totals["queries"], self.totals["panels"],
-                           "every panel should carry at least one query on average")
+        self.assertGreater(
+            self.totals["queries"],
+            self.totals["panels"],
+            "every panel should carry at least one query on average",
+        )
 
     def test_total_query_budget(self):
         self.assertLessEqual(
-            self.totals["queries"], MAX_QUERIES_TOTAL,
+            self.totals["queries"],
+            MAX_QUERIES_TOTAL,
             "flagship is over its query budget (%d > %d)."
-            % (self.totals["queries"], MAX_QUERIES_TOTAL))
+            % (self.totals["queries"], MAX_QUERIES_TOTAL),
+        )
 
     def test_sentinel_budget_the_fixed_per_load_cost(self):
         # Sentinels are query variables: they run on EVERY load whatever tab is
         # open, so tab lazy-loading cannot amortise them away.
         self.assertLessEqual(
-            self.totals["sentinels"], MAX_SENTINELS,
+            self.totals["sentinels"],
+            MAX_SENTINELS,
             "presence-variable count (%d) exceeds the budget (%d). Each one is a Prometheus "
             "query on every dashboard load regardless of which tab is open, so this is the "
             "dashboard's fixed admission cost — the number to be most careful with."
-            % (self.totals["sentinels"], MAX_SENTINELS))
+            % (self.totals["sentinels"], MAX_SENTINELS),
+        )
 
     def test_per_tab_budgets(self):
         for title, panels, queries in self.tabs:
             with self.subTest(tab=title):
                 self.assertLessEqual(
-                    queries, MAX_QUERIES_PER_TAB,
-                    "tab %r issues %d queries (budget %d)" % (title, queries, MAX_QUERIES_PER_TAB))
+                    queries,
+                    MAX_QUERIES_PER_TAB,
+                    "tab %r issues %d queries (budget %d)" % (title, queries, MAX_QUERIES_PER_TAB),
+                )
 
 
 if __name__ == "__main__":

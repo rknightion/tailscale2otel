@@ -124,8 +124,14 @@ EMPTY_STATE_FLOOR = 30
 # Phrasings that state a reason for absence as fact. An empty panel cannot tell
 # "feature off" from "feature unsupported on this tailnet" from "never deployed",
 # so any of these renders a guess as an answer.
-CAUSE_ASSERTIONS = ("is disabled", "is off", "not deployed", "is not enabled",
-                    "means the feature", "because ")
+CAUSE_ASSERTIONS = (
+    "is disabled",
+    "is off",
+    "not deployed",
+    "is not enabled",
+    "means the feature",
+    "because ",
+)
 
 # The bounded attribute keys the object-store family is allowed to group by.
 # Everything else in that family is deliberately attribute-free so no object key,
@@ -135,7 +141,13 @@ OBJECTSTORE_GROUP_LABELS = {
     # merged loss panel, with three fixed values (stream/webhook/objectstore). It
     # is bounded by construction rather than by the catalog, which is why it needs
     # naming here explicitly rather than being derived from the attribute list.
-    "source","reason", "limit", "operation", "outcome", "le"}
+    "source",
+    "reason",
+    "limit",
+    "operation",
+    "outcome",
+    "le",
+}
 
 
 def panels(doc):
@@ -189,8 +201,9 @@ def _tab_of(panels, title):
 class _TabDocs(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.docs = {name: dashboard.build(dashboard.dashboards.HEALTH, True, only=name)
-                    for name in _TABS}
+        cls.docs = {
+            name: dashboard.build(dashboard.dashboards.HEALTH, True, only=name) for name in _TABS
+        }
         cls.exprs = {name: all_exprs(doc) for (name, doc) in cls.docs.items()}
         cls.panels = {name: panels(doc) for (name, doc) in cls.docs.items()}
 
@@ -201,7 +214,7 @@ class _TabDocs(unittest.TestCase):
 
 class SignalCoverageTest(_TabDocs):
     def test_every_assigned_signal_is_queried_by_its_tab(self):
-        for (metric, tab) in sorted(COVERED.items()):
+        for metric, tab in sorted(COVERED.items()):
             with self.subTest(metric=metric):
                 hits = [e for e in self.exprs[tab] if metric in e]
                 self.assertTrue(hits, "%s is queried by no panel on the %r tab" % (metric, tab))
@@ -211,14 +224,20 @@ class SignalCoverageTest(_TabDocs):
         # last reference to a signal with it must fail even if some OTHER panel
         # still mentions a similarly-named series.
         found = set()
-        for (metric, tab) in COVERED.items():
+        for metric, tab in COVERED.items():
             if any(metric in e for e in self.exprs[tab]):
                 found.add(metric)
-        self.assertEqual(found, set(COVERED),
-                         "coverage shrank: %s no longer queried" % sorted(set(COVERED) - found))
-        self.assertEqual(len(COVERED), 36,
-                         "the assigned signal count changed; update COVERED deliberately, "
-                         "not to make this test pass")
+        self.assertEqual(
+            found,
+            set(COVERED),
+            "coverage shrank: %s no longer queried" % sorted(set(COVERED) - found),
+        )
+        self.assertEqual(
+            len(COVERED),
+            36,
+            "the assigned signal count changed; update COVERED deliberately, "
+            "not to make this test pass",
+        )
 
     def test_scan_is_not_vacuous(self):
         # Guards the guard. If panels()/panel_exprs() ever stop extracting queries,
@@ -231,7 +250,8 @@ class SignalCoverageTest(_TabDocs):
                 "tailscale2otel_objectstore_metric_that_does_not_exist",
                 " ".join(self.exprs[tab]),
                 "the scan matches a metric name that is not in any panel — "
-                "the extraction is returning something other than panel queries")
+                "the extraction is returning something other than panel queries",
+            )
 
 
 class EmptyStateTest(_TabDocs):
@@ -254,11 +274,13 @@ class EmptyStateTest(_TabDocs):
     def test_optional_sections_carry_a_prerequisite_aware_empty_state(self):
         states = self._empty_states()
         self.assertGreaterEqual(
-            len(states), EMPTY_STATE_FLOOR,
+            len(states),
+            EMPTY_STATE_FLOOR,
             "only %d panels carry an empty state, below the floor of %d — empty states "
             "are how an operator tells 'switched off' from 'broken', so losing them is "
             "a regression even though nothing renders differently"
-            % (len(states), EMPTY_STATE_FLOOR))
+            % (len(states), EMPTY_STATE_FLOOR),
+        )
         for title, text in states:
             with self.subTest(panel=title):
                 # Two kinds of empty state are both legitimate and only one of them
@@ -280,19 +302,25 @@ class EmptyStateTest(_TabDocs):
                 # from a panel that is reporting good news.
                 if not re.match(r"^No .+ series\. ", text):
                     continue
-                self.assertIn("Requires ", text,
-                              "panel %r's empty state reports an absence but never says "
-                              "what would make the data appear" % title)
+                self.assertIn(
+                    "Requires ",
+                    text,
+                    "panel %r's empty state reports an absence but never says "
+                    "what would make the data appear" % title,
+                )
 
     def test_empty_states_never_assert_a_cause(self):
         for title, raw in self._empty_states():
             text = raw.lower()
             for phrase in CAUSE_ASSERTIONS:
                 with self.subTest(panel=title, phrase=phrase):
-                    self.assertNotIn(phrase, text,
-                                     "panel %r's empty state states a cause as fact; absence "
-                                     "cannot distinguish disabled from unsupported from "
-                                     "never-deployed (#385)" % title)
+                    self.assertNotIn(
+                        phrase,
+                        text,
+                        "panel %r's empty state states a cause as fact; absence "
+                        "cannot distinguish disabled from unsupported from "
+                        "never-deployed (#385)" % title,
+                    )
 
     def test_the_cause_assertion_check_can_fail(self):
         # Guards the guard: prove the phrase list actually matches something.
@@ -307,6 +335,7 @@ class ObjectStoreCardinalityTest(_TabDocs):
         # attribute keys; anything else in a `by (...)` clause on an objectstore
         # series is a cardinality/PII regression, not a panel improvement.
         import re
+
         by_clause = re.compile(r"by \(([^)]*)\)")
         for expr in [e for v in self.exprs.values() for e in v]:
             if "tailscale2otel_objectstore_" not in expr:
@@ -326,26 +355,36 @@ class ObjectStoreCardinalityTest(_TabDocs):
         keys = set()
         for mapping in mappings:
             keys.update((mapping.get("options") or {}).keys())
-        self.assertIn("-1", keys,
-                      "the -1 sentinel is unmapped, so it renders as a negative age")
+        self.assertIn("-1", keys, "the -1 sentinel is unmapped, so it renders as a negative age")
 
 
 class LossPairingTest(_TabDocs):
     def test_every_loss_counter_is_paired_with_accepted_volume(self):
         # "12 dropped" is unreadable without "of how many", so each loss counter
         # shares a panel with the accepted-volume series it should be read against.
-        for (title, loss, accepted) in (
-            ("rDNS cache overflows vs lookups/s",
-             "tailscale_rdns_cache_overflows_total", "tailscale_rdns_cache_lookups_total"),
-            ("Stream records accepted vs skipped/s",
-             "tailscale_stream_skipped_total", "tailscale_stream_records_total"),
+        for title, loss, accepted in (
+            (
+                "rDNS cache overflows vs lookups/s",
+                "tailscale_rdns_cache_overflows_total",
+                "tailscale_rdns_cache_lookups_total",
+            ),
+            (
+                "Stream records accepted vs skipped/s",
+                "tailscale_stream_skipped_total",
+                "tailscale_stream_records_total",
+            ),
             # Merged with the schema-drift panel by the Ingestion tab (#526); the
-             # pairing this asserts is unchanged, only the panel it lives on.
-             ("Webhook accepted vs duplicates & schema drift/s",
-             "tailscale_webhook_duplicates_total", "tailscale_webhook_events_total"),
-            ("Forwarded metric-name drops/s by reason",
-             "tailscale2otel_nodemetrics_metric_names_dropped_total",
-             "tailscale2otel_series_by_group"),
+            # pairing this asserts is unchanged, only the panel it lives on.
+            (
+                "Webhook accepted vs duplicates & schema drift/s",
+                "tailscale_webhook_duplicates_total",
+                "tailscale_webhook_events_total",
+            ),
+            (
+                "Forwarded metric-name drops/s by reason",
+                "tailscale2otel_nodemetrics_metric_names_dropped_total",
+                "tailscale2otel_series_by_group",
+            ),
         ):
             with self.subTest(panel=title):
                 tab = _tab_of(self.panels, title)
@@ -359,16 +398,13 @@ class RateLimiterSeparationTest(_TabDocs):
         # Rate-limiter wait and upstream API latency are different faults, and
         # api.duration deliberately excludes the wait. Charting them as one series
         # would make a throttled poller look like a slow tailnet.
-        latency = " ".join(panel_exprs(
-            self._panel("API latency p50/p95/p99 by endpoint")))
+        latency = " ".join(panel_exprs(self._panel("API latency p50/p95/p99 by endpoint")))
         self.assertNotIn("rate_limit_wait", latency)
-        quantiles = " ".join(panel_exprs(
-            self._panel("Rate-limiter wait p50/p95/p99 by endpoint")))
+        quantiles = " ".join(panel_exprs(self._panel("Rate-limiter wait p50/p95/p99 by endpoint")))
         self.assertNotIn("tailscale2otel_api_duration_seconds", quantiles)
 
     def test_wait_versus_wire_panel_charts_both_budgets(self):
-        expr = " ".join(panel_exprs(
-            self._panel("Time waiting vs time on the wire")))
+        expr = " ".join(panel_exprs(self._panel("Time waiting vs time on the wire")))
         self.assertIn("tailscale2otel_api_rate_limit_wait_seconds_sum", expr)
         self.assertIn("tailscale2otel_api_duration_seconds_sum", expr)
 
