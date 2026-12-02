@@ -1,0 +1,48 @@
+name: Native Python floor proof
+
+on:
+  push:
+    branches: [run-20261202-1/proof-tailscale2otel-python-floor]
+    paths: [.github/workflows/python-floor-proof.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  floor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 87fb40ee473172b90c2ed2ccb9a46f5f671a080b
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compare old and repaired syntax on the native runner Python
+        shell: bash
+        run: |
+          /usr/bin/python3 -I -B - <<'PY'
+          import ast
+          import pathlib
+          import subprocess
+          import sys
+
+          old, base, repaired = '921940465d69f67cf170552cc0dbb67b22997ff1', '9c7e213057eb15baf66ecc5001cad577d61526e5', '87fb40ee473172b90c2ed2ccb9a46f5f671a080b'
+          assert sys.version_info[:2] == (3, 12), sys.version
+          assert subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip() == repaired
+          paths = ["deploy/alerts/gen/verify_evaluations.py","scripts/check_doc_security_claims.py","scripts/verify_deployment.py"]
+          for p in paths:
+              previous = subprocess.check_output(['git', 'show', f'{old}:{p}'])
+              orig = subprocess.check_output(['git', 'show', f'{base}:{p}'])
+              current = pathlib.Path(p).read_bytes()
+              try:
+                  compile(previous, p, 'exec')
+              except SyntaxError as err:
+                  assert 'multiple exception types must be parenthesized' in err.msg
+              else:
+                  raise AssertionError(f'{p}: expected exact old bare-handler failure')
+              compile(current, p, 'exec')
+              assert ast.dump(ast.parse(orig)) == ast.dump(ast.parse(current)), p
+              assert orig.splitlines()[0] == current.splitlines()[0]
+          print(f'Native {sys.version.split()[0]}: {len(paths)} exact old syntax failures; all repaired blobs compile and match protected ASTs.')
+          PY
