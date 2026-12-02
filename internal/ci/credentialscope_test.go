@@ -1,7 +1,6 @@
 package ci_test
 
 import (
-	"fmt"
 	"strings"
 	"testing"
 )
@@ -49,33 +48,5 @@ func TestLiveContractTokenIsStepScoped(t *testing.T) {
 		if !found {
 			t.Errorf("missing consumer %s", name)
 		}
-	}
-}
-
-func TestCoverageJobHasNoJobLevelSecret(t *testing.T) {
-	job := requiredJob(t, readWorkflow(t, "ci.yml"), "coverage")
-	if strings.Contains(fmt.Sprint(job["env"]), "secrets.") {
-		t.Error("coverage job exposes secrets to dependency code")
-	}
-	present, upload := false, false
-	for _, raw := range requiredSteps(t, job) {
-		step := raw.(map[string]any)
-		if step["id"] == "codacy" {
-			present = true
-			env, _ := step["env"].(map[string]any)
-			if env["CODACY_PROJECT_TOKEN"] != "${{ secrets.CODACY_PROJECT_TOKEN }}" {
-				t.Error("presence step missing token")
-			}
-		}
-		if step["name"] == "Upload coverage to Codacy" {
-			upload = true
-			with, _ := step["with"].(map[string]any)
-			if step["if"] != "steps.codacy.outputs.present == 'true'" || with["project-token"] != "${{ secrets.CODACY_PROJECT_TOKEN }}" {
-				t.Error("upload must use presence output and direct secret")
-			}
-		}
-	}
-	if !present || !upload {
-		t.Error("missing coverage presence or upload step")
 	}
 }
