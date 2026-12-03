@@ -93,20 +93,26 @@ def metric_controls(metric, variables):
         out["tailscale_tailnet"] = "tailnet"
     if "provider" in variables:
         out["tailscale2otel_provider"] = "provider"
-    if metric.startswith(("tailscale2otel_scrape_", "tailscale2otel_subrequest_")) or metric in {
-        "tailscale2otel_api_availability_ratio",
-        "tailscale2otel_api_last_probe_seconds",
-        "tailscale2otel_capability_status_ratio",
-        "tailscale2otel_checkpoint_persist_errors_total",
-        "tailscale2otel_log_catchup_skipped_seconds_total",
-    }:
-        if "collector" in variables:
-            out["tailscale_collector"] = "collector"
-    if metric.startswith("tailscale_device_") and not metric.startswith(
-        ("tailscale_device_invite", "tailscale_device_attributes_dropped")
+    if (
+        metric.startswith(("tailscale2otel_scrape_", "tailscale2otel_subrequest_"))
+        or metric
+        in {
+            "tailscale2otel_api_availability_ratio",
+            "tailscale2otel_api_last_probe_seconds",
+            "tailscale2otel_capability_status_ratio",
+            "tailscale2otel_checkpoint_persist_errors_total",
+            "tailscale2otel_log_catchup_skipped_seconds_total",
+        }
+    ) and "collector" in variables:
+        out["tailscale_collector"] = "collector"
+    if (
+        metric.startswith("tailscale_device_")
+        and not metric.startswith(
+            ("tailscale_device_invite", "tailscale_device_attributes_dropped")
+        )
+        and "host_name" in variables
     ):
-        if "host_name" in variables:
-            out["host_name"] = "host_name"
+        out["host_name"] = "host_name"
     os_metrics = {"tailscale_devices_count_ratio"} | {
         "tailscale_device_" + name
         for name in (
@@ -147,7 +153,7 @@ def scope_promql(expr, variables):
         labels = (match.group("labels") or "{}")[1:-1]
         additions = []
         for label, variable in metric_controls(match.group("metric"), variables).items():
-            matcher = '%s=~"$%s"' % (label, variable)
+            matcher = f'{label}=~"${variable}"'
             if matcher not in labels:
                 additions.append(matcher)
         if additions:
@@ -176,12 +182,12 @@ def scope_loki(expr, variables, raw_stream=False):
         ("tailscale_tailnet", "tailnet"),
         ("tailscale2otel_provider", "provider"),
     ):
-        if variable in variables and ('%s=~"$%s"' % (label, variable)) not in expr:
-            additions.append('| %s=~"$%s"' % (label, variable))
+        if variable in variables and (f'{label}=~"${variable}"') not in expr:
+            additions.append(f'| {label}=~"${variable}"')
     if "tailscale.device.change" in expr:
         for label in ("host_name", "os_type"):
             if label in variables and "$" + label not in expr:
-                additions.append('| %s=~"$%s"' % (label, label))
+                additions.append(f'| {label}=~"${label}"')
     elif (
         "tailscale.device_invite" in expr and "host_name" in variables and "$host_name" not in expr
     ):
@@ -192,7 +198,7 @@ def scope_loki(expr, variables, raw_stream=False):
             ("tailscale_traffic_type", "traffic_type"),
         ):
             if variable in variables and "$" + variable not in expr:
-                additions.append('| %s=~"$%s"' % (label, variable))
+                additions.append(f'| {label}=~"${variable}"')
     if additions:
         expr = expr.replace(anchor, anchor + " " + " ".join(additions))
     if raw_stream and "log_filter" in variables and "$log_filter" not in expr:

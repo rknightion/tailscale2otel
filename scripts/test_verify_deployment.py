@@ -28,7 +28,7 @@ class ReachabilityTest(unittest.TestCase):
                 return subprocess.CompletedProcess(
                     cmd, 0, stdout="Connectivity: online\n", stderr=""
                 )
-            self.fail("unexpected gcx command: %r" % (cmd,))
+            self.fail(f"unexpected gcx command: {cmd!r}")
 
         with (
             mock.patch.object(verifier.shutil, "which", return_value="/usr/bin/gcx"),
@@ -50,7 +50,7 @@ class ReachabilityTest(unittest.TestCase):
                 return subprocess.CompletedProcess(
                     cmd, 0, stdout="Connectivity: online\n", stderr=""
                 )
-            self.fail("unexpected gcx command: %r" % (cmd,))
+            self.fail(f"unexpected gcx command: {cmd!r}")
 
         with (
             mock.patch.object(verifier.shutil, "which", return_value="/usr/bin/gcx"),

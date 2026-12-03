@@ -102,11 +102,11 @@ TAG_RE = re.compile(r"<[^>]+>")
 # amplification — require a document type declaration, so refusing any input that
 # carries one closes both without a dependency. A legitimate RSS feed has no DTD.
 MAX_FEED_BYTES = 8 * 1024 * 1024
-DTD_RE = re.compile(rb"<!\s*(DOCTYPE|ENTITY)", re.I)
+DTD_RE = re.compile(rb"<!\s*(DOCTYPE|ENTITY)", re.IGNORECASE)
 
 
 def die(msg) -> NoReturn:
-    print("review_changelog: %s" % msg, file=sys.stderr)
+    print(f"review_changelog: {msg}", file=sys.stderr)
     raise SystemExit(2)
 
 
@@ -117,14 +117,14 @@ def load_feed(source):
     else:
         url = source or FEED_URL
         if not url.startswith("https://"):
-            die("refusing to fetch a feed over a non-HTTPS URL: %s" % url)
+            die(f"refusing to fetch a feed over a non-HTTPS URL: {url}")
         try:
-            with urllib.request.urlopen(url, timeout=60) as resp:  # noqa: S310 - scheme checked above
+            with urllib.request.urlopen(url, timeout=60) as resp:
                 raw = resp.read(MAX_FEED_BYTES + 1)
         except Exception as exc:  # noqa: BLE001 - any transport failure is fatal here
-            die("cannot fetch %s: %s" % (url, exc))
+            die(f"cannot fetch {url}: {exc}")
     if len(raw) > MAX_FEED_BYTES:
-        die("feed exceeds %d bytes; refusing to parse" % MAX_FEED_BYTES)
+        die(f"feed exceeds {MAX_FEED_BYTES:d} bytes; refusing to parse")
     if DTD_RE.search(raw):
         die(
             "feed carries a DOCTYPE or ENTITY declaration. A legitimate RSS feed has "
@@ -134,7 +134,7 @@ def load_feed(source):
     try:
         root = ET.fromstring(raw)
     except ET.ParseError as exc:
-        die("feed is not parseable XML: %s" % exc)
+        die(f"feed is not parseable XML: {exc}")
     items = []
     for item in root.findall(".//item"):
         guid = (item.findtext("guid") or "").strip()
@@ -165,15 +165,16 @@ def load_baseline():
     except FileNotFoundError:
         return {}
     except (OSError, ValueError) as exc:
-        die("cannot read %s: %s" % (BASELINE, exc))
+        die(f"cannot read {BASELINE}: {exc}")
     reviewed = doc.get("reviewed", {})
     for guid, entry in reviewed.items():
         verdict = entry.get("verdict")
         if verdict not in VERDICTS:
             die(
-                "%s: entry %s has verdict %r, which is not one of %s. An unrecognised "
-                "verdict must fail rather than be treated as reviewed."
-                % (BASELINE, guid, verdict, ", ".join(VERDICTS))
+                "{}: entry {} has verdict {!r}, which is not one of {}. An unrecognised "
+                "verdict must fail rather than be treated as reviewed.".format(
+                    BASELINE, guid, verdict, ", ".join(VERDICTS)
+                )
             )
     return reviewed
 
@@ -247,13 +248,12 @@ def main():
             "pre-baseline",
             "predates the changelog review lane; not individually reviewed",
         )
-        print("baseline now records %d entries" % total)
+        print(f"baseline now records {total:d} entries")
         return 0
 
     candidates = review(items, reviewed)
     print(
-        "feed: %d entries, %d already reviewed, %d new candidate(s)"
-        % (len(items), len(reviewed), len(candidates))
+        f"feed: {len(items):d} entries, {len(reviewed):d} already reviewed, {len(candidates):d} new candidate(s)"
     )
     if not candidates:
         return 0
@@ -261,8 +261,9 @@ def main():
     lines = [
         "## New Tailscale changelog entries that may be observability surfaces",
         "",
-        "%d entry(ies) match a term this exporter collects and carry no recorded verdict."
-        % len(candidates),
+        (
+            f"{len(candidates):d} entry(ies) match a term this exporter collects and carry no recorded verdict."
+        ),
         "",
         "**Reviewing one means recording a verdict**, including a negative one. Add it to",
         "`spec/changelog-reviewed.json` — an entry left out is re-proposed on the next run.",
@@ -270,14 +271,14 @@ def main():
     ]
     for item, hits in candidates:
         lines += [
-            "### %s" % item["title"],
+            "### {}".format(item["title"]),
             "",
-            "- guid: `%s`" % item["guid"],
-            "- date: %s" % item["date"],
-            "- link: %s" % item["link"],
-            "- matched: %s" % ", ".join("`%s`" % h for h in hits),
+            "- guid: `{}`".format(item["guid"]),
+            "- date: {}".format(item["date"]),
+            "- link: {}".format(item["link"]),
+            "- matched: {}".format(", ".join(f"`{h}`" for h in hits)),
             "",
-            "> %s" % " ".join(item["text"].split())[:600],
+            "> {}".format(" ".join(item["text"].split())[:600]),
             "",
         ]
     report = "\n".join(lines)

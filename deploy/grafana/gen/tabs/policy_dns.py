@@ -13,6 +13,7 @@ declared sentinel that gates nothing fails the build.
 """
 
 from builder import (
+    WIN_SLOW,
     barchart_opts,
     logs_opts,
     loki_t,
@@ -22,10 +23,8 @@ from builder import (
     prom_t,
     row,
     stat_opts,
-    thr,
-    WIN_SLOW,
 )
-from maps import BOOL_HEALTHY_ON, BOOL_NEUTRAL
+from maps import BOOL_NEUTRAL
 
 DOCS = "https://m7kni.io/tailscale2otel"
 CFG_DOC = DOCS + "/configuration/"
@@ -52,16 +51,12 @@ LOKI_TN = (
 
 def sel(metric, extra=""):
     """`<metric>{<tailnet/provider filter>[, <extra>]}` — the filtered selector."""
-    return "%s{%s%s}" % (metric, TNP, (", " + extra) if extra else "")
+    return "{}{{{}{}}}".format(metric, TNP, (", " + extra) if extra else "")
 
 
 def snapshot_log(event, kind):
     """Loki selector for one source using the shared snapshot attribute shape."""
-    return "%s | tailscale_snapshot_kind=`%s` | event_name=`%s` |~ `$log_filter`" % (
-        LOKI_TN,
-        kind,
-        event,
-    )
+    return f"{LOKI_TN} | tailscale_snapshot_kind=`{kind}` | event_name=`{event}` |~ `$log_filter`"
 
 
 def tab_policy_dns(scope):
@@ -72,7 +67,7 @@ def tab_policy_dns(scope):
             panel(
                 "MagicDNS",
                 "stat",
-                [prom_t("max(%s)" % lot(sel("tailscale_dns_magic_dns_ratio"), WIN_SLOW))],
+                [prom_t("max({})".format(lot(sel("tailscale_dns_magic_dns_ratio"), WIN_SLOW)))],
                 mappings=BOOL_NEUTRAL,
                 options=stat_opts(),
                 novalue="No DNS configuration data. Requires collectors.dns.enabled and a "
@@ -88,7 +83,13 @@ def tab_policy_dns(scope):
             panel(
                 "Nameservers",
                 "stat",
-                [prom_t("max(%s)" % lot(sel("tailscale_dns_nameservers_count_ratio"), WIN_SLOW))],
+                [
+                    prom_t(
+                        "max({})".format(
+                            lot(sel("tailscale_dns_nameservers_count_ratio"), WIN_SLOW)
+                        )
+                    )
+                ],
                 unit="short",
                 options=stat_opts(),
                 desc="Global nameservers configured for the tailnet. Zero means devices keep "
@@ -101,7 +102,13 @@ def tab_policy_dns(scope):
             panel(
                 "Search paths",
                 "stat",
-                [prom_t("max(%s)" % lot(sel("tailscale_dns_search_paths_count_ratio"), WIN_SLOW))],
+                [
+                    prom_t(
+                        "max({})".format(
+                            lot(sel("tailscale_dns_search_paths_count_ratio"), WIN_SLOW)
+                        )
+                    )
+                ],
                 unit="short",
                 options=stat_opts(),
                 desc="Search domains appended to unqualified names on every device. Each one "
@@ -114,7 +121,13 @@ def tab_policy_dns(scope):
             panel(
                 "Split-DNS zones",
                 "stat",
-                [prom_t("max(%s)" % lot(sel("tailscale_dns_split_zones_count_ratio"), WIN_SLOW))],
+                [
+                    prom_t(
+                        "max({})".format(
+                            lot(sel("tailscale_dns_split_zones_count_ratio"), WIN_SLOW)
+                        )
+                    )
+                ],
                 unit="short",
                 options=stat_opts(),
                 desc="Zones routed to a specific resolver rather than the global nameservers. "
@@ -128,7 +141,11 @@ def tab_policy_dns(scope):
             panel(
                 "Override local DNS",
                 "stat",
-                [prom_t("max(%s)" % lot(sel("tailscale_dns_override_local_ratio"), WIN_SLOW))],
+                [
+                    prom_t(
+                        "max({})".format(lot(sel("tailscale_dns_override_local_ratio"), WIN_SLOW))
+                    )
+                ],
                 mappings=BOOL_NEUTRAL,
                 options=stat_opts(),
                 novalue="No DNS configuration data. Requires collectors.dns.enabled and a "
@@ -145,8 +162,9 @@ def tab_policy_dns(scope):
                 "stat",
                 [
                     prom_t(
-                        "max(%s)"
-                        % lot(sel("tailscale_dns_resolvers_use_with_exit_node_ratio"), WIN_SLOW)
+                        "max({})".format(
+                            lot(sel("tailscale_dns_resolvers_use_with_exit_node_ratio"), WIN_SLOW)
+                        )
                     )
                 ],
                 unit="short",
@@ -164,8 +182,9 @@ def tab_policy_dns(scope):
                 "barchart",
                 [
                     prom_t(
-                        "count by (tailscale_dns_search_path_domain) (%s)"
-                        % lot(sel("tailscale_dns_search_path_ratio"), WIN_SLOW),
+                        "count by (tailscale_dns_search_path_domain) ({})".format(
+                            lot(sel("tailscale_dns_search_path_ratio"), WIN_SLOW)
+                        ),
                         legend="{{tailscale_dns_search_path_domain}}",
                         instant=True,
                         fmt="table",
@@ -187,7 +206,7 @@ def tab_policy_dns(scope):
                 "table",
                 [
                     prom_t(
-                        "%s" % lot(sel("tailscale_dns_resolver_ratio"), WIN_SLOW),
+                        "{}".format(lot(sel("tailscale_dns_resolver_ratio"), WIN_SLOW)),
                         instant=True,
                         fmt="table",
                     )
@@ -248,8 +267,9 @@ def tab_policy_dns(scope):
                 "stat",
                 [
                     prom_t(
-                        "max(%s)"
-                        % lot(sel("tailscale_setting_devices_key_duration_days"), WIN_SLOW)
+                        "max({})".format(
+                            lot(sel("tailscale_setting_devices_key_duration_days"), WIN_SLOW)
+                        )
                     )
                 ],
                 unit="d",
@@ -347,7 +367,13 @@ def tab_policy_dns(scope):
             panel(
                 "Webhook endpoints",
                 "stat",
-                [prom_t("max(%s)" % lot(sel("tailscale_webhook_endpoints_count_ratio"), WIN_SLOW))],
+                [
+                    prom_t(
+                        "max({})".format(
+                            lot(sel("tailscale_webhook_endpoints_count_ratio"), WIN_SLOW)
+                        )
+                    )
+                ],
                 unit="short",
                 options=stat_opts(),
                 novalue="No webhook data — needs the webhooks collector and a credential "

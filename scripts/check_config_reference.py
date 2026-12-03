@@ -3,11 +3,11 @@
 
 import html.parser
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import time
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ZENSICAL = "zensical==0.0.23"

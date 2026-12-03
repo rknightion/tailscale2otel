@@ -105,7 +105,7 @@ class GatedRowPanelDescriptionTest(unittest.TestCase):
             [],
             "panel(s) in a conditionally-rendered row with no (or too short) a "
             "description — an operator who sees the row rendered has no idea "
-            "what it shows or what its absence would have meant: %r" % offenders,
+            f"what it shows or what its absence would have meant: {offenders!r}",
         )
 
 
@@ -117,23 +117,21 @@ class NegativeTestFiresTest(unittest.TestCase):
         elements = {}
         items = []
         for i, desc in enumerate(panel_descs):
-            name = "p%d" % i
-            elements[name] = {"spec": {"title": "Panel %d" % i, "description": desc}}
+            name = f"p{i:d}"
+            elements[name] = {"spec": {"title": (f"Panel {i:d}"), "description": desc}}
             items.append(
                 {
                     "kind": "GridLayoutItem",
                     "spec": {"element": {"kind": "ElementReference", "name": name}},
                 }
             )
-        row = {
-            "kind": "RowsLayoutRow",
-            "spec": {
-                "title": "Fake row",
-                "layout": {"kind": "GridLayout", "spec": {"items": items}},
-            },
+        row_spec: dict[str, object] = {
+            "title": "Fake row",
+            "layout": {"kind": "GridLayout", "spec": {"items": items}},
         }
+        row = {"kind": "RowsLayoutRow", "spec": row_spec}
         if row_gate:
-            row["spec"]["conditionalRendering"] = {
+            row_spec["conditionalRendering"] = {
                 "spec": {
                     "items": [
                         {

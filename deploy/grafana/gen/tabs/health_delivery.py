@@ -21,6 +21,10 @@ tab. Neither row needs a new sentinel: both were already ungated on health_inter
 """
 
 from builder import (
+    RI,
+    TBL_NOISE,
+    WIN_FAST,
+    WIN_SLOW,
     annolist_opts,
     hq,
     logs_opts,
@@ -29,17 +33,13 @@ from builder import (
     organize,
     panel,
     prom_t,
-    RI,
     row,
     sentinel,
     stat_opts,
-    TBL_NOISE,
     tempo_t,
     thr,
     ts_custom,
     ts_opts,
-    WIN_FAST,
-    WIN_SLOW,
 )
 from maps import bool_map
 
@@ -81,8 +81,7 @@ def tab_health_delivery(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (category) (rate(tailscale2otel_annotation_published_total[%s]))"
-                        % RI,
+                        f"sum by (category) (rate(tailscale2otel_annotation_published_total[{RI}]))",
                         legend="{{category}}",
                     )
                 ],
@@ -102,7 +101,7 @@ def tab_health_delivery(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (reason) (rate(tailscale2otel_annotation_dropped_total[%s]))" % RI,
+                        f"sum by (reason) (rate(tailscale2otel_annotation_dropped_total[{RI}]))",
                         legend="{{reason}}",
                     )
                 ],
@@ -124,7 +123,11 @@ def tab_health_delivery(scope):
             panel(
                 "Annotation delivery degraded",
                 "stat",
-                [prom_t("max(%s)" % lot("tailscale2otel_annotation_degraded_ratio", WIN_FAST))],
+                [
+                    prom_t(
+                        "max({})".format(lot("tailscale2otel_annotation_degraded_ratio", WIN_FAST))
+                    )
+                ],
                 mappings=_DEGRADED_MAP,
                 thresholds=thr([(None, "green"), (1, "red")]),
                 options=stat_opts(color="background"),
@@ -194,8 +197,7 @@ def tab_health_delivery(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (outcome) (rate(tailscale2otel_export_duration_seconds_count[%s]))"
-                        % RI,
+                        f"sum by (outcome) (rate(tailscale2otel_export_duration_seconds_count[{RI}]))",
                         legend="{{outcome}}",
                     )
                 ],
@@ -213,7 +215,7 @@ def tab_health_delivery(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (error_type) (rate(tailscale2otel_export_failures_total[%s]))" % RI,
+                        f"sum by (error_type) (rate(tailscale2otel_export_failures_total[{RI}]))",
                         legend="{{error_type}}",
                     )
                 ],
@@ -230,7 +232,7 @@ def tab_health_delivery(scope):
             panel(
                 "Export spans/s",
                 "timeseries",
-                [prom_t("sum(rate(tailscale2otel_export_spans_total[%s]))" % RI, legend="spans/s")],
+                [prom_t(f"sum(rate(tailscale2otel_export_spans_total[{RI}]))", legend="spans/s")],
                 unit="cps",
                 custom=ts_custom(),
                 options=ts_opts(),
@@ -247,8 +249,7 @@ def tab_health_delivery(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (signal, error_type) (rate(tailscale2otel_export_diagnostics_suppressed_total[%s]))"
-                        % RI,
+                        f"sum by (signal, error_type) (rate(tailscale2otel_export_diagnostics_suppressed_total[{RI}]))",
                         legend="{{signal}} / {{error_type}}",
                     )
                 ],
@@ -274,7 +275,7 @@ def tab_health_delivery(scope):
                 "table",
                 [
                     prom_t(
-                        "%s" % lot("tailscale2otel_pii_filter_category_ratio", WIN_FAST),
+                        "{}".format(lot("tailscale2otel_pii_filter_category_ratio", WIN_FAST)),
                         instant=True,
                         fmt="table",
                     )
@@ -303,8 +304,9 @@ def tab_health_delivery(scope):
                 "table",
                 [
                     prom_t(
-                        "max by (tailscale_logstream_log_type, tailscale_logstream_destination_type) (%s)"
-                        % lot("tailscale_logstream_destination_configured_ratio", WIN_SLOW),
+                        "max by (tailscale_logstream_log_type, tailscale_logstream_destination_type) ({})".format(
+                            lot("tailscale_logstream_destination_configured_ratio", WIN_SLOW)
+                        ),
                         instant=True,
                         fmt="table",
                     )
@@ -344,8 +346,9 @@ def tab_health_delivery(scope):
                 "stat",
                 [
                     prom_t(
-                        "sum(max by (tailscale_logstream_type) (%s)) or vector(0)"
-                        % lot("tailscale_logstream_configured_ratio", WIN_SLOW),
+                        "sum(max by (tailscale_logstream_type) ({})) or vector(0)".format(
+                            lot("tailscale_logstream_configured_ratio", WIN_SLOW)
+                        ),
                         instant=True,
                     )
                 ],
@@ -362,7 +365,8 @@ def tab_health_delivery(scope):
                 "stat",
                 [
                     prom_t(
-                        "max(%s)" % lot("tailscale_logstream_error_ratio", WIN_FAST), instant=True
+                        "max({})".format(lot("tailscale_logstream_error_ratio", WIN_FAST)),
+                        instant=True,
                     )
                 ],
                 mappings=bool_map("OK", "ERROR", "green", "red"),
@@ -381,8 +385,7 @@ def tab_health_delivery(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_logstream_type) (rate(tailscale_logstream_bytes_sent_total[%s]))"
-                        % RI,
+                        f"sum by (tailscale_logstream_type) (rate(tailscale_logstream_bytes_sent_total[{RI}]))",
                         legend="{{tailscale_logstream_type}}",
                     )
                 ],
@@ -400,8 +403,7 @@ def tab_health_delivery(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_logstream_type) (rate(tailscale_logstream_entries_sent_total[%s]))"
-                        % RI,
+                        f"sum by (tailscale_logstream_type) (rate(tailscale_logstream_entries_sent_total[{RI}]))",
                         legend="{{tailscale_logstream_type}}",
                     )
                 ],
@@ -419,8 +421,7 @@ def tab_health_delivery(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_logstream_type) (rate(tailscale_logstream_requests_total[%s]))"
-                        % RI,
+                        f"sum by (tailscale_logstream_type) (rate(tailscale_logstream_requests_total[{RI}]))",
                         legend="{{tailscale_logstream_type}}",
                     )
                 ],
@@ -440,9 +441,8 @@ def tab_health_delivery(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_logstream_type) (rate(tailscale_logstream_requests_failed_total[%s])) / clamp_min("
-                        "sum by (tailscale_logstream_type) (rate(tailscale_logstream_requests_total[%s])), 0.001)"
-                        % (RI, RI),
+                        f"sum by (tailscale_logstream_type) (rate(tailscale_logstream_requests_failed_total[{RI}])) / clamp_min("
+                        f"sum by (tailscale_logstream_type) (rate(tailscale_logstream_requests_total[{RI}])), 0.001)",
                         legend="{{tailscale_logstream_type}}",
                     )
                 ],
@@ -463,8 +463,7 @@ def tab_health_delivery(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_logstream_type) (rate(tailscale_logstream_requests_failed_total[%s]))"
-                        % RI,
+                        f"sum by (tailscale_logstream_type) (rate(tailscale_logstream_requests_failed_total[{RI}]))",
                         legend="{{tailscale_logstream_type}}",
                     )
                 ],
@@ -482,14 +481,12 @@ def tab_health_delivery(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_logstream_type) (rate(tailscale_logstream_spoofed_entries_total[%s]))"
-                        % RI,
+                        f"sum by (tailscale_logstream_type) (rate(tailscale_logstream_spoofed_entries_total[{RI}]))",
                         legend="spoofed {{tailscale_logstream_type}}",
                         refid="A",
                     ),
                     prom_t(
-                        "sum by (tailscale_logstream_type) (rate(tailscale_logstream_max_body_requests_total[%s]))"
-                        % RI,
+                        f"sum by (tailscale_logstream_type) (rate(tailscale_logstream_max_body_requests_total[{RI}]))",
                         legend="max-body {{tailscale_logstream_type}}",
                         refid="B",
                     ),
@@ -509,7 +506,9 @@ def tab_health_delivery(scope):
                 "table",
                 [
                     prom_t(
-                        "time() - %s" % lot("tailscale_logstream_last_activity_seconds", WIN_SLOW),
+                        "time() - {}".format(
+                            lot("tailscale_logstream_last_activity_seconds", WIN_SLOW)
+                        ),
                         instant=True,
                         fmt="table",
                     )

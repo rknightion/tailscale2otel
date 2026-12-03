@@ -9,7 +9,6 @@ import unittest
 import build
 import dashboards
 
-
 RUNTIME_TILES = {
     "Goroutines": ("short", "max(tailscale2otel_runtime_goroutines_ratio)", "area"),
     "GOMAXPROCS": ("short", "max(tailscale2otel_runtime_gomaxprocs_ratio)", "none"),

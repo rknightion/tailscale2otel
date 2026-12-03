@@ -23,9 +23,9 @@ Three shapes of assertion, each guarding a different regression:
 """
 
 import importlib.util
-from pathlib import Path
 import re
 import unittest
+from pathlib import Path
 
 
 def load_module(name, path):
@@ -163,7 +163,7 @@ def panels(doc):
         spec = element["spec"]
         title = spec["title"]
         if title in out:
-            raise AssertionError("two panels share the title %r" % title)
+            raise AssertionError(f"two panels share the title {title!r}")
         out[title] = spec
     return out
 
@@ -195,7 +195,7 @@ def _tab_of(panels, title):
     for tab, byTitle in panels.items():
         if title in byTitle:
             return tab
-    raise AssertionError("no health tab carries a panel titled %r" % title)
+    raise AssertionError(f"no health tab carries a panel titled {title!r}")
 
 
 class _TabDocs(unittest.TestCase):
@@ -217,7 +217,7 @@ class SignalCoverageTest(_TabDocs):
         for metric, tab in sorted(COVERED.items()):
             with self.subTest(metric=metric):
                 hits = [e for e in self.exprs[tab] if metric in e]
-                self.assertTrue(hits, "%s is queried by no panel on the %r tab" % (metric, tab))
+                self.assertTrue(hits, f"{metric} is queried by no panel on the {tab!r} tab")
 
     def test_covered_inventory_is_exactly_what_this_lane_intends(self):
         # An inventory check, not a per-signal one: a deleted panel that takes the
@@ -230,7 +230,7 @@ class SignalCoverageTest(_TabDocs):
         self.assertEqual(
             found,
             set(COVERED),
-            "coverage shrank: %s no longer queried" % sorted(set(COVERED) - found),
+            f"coverage shrank: {sorted(set(COVERED) - found)} no longer queried",
         )
         self.assertEqual(
             len(COVERED),
@@ -259,7 +259,7 @@ class EmptyStateTest(_TabDocs):
         for tab in _TABS:
             if title in self.panels[tab]:
                 return self.panels[tab][title]
-        self.fail("no panel titled %r on either tab" % title)
+        self.fail(f"no panel titled {title!r} on either tab")
 
     def _empty_states(self):
         """(title, text) for every panel on the health dashboard carrying a noValue."""
@@ -276,10 +276,11 @@ class EmptyStateTest(_TabDocs):
         self.assertGreaterEqual(
             len(states),
             EMPTY_STATE_FLOOR,
-            "only %d panels carry an empty state, below the floor of %d — empty states "
-            "are how an operator tells 'switched off' from 'broken', so losing them is "
-            "a regression even though nothing renders differently"
-            % (len(states), EMPTY_STATE_FLOOR),
+            (
+                f"only {len(states):d} panels carry an empty state, below the floor of {EMPTY_STATE_FLOOR:d} — empty states "
+                "are how an operator tells 'switched off' from 'broken', so losing them is "
+                "a regression even though nothing renders differently"
+            ),
         )
         for title, text in states:
             with self.subTest(panel=title):
@@ -305,8 +306,8 @@ class EmptyStateTest(_TabDocs):
                 self.assertIn(
                     "Requires ",
                     text,
-                    "panel %r's empty state reports an absence but never says "
-                    "what would make the data appear" % title,
+                    f"panel {title!r}'s empty state reports an absence but never says "
+                    "what would make the data appear",
                 )
 
     def test_empty_states_never_assert_a_cause(self):
@@ -317,9 +318,9 @@ class EmptyStateTest(_TabDocs):
                     self.assertNotIn(
                         phrase,
                         text,
-                        "panel %r's empty state states a cause as fact; absence "
+                        f"panel {title!r}'s empty state states a cause as fact; absence "
                         "cannot distinguish disabled from unsupported from "
-                        "never-deployed (#385)" % title,
+                        "never-deployed (#385)",
                     )
 
     def test_the_cause_assertion_check_can_fail(self):

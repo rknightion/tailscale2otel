@@ -77,7 +77,7 @@ _late_id = LATE_ID_BASE
 
 def lot(metric, w=WIN_FAST):
     """last_over_time wrapper — returns the latest sample within w (staleness-proof)."""
-    return "last_over_time(%s[%s])" % (metric, w)
+    return f"last_over_time({metric}[{w}])"
 
 
 PII = "tailscale2otel_pii_filter_category_ratio"  # PII filter self-obs gauge
@@ -100,7 +100,7 @@ LOKI_TN = '{service_name="tailscale2otel"} | tailscale_tailnet=~"$tailnet"'
 
 def sel(metric, extra=""):
     """`<metric>{<tailnet/provider filter>[, <extra>]}` — the filtered selector."""
-    return "%s{%s%s}" % (metric, TNP, (", " + extra) if extra else "")
+    return "{}{{{}{}}}".format(metric, TNP, (", " + extra) if extra else "")
 
 
 def q_hist(quantile, metric):
@@ -109,7 +109,7 @@ def q_hist(quantile, metric):
     builder.hq() cannot be reused here: it appends `_bucket` to whatever string
     it is given, so a selector would come out as `metric{...}_bucket`.
     """
-    return "histogram_quantile(%s, sum by (le) (rate(%s[%s])))" % (
+    return "histogram_quantile({}, sum by (le) (rate({}[{}])))".format(
         quantile,
         sel(metric + "_bucket"),
         RI,
@@ -165,13 +165,13 @@ def prom_t(expr, legend="", refid="A", instant=False, fmt="time_series"):
 
 def acl_change_evidence(authoritative, observed, window=WIN_SLOW):
     """Age of the newest ACL audit event, with an explicitly labelled fallback."""
-    audit = "max(%s)" % lot(authoritative, window)
-    first = "time() - max(%s)" % lot(observed, window)
+    audit = f"max({lot(authoritative, window)})"
+    first = f"time() - max({lot(observed, window)})"
     return (
-        'label_replace(time() - %s, "provenance", "audit event", "", "") or '
-        'label_replace((%s) and on() absent(%s), "provenance", '
+        f'label_replace(time() - {audit}, "provenance", "audit event", "", "") or '
+        f'label_replace(({first}) and on() absent({audit}), "provenance", '
         '"revision first observed", "", "")'
-    ) % (audit, first, audit)
+    )
 
 
 def loki_t(expr, refid="A", instant=False, maxlines=200, legend=""):
@@ -204,7 +204,7 @@ def tempo_t(query, refid="A", query_type="traceql", table_type="traces"):
     # require an optional ownership attribute even behind a true Boolean OR.
     # The branches are mutually exclusive, so metrics cannot double-count spans.
     # Raw strings preserve Grafana's regex escapes for dotted tailnet names.
-    selector, closing, pipeline = query.partition("}")
+    selector, _closing, pipeline = query.partition("}")
     body = selector.removeprefix("{")
     query = (
         "({"
@@ -284,9 +284,10 @@ def check_bool_polarity(title, mappings, thresholds):
         for key, step in (("0", steps[0]), ("1", steps[1])):
             if opts[key]["color"] != step["color"]:
                 raise ValueError(
-                    "panel %r: value map colours %s for %s but its threshold says %s — "
-                    "pick the semantic map that matches the panel's polarity (see maps.py)"
-                    % (title, opts[key]["color"], key, step["color"])
+                    "panel {!r}: value map colours {} for {} but its threshold says {} — "
+                    "pick the semantic map that matches the panel's polarity (see maps.py)".format(
+                        title, opts[key]["color"], key, step["color"]
+                    )
                 )
 
 
@@ -371,7 +372,7 @@ def panel(
     if ptype == "table" and any(t.get("group") == "merge" for t in transformations or []):
         check_merged_table(title, targets)
     if population not in {"selected", "fleet"}:
-        raise ValueError("unknown panel population: %s" % population)
+        raise ValueError(f"unknown panel population: {population}")
     if ptype == "barchart" and "reduceOptions" in (options or {}):
         raise ValueError("bar charts cannot use reducer options")
     if (
@@ -411,7 +412,7 @@ def panel(
     else:
         _id += 1
         pid = _id
-    name = "panel-%d" % pid
+    name = f"panel-{pid:d}"
     for i, _t in enumerate(
         targets
     ):  # distinct refIds (A, B, C, ...) — duplicate refIds blank a panel
@@ -729,7 +730,7 @@ def place(panel_specs):
 def hq(q, metric, by="", win=RI):
     """histogram_quantile over <metric>_bucket. `by` = extra group labels (besides le)."""
     grp = ("le, " + by) if by else "le"
-    return "histogram_quantile(%s, sum by (%s) (rate(%s_bucket[%s])))" % (q, grp, metric, win)
+    return f"histogram_quantile({q}, sum by ({grp}) (rate({metric}_bucket[{win}])))"
 
 
 def derp_byte_fraction(by=""):
@@ -740,16 +741,15 @@ def derp_byte_fraction(by=""):
     two directions (disambiguated with a synthetic `dir` label via label_replace) then sum, so no
     series is lost. Numerator restricts to path="derp"; denominator is all paths. `by` adds a
     grouping label (e.g. "tailscale_node") for the per-node breakdown; empty = fleet-wide."""
-    grp = ("by (%s) " % by) if by else ""
+    grp = (f"by ({by}) ") if by else ""
 
     def _u(sel):
         return (
-            'sum %s(label_replace(rate(tailscaled_inbound_bytes_total%s[%s]), "dir", "in", "", "") '
-            'or label_replace(rate(tailscaled_outbound_bytes_total%s[%s]), "dir", "out", "", ""))'
-            % (grp, sel, RI, sel, RI)
+            f'sum {grp}(label_replace(rate(tailscaled_inbound_bytes_total{sel}[{RI}]), "dir", "in", "", "") '
+            f'or label_replace(rate(tailscaled_outbound_bytes_total{sel}[{RI}]), "dir", "out", "", ""))'
         )
 
-    return "%s / clamp_min(%s, 1)" % (_u('{path="derp"}'), _u(""))
+    return "{} / clamp_min({}, 1)".format(_u('{path="derp"}'), _u(""))
 
 
 def cond_item(var, op="matches", value=".+"):
@@ -901,7 +901,7 @@ class _Scope:
         self.title = title
 
     def __repr__(self):
-        return "<scope %s>" % self.title
+        return f"<scope {self.title}>"
 
 
 DASHBOARD = _Scope("__dashboard__")
@@ -944,21 +944,21 @@ def _claim_sentinel(name, scope):
     """
     if not isinstance(scope, _Scope):
         raise TypeError(
-            "sentinel %r: scope must be builder.DASHBOARD or builder.tab_scope(...), "
-            "got %r. It is required with no default so a tab module cannot forget "
-            "it and silently re-create a dashboard-level variable." % (name, scope)
+            f"sentinel {name!r}: scope must be builder.DASHBOARD or builder.tab_scope(...), "
+            f"got {scope!r}. It is required with no default so a tab module cannot forget "
+            "it and silently re-create a dashboard-level variable."
         )
     if (scope, name) in _sentinels:
         raise ValueError(
-            "sentinel %r is already registered in %r; two presence variables cannot "
-            "share a name in one scope (give the second one its own)" % (name, scope)
+            f"sentinel {name!r} is already registered in {scope!r}; two presence variables cannot "
+            "share a name in one scope (give the second one its own)"
         )
     for other in _scopes_by_name.get(name, ()):
         if (other is DASHBOARD) != (scope is DASHBOARD):
             raise ValueError(
-                "sentinel %r is registered at both dashboard scope and tab scope "
-                "(%r and %r). A row referencing it would resolve to whichever "
-                "declaration Grafana finds first — pick one scope." % (name, other, scope)
+                f"sentinel {name!r} is registered at both dashboard scope and tab scope "
+                f"({other!r} and {scope!r}). A row referencing it would resolve to whichever "
+                "declaration Grafana finds first — pick one scope."
             )
     _scopes_by_name.setdefault(name, []).append(scope)
 
@@ -983,7 +983,7 @@ def sentinel(name, metric, scope):
                 "version": "v0",
                 "group": "",
                 "datasource": {"name": "${ds_prometheus}"},
-                "spec": {"query": "label_values(%s, __name__)" % metric, "refId": name},
+                "spec": {"query": f"label_values({metric}, __name__)", "refId": name},
             },
             "current": {"text": "", "value": ""},
             "options": [],
@@ -1016,7 +1016,7 @@ def pii_sentinel(name, expr, scope):
                 "version": "v0",
                 "group": "",
                 "datasource": {"name": "${ds_prometheus}"},
-                "spec": {"query": "query_result(%s)" % expr, "refId": name},
+                "spec": {"query": f"query_result({expr})", "refId": name},
             },
             "current": {"text": "", "value": ""},
             "options": [],
@@ -1076,9 +1076,9 @@ def registered_sentinels(scope):
     unordered = sorted({n for (_s, n) in _sentinels if n not in _SENTINEL_ORDER})
     if unordered:
         raise ValueError(
-            "sentinel(s) %r registered but missing from _SENTINEL_ORDER — add "
+            f"sentinel(s) {unordered!r} registered but missing from _SENTINEL_ORDER — add "
             "them there (at the end, unless intentionally matching a specific "
-            "historical position)" % unordered
+            "historical position)"
         )
     return [_sentinels[(scope, n)] for n in _SENTINEL_ORDER if (scope, n) in _sentinels]
 
@@ -1163,7 +1163,7 @@ def dashboard_link(title, uid, link_vars):
     and the same tailnet rather than a fresh default view. Before #526 the
     artifact shipped `spec.links: []` — no cross-navigation at all.
     """
-    qs = "".join("&${%s:queryparam}" % v for v in link_vars)
+    qs = "".join(f"&${{{v}:queryparam}}" for v in link_vars)
     return {
         "title": title,
         "type": "link",
@@ -1175,7 +1175,7 @@ def dashboard_link(title, uid, link_vars):
         "includeVars": True,
         "keepTime": True,
         "placement": "inControlsMenu",
-        "url": "/d/%s?${__url_time_range}%s" % (uid, qs),
+        "url": f"/d/{uid}?${{__url_time_range}}{qs}",
     }
 
 

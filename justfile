@@ -123,10 +123,10 @@ install-promtool:
     install -m 0755 "$tmp/prometheus-${want}.${os}-${arch}/promtool" "$dest/promtool"
     "$dest/promtool" --version | head -n 1
 
-# format the justfile and every Go module in place
+# format Python helpers, the justfile and every Go module in place
 [group('dev')]
 [script('bash')]
-fmt:
+fmt: fmt-python
     set -euo pipefail
     just --fmt
     for m in {{ modules }}; do
@@ -134,11 +134,11 @@ fmt:
       (cd "$m" && golangci-lint fmt)
     done
 
-# verify the justfile and every Go module are formatted; never mutates
+# verify formatting without editing source
 [group('check')]
 [no-exit-message]
 [script('bash')]
-fmt-check:
+fmt-check: fmt-check-python
     set -euo pipefail
     just --fmt --check
     for m in {{ modules }}; do
@@ -174,11 +174,11 @@ assert-golangci-version:
       exit 1
     fi
 
-# run golangci-lint over one module, or every module when module is empty
+# lint Python helpers, then run golangci-lint over one module or all modules
 [group('check')]
 [no-exit-message]
 [script('bash')]
-lint module="": assert-golangci-version
+lint module="": assert-golangci-version lint-python
     set -euo pipefail
     targets='{{ module }}'
     [ -n "$targets" ] || targets='{{ modules }}'
@@ -236,6 +236,26 @@ test-modules module="":
       go test -C "$m" -race ./...
     done
 
+# format the Python helpers in place
+[group('dev')]
+fmt-python:
+    uv run --locked ruff format
+
+# check Python formatting without editing source
+[group('check')]
+fmt-check-python:
+    uv run --locked ruff format --check
+
+# lint the Python helpers without editing source
+[group('check')]
+lint-python:
+    uv run --locked ruff check
+
+# type-check the Python helpers
+[group('check')]
+typecheck:
+    uv run --locked ty check
+
 # run the Python generator and release-gate unit tests
 [group('check')]
 [no-exit-message]
@@ -243,8 +263,8 @@ test-modules module="":
 test-python:
     set -euo pipefail
     for d in deploy/grafana/gen deploy/alerts/gen scripts; do
-      echo "== python3 -m unittest discover ($d)"
-      python3 -m unittest discover -s "$d" -t "$d" -v
+      echo "== uv run --locked python3 -m unittest discover ($d)"
+      uv run --locked python3 -m unittest discover -s "$d" -t "$d" -v
     done
 
 # fail when `go mod tidy` moves go.mod/go.sum; tidies in place when it does
@@ -562,7 +582,7 @@ config-reference-render:
 
 # THE GATE — everything a pull request must pass, minus the container/goreleaser legs (see `ci`)
 [group('check')]
-check: fmt-check lint vet test test-modules test-python tidy-check vuln gen-check docs-check config-reference-render helm-lint helm-gen-check config-check promql rules-check hygiene compose-check build
+check: fmt-check lint typecheck vet test test-modules test-python tidy-check vuln gen-check docs-check config-reference-render helm-lint helm-gen-check config-check promql rules-check hygiene compose-check build
 
 # `check` plus the two heavy legs CI also gates: the goreleaser matrix and the image build + smoke
 [group('check')]

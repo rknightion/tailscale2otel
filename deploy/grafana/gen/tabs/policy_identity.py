@@ -30,25 +30,25 @@ DASHBOARD-scoped in policy.py and are consumed nowhere else in this dashboard.
 """
 
 from builder import (
-    joined,
+    PII,
+    RI,
+    WIN_SLOW,
     barchart_opts,
     bargauge_opts,
+    joined,
     loki_t,
     lot,
     merge,
     organize,
     panel,
-    PII,
     pii_sentinel,
     prom_t,
-    RI,
     row,
     sentinel,
     stat_opts,
     thr,
     ts_custom,
     ts_opts,
-    WIN_SLOW,
 )
 
 DOCS = "https://m7kni.io/tailscale2otel"
@@ -76,17 +76,17 @@ _INFRA_TBL = [
 
 def sel(metric, extra=""):
     """`<metric>{<tailnet/provider filter>[, <extra>]}` — the filtered selector."""
-    return "%s{%s%s}" % (metric, TNP, (", " + extra) if extra else "")
+    return "{}{{{}{}}}".format(metric, TNP, (", " + extra) if extra else "")
 
 
-_USERS_AGG = "max by (tailscale_user_role, tailscale_user_status, tailscale_user_type) (%s)" % lot(
-    sel("tailscale_users_count_ratio"), WIN_SLOW
+_USERS_AGG = "max by (tailscale_user_role, tailscale_user_status, tailscale_user_type) ({})".format(
+    lot(sel("tailscale_users_count_ratio"), WIN_SLOW)
 )
 
 
 def q_hist(quantile, metric):
     """histogram_quantile over a tailnet-filtered `<metric>_bucket`."""
-    return "histogram_quantile(%s, sum by (le) (rate(%s[%s])))" % (
+    return "histogram_quantile({}, sum by (le) (rate({}[{}])))".format(
         quantile,
         sel(metric + "_bucket"),
         RI,
@@ -107,8 +107,9 @@ def tab_policy_identity(scope):
                 "stat",
                 [
                     prom_t(
-                        "count((time() - %s) > 30*86400)"
-                        % lot(sel("tailscale_user_last_seen_seconds"), WIN_SLOW)
+                        "count((time() - {}) > 30*86400)".format(
+                            lot(sel("tailscale_user_last_seen_seconds"), WIN_SLOW)
+                        )
                     )
                 ],
                 unit="short",
@@ -136,8 +137,9 @@ def tab_policy_identity(scope):
                 # TestFlagshipDashboardQueriesOnlyCatalogMetrics (#438).
                 [
                     prom_t(
-                        "max by (tailscale_user_invite_role, tailscale_user_invite_delivery) (%s)"
-                        % lot(sel("tailscale_user_invites_count_ratio"), WIN_SLOW),
+                        "max by (tailscale_user_invite_role, tailscale_user_invite_delivery) ({})".format(
+                            lot(sel("tailscale_user_invites_count_ratio"), WIN_SLOW)
+                        ),
                         legend="{{tailscale_user_invite_role}} via {{tailscale_user_invite_delivery}}",
                     )
                 ],
@@ -156,7 +158,7 @@ def tab_policy_identity(scope):
                 "barchart",
                 [
                     prom_t(
-                        "sum by (tailscale_user_role) (%s)" % _USERS_AGG,
+                        f"sum by (tailscale_user_role) ({_USERS_AGG})",
                         legend="{{tailscale_user_role}}",
                         instant=True,
                         fmt="table",
@@ -178,7 +180,7 @@ def tab_policy_identity(scope):
                 "barchart",
                 [
                     prom_t(
-                        "sum by (tailscale_user_status) (%s)" % _USERS_AGG,
+                        f"sum by (tailscale_user_status) ({_USERS_AGG})",
                         legend="{{tailscale_user_status}}",
                         instant=True,
                         fmt="table",
@@ -199,7 +201,7 @@ def tab_policy_identity(scope):
                 "barchart",
                 [
                     prom_t(
-                        "sum by (tailscale_user_type) (%s)" % _USERS_AGG,
+                        f"sum by (tailscale_user_type) ({_USERS_AGG})",
                         legend="{{tailscale_user_type}}",
                         instant=True,
                         fmt="table",
@@ -287,8 +289,9 @@ def tab_policy_identity(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "sum by (tailscale_key_type, tailscale_key_auth_kind) (%s)"
-                        % lot(sel("tailscale_keys_count_ratio"), WIN_SLOW),
+                        "sum by (tailscale_key_type, tailscale_key_auth_kind) ({})".format(
+                            lot(sel("tailscale_keys_count_ratio"), WIN_SLOW)
+                        ),
                         legend="{{tailscale_key_type}} / {{tailscale_key_auth_kind}}",
                     )
                 ],
@@ -308,7 +311,7 @@ def tab_policy_identity(scope):
                 "table",
                 [
                     prom_t(
-                        "topk($topn, %s)" % lot(sel("tailscale_key_scopes_ratio"), WIN_SLOW),
+                        "topk($topn, {})".format(lot(sel("tailscale_key_scopes_ratio"), WIN_SLOW)),
                         instant=True,
                         fmt="table",
                     )
@@ -341,7 +344,7 @@ def tab_policy_identity(scope):
                 [
                     loki_t(
                         "sum by (tailscale_key_scope_values) (count_over_time("
-                        "%s | event_name=`tailscale.key.scopes`[$__range]))" % LOKI_TN,
+                        f"{LOKI_TN} | event_name=`tailscale.key.scopes`[$__range]))",
                         instant=True,
                     )
                 ],
@@ -372,7 +375,7 @@ def tab_policy_identity(scope):
                 "table",
                 [
                     prom_t(
-                        "%s - time()" % lot(sel("tailscale_key_expiry_seconds"), WIN_SLOW),
+                        "{} - time()".format(lot(sel("tailscale_key_expiry_seconds"), WIN_SLOW)),
                         instant=True,
                         fmt="table",
                     )
@@ -399,7 +402,13 @@ def tab_policy_identity(scope):
             panel(
                 "Preauthorized auth keys",
                 "stat",
-                [prom_t("sum(%s == 1)" % lot(sel("tailscale_key_preauthorized_ratio"), WIN_SLOW))],
+                [
+                    prom_t(
+                        "sum({} == 1)".format(
+                            lot(sel("tailscale_key_preauthorized_ratio"), WIN_SLOW)
+                        )
+                    )
+                ],
                 unit="short",
                 options=stat_opts(),
                 novalue="No per-key data — needs the keys collector and "
@@ -422,7 +431,7 @@ def tab_policy_identity(scope):
             panel(
                 "OAuth applications",
                 "stat",
-                [prom_t("max(%s)" % lot(sel("tailscale_oauth_apps_count_ratio"), WIN_SLOW))],
+                [prom_t("max({})".format(lot(sel("tailscale_oauth_apps_count_ratio"), WIN_SLOW)))],
                 unit="short",
                 options=stat_opts(),
                 # No zero-fill: an under-scoped or rejected credential emits nothing,
@@ -433,7 +442,7 @@ def tab_policy_identity(scope):
                 "a credential that can read OAuth applications, and a tailnet where the "
                 "alpha OAuth-apps API is available. See " + CFG_DOC,
                 desc="Registered OAuth applications on the tailnet. Configuration reference: "
-                "[collectors.oauth_apps](%s)." % CFG_DOC,
+                f"[collectors.oauth_apps]({CFG_DOC}).",
             ),
             5,
             6,
@@ -444,8 +453,9 @@ def tab_policy_identity(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "count by (tailscale_oauth_app_scope_class) (%s == 1)"
-                        % lot(sel("tailscale_oauth_app_scope_class_ratio"), WIN_SLOW),
+                        "count by (tailscale_oauth_app_scope_class) ({} == 1)".format(
+                            lot(sel("tailscale_oauth_app_scope_class_ratio"), WIN_SLOW)
+                        ),
                         legend="{{tailscale_oauth_app_scope_class}}",
                     )
                 ],
@@ -536,7 +546,7 @@ def tab_policy_identity(scope):
                 [
                     loki_t(
                         "sum by (tailscale_oauth_app_scope_values) (count_over_time("
-                        "%s | event_name=`tailscale.oauth_app.info` [$__range]))" % LOKI_TN,
+                        f"{LOKI_TN} | event_name=`tailscale.oauth_app.info` [$__range]))",
                         instant=True,
                     )
                 ],

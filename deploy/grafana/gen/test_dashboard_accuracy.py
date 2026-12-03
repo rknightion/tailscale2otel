@@ -3,8 +3,9 @@
 
 import importlib.util
 import json
-from pathlib import Path
 import unittest
+from pathlib import Path
+from typing import ClassVar
 
 
 def load_module(name, path):
@@ -25,7 +26,7 @@ def panels(doc):
 def panel(doc, title):
     found = [p for p in panels(doc) if p["title"] == title]
     if len(found) != 1:
-        raise AssertionError("expected one panel titled %r, found %d" % (title, len(found)))
+        raise AssertionError(f"expected one panel titled {title!r}, found {len(found):d}")
     return found[0]
 
 
@@ -99,7 +100,7 @@ class NodeMetricsPresentationTest(unittest.TestCase):
             excluded = set()
             for transform in p["data"]["spec"]["transformations"]:
                 excluded.update(transform["spec"]["options"].get("excludeByName", {}))
-            self.assertTrue(noise.issubset(excluded), "%s leaves resource noise visible" % title)
+            self.assertTrue(noise.issubset(excluded), f"{title} leaves resource noise visible")
 
 
 class NatRelaySemanticsTest(unittest.TestCase):
@@ -137,9 +138,9 @@ class PrerequisiteAwareZeroTest(unittest.TestCase):
         }
         for title, prerequisite in prerequisites.items():
             expr = " ".join(queries(panel(self.doc, title)))
-            self.assertIn(" or ", expr, "%s has no present-source zero fallback" % title)
-            self.assertIn(prerequisite, expr, "%s does not anchor zero to its source" % title)
-            self.assertNotIn("vector(0)", expr, "%s turns absent telemetry into zero" % title)
+            self.assertIn(" or ", expr, f"{title} has no present-source zero fallback")
+            self.assertIn(prerequisite, expr, f"{title} does not anchor zero to its source")
+            self.assertNotIn("vector(0)", expr, f"{title} turns absent telemetry into zero")
 
 
 class FlowLogReconciliationTest(unittest.TestCase):
@@ -211,7 +212,7 @@ class PostureSemanticsTest(unittest.TestCase):
 
 
 class TraceSpanCoverageTest(unittest.TestCase):
-    SPAN_SOURCES = {
+    SPAN_SOURCES: ClassVar[dict] = {
         "scrape ": "internal/collector/scheduler.go",
         "tailscale.api ": "internal/tsapi/transport.go",
         "headscale.api ": "internal/hsapi/client.go",
@@ -231,12 +232,12 @@ class TraceSpanCoverageTest(unittest.TestCase):
             self.assertIn(
                 span_prefix,
                 (repo / source).read_text(),
-                "%s no longer proves an emitted span class" % source,
+                f"{source} no longer proves an emitted span class",
             )
             self.assertIn(
                 span_prefix,
                 all_queries,
-                "%s spans have no dashboard discovery/query route" % span_prefix,
+                f"{span_prefix} spans have no dashboard discovery/query route",
             )
 
 
@@ -308,7 +309,7 @@ class NeutralConfigurationPresentationTest(unittest.TestCase):
             excluded = set()
             for transform in p["data"]["spec"]["transformations"]:
                 excluded.update(transform["spec"]["options"].get("excludeByName", {}))
-            self.assertTrue(noise.issubset(excluded), "%s leaves resource noise visible" % title)
+            self.assertTrue(noise.issubset(excluded), f"{title} leaves resource noise visible")
 
 
 if __name__ == "__main__":

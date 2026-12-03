@@ -21,8 +21,8 @@ guard against:
 """
 
 import importlib.util
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 
 def load_module(name, path):
@@ -120,7 +120,7 @@ def _scoped_resolution_failures(doc):
             title = t["spec"]["title"]
             own = {v["spec"]["name"] for v in t["spec"].get("variables", [])}
             for name in _refs(t) - inherited:
-                bad.append(("tab %r gate" % title, name))
+                bad.append((f"tab {title!r} gate", name))
             inner = t["spec"]["layout"]
             if inner.get("kind") == "TabsLayout":
                 walk(inner, inherited | own)
@@ -128,7 +128,7 @@ def _scoped_resolution_failures(doc):
             visible = inherited | own
             for r in inner.get("spec", {}).get("rows", []):
                 for name in _refs(r) - visible:
-                    bad.append(("%s > row %r" % (title, r["spec"].get("title")), name))
+                    bad.append(("{} > row {!r}".format(title, r["spec"].get("title")), name))
 
     walk(doc["spec"]["layout"], at_dashboard)
     return bad
@@ -151,10 +151,10 @@ class SentinelScopeResolutionTest(unittest.TestCase):
             self.assertEqual(
                 bad,
                 [],
-                "%s: gate(s) reference a sentinel that does not resolve "
+                f"{spec.uid}: gate(s) reference a sentinel that does not resolve "
                 "there — declared at another tab's scope, or on the other "
                 "dashboard. Declare it at the referencing tab's own scope; "
-                "duplicating a name across tabs is legal and safe." % spec.uid,
+                "duplicating a name across tabs is legal and safe.",
             )
 
     def test_negative_a_sibling_tabs_variable_would_be_caught(self):
@@ -234,9 +234,9 @@ class SentinelRegistryTest(unittest.TestCase):
             self.assertEqual(
                 undefined,
                 set(),
-                "%s: row/tab references unregistered sentinel(s) %s — typo, "
+                f"{uid}: row/tab references unregistered sentinel(s) {sorted(undefined)} — typo, "
                 "the declaring tab's sentinel() call is missing, or the "
-                "declaring module now lives on the other dashboard" % (uid, sorted(undefined)),
+                "declaring module now lives on the other dashboard",
             )
 
     def test_every_registered_sentinel_is_referenced(self):
@@ -245,9 +245,9 @@ class SentinelRegistryTest(unittest.TestCase):
             self.assertEqual(
                 dead,
                 set(),
-                "%s: sentinel(s) %s are registered but no row/tab references "
+                f"{uid}: sentinel(s) {sorted(dead)} are registered but no row/tab references "
                 "them. Wire them into a present=/hide_when=, or delete the "
-                "declaration — there is deliberately no allowlist (#526)." % (uid, sorted(dead)),
+                "declaration — there is deliberately no allowlist (#526).",
             )
 
 

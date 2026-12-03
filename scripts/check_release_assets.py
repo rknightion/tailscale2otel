@@ -58,21 +58,21 @@ PLATFORMS = (
 
 def expected_assets(version):
     """Every asset a complete release of `version` must carry (17 of them)."""
-    stem = "tailscale2otel_%s" % version
+    stem = f"tailscale2otel_{version}"
     names = []
     for platform, ext in PLATFORMS:
-        archive = "%s_%s.%s" % (stem, platform, ext)
+        archive = f"{stem}_{platform}.{ext}"
         names.append(archive)
         # Per-archive SBOM. Its absence is the quiet one: the archive downloads
         # and runs fine, so nothing surfaces until someone needs provenance.
         names.append(archive + ".sbom.json")
     names += [
-        "%s_SHA256SUMS" % stem,
+        f"{stem}_SHA256SUMS",
         # cosign emits a self-contained bundle, not separate .sig/.pem files.
-        "%s_SHA256SUMS.sigstore.json" % stem,
+        f"{stem}_SHA256SUMS.sigstore.json",
         # The one that has silently gone missing twice.
-        "%s_SHA256SUMS.intoto.jsonl" % stem,
-        "tailscale2otel-%s.tgz" % version,  # the Helm chart
+        f"{stem}_SHA256SUMS.intoto.jsonl",
+        f"tailscale2otel-{version}.tgz",  # the Helm chart
         "tailscale2otel.cdx.json",
         "tailscale2otel.spdx.json",
         "THIRD_PARTY_NOTICES.md",
@@ -93,15 +93,14 @@ def fetch_asset_names(tag):
         raise SystemExit(2)
     if p.returncode != 0:
         print(
-            "check_release_assets: cannot read release %s:\n%s"
-            % (tag, (p.stderr or p.stdout).strip()),
+            f"check_release_assets: cannot read release {tag}:\n{(p.stderr or p.stdout).strip()}",
             file=sys.stderr,
         )
         raise SystemExit(2)
     try:
         return [a["name"] for a in json.loads(p.stdout).get("assets", [])]
     except (ValueError, KeyError, TypeError) as exc:
-        print("check_release_assets: unreadable response for %s: %s" % (tag, exc), file=sys.stderr)
+        print(f"check_release_assets: unreadable response for {tag}: {exc}", file=sys.stderr)
         raise SystemExit(2)
 
 
@@ -136,21 +135,20 @@ def main():
     missing, unexpected = check(args.version, present)
 
     print(
-        "release %s: %d assets present, %d expected"
-        % (args.version, len(present), len(expected_assets(args.version)))
+        f"release {args.version!s}: {len(present):d} assets present, {len(expected_assets(args.version)):d} expected"
     )
     for name in missing:
-        print("  MISSING   %s" % name)
+        print(f"  MISSING   {name}")
     # Extra assets do not fail the gate — a deliberate addition should not break
     # a release — but they are reported, because the usual cause is a RENAME,
     # which shows up here as one missing plus one unexpected.
     for name in unexpected:
-        print("  unexpected %s" % name)
+        print(f"  unexpected {name}")
 
     if missing:
         print(
-            "\nrelease %s is INCOMPLETE. Do not leave it published in this state: the "
-            "asset set is what users verify downloads against." % args.version,
+            f"\nrelease {args.version} is INCOMPLETE. Do not leave it published in this state: the "
+            "asset set is what users verify downloads against.",
             file=sys.stderr,
         )
         return 1

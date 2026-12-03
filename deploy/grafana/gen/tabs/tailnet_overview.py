@@ -51,27 +51,26 @@ scope rather than merely that the name exists somewhere.
 """
 
 from builder import (
-    joined,
+    RI,
+    WIN_FAST,
+    WIN_SLOW,
     acl_change_evidence,
     autogrid_row,
+    joined,
     lot,
     merge,
     organize,
     panel,
     prom_t,
     raw_sentinel,
-    RI,
     row,
     sentinel,
     stat_opts,
     thr,
     ts_custom,
     ts_opts,
-    WIN_FAST,
-    WIN_SLOW,
 )
-from maps import bool_map, BOOL_HEALTHY_ON, UP_MAP
-
+from maps import BOOL_HEALTHY_ON, UP_MAP, bool_map
 
 # The controls-menu cross-link the degradation row points at (see builder.dashboard_link
 # and dashboards.py's TAILNET.sibling_title). builder.panel() hardcodes `links: []`, so a
@@ -85,7 +84,7 @@ TNP = 'tailscale_tailnet=~"$tailnet", tailscale2otel_provider=~"$provider"'
 
 
 def sel(metric, extra=""):
-    return "%s{%s%s}" % (metric, TNP, (", " + extra) if extra else "")
+    return "{}{{{}{}}}".format(metric, TNP, (", " + extra) if extra else "")
 
 
 # Frozen fleet/user/key tile set: Devices online / total / offline, Users,
@@ -106,10 +105,10 @@ def listing_zero(collector, operation, window):
     # Only an actually successful list is evidence of an empty population.
     source = sel(
         "tailscale2otel_api_availability_ratio",
-        'tailscale_collector="%s", tailscale_api_operation="%s", '
-        'tailscale_api_state="supported"' % (collector, operation),
+        f'tailscale_collector="{collector}", tailscale_api_operation="{operation}", '
+        'tailscale_api_state="supported"',
     )
-    return "0 * count(%s == 1)" % lot(source, window)
+    return f"0 * count({lot(source, window)} == 1)"
 
 
 def device_zero(window):
@@ -117,7 +116,7 @@ def device_zero(window):
     # A NONempty rollup without online gauges instead means per_entity is off:
     # it cannot prove an online/key count of zero. Online presence can anchor a
     # zero for an empty predicate (all offline, no expiring keys, etc.).
-    return "(0 * count(%s)) or (%s unless count(%s))" % (
+    return "(0 * count({})) or ({} unless count({}))".format(
         lot(sel("tailscale_device_online_ratio"), window),
         listing_zero("devices", "listTailnetDevices", window),
         lot(sel("tailscale_devices_count_ratio"), window),
@@ -206,18 +205,21 @@ def tab_tailnet_overview(scope):
                 "stat",
                 [
                     prom_t(
-                        "count(%s == 1) or %s"
-                        % (lot(sel("tailscale_device_online_ratio")), device_zero(WIN_FAST)),
+                        "count({} == 1) or {}".format(
+                            lot(sel("tailscale_device_online_ratio")), device_zero(WIN_FAST)
+                        ),
                         legend="online",
                     ),
                     prom_t(
-                        "count(%s) or %s"
-                        % (lot(sel("tailscale_device_online_ratio")), device_zero(WIN_FAST)),
+                        "count({}) or {}".format(
+                            lot(sel("tailscale_device_online_ratio")), device_zero(WIN_FAST)
+                        ),
                         legend="total",
                     ),
                     prom_t(
-                        "count(%s == 0) or %s"
-                        % (lot(sel("tailscale_device_online_ratio")), device_zero(WIN_FAST)),
+                        "count({} == 0) or {}".format(
+                            lot(sel("tailscale_device_online_ratio")), device_zero(WIN_FAST)
+                        ),
                         legend="offline",
                     ),
                 ],
@@ -238,7 +240,7 @@ def tab_tailnet_overview(scope):
             panel(
                 "Updates available",
                 "stat",
-                [prom_t("count(%s == 1)" % lot("tailscale_device_update_available_ratio"))],
+                [prom_t("count({} == 1)".format(lot("tailscale_device_update_available_ratio")))],
                 unit="short",
                 thresholds=thr([(None, "green"), (1, "yellow")]),
                 options=stat_opts(color="value"),
@@ -255,8 +257,7 @@ def tab_tailnet_overview(scope):
                 "stat",
                 [
                     prom_t(
-                        "sum(max by (tailscale_user_role, tailscale_user_status, tailscale_user_type) (%s)) or (%s)"
-                        % (
+                        "sum(max by (tailscale_user_role, tailscale_user_status, tailscale_user_type) ({})) or ({})".format(
                             lot(sel("tailscale_users_count_ratio"), WIN_SLOW),
                             listing_zero("users", "listUsers", WIN_SLOW),
                         )
@@ -277,8 +278,7 @@ def tab_tailnet_overview(scope):
                 "stat",
                 [
                     prom_t(
-                        "count((%s - time() < 7*86400) and (%s - time() > 0)) or %s"
-                        % (
+                        "count(({} - time() < 7*86400) and ({} - time() > 0)) or {}".format(
                             lot(sel("tailscale_device_key_expiry_seconds"), WIN_SLOW),
                             lot(sel("tailscale_device_key_expiry_seconds"), WIN_SLOW),
                             device_zero(WIN_SLOW),
@@ -324,10 +324,11 @@ def tab_tailnet_overview(scope):
                 "stat",
                 [
                     prom_t(
-                        "max(%s)"
-                        % lot(
-                            'tailscale_feature_enabled_ratio{tailscale_feature="network_flow_logging"}',
-                            WIN_SLOW,
+                        "max({})".format(
+                            lot(
+                                'tailscale_feature_enabled_ratio{tailscale_feature="network_flow_logging"}',
+                                WIN_SLOW,
+                            )
                         )
                     )
                 ],
@@ -350,7 +351,7 @@ def tab_tailnet_overview(scope):
         panel(
             "Exporter up (summary)",
             "stat",
-            [prom_t("max(%s)" % lot("tailscale2otel_up_ratio"))],
+            [prom_t("max({})".format(lot("tailscale2otel_up_ratio")))],
             mappings=UP_MAP,
             thresholds=thr([(None, "red"), (1, "green")]),
             options=stat_opts(color="background"),
@@ -360,7 +361,11 @@ def tab_tailnet_overview(scope):
         panel(
             "Collectors OK (summary)",
             "stat",
-            [prom_t("count(%s == 1) or vector(0)" % lot("tailscale2otel_scrape_success_ratio"))],
+            [
+                prom_t(
+                    "count({} == 1) or vector(0)".format(lot("tailscale2otel_scrape_success_ratio"))
+                )
+            ],
             unit="short",
             thresholds=thr([(None, "green")]),
             options=stat_opts(color="value"),
@@ -370,7 +375,7 @@ def tab_tailnet_overview(scope):
         panel(
             "Scrape errors/s (summary)",
             "stat",
-            [prom_t("sum(rate(tailscale2otel_scrape_errors_total[%s])) or vector(0)" % RI)],
+            [prom_t(f"sum(rate(tailscale2otel_scrape_errors_total[{RI}])) or vector(0)")],
             unit="cps",
             thresholds=thr([(None, "green"), (0.001, "red")]),
             options=stat_opts(color="background"),
@@ -380,7 +385,7 @@ def tab_tailnet_overview(scope):
         panel(
             "Export failures/s",
             "stat",
-            [prom_t("sum(rate(tailscale2otel_export_failures_total[%s])) or vector(0)" % RI)],
+            [prom_t(f"sum(rate(tailscale2otel_export_failures_total[{RI}])) or vector(0)")],
             unit="cps",
             thresholds=thr([(None, "green"), (0.001, "red")]),
             options=stat_opts(color="background"),
@@ -399,8 +404,8 @@ def tab_tailnet_overview(scope):
             "timeseries",
             [
                 prom_t(
-                    "sum(rate(tailscale_network_io_rollup_bytes_total[%s])) or "
-                    "sum(rate(tailscale_network_io_bytes_total[%s]))" % (RI, RI),
+                    f"sum(rate(tailscale_network_io_rollup_bytes_total[{RI}])) or "
+                    f"sum(rate(tailscale_network_io_bytes_total[{RI}]))",
                     legend="throughput",
                 )
             ],
@@ -413,8 +418,8 @@ def tab_tailnet_overview(scope):
             "Audit & flow events/s",
             "timeseries",
             [
-                prom_t("sum(rate(tailscale_config_audit_events_total[%s]))" % RI, legend="audit/s"),
-                prom_t("sum(rate(tailscale_network_flows_total[%s]))" % RI, legend="flows/s"),
+                prom_t(f"sum(rate(tailscale_config_audit_events_total[{RI}]))", legend="audit/s"),
+                prom_t(f"sum(rate(tailscale_network_flows_total[{RI}]))", legend="flows/s"),
             ],
             unit="cps",
             custom=ts_custom(),
@@ -450,8 +455,7 @@ def tab_tailnet_overview(scope):
             "timeseries",
             [
                 prom_t(
-                    "sum by (tailscale_audit_action) (rate(tailscale_config_audit_events_total[%s]))"
-                    % RI,
+                    f"sum by (tailscale_audit_action) (rate(tailscale_config_audit_events_total[{RI}]))",
                     legend="{{tailscale_audit_action}}",
                 )
             ],
@@ -465,8 +469,7 @@ def tab_tailnet_overview(scope):
             "timeseries",
             [
                 prom_t(
-                    "sum by (tailscale_audit_origin) (rate(tailscale_config_audit_events_total[%s]))"
-                    % RI,
+                    f"sum by (tailscale_audit_origin) (rate(tailscale_config_audit_events_total[{RI}]))",
                     legend="{{tailscale_audit_origin}}",
                 )
             ],
@@ -525,8 +528,7 @@ def tab_tailnet_overview(scope):
             "timeseries",
             [
                 prom_t(
-                    "sum by (tailscale_collector) (rate(tailscale2otel_scrape_errors_total[%s]))"
-                    % RI,
+                    f"sum by (tailscale_collector) (rate(tailscale2otel_scrape_errors_total[{RI}]))",
                     legend="{{tailscale_collector}}",
                 )
             ],
@@ -541,7 +543,7 @@ def tab_tailnet_overview(scope):
             "table",
             [
                 prom_t(
-                    "time() - %s" % lot("tailscale2otel_scrape_last_timestamp_seconds"),
+                    "time() - {}".format(lot("tailscale2otel_scrape_last_timestamp_seconds")),
                     instant=True,
                     fmt="table",
                 )
@@ -561,7 +563,7 @@ def tab_tailnet_overview(scope):
             "timeseries",
             [
                 prom_t(
-                    "sum by (component) (rate(tailscale2otel_component_errors_total[%s]))" % RI,
+                    f"sum by (component) (rate(tailscale2otel_component_errors_total[{RI}]))",
                     legend="{{component}}",
                 )
             ],
@@ -598,7 +600,7 @@ def tab_tailnet_overview(scope):
                 "stat",
                 [
                     prom_t(
-                        'count(count by (tailscale_tailnet) ({__name__=~"tailscale_.+", %s}))' % _TN
+                        f'count(count by (tailscale_tailnet) ({{__name__=~"tailscale_.+", {_TN}}}))'
                     )
                 ],
                 unit="short",
@@ -694,7 +696,7 @@ def tab_tailnet_overview(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_tailnet) (tailscale_device_online_ratio{%s} == 1)" % _TN,
+                        f"sum by (tailscale_tailnet) (tailscale_device_online_ratio{{{_TN}}} == 1)",
                         legend="{{tailscale_tailnet}}",
                     )
                 ],
@@ -721,8 +723,9 @@ def tab_tailnet_overview(scope):
                 "stat",
                 [
                     prom_t(
-                        "sum(%(e)s) or vector(0)"
-                        % {"e": lot("tailscale_acl_unrestricted_rules_ratio", WIN_SLOW)},
+                        "sum({e}) or vector(0)".format(
+                            e=lot("tailscale_acl_unrestricted_rules_ratio", WIN_SLOW)
+                        ),
                         instant=True,
                     )
                 ],
@@ -740,13 +743,12 @@ def tab_tailnet_overview(scope):
                 "stat",
                 [
                     prom_t(
-                        "sum(%(e)s) or vector(0)"
-                        % {
-                            "e": lot(
+                        "sum({e}) or vector(0)".format(
+                            e=lot(
                                 'tailscale_acl_autoapprovers_ratio{tailscale_acl_autoapprover_kind="exit_node"}',
                                 WIN_SLOW,
-                            )
-                        },
+                            ),
+                        ),
                         instant=True,
                     )
                 ],
@@ -767,7 +769,7 @@ def tab_tailnet_overview(scope):
                 "stat",
                 [
                     prom_t(
-                        "max(%(e)s)" % {"e": lot("tailscale_subnet_routes_unapproved", WIN_SLOW)},
+                        "max({e})".format(e=lot("tailscale_subnet_routes_unapproved", WIN_SLOW)),
                         instant=True,
                     )
                 ],
@@ -788,7 +790,7 @@ def tab_tailnet_overview(scope):
                 "stat",
                 [
                     prom_t(
-                        "max(%(e)s)" % {"e": lot("tailscale_devices_untagged_ratio")}, instant=True
+                        "max({e})".format(e=lot("tailscale_devices_untagged_ratio")), instant=True
                     )
                 ],
                 unit="short",
@@ -809,13 +811,12 @@ def tab_tailnet_overview(scope):
                 "stat",
                 [
                     prom_t(
-                        "sum(%(e)s)"
-                        % {
-                            "e": lot(
+                        "sum({e})".format(
+                            e=lot(
                                 'tailscale_device_invites_count_ratio{tailscale_device_invite_accepted="false",tailscale_device_invite_allow_exit_node="true"}',
                                 WIN_SLOW,
-                            )
-                        },
+                            ),
+                        ),
                         instant=True,
                     )
                 ],
@@ -835,8 +836,9 @@ def tab_tailnet_overview(scope):
                 "stat",
                 [
                     prom_t(
-                        "max(%(e)s) or vector(0)"
-                        % {"e": lot("tailscale_acl_ssh_wildcard_ratio", WIN_SLOW)},
+                        "max({e}) or vector(0)".format(
+                            e=lot("tailscale_acl_ssh_wildcard_ratio", WIN_SLOW)
+                        ),
                         instant=True,
                     )
                 ],

@@ -23,4 +23,5 @@ class DeviceFlagZeroTest(unittest.TestCase):
             match = re.fullmatch(r"count\((.+) == 1\) or \(0 \* count\(\1\)\)", expr)
             self.assertIsNotNone(match, title + ": " + expr)
             for label in ("os_type", "host_name", "tailscale_tailnet", "tailscale2otel_provider"):
-                self.assertIn(label + "=~", match[1])
+                # The unittest assertion above rejects a missing match.
+                self.assertIn(label + "=~", match[1])  # ty: ignore[not-subscriptable]

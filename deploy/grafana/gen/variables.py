@@ -10,14 +10,14 @@ whatever sentinels got registered, via builder.registered_sentinels().
 
 from builder import (
     DASHBOARD,
-    PROM_DS_TEXT,
-    PROM_DS_VALUE,
     LOKI_DS_TEXT,
     LOKI_DS_VALUE,
-    TEMPO_DS_TEXT,
-    TEMPO_DS_VALUE,
+    PROM_DS_TEXT,
+    PROM_DS_VALUE,
     PYROSCOPE_DS_TEXT,
     PYROSCOPE_DS_VALUE,
+    TEMPO_DS_TEXT,
+    TEMPO_DS_VALUE,
     registered_sentinels,
 )
 
@@ -89,7 +89,7 @@ def custom_var(name, label, csv, current_text, current_value, multi=False, allva
         "spec": {
             "name": name,
             "label": label,
-            "query": ", ".join("%s : %s" % (t, v) for (t, v) in csv),
+            "query": ", ".join(f"{t} : {v}" for (t, v) in csv),
             "current": {"text": current_text, "value": current_value},
             "options": opts,
             "multi": multi,

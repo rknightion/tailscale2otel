@@ -16,19 +16,19 @@ duplicates of panels already on this tab, so nothing was added:
 """
 
 from builder import (
+    RI,
+    TBL_NOISE,
+    WIN_FAST,
     barchart_opts,
     organize,
     panel,
     prom_t,
-    RI,
     row,
     sentinel,
     stat_opts,
-    TBL_NOISE,
     thr,
     ts_custom,
     ts_opts,
-    WIN_FAST,
 )
 
 _NO_CAP = (
@@ -66,7 +66,7 @@ def tab_cardinality(scope):
             panel(
                 "Metrics over cardinality cap",
                 "stat",
-                [prom_t("count(count by (__name__) (%s))" % OVF, instant=True)],
+                [prom_t(f"count(count by (__name__) ({OVF}))", instant=True)],
                 unit="short",
                 thresholds=thr([(None, "green"), (1, "red")]),
                 options=stat_opts(color="background"),
@@ -203,9 +203,8 @@ def tab_cardinality(scope):
                 "stat",
                 [
                     prom_t(
-                        '(sum(rate(tailscale_network_io_rollup_bytes_total{tailscale_dst_node="__other__"}[%s])) or vector(0)) / '
-                        "clamp_min(sum(rate(tailscale_network_io_rollup_bytes_total[%s])), 1)"
-                        % (RI, RI),
+                        f'(sum(rate(tailscale_network_io_rollup_bytes_total{{tailscale_dst_node="__other__"}}[{RI}])) or vector(0)) / '
+                        f"clamp_min(sum(rate(tailscale_network_io_rollup_bytes_total[{RI}])), 1)",
                         instant=True,
                     )
                 ],
@@ -223,8 +222,7 @@ def tab_cardinality(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum(rate(tailscale_network_flow_logs_dropped_total[%s])) or vector(0)"
-                        % RI,
+                        f"sum(rate(tailscale_network_flow_logs_dropped_total[{RI}])) or vector(0)",
                         legend="dropped/s",
                     )
                 ],
@@ -263,7 +261,7 @@ def tab_cardinality(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (dedup_set) (rate(tailscale2otel_dedup_evictions_total[%s]))" % RI,
+                        f"sum by (dedup_set) (rate(tailscale2otel_dedup_evictions_total[{RI}]))",
                         legend="{{dedup_set}}",
                     )
                 ],
@@ -360,7 +358,7 @@ def tab_cardinality(scope):
             panel(
                 "Overflowing families",
                 "table",
-                [prom_t("count by (__name__) (%s)" % OVF, instant=True, fmt="table")],
+                [prom_t(f"count by (__name__) ({OVF})", instant=True, fmt="table")],
                 novalue="No overflow-labelled families observed — overflow unknown, not proof all series are resolved.",
                 transformations=[
                     organize(
@@ -390,8 +388,7 @@ def tab_cardinality(scope):
                 "table",
                 [
                     prom_t(
-                        "max by (metric_name) (last_over_time(tailscale2otel_series_overflowing_ratio[%s])) == 1"
-                        % WIN_FAST,
+                        f"max by (metric_name) (last_over_time(tailscale2otel_series_overflowing_ratio[{WIN_FAST}])) == 1",
                         instant=True,
                         fmt="table",
                     )
@@ -432,8 +429,7 @@ def tab_cardinality(scope):
                 "barchart",
                 [
                     prom_t(
-                        "sum by (metric_group) (last_over_time(tailscale2otel_series_by_group[%s]))"
-                        % WIN_FAST,
+                        f"sum by (metric_group) (last_over_time(tailscale2otel_series_by_group[{WIN_FAST}]))",
                         legend="{{metric_group}}",
                         instant=True,
                         fmt="table",
@@ -524,13 +520,11 @@ def tab_cardinality(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (reason) (rate(tailscale2otel_nodemetrics_metric_names_dropped_total[%s]))"
-                        % RI,
+                        f"sum by (reason) (rate(tailscale2otel_nodemetrics_metric_names_dropped_total[{RI}]))",
                         legend="dropped {{reason}}",
                     ),
                     prom_t(
-                        'sum(last_over_time(tailscale2otel_series_by_group{metric_group="other"}[%s]))'
-                        % WIN_FAST,
+                        f'sum(last_over_time(tailscale2otel_series_by_group{{metric_group="other"}}[{WIN_FAST}]))',
                         legend="forwarded/uncataloged series active",
                         refid="B",
                     ),

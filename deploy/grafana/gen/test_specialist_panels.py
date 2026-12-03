@@ -7,8 +7,8 @@ the generated dashboard unusable even though the JSON still parses.
 """
 
 import importlib.util
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 import build as dashboard
 
@@ -31,7 +31,7 @@ def panel_spec(doc, title):
         if element["spec"]["title"] == title
     ]
     if len(found) != 1:
-        raise AssertionError("expected one panel titled %r, found %d" % (title, len(found)))
+        raise AssertionError(f"expected one panel titled {title!r}, found {len(found):d}")
     return found[0]
 
 

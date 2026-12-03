@@ -32,26 +32,26 @@ empty row.
 """
 
 from builder import (
-    joined,
+    PII,
+    RI,
+    WIN_SLOW,
     autogrid_row,
     bargauge_opts,
+    joined,
     logs_opts,
     loki_t,
     lot,
     merge,
     organize,
     panel,
-    PII,
     pii_sentinel,
     prom_t,
-    RI,
     row,
     sentinel,
     stat_opts,
     thr,
     ts_custom,
     ts_opts,
-    WIN_SLOW,
 )
 from maps import BOOL_HEALTHY_OFF, BOOL_HEALTHY_ON
 
@@ -92,12 +92,12 @@ _GEO_DL_EMPTY = (
 
 def sel(metric, extra=""):
     """`<metric>{<tailnet/provider filter>[, <extra>]}` — the filtered selector."""
-    return "%s{%s%s}" % (metric, TNP, (", " + extra) if extra else "")
+    return "{}{{{}{}}}".format(metric, TNP, (", " + extra) if extra else "")
 
 
 def q_hist(quantile, metric):
     """histogram_quantile over a tailnet-filtered `<metric>_bucket`."""
-    return "histogram_quantile(%s, sum by (le) (rate(%s[%s])))" % (
+    return "histogram_quantile({}, sum by (le) (rate({}[{}])))".format(
         quantile,
         sel(metric + "_bucket"),
         RI,
@@ -121,8 +121,7 @@ def tab_policy_integrations(scope):
     # optional user value are filtered independently at the telemetry layer.
     pii_sentinel(
         "pii_perdevice",
-        '(%s{category="hostnames"} == 0) and ignoring(category) (%s{category="node_ids"} == 0)'
-        % (PII, PII),
+        f'({PII}{{category="hostnames"}} == 0) and ignoring(category) ({PII}{{category="node_ids"}} == 0)',
         scope,
     )
 
@@ -133,8 +132,9 @@ def tab_policy_integrations(scope):
                 "stat",
                 [
                     prom_t(
-                        "max(%s) or vector(0)"
-                        % lot(sel("tailscale_services_count_ratio"), WIN_SLOW),
+                        "max({}) or vector(0)".format(
+                            lot(sel("tailscale_services_count_ratio"), WIN_SLOW)
+                        ),
                         instant=True,
                     )
                 ],
@@ -181,8 +181,9 @@ def tab_policy_integrations(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "sum by (tailscale_tag) (%s)"
-                        % lot(sel("tailscale_services_by_tag_ratio"), WIN_SLOW),
+                        "sum by (tailscale_tag) ({})".format(
+                            lot(sel("tailscale_services_by_tag_ratio"), WIN_SLOW)
+                        ),
                         legend="{{tailscale_tag}}",
                     )
                 ],
@@ -209,8 +210,9 @@ def tab_policy_integrations(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "max by (tailscale_service_name, tailscale_service_display_name) (%s)"
-                        % lot(sel("tailscale_service_ports"), WIN_SLOW),
+                        "max by (tailscale_service_name, tailscale_service_display_name) ({})".format(
+                            lot(sel("tailscale_service_ports"), WIN_SLOW)
+                        ),
                         legend="{{tailscale_service_display_name}} ({{tailscale_service_name}})",
                     )
                 ],
@@ -327,8 +329,9 @@ def tab_policy_integrations(scope):
                 "table",
                 [
                     prom_t(
-                        "topk($topn, max by (tailscale_service_display_name, host_name) (%s))"
-                        % lot(sel("tailscale_service_host_info_ratio"), WIN_SLOW),
+                        "topk($topn, max by (tailscale_service_display_name, host_name) ({}))".format(
+                            lot(sel("tailscale_service_host_info_ratio"), WIN_SLOW)
+                        ),
                         instant=True,
                         fmt="table",
                     )
@@ -370,9 +373,11 @@ def tab_policy_integrations(scope):
                 "table",
                 [
                     prom_t(
-                        "min by (tailscale_webhook_event) (%s)"
-                        % lot(
-                            sel("tailscale_webhook_endpoints_event_desired_covered_ratio"), WIN_SLOW
+                        "min by (tailscale_webhook_event) ({})".format(
+                            lot(
+                                sel("tailscale_webhook_endpoints_event_desired_covered_ratio"),
+                                WIN_SLOW,
+                            )
                         ),
                         instant=True,
                         fmt="table",
@@ -402,9 +407,11 @@ def tab_policy_integrations(scope):
                 "stat",
                 [
                     prom_t(
-                        "max(%s)"
-                        % lot(
-                            sel("tailscale_webhook_endpoints_desired_unrecognized_ratio"), WIN_SLOW
+                        "max({})".format(
+                            lot(
+                                sel("tailscale_webhook_endpoints_desired_unrecognized_ratio"),
+                                WIN_SLOW,
+                            )
                         )
                     )
                 ],
@@ -425,9 +432,11 @@ def tab_policy_integrations(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "max by (tailscale_webhook_event) (%s)"
-                        % lot(
-                            sel("tailscale_webhook_endpoints_event_subscriptions_ratio"), WIN_SLOW
+                        "max by (tailscale_webhook_event) ({})".format(
+                            lot(
+                                sel("tailscale_webhook_endpoints_event_subscriptions_ratio"),
+                                WIN_SLOW,
+                            )
                         ),
                         legend="{{tailscale_webhook_event}}",
                     )
@@ -496,8 +505,7 @@ def tab_policy_integrations(scope):
                 [
                     loki_t(
                         "sum by (tailscale_webhook_event) (count_over_time("
-                        "%s | event_name=`tailscale.webhook_endpoints.event_mismatch` [$__range]))"
-                        % LOKI_TN,
+                        f"{LOKI_TN} | event_name=`tailscale.webhook_endpoints.event_mismatch` [$__range]))",
                         instant=True,
                     )
                 ],
@@ -529,8 +537,9 @@ def tab_policy_integrations(scope):
         "bargauge",
         [
             prom_t(
-                "time() - max by (geoip_database) (%s)"
-                % lot("tailscale_geoip_database_build_time_seconds", WIN_SLOW),
+                "time() - max by (geoip_database) ({})".format(
+                    lot("tailscale_geoip_database_build_time_seconds", WIN_SLOW)
+                ),
                 legend="{{geoip_database}}",
             )
         ],
@@ -551,7 +560,7 @@ def tab_policy_integrations(scope):
         "timeseries",
         [
             prom_t(
-                "sum by (geoip_edition, result) (rate(tailscale_geoip_downloads_total[%s]))" % RI,
+                f"sum by (geoip_edition, result) (rate(tailscale_geoip_downloads_total[{RI}]))",
                 legend="{{geoip_edition}} / {{result}}",
             )
         ],
@@ -571,7 +580,7 @@ def tab_policy_integrations(scope):
         "timeseries",
         [
             prom_t(
-                "sum by (geoip_database, result) (rate(tailscale_geoip_lookups_total[%s]))" % RI,
+                f"sum by (geoip_database, result) (rate(tailscale_geoip_lookups_total[{RI}]))",
                 legend="{{geoip_database}} / {{result}}",
             )
         ],
@@ -591,7 +600,7 @@ def tab_policy_integrations(scope):
         "timeseries",
         [
             prom_t(
-                "sum by (geoip_database, result) (rate(tailscale_geoip_reloads_total[%s]))" % RI,
+                f"sum by (geoip_database, result) (rate(tailscale_geoip_reloads_total[{RI}]))",
                 legend="{{geoip_database}} / {{result}}",
             )
         ],
@@ -684,8 +693,8 @@ def tab_policy_integrations(scope):
                 "logs",
                 [
                     loki_t(
-                        "%s | tailscale_snapshot_kind=`webhooks` | "
-                        "event_name=`tailscale.webhooks.snapshot` |~ `$log_filter`" % LOKI_TN,
+                        f"{LOKI_TN} | tailscale_snapshot_kind=`webhooks` | "
+                        "event_name=`tailscale.webhooks.snapshot` |~ `$log_filter`",
                         maxlines=500,
                     )
                 ],
@@ -706,9 +715,8 @@ def tab_policy_integrations(scope):
                 "logs",
                 [
                     loki_t(
-                        "%s | tailscale_snapshot_kind=`posture_integrations` | "
-                        "event_name=`tailscale.posture_integrations.snapshot` |~ `$log_filter`"
-                        % LOKI_TN,
+                        f"{LOKI_TN} | tailscale_snapshot_kind=`posture_integrations` | "
+                        "event_name=`tailscale.posture_integrations.snapshot` |~ `$log_filter`",
                         maxlines=500,
                     )
                 ],

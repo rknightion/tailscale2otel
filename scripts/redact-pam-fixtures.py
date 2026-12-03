@@ -8,7 +8,6 @@ import json
 from pathlib import Path
 from typing import Any
 
-
 FIXTURE_NAMES = (
     "pam_organization.json",
     "pam_serverinfo.json",

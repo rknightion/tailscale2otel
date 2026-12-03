@@ -42,7 +42,7 @@ class ExpectedManifestTest(unittest.TestCase):
             self.assertIn(
                 a + ".sbom.json",
                 names,
-                "%s has no SBOM; its absence is invisible until someone needs provenance" % a,
+                f"{a} has no SBOM; its absence is invisible until someone needs provenance",
             )
 
     def test_the_manifest_is_version_scoped(self):

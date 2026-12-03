@@ -102,30 +102,34 @@ def _check_rule_spec(name, kind, spec, errors):
     unknown = sorted(set(spec) - keys)
     if unknown:
         errors.append(
-            "%s: %s spec carries unknown field(s) %s — the v0alpha1 schema is "
-            "additionalProperties:false and rejects the whole resource"
-            % (name, kind, ", ".join(unknown))
+            "{}: {} spec carries unknown field(s) {} — the v0alpha1 schema is "
+            "additionalProperties:false and rejects the whole resource".format(
+                name, kind, ", ".join(unknown)
+            )
         )
     if not spec.get("title"):
-        errors.append("%s: spec.title is empty" % name)
+        errors.append("{}: spec.title is empty".format(name))
     trigger = spec.get("trigger")
     if not isinstance(trigger, dict) or not trigger.get("interval"):
-        errors.append("%s: spec.trigger.interval is missing — the rule would never evaluate" % name)
+        errors.append(
+            "{}: spec.trigger.interval is missing — the rule would never evaluate".format(name)
+        )
     exprs = spec.get("expressions")
     if not isinstance(exprs, dict) or not exprs:
         errors.append(
-            "%s: spec.expressions must be a non-empty map keyed by refId "
-            "(the provisioning format's `data` ARRAY is a different schema)" % name
+            "{}: spec.expressions must be a non-empty map keyed by refId (the provisioning format's `data` ARRAY is a different schema)".format(
+                name
+            )
         )
         return
     for ref, node in exprs.items():
         if not isinstance(node, dict) or "model" not in node:
-            errors.append("%s: expression %s has no model" % (name, ref))
+            errors.append("{}: expression {} has no model".format(name, ref))
             continue
         if node["model"].get("refId") != ref:
             errors.append(
-                "%s: expression %s has model.refId %r — the map key and the refId "
-                "must agree" % (name, ref, node["model"].get("refId"))
+                "{}: expression {} has model.refId {!r} — the map key and the refId "
+                "must agree".format(name, ref, node["model"].get("refId"))
             )
         rtr = node.get("relativeTimeRange")
         if rtr is not None:
@@ -133,16 +137,16 @@ def _check_rule_spec(name, kind, spec, errors):
                 value = rtr.get(bound)
                 if not isinstance(value, str) or not GODUR_RE.match(value):
                     errors.append(
-                        "%s: expression %s relativeTimeRange.%s = %r is not a Go "
-                        "duration string (this API does not take integer seconds)"
-                        % (name, ref, bound, value)
+                        "{}: expression {} relativeTimeRange.{} = {!r} is not a Go duration string (this API does not take integer seconds)".format(
+                            name, ref, bound, value
+                        )
                     )
     sources = [ref for ref, node in exprs.items() if isinstance(node, dict) and node.get("source")]
     if len(sources) != 1:
         errors.append(
-            '%s: exactly one expression must carry "source": true (found %d) — '
-            "this API has no separate `condition` field, so without it the rule "
-            "imports with nothing to evaluate" % (name, len(sources))
+            '{!s}: exactly one expression must carry "source": true (found {:d}) — this API has no separate `condition` field, so without it the rule imports with nothing to evaluate'.format(
+                name, len(sources)
+            )
         )
 
 
@@ -150,59 +154,65 @@ def _check_alert(name, spec, errors):
     nds = spec.get("noDataState")
     if nds not in NODATA_STATES:
         errors.append(
-            "%s: invalid spec.noDataState %r, must be one of %s. Note the casing: "
-            '"Ok", NOT "OK" — "OK" is the apiVersion:1 provisioning spelling '
-            "and makes the rule un-deployable." % (name, nds, sorted(NODATA_STATES))
+            '{}: invalid spec.noDataState {!r}, must be one of {}. Note the casing: "Ok", NOT "OK" — "OK" is the apiVersion:1 provisioning spelling and makes the rule un-deployable.'.format(
+                name, nds, sorted(NODATA_STATES)
+            )
         )
     ees = spec.get("execErrState")
     if ees not in EXECERR_STATES:
         errors.append(
-            "%s: invalid spec.execErrState %r, must be one of %s (note this one IS "
-            '"OK", not "Ok" — the two fields disagree)' % (name, ees, sorted(EXECERR_STATES))
+            '{}: invalid spec.execErrState {!r}, must be one of {} (note this one IS "OK", not "Ok" — the two fields disagree)'.format(
+                name, ees, sorted(EXECERR_STATES)
+            )
         )
     dur = spec.get("for")
     if dur is not None and not GODUR_RE.match(str(dur)):
         errors.append(
-            '%s: spec.for = %r is not a Go duration string ("5m" is not accepted; '
-            '"5m0s" is)' % (name, dur)
+            '{}: spec.for = {!r} is not a Go duration string ("5m" is not accepted; "5m0s" is)'.format(
+                name, dur
+            )
         )
 
     annotations = spec.get("annotations") or {}
     dash, panel = annotations.get("__dashboardUid__"), annotations.get("__panelId__")
     if (dash is None) != (panel is None):
         errors.append(
-            "%s: __dashboardUid__ and __panelId__ must appear together or not at all "
-            "(got __dashboardUid__=%r, __panelId__=%r); a lone half is a dead link"
-            % (name, dash, panel)
+            "{}: __dashboardUid__ and __panelId__ must appear together or not at all (got __dashboardUid__={!r}, __panelId__={!r}); a lone half is a dead link".format(
+                name, dash, panel
+            )
         )
     if panel is not None and not isinstance(panel, str):
         errors.append(
-            "%s: __panelId__ = %r must be a STRING; annotation values are typed as "
-            "strings and a number is dropped" % (name, panel)
+            "{}: __panelId__ = {!r} must be a STRING; annotation values are typed as strings and a number is dropped".format(
+                name, panel
+            )
         )
     if not annotations.get("summary"):
-        errors.append("%s: no summary annotation — the notification would have no subject" % name)
+        errors.append(
+            "{}: no summary annotation — the notification would have no subject".format(name)
+        )
     if not annotations.get("runbook_url"):
-        errors.append("%s: no runbook_url annotation" % name)
+        errors.append("{}: no runbook_url annotation".format(name))
     for key, value in annotations.items():
         if not isinstance(value, str):
-            errors.append("%s: annotation %s is %r, not a string" % (name, key, value))
+            errors.append("{}: annotation {} is {!r}, not a string".format(name, key, value))
 
 
 def _check_recording(name, spec, errors):
     present = [f for f in ALERT_ONLY if f in spec]
     if present:
         errors.append(
-            "%s: RecordingRule carries alert-only field(s) %s. A recording rule has no "
+            "{}: RecordingRule carries alert-only field(s) {}. A recording rule has no "
             "alert state, no runbook and no notification, and the v0alpha1 spec has no "
-            "`annotations` at all." % (name, ", ".join(present))
+            "`annotations` at all.".format(name, ", ".join(present))
         )
     if not spec.get("metric"):
-        errors.append("%s: RecordingRule has no spec.metric" % name)
+        errors.append("{}: RecordingRule has no spec.metric".format(name))
     if not spec.get("targetDatasourceUID"):
         errors.append(
-            "%s: RecordingRule has no spec.targetDatasourceUID (required — it is where "
-            "the recorded series is written)" % name
+            "{}: RecordingRule has no spec.targetDatasourceUID (required — it is where the recorded series is written)".format(
+                name
+            )
         )
 
 
@@ -212,9 +222,13 @@ def validate_dir(directory):
     try:
         names = sorted(n for n in os.listdir(directory) if n.endswith(".json"))
     except OSError as err:
-        return ["cannot read %s: %s" % (directory, err)]
+        return ["cannot read {}: {}".format(directory, err)]
     if not names:
-        return ["no manifests found in %s — an empty directory must not read as a pass" % directory]
+        return [
+            "no manifests found in {} — an empty directory must not read as a pass".format(
+                directory
+            )
+        ]
 
     errors = []
     saw_folder = False
@@ -225,10 +239,10 @@ def validate_dir(directory):
             with open(path, encoding="utf-8") as f:
                 doc = json.load(f)
         except (OSError, ValueError) as err:
-            errors.append("%s: not well-formed JSON: %s" % (name, err))
+            errors.append("{}: not well-formed JSON: {}".format(name, err))
             continue
         if not isinstance(doc, dict):
-            errors.append("%s: top level is %s, not an object" % (name, type(doc).__name__))
+            errors.append("{}: top level is {}, not an object".format(name, type(doc).__name__))
             continue
 
         api, kind = doc.get("apiVersion"), doc.get("kind")
@@ -239,47 +253,51 @@ def validate_dir(directory):
             saw_folder = True
             if api != FOLDER_API or kind != "Folder":
                 errors.append(
-                    "%s: expected apiVersion %s / kind Folder, got %s / %s"
-                    % (name, FOLDER_API, api, kind)
+                    "{}: expected apiVersion {} / kind Folder, got {} / {}".format(
+                        name, FOLDER_API, api, kind
+                    )
                 )
             if not (doc.get("spec") or {}).get("title"):
-                errors.append("%s: folder has no spec.title" % name)
+                errors.append("{}: folder has no spec.title".format(name))
             if not uid or not UID_RE.match(str(uid)):
-                errors.append("%s: metadata.name %r is not a legal folder UID" % (name, uid))
+                errors.append("{}: metadata.name {!r} is not a legal folder UID".format(name, uid))
             continue
 
         if api != RULE_API:
-            errors.append("%s: expected apiVersion %s, got %r" % (name, RULE_API, api))
+            errors.append("{}: expected apiVersion {}, got {!r}".format(name, RULE_API, api))
         if kind not in RULE_KINDS:
-            errors.append("%s: expected kind in %s, got %r" % (name, list(RULE_KINDS), kind))
+            errors.append("{}: expected kind in {}, got {!r}".format(name, list(RULE_KINDS), kind))
             continue
 
         if not uid or not UID_RE.match(str(uid)):
             errors.append(
-                "%s: metadata.name %r is not a legal Grafana UID (<=40 chars, "
-                "[A-Za-z0-9_-])" % (name, uid)
+                "{}: metadata.name {!r} is not a legal Grafana UID (<=40 chars, [A-Za-z0-9_-])".format(
+                    name, uid
+                )
             )
         else:
             if uid in seen_uids:
                 errors.append(
-                    "%s: metadata.name %r is already used by %s" % (name, uid, seen_uids[uid])
+                    "{}: metadata.name {!r} is already used by {}".format(name, uid, seen_uids[uid])
                 )
             seen_uids[uid] = name
-            if name != "%s.json" % uid:
+            if name != "{}.json".format(uid):
                 errors.append(
-                    "%s: filename does not match metadata.name %r; the emitter names "
-                    "files after the uid so a rename cannot leave a stale twin" % (name, uid)
+                    "{}: filename does not match metadata.name {!r}; the emitter names files after the uid so a rename cannot leave a stale twin".format(
+                        name, uid
+                    )
                 )
         for where in ("annotations", "labels"):
             if (metadata.get(where) or {}).get("grafana.app/folder") is None:
                 errors.append(
-                    "%s: metadata.%s is missing grafana.app/folder — the rule would "
-                    "land in the default folder" % (name, where)
+                    "{}: metadata.{} is missing grafana.app/folder — the rule would land in the default folder".format(
+                        name, where
+                    )
                 )
 
         spec = doc.get("spec")
         if not isinstance(spec, dict):
-            errors.append("%s: spec is missing or not an object" % name)
+            errors.append("{}: spec is missing or not an object".format(name))
             continue
         _check_rule_spec(name, kind, spec, errors)
         if kind == "AlertRule":
@@ -301,10 +319,10 @@ def main(argv):
     if errors:
         print("Grafana-managed manifest validation failed:", file=sys.stderr)
         for e in errors:
-            print("  - %s" % e, file=sys.stderr)
+            print("  - {}".format(e), file=sys.stderr)
         return 1
     count = len([n for n in os.listdir(directory) if n.endswith(".json")])
-    print("validated %d grafana-managed manifests in %s: OK" % (count, directory))
+    print("validated {:d} grafana-managed manifests in {!s}: OK".format(count, directory))
     return 0
 
 

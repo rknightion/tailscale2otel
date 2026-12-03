@@ -15,18 +15,17 @@ subrequest families (#399/#386).
 """
 
 from builder import (
+    RI,
     hq,
     logs_opts,
     loki_t,
     panel,
     prom_t,
     pyroscope_t,
-    RI,
     row,
     stat_opts,
     ts_custom,
     ts_opts,
-    WIN_FAST,
 )
 
 _PROFILE_OWNERSHIP = (
@@ -117,7 +116,7 @@ def tab_health_runtime(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (cpu_mode) (rate(process_cpu_time_seconds_total[%s]))" % RI,
+                        f"sum by (cpu_mode) (rate(process_cpu_time_seconds_total[{RI}]))",
                         legend="{{cpu_mode}}",
                     )
                 ],
@@ -219,11 +218,7 @@ def tab_health_runtime(scope):
             panel(
                 "GC cycles/s",
                 "timeseries",
-                [
-                    prom_t(
-                        "sum(rate(tailscale2otel_runtime_gc_count_total[%s]))" % RI, legend="gc/s"
-                    )
-                ],
+                [prom_t(f"sum(rate(tailscale2otel_runtime_gc_count_total[{RI}]))", legend="gc/s")],
                 unit="cps",
                 custom=ts_custom(),
                 options=ts_opts(),
@@ -238,7 +233,7 @@ def tab_health_runtime(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum(rate(tailscale2otel_runtime_gc_pause_time_seconds_total[%s]))" % RI,
+                        f"sum(rate(tailscale2otel_runtime_gc_pause_time_seconds_total[{RI}]))",
                         legend="pause s/s",
                     )
                 ],
@@ -292,7 +287,7 @@ def tab_health_runtime(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum(rate(tailscale2otel_runtime_memory_alloc_bytes_total[%s]))" % RI,
+                        f"sum(rate(tailscale2otel_runtime_memory_alloc_bytes_total[{RI}]))",
                         legend="alloc/s",
                     )
                 ],
@@ -351,7 +346,7 @@ def tab_health_runtime(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum(rate(tailscale2otel_profiling_upload_attempts_total[%s]))" % RI,
+                        f"sum(rate(tailscale2otel_profiling_upload_attempts_total[{RI}]))",
                         legend="attempts/s",
                     )
                 ],
@@ -373,9 +368,8 @@ def tab_health_runtime(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (error_type) (rate(tailscale2otel_profiling_upload_failures_total[%s])) "
-                        "or (0 * sum(rate(tailscale2otel_profiling_upload_attempts_total[%s])))"
-                        % (RI, RI),
+                        f"sum by (error_type) (rate(tailscale2otel_profiling_upload_failures_total[{RI}])) "
+                        f"or (0 * sum(rate(tailscale2otel_profiling_upload_attempts_total[{RI}])))",
                         legend="{{error_type}}",
                     )
                 ],
@@ -522,8 +516,7 @@ def tab_health_runtime(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (component) (rate(tailscale2otel_tls_cert_reload_failures_total[%s]))"
-                        % RI,
+                        f"sum by (component) (rate(tailscale2otel_tls_cert_reload_failures_total[{RI}]))",
                         legend="{{component}}",
                     )
                 ],

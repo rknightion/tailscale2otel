@@ -34,7 +34,6 @@ import re
 import unittest
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[3]
 METRICS_DOC = ROOT / "docs" / "metrics.md"
 
@@ -158,7 +157,7 @@ def series_specs(doc):
                 else:
                     by_regexp_unit.append((re.compile(matcher.get("options", "")), prop["value"]))
 
-        def _unit_for(legend):
+        def _unit_for(legend, by_name_unit, by_regexp_unit, base_unit):
             if legend in by_name_unit:
                 return by_name_unit[legend]
             for rx, u in by_regexp_unit:
@@ -170,7 +169,8 @@ def series_specs(doc):
             qs = q["spec"]["query"]["spec"]
             expr = qs.get("expr") or qs.get("query") or ""
             legend = qs.get("legendFormat", "") or ""
-            yield spec["title"], viz["group"], legend, expr, _unit_for(legend), defaults
+            unit = _unit_for(legend, by_name_unit, by_regexp_unit, base_unit)
+            yield spec["title"], viz["group"], legend, expr, unit, defaults
 
 
 # Panel viz types where the number itself (not just its color) is the primary read — tables
@@ -226,9 +226,8 @@ def find_family_violations(doc):
             elif BYTES_RE.search(metric):
                 if unit not in BYTES_UNITS:
                     offenders.append((title, legend, metric, unit, "bytes"))
-            elif DAYS_RE.search(metric):
-                if unit not in DAYS_UNITS:
-                    offenders.append((title, legend, metric, unit, "days"))
+            elif DAYS_RE.search(metric) and unit not in DAYS_UNITS:
+                offenders.append((title, legend, metric, unit, "days"))
     return offenders
 
 
@@ -318,7 +317,7 @@ class UnitFamilyConsistencyTest(unittest.TestCase):
             self.fail(
                 "unit-family violations:\n"
                 + "\n".join(
-                    "%r (series %r): metric %r rendered %r, expected a %s unit" % (t, l, m, u, fam)
+                    f"{t!r} (series {l!r}): metric {m!r} rendered {u!r}, expected a {fam} unit"
                     for (t, l, m, u, fam) in offenders
                 )
             )
@@ -329,7 +328,7 @@ class UnitFamilyConsistencyTest(unittest.TestCase):
             self.fail(
                 "count-vs-fraction violations:\n"
                 + "\n".join(
-                    "%r (series %r): metric %r rendered %r, expected %s" % (t, l, m, u, exp)
+                    f"{t!r} (series {l!r}): metric {m!r} rendered {u!r}, expected {exp}"
                     for (t, l, m, u, exp) in offenders
                 )
             )

@@ -6,8 +6,9 @@ off by default and can also expose rollup regions.
 """
 
 import importlib.util
-from pathlib import Path
 import unittest
+from pathlib import Path
+from typing import ClassVar
 
 
 def load_module(name, path):
@@ -76,8 +77,8 @@ class DenseAnnotationLegibilityTest(unittest.TestCase):
     used: it turns points into regions.
     """
 
-    HIDE_CANVAS = {"lines": {"width": 0}, "regions": {"opacity": 0}}
-    DRAWS_ANNOTATIONS = {"timeseries", "state-timeline"}
+    HIDE_CANVAS: ClassVar[dict] = {"lines": {"width": 0}, "regions": {"opacity": 0}}
+    DRAWS_ANNOTATIONS: ClassVar[set] = {"timeseries", "state-timeline"}
 
     @classmethod
     def setUpClass(cls):

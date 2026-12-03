@@ -24,7 +24,7 @@ class SchemaTest(unittest.TestCase):
             "persistence.enabled",
             "rolloutTrigger",
         ):
-            self.assertIn(path, self.known, "%s should be a real chart value" % path)
+            self.assertIn(path, self.known, f"{path} should be a real chart value")
 
     def test_the_readme_typo_does_not_resolve(self):
         """The specific defect: `secrets` plural, against a chart whose key is `secret`.

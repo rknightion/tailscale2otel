@@ -8,12 +8,11 @@ it does not emulate PromQL. No OS labels are invented for aggregate numerators.
 """
 
 import json
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 import build
 import dashboards
-
 
 TITLES = ("Direct-capable %", "Hard-NAT %", "Hard-NAT fraction")
 FIXTURE = Path(__file__).parent / "testdata" / "tso0198" / "connectivity-rules.json"

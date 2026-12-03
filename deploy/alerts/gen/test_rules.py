@@ -31,12 +31,12 @@ Run: ``python3 -m unittest discover -s deploy/alerts/gen -t deploy/alerts/gen``
 
 import importlib.util
 import json
-from collections import Counter
-from pathlib import Path
 import re
 import tempfile
 import unittest
-
+from collections import Counter
+from pathlib import Path
+from typing import ClassVar
 
 ROOT = Path(__file__).resolve().parents[3]
 RUNBOOKS = ROOT / "docs" / "runbooks.md"
@@ -138,8 +138,8 @@ class PolicyMatrixTest(unittest.TestCase):
                 self.assertNotIn(
                     "OK",
                     pair,
-                    '%r uses "OK", which the API rejects — see the casing '
-                    "correction in build_rules.py" % name,
+                    f'{name!r} uses "OK", which the API rejects — see the casing '
+                    "correction in build_rules.py",
                 )
 
     def test_emitted_states_are_valid_grafana_values(self):
@@ -285,7 +285,9 @@ class RunbookLinkTest(unittest.TestCase):
     def test_annotations_carry_no_tenant_specific_identifiers(self):
         # The runbook URL is the project's public docs site; nothing else in an
         # annotation may name a stack, org or tenant.
-        banned = re.compile(r"grafana\.net|grafana\.com|orgId|/a/grafana-|\bstack[-_]?id\b", re.I)
+        banned = re.compile(
+            r"grafana\.net|grafana\.com|orgId|/a/grafana-|\bstack[-_]?id\b", re.IGNORECASE
+        )
         for rule in alert_rules():
             for key, value in rule["annotations"].items():
                 with self.subTest(uid=rule["uid"], annotation=key):
@@ -339,8 +341,9 @@ class PanelLinkTest(unittest.TestCase):
                 self.assertIn(
                     (ann["__dashboardUid__"], int(ann["__panelId__"])),
                     self.refs,
-                    "panel %s does not exist on dashboard %s"
-                    % (ann["__panelId__"], ann["__dashboardUid__"]),
+                    "panel {} does not exist on dashboard {}".format(
+                        ann["__panelId__"], ann["__dashboardUid__"]
+                    ),
                 )
         self.assertGreater(linked, 0, "no rule links a panel; the resolver is not wired up")
 
@@ -354,7 +357,7 @@ class PanelLinkTest(unittest.TestCase):
             for rule in alert_rules()
             if "__dashboardUid__" in rule["annotations"]
         }
-        self.assertEqual(got, self.uids, "no alert links to %s" % sorted(self.uids - got))
+        self.assertEqual(got, self.uids, f"no alert links to {sorted(self.uids - got)}")
 
     def test_provisioning_only_top_level_panel_fields_are_not_used(self):
         # dashboardUid/panelId as TOP-LEVEL rule fields belong to the apiVersion: 1
@@ -503,7 +506,7 @@ class AlertableSignalCoverageTest(unittest.TestCase):
     """
 
     # metric -> the uid that is expected to carry it.
-    REQUIRED = {
+    REQUIRED: ClassVar[dict] = {
         "tailscale2otel_scrape_errors_total": "ts2o-collector-scrape-error-rate",
         "tailscale2otel_export_failures_total": "ts2o-otlp-export-failures",
         "tailscale_node_up_ratio": "ts2o-nodemetrics-target-down",
@@ -515,7 +518,7 @@ class AlertableSignalCoverageTest(unittest.TestCase):
         by_uid = {r["uid"]: r for r in alert_rules()}
         for metric, uid in self.REQUIRED.items():
             with self.subTest(metric=metric, uid=uid):
-                self.assertIn(uid, by_uid, "the rule restoring %s is gone" % metric)
+                self.assertIn(uid, by_uid, f"the rule restoring {metric} is gone")
                 self.assertIn(metric, rules.rule_expr(by_uid[uid]))
 
     def test_each_signal_reaches_a_shipped_manifest(self):
@@ -526,7 +529,7 @@ class AlertableSignalCoverageTest(unittest.TestCase):
             with self.subTest(metric=metric):
                 self.assertTrue(
                     any(metric in b for b in blobs),
-                    "%s is referenced by no shipped manifest" % metric,
+                    f"{metric} is referenced by no shipped manifest",
                 )
 
     def test_the_webhook_rule_still_selects_both_ip_forwarding_types(self):
@@ -562,7 +565,7 @@ class IngressPermanentLossAlertTest(unittest.TestCase):
 class CoordinationAlertTest(unittest.TestCase):
     """The leadership gauge rules cover current-state failures only."""
 
-    UIDS = {
+    UIDS: ClassVar[dict] = {
         "ts2o-coordination-no-leader": "lt",
         "ts2o-coordination-split-brain": "gt",
     }
@@ -672,7 +675,7 @@ class NewAlertRulesTest(unittest.TestCase):
     """
 
     # uid -> policy, exactly as the frozen spec (ALERT_SPEC.md) declares it.
-    NEW_RULE_POLICIES = {
+    NEW_RULE_POLICIES: ClassVar[dict] = {
         "ts2o-objectstore-undecodable": "optional",
         "ts2o-objectstore-gap-aging": "optional",
         "ts2o-objectstore-export-stale": "optional",
@@ -788,11 +791,11 @@ class PausedRecordingGateTest(unittest.TestCase):
                 with self.subTest(metric=rec["metric"], uid=rec["uid"]):
                     self.assertFalse(
                         rec["paused"],
-                        "%s (%s) is paused but at least one alert expression queries it. "
+                        "{} ({}) is paused but at least one alert expression queries it. "
                         "That alert would get NO series at all, and under `optional` "
                         "policy (noDataState: Ok) it would be silently dead forever while "
                         "every offline check still passes. Ship this recording rule "
-                        "enabled (paused=False)." % (rec["metric"], rec["uid"]),
+                        "enabled (paused=False).".format(rec["metric"], rec["uid"]),
                     )
 
 
@@ -821,7 +824,7 @@ class NoRawRollupDoubleCountTest(unittest.TestCase):
                         2,
                         len(parts),
                         "expected exactly one ` or ` splitting the rollup fallback from "
-                        "the raw fallback; got: %r" % expr,
+                        f"the raw fallback; got: {expr!r}",
                     )
                     self.assertIn(rollup, parts[0])
                     self.assertNotIn(raw, parts[0])
@@ -940,7 +943,7 @@ class SLISeparationTest(unittest.TestCase):
         self.assertEqual(
             3,
             len(set(by_metric.values())),
-            "the three SLIs must not share an expression: %r" % by_metric,
+            f"the three SLIs must not share an expression: {by_metric!r}",
         )
 
     def test_delivery_burn_alert_references_only_the_delivery_sli(self):
@@ -976,7 +979,7 @@ class WaveBNewAlertsTableTest(unittest.TestCase):
     one) is asserted on BOTH halves so "no panel" stays a recorded decision
     rather than looking like an omission."""
 
-    NEW_ALERT_POLICIES = {
+    NEW_ALERT_POLICIES: ClassVar[dict] = {
         "ts2o-slo-availability-fast-burn": "core",
         "ts2o-slo-availability-slow-burn": "core",
         "ts2o-slo-freshness-fast-burn": "core",
@@ -1440,7 +1443,7 @@ class InstallableProfilesTest(unittest.TestCase):
     # where it firing is uninteresting. The remaining six are deliberate — the
     # three SLO rules wait on an agreed target, and the other three need a
     # per-deployment baseline before their thresholds mean anything.
-    KNOWN_BASELINE_ENABLES_BEYOND_RECOMMENDED = {
+    KNOWN_BASELINE_ENABLES_BEYOND_RECOMMENDED: ClassVar[set] = {
         "ts2o-export-latency-high",
         "ts2o-scrape-budget-overrun",
         "ts2o-scrape-staleness-high",
@@ -1521,14 +1524,13 @@ class InstallableProfilesTest(unittest.TestCase):
 
     def test_internal_profile_keys_never_reach_a_manifest(self):
         for name in rules.profile_names():
-            with self.subTest(profile=name):
-                with tempfile.TemporaryDirectory() as tmp:
-                    rules.emit_grafana_managed(tmp, profile=name)
-                    for p in Path(tmp).glob("*.json"):
-                        doc = json.loads(p.read_text())
-                        spec = doc.get("spec", {})
-                        self.assertNotIn("_profile_why", spec)
-                        self.assertNotIn("_profile_is_exception", spec)
+            with self.subTest(profile=name), tempfile.TemporaryDirectory() as tmp:
+                rules.emit_grafana_managed(tmp, profile=name)
+                for p in Path(tmp).glob("*.json"):
+                    doc = json.loads(p.read_text())
+                    spec = doc.get("spec", {})
+                    self.assertNotIn("_profile_why", spec)
+                    self.assertNotIn("_profile_is_exception", spec)
 
 
 class AlertProfilesDocTest(unittest.TestCase):
@@ -1552,7 +1554,7 @@ class AlertProfilesDocTest(unittest.TestCase):
         text = ALERT_PROFILES_DOC.read_text()
         for name in rules.profile_names():
             with self.subTest(profile=name):
-                self.assertIn("`%s`" % name, text)
+                self.assertIn(f"`{name}`", text)
 
     def test_doc_does_not_claim_the_recommended_catalogue_never_changes(self):
         text = ALERT_PROFILES_DOC.read_text()

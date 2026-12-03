@@ -7,8 +7,8 @@ intentionally does not pretend to implement or execute PromQL in Python.
 """
 
 import json
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 import test_tso0178_summary_presence as presence
 

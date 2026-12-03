@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-
 import importlib.util
 import json
-from pathlib import Path
 import unittest
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -103,11 +101,11 @@ class CapacityPanelSeparationTest(unittest.TestCase):
         }
         missing = expected - titles
         if missing:
-            raise AssertionError("missing separate capacity diagnostics: %s" % sorted(missing))
+            raise AssertionError(f"missing separate capacity diagnostics: {sorted(missing)}")
         retired = {"Ingress WAL capacity fill", "Dedup set fill & eviction age"}
         overlap = titles & retired
         if overlap:
-            raise AssertionError("retired merged capacity diagnostics remain: %s" % sorted(overlap))
+            raise AssertionError(f"retired merged capacity diagnostics remain: {sorted(overlap)}")
 
     def test_wal_and_dedup_capacity_questions_have_distinct_panels(self):
         doc = dashboard.build(dashboard.dashboards.HEALTH)

@@ -67,8 +67,7 @@ def tab_devices_posture(scope):
     sentinel("has_posture", "tailscale_device_posture_ratio", scope)
     pii_sentinel(
         "pii_perdevice",
-        '(%s{category="hostnames"} == 0) and ignoring(category) (%s{category="node_ids"} == 0)'
-        % (PII, PII),
+        f'({PII}{{category="hostnames"}} == 0) and ignoring(category) ({PII}{{category="node_ids"}} == 0)',
         scope,
     )
 
@@ -78,7 +77,7 @@ def tab_devices_posture(scope):
     # entirely — they folded into the `device_filters` adhoc variable, which injects its
     # own matchers into every query against this datasource, so naming them here as well
     # would filter twice and pin the panel to whatever the deleted variables defaulted to.
-    df = '{os_type=~"$os_type", host_name=~"$host_name", %s}' % TP
+    df = f'{{os_type=~"$os_type", host_name=~"$host_name", {TP}}}'
 
     # Shared infra label exclusion list for instant-vector tables
     _infra = [
@@ -102,7 +101,7 @@ def tab_devices_posture(scope):
         panel(
             "Tailscale SSH enabled (fleet)",
             "stat",
-            [prom_t("max(%s)" % lot("tailscale_devices_ssh_enabled_ratio", WIN_SLOW))],
+            [prom_t("max({})".format(lot("tailscale_devices_ssh_enabled_ratio", WIN_SLOW)))],
             unit="short",
             options=stat_opts(color="value"),
             novalue=_NO_SSH_STATE,
@@ -112,7 +111,11 @@ def tab_devices_posture(scope):
         panel(
             "Key expiry disabled (fleet)",
             "stat",
-            [prom_t("max(%s)" % lot("tailscale_devices_key_expiry_disabled_ratio", WIN_SLOW))],
+            [
+                prom_t(
+                    "max({})".format(lot("tailscale_devices_key_expiry_disabled_ratio", WIN_SLOW))
+                )
+            ],
             unit="short",
             thresholds=thr([(None, "green"), (1, "yellow")]),
             options=stat_opts(color="background"),
@@ -175,7 +178,7 @@ def tab_devices_posture(scope):
         panel(
             "Posture attribute keys dropped",
             "stat",
-            [prom_t("max(%s)" % lot("tailscale_device_attributes_dropped_ratio", WIN_SLOW))],
+            [prom_t("max({})".format(lot("tailscale_device_attributes_dropped_ratio", WIN_SLOW)))],
             unit="short",
             thresholds=thr([(None, "green"), (1, "red")]),
             options=stat_opts(color="background"),
@@ -192,19 +195,19 @@ def tab_devices_posture(scope):
     # barchart below are derived from the per-device expiry GAUGE instead, so they are point-in-time
     # and clear after re-auth. (The median panel keeps histogram_quantile(rate(_bucket)), which is a
     # correct use of the histogram.)
-    _kexp = "max by (host_id) (%s)" % lot("tailscale_device_key_expiry_seconds", WIN_SLOW)
-    _kdte = "(%s - time())" % _kexp  # seconds-to-expiry per device
+    _kexp = "max by (host_id) ({})".format(lot("tailscale_device_key_expiry_seconds", WIN_SLOW))
+    _kdte = f"({_kexp} - time())"  # seconds-to-expiry per device
     _kbands = [
-        ("expired", "%s <= 0" % _kdte),
-        ("<=7d", "%s > 0 and %s < 7*86400" % (_kdte, _kdte)),
-        ("7-30d", "%s >= 7*86400 and %s < 30*86400" % (_kdte, _kdte)),
-        ("30-90d", "%s >= 30*86400 and %s < 90*86400" % (_kdte, _kdte)),
-        ("90-180d", "%s >= 90*86400 and %s < 180*86400" % (_kdte, _kdte)),
-        ("180-365d", "%s >= 180*86400 and %s < 365*86400" % (_kdte, _kdte)),
-        (">365d", "%s >= 365*86400" % _kdte),
+        ("expired", f"{_kdte} <= 0"),
+        ("<=7d", f"{_kdte} > 0 and {_kdte} < 7*86400"),
+        ("7-30d", f"{_kdte} >= 7*86400 and {_kdte} < 30*86400"),
+        ("30-90d", f"{_kdte} >= 30*86400 and {_kdte} < 90*86400"),
+        ("90-180d", f"{_kdte} >= 90*86400 and {_kdte} < 180*86400"),
+        ("180-365d", f"{_kdte} >= 180*86400 and {_kdte} < 365*86400"),
+        (">365d", f"{_kdte} >= 365*86400"),
     ]
     _kdist = " or ".join(
-        'label_replace(count(%s), "band", "%s", "", "")' % (cond, name) for (name, cond) in _kbands
+        f'label_replace(count({cond}), "band", "{name}", "", "")' for (name, cond) in _kbands
     )
     keylife = [
         (
@@ -213,8 +216,9 @@ def tab_devices_posture(scope):
                 "stat",
                 [
                     prom_t(
-                        "count((%s - time()) <= 0) or vector(0)"
-                        % lot("tailscale_device_key_expiry_seconds", WIN_SLOW)
+                        "count(({} - time()) <= 0) or vector(0)".format(
+                            lot("tailscale_device_key_expiry_seconds", WIN_SLOW)
+                        )
                     )
                 ],
                 unit="short",
@@ -277,8 +281,9 @@ def tab_devices_posture(scope):
                 "barchart",
                 [
                     prom_t(
-                        "count by (ts_version) (max by (ts_version, host_name) (%s))"
-                        % lot("tailscale_device_posture_ratio", WIN_SLOW),
+                        "count by (ts_version) (max by (ts_version, host_name) ({}))".format(
+                            lot("tailscale_device_posture_ratio", WIN_SLOW)
+                        ),
                         legend="{{ts_version}}",
                         instant=True,
                         fmt="table",
@@ -298,8 +303,9 @@ def tab_devices_posture(scope):
                 "barchart",
                 [
                     prom_t(
-                        "max by (check) (%s)"
-                        % lot("tailscale_devices_posture_compliance_failed_ratio", WIN_SLOW),
+                        "max by (check) ({})".format(
+                            lot("tailscale_devices_posture_compliance_failed_ratio", WIN_SLOW)
+                        ),
                         legend="{{check}}",
                         instant=True,
                         fmt="table",
@@ -326,10 +332,11 @@ def tab_devices_posture(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "max by (tailscale_tailnet, tailscale2otel_provider, tailscale_posture_name) (%s)"
-                        % lot(
-                            'tailscale_devices_posture_failed_ratio{tailscale_posture_impacting="true"}',
-                            WIN_SLOW,
+                        "max by (tailscale_tailnet, tailscale2otel_provider, tailscale_posture_name) ({})".format(
+                            lot(
+                                'tailscale_devices_posture_failed_ratio{tailscale_posture_impacting="true"}',
+                                WIN_SLOW,
+                            )
                         ),
                         legend="{{tailscale_tailnet}} {{tailscale_posture_name}}",
                     )
@@ -347,7 +354,9 @@ def tab_devices_posture(scope):
                 "stat",
                 [
                     prom_t(
-                        "max(%s)" % lot("tailscale_devices_posture_names_dropped_ratio", WIN_SLOW)
+                        "max({})".format(
+                            lot("tailscale_devices_posture_names_dropped_ratio", WIN_SLOW)
+                        )
                     )
                 ],
                 unit="short",

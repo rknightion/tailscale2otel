@@ -1,9 +1,9 @@
 """Deployment isolation contracts over actual rendered Node Metrics queries."""
 
 import json
-from pathlib import Path
 import re
 import unittest
+from pathlib import Path
 
 import build
 from test_query_budget import _collect_leaf_tabs, _refs

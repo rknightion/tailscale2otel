@@ -8,7 +8,7 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-import check_doc_security_claims as mod  # noqa: E402
+import check_doc_security_claims as mod
 
 
 class TestScan(unittest.TestCase):
@@ -78,7 +78,9 @@ class TestScan(unittest.TestCase):
         self.assertTrue(mod.RULES)
         for pattern, why in mod.RULES:
             self.assertTrue(pattern.pattern, "empty pattern")
-            self.assertGreater(len(why), 30, "rule %r has no usable explanation" % pattern.pattern)
+            self.assertGreater(
+                len(why), 30, "rule {!r} has no usable explanation".format(pattern.pattern)
+            )
 
 
 class TestRepository(unittest.TestCase):
@@ -89,7 +91,7 @@ class TestRepository(unittest.TestCase):
             problems,
             [],
             "documentation claims a surface is open when the code refuses it:\n"
-            + "\n".join("  %s:%s: %s" % (p[0], p[1], p[2]) for p in problems),
+            + "\n".join("  {}:{}: {}".format(p[0], p[1], p[2]) for p in problems),
         )
 
 
@@ -118,7 +120,7 @@ class TestWrappedClaims(unittest.TestCase):
             "  # -- Shared token. Empty leaves the\n  # status page open (a WARN fires).\n"
         )
         self.assertEqual(
-            len(hits), 1, "a wrapped claim was reported %d times: %r" % (len(hits), hits)
+            len(hits), 1, ("a wrapped claim was reported {:d} times: {!r}".format(len(hits), hits))
         )
 
 

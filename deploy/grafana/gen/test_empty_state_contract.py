@@ -42,7 +42,6 @@ import re
 import unittest
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[3]
 COLLECTOR_ROOT = ROOT / "internal" / "collector"
 METRICS_DOC = ROOT / "docs" / "metrics.md"
@@ -75,7 +74,7 @@ def _strip_go_comments(src):
     reference ("see also `tailscale.acl.validation.test_failures`"), which would
     otherwise be picked up as a literal declared in the wrong collector.
     """
-    src = re.sub(r"/\*.*?\*/", "", src, flags=re.S)
+    src = re.sub(r"/\*.*?\*/", "", src, flags=re.DOTALL)
     lines = []
     for line in src.splitlines():
         idx = line.find("//")
@@ -115,7 +114,7 @@ def _prom_to_otel_map():
     for block in re.finditer(
         r'<!-- BEGIN GENERATED: metrics groups="[^"]+" -->\n(.*?)\n<!-- END GENERATED -->',
         doctext,
-        re.S,
+        re.DOTALL,
     ):
         for line in block.group(1).splitlines():
             if not line.startswith("| `"):
@@ -348,10 +347,11 @@ def find_cross_collector_violations(rows, sentinel_metric):
 
 def _format_offender(o):
     return (
-        "panel %r in row %r (gated by %s, owner(s) %s) zero-fills metric %r "
-        "owned by collector %r — the row can render while that collector is "
-        "absent, so the panel's `0` is a lie"
-        % (o["panel"], o["row"], o["gates"], o["gate_owners"], o["metric"], o["metric_owner"])
+        "panel {!r} in row {!r} (gated by {}, owner(s) {}) zero-fills metric {!r} "
+        "owned by collector {!r} — the row can render while that collector is "
+        "absent, so the panel's `0` is a lie".format(
+            o["panel"], o["row"], o["gates"], o["gate_owners"], o["metric"], o["metric_owner"]
+        )
     )
 
 
@@ -373,7 +373,7 @@ class CollectorOwnershipDerivationTest(unittest.TestCase):
 
     def test_scan_finds_a_reasonable_number_of_literals_per_known_collector(self):
         for d in ("acl", "devices", "nodemetrics"):
-            self.assertGreater(len(LITERALS[d]), 3, "%s: suspiciously few literals found" % d)
+            self.assertGreater(len(LITERALS[d]), 3, f"{d}: suspiciously few literals found")
 
     def test_docs_table_parse_is_not_empty(self):
         self.assertGreater(len(PROM_TO_OTEL), 100, "docs/metrics.md table parse found too little")
@@ -604,12 +604,12 @@ class NotViolationsStayInvisibleTest(unittest.TestCase):
         owners = gate_owners(gates, self.sentinel_metric)
         for title in ("Unrestricted ACL rules", "Auto-approved exit nodes", "SSH wildcard enabled"):
             exprs = [expr for (t, vg, expr) in panels if t == title and vg in STAT_LIKE]
-            self.assertTrue(exprs, "%r not found in Security scorecard" % title)
+            self.assertTrue(exprs, f"{title!r} not found in Security scorecard")
             for expr in exprs:
                 for metric in metrics_in_expr(expr):
                     self.assertFalse(
                         is_cross_collector_violation(collector_owner(metric), owners),
-                        "%s wrongly flagged" % title,
+                        f"{title} wrongly flagged",
                     )
 
 
@@ -794,8 +794,7 @@ class EmptyStateTextRulesTest(unittest.TestCase):
                 self.assertGreater(
                     len(explanation),
                     20,
-                    "%r: empty-state text says too little to name a "
-                    "prerequisite (%r)" % (title, nv),
+                    f"{title!r}: empty-state text says too little to name a prerequisite ({nv!r})",
                 )
 
     def test_no_prose_empty_state_asserts_a_cause_as_fact(self):
@@ -812,7 +811,7 @@ class EmptyStateTextRulesTest(unittest.TestCase):
             [],
             "empty-state text states a cause as fact (absence cannot "
             "distinguish disabled from unsupported from never-deployed): "
-            + "; ".join("%r contains %r" % (t, p) for (t, p, _nv) in offenders),
+            + "; ".join(f"{t!r} contains {p!r}" for (t, p, _nv) in offenders),
         )
 
     def test_the_cause_phrase_check_can_fail(self):

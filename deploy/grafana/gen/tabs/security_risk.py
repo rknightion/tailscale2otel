@@ -23,6 +23,9 @@ is indistinguishable on screen from a correctly-gated empty row.
 """
 
 from builder import (
+    PII,
+    WIN_FAST,
+    WIN_SLOW,
     barchart_opts,
     bargauge_opts,
     logs_opts,
@@ -30,15 +33,12 @@ from builder import (
     lot,
     organize,
     panel,
-    PII,
     pii_sentinel,
     prom_t,
     row,
     sentinel,
     stat_opts,
     thr,
-    WIN_FAST,
-    WIN_SLOW,
 )
 from maps import BOOL_HEALTHY_OFF
 
@@ -50,8 +50,7 @@ def tab_security_risk(scope):
     # byte-identical on purpose so the two never diverge into two meanings.
     pii_sentinel(
         "pii_perdevice",
-        '(%s{category="hostnames"} == 0) and ignoring(category) (%s{category="node_ids"} == 0)'
-        % (PII, PII),
+        f'({PII}{{category="hostnames"}} == 0) and ignoring(category) ({PII}{{category="node_ids"}} == 0)',
         scope,
     )
 
@@ -66,8 +65,9 @@ def tab_security_risk(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "sum by (tailscale_acl_section, tailscale_acl_position) (%s)"
-                        % lot("tailscale_acl_wildcard_rules_ratio", WIN_SLOW),
+                        "sum by (tailscale_acl_section, tailscale_acl_position) ({})".format(
+                            lot("tailscale_acl_wildcard_rules_ratio", WIN_SLOW)
+                        ),
                         legend="{{tailscale_acl_section}}/{{tailscale_acl_position}}",
                     )
                 ],
@@ -84,10 +84,11 @@ def tab_security_risk(scope):
                 "stat",
                 [
                     prom_t(
-                        "sum(%s) or vector(0)"
-                        % lot(
-                            'tailscale_acl_unrestricted_rules_ratio{tailscale_acl_section="grants"}',
-                            WIN_SLOW,
+                        "sum({}) or vector(0)".format(
+                            lot(
+                                'tailscale_acl_unrestricted_rules_ratio{tailscale_acl_section="grants"}',
+                                WIN_SLOW,
+                            )
                         ),
                         instant=True,
                     )
@@ -106,10 +107,11 @@ def tab_security_risk(scope):
                 "stat",
                 [
                     prom_t(
-                        "sum(%s) or vector(0)"
-                        % lot(
-                            'tailscale_acl_unrestricted_rules_ratio{tailscale_acl_section="acls"}',
-                            WIN_SLOW,
+                        "sum({}) or vector(0)".format(
+                            lot(
+                                'tailscale_acl_unrestricted_rules_ratio{tailscale_acl_section="acls"}',
+                                WIN_SLOW,
+                            )
                         ),
                         instant=True,
                     )
@@ -128,7 +130,9 @@ def tab_security_risk(scope):
                 "stat",
                 [
                     prom_t(
-                        "max(%s) or vector(0)" % lot("tailscale_acl_ssh_wildcard_ratio", WIN_SLOW),
+                        "max({}) or vector(0)".format(
+                            lot("tailscale_acl_ssh_wildcard_ratio", WIN_SLOW)
+                        ),
                         instant=True,
                     )
                 ],
@@ -147,8 +151,7 @@ def tab_security_risk(scope):
                 "barchart",
                 [
                     prom_t(
-                        'sum by (tailscale_acl_autoapprover_kind) (%s) or on() label_replace(0 * count(%s), "tailscale_acl_autoapprover_kind", "none", "", "")'
-                        % (
+                        'sum by (tailscale_acl_autoapprover_kind) ({}) or on() label_replace(0 * count({}), "tailscale_acl_autoapprover_kind", "none", "", "")'.format(
                             lot("tailscale_acl_autoapprovers_ratio", WIN_SLOW),
                             lot("tailscale_acl_size_bytes", WIN_SLOW),
                         ),
@@ -171,8 +174,9 @@ def tab_security_risk(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "sum by (tailscale_acl_section) (%s)"
-                        % lot("tailscale_acl_posture_gated_rules_ratio", WIN_SLOW),
+                        "sum by (tailscale_acl_section) ({})".format(
+                            lot("tailscale_acl_posture_gated_rules_ratio", WIN_SLOW)
+                        ),
                         legend="{{tailscale_acl_section}}",
                     )
                 ],
@@ -222,8 +226,9 @@ def tab_security_risk(scope):
                 "stat",
                 [
                     prom_t(
-                        "max(%s) or vector(0)"
-                        % lot("tailscale_tailnet_lock_errors_ratio", WIN_FAST),
+                        "max({}) or vector(0)".format(
+                            lot("tailscale_tailnet_lock_errors_ratio", WIN_FAST)
+                        ),
                         instant=True,
                     )
                 ],

@@ -1,11 +1,11 @@
 """Border0-only Tailscale PAM inventory, configuration shape and sessions."""
 
 from builder import (
-    joined,
     DASHBOARD,
     RI,
     WIN_SLOW,
     bargauge_opts,
+    joined,
     logs_opts,
     loki_t,
     lot,
@@ -19,7 +19,6 @@ from builder import (
     ts_custom,
     ts_opts,
 )
-
 
 TNP = 'tailscale_tailnet=~"$tailnet", tailscale2otel_provider=~"$provider"'
 LOKI_TN = (
@@ -41,7 +40,7 @@ _INFRA = [
 
 
 def sel(metric, extra=""):
-    return "%s{%s%s}" % (metric, TNP, (", " + extra) if extra else "")
+    return "{}{{{}{}}}".format(metric, TNP, (", " + extra) if extra else "")
 
 
 def latest(metric):
@@ -60,7 +59,7 @@ def tab_policy_pam(scope):
                 "stat",
                 [
                     prom_t(
-                        "max(%s) or vector(0)" % latest("tailscale_pam_connectors_ratio"),
+                        "max({}) or vector(0)".format(latest("tailscale_pam_connectors_ratio")),
                         instant=True,
                     )
                 ],
@@ -77,8 +76,9 @@ def tab_policy_pam(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "max by (tailscale_pam_service_type) (%s)"
-                        % latest("tailscale_pam_services_ratio"),
+                        "max by (tailscale_pam_service_type) ({})".format(
+                            latest("tailscale_pam_services_ratio")
+                        ),
                         legend="{{tailscale_pam_service_type}}",
                     )
                 ],
@@ -95,7 +95,7 @@ def tab_policy_pam(scope):
                 "stat",
                 [
                     prom_t(
-                        "max(%s) or vector(0)" % latest("tailscale_pam_policies_ratio"),
+                        "max({}) or vector(0)".format(latest("tailscale_pam_policies_ratio")),
                         instant=True,
                     )
                 ],
@@ -112,8 +112,9 @@ def tab_policy_pam(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "max by (tailscale_pam_identity_kind, tailscale_pam_identity_role) (%s)"
-                        % latest("tailscale_pam_identities_ratio"),
+                        "max by (tailscale_pam_identity_kind, tailscale_pam_identity_role) ({})".format(
+                            latest("tailscale_pam_identities_ratio")
+                        ),
                         legend="{{tailscale_pam_identity_kind}} / {{tailscale_pam_identity_role}}",
                     )
                 ],
@@ -343,8 +344,9 @@ def tab_policy_pam(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "max by (tailscale_pam_limit_name) (%s)"
-                        % latest("tailscale_pam_subscription_limit_ratio"),
+                        "max by (tailscale_pam_limit_name) ({})".format(
+                            latest("tailscale_pam_subscription_limit_ratio")
+                        ),
                         legend="{{tailscale_pam_limit_name}}",
                     )
                 ],
@@ -365,7 +367,7 @@ def tab_policy_pam(scope):
                 [
                     prom_t(
                         "sum by (tailscale_pam_service_name, tailscale_pam_session_type, tailscale_pam_session_authorization_result) "
-                        "(rate(%s[%s]))" % (sel("tailscale_pam_sessions_total"), RI),
+                        "(rate({}[{}]))".format(sel("tailscale_pam_sessions_total"), RI),
                         legend="{{tailscale_pam_service_name}} / {{tailscale_pam_session_type}} / {{tailscale_pam_session_authorization_result}}",
                     )
                 ],
@@ -383,8 +385,9 @@ def tab_policy_pam(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "sum by (tailscale_pam_session_type) (%s)"
-                        % latest("tailscale_pam_sessions_active"),
+                        "sum by (tailscale_pam_session_type) ({})".format(
+                            latest("tailscale_pam_sessions_active")
+                        ),
                         legend="{{tailscale_pam_session_type}}",
                     )
                 ],
@@ -401,8 +404,9 @@ def tab_policy_pam(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_pam_session_type) (rate(%s[%s]))"
-                        % (sel("tailscale_pam_sessions_killed_total"), RI),
+                        "sum by (tailscale_pam_session_type) (rate({}[{}]))".format(
+                            sel("tailscale_pam_sessions_killed_total"), RI
+                        ),
                         legend="{{tailscale_pam_session_type}}",
                     )
                 ],
@@ -420,18 +424,21 @@ def tab_policy_pam(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "histogram_quantile(0.50, sum by (le, tailscale_pam_session_type) (rate(%s[%s])))"
-                        % (sel("tailscale_pam_session_duration_seconds_bucket"), RI),
+                        "histogram_quantile(0.50, sum by (le, tailscale_pam_session_type) (rate({}[{}])))".format(
+                            sel("tailscale_pam_session_duration_seconds_bucket"), RI
+                        ),
                         legend="p50 / {{tailscale_pam_session_type}}",
                     ),
                     prom_t(
-                        "histogram_quantile(0.90, sum by (le, tailscale_pam_session_type) (rate(%s[%s])))"
-                        % (sel("tailscale_pam_session_duration_seconds_bucket"), RI),
+                        "histogram_quantile(0.90, sum by (le, tailscale_pam_session_type) (rate({}[{}])))".format(
+                            sel("tailscale_pam_session_duration_seconds_bucket"), RI
+                        ),
                         legend="p90 / {{tailscale_pam_session_type}}",
                     ),
                     prom_t(
-                        "histogram_quantile(0.99, sum by (le, tailscale_pam_session_type) (rate(%s[%s])))"
-                        % (sel("tailscale_pam_session_duration_seconds_bucket"), RI),
+                        "histogram_quantile(0.99, sum by (le, tailscale_pam_session_type) (rate({}[{}])))".format(
+                            sel("tailscale_pam_session_duration_seconds_bucket"), RI
+                        ),
                         legend="p99 / {{tailscale_pam_session_type}}",
                     ),
                 ],
@@ -450,7 +457,7 @@ def tab_policy_pam(scope):
                 [
                     prom_t(
                         "sum by (tailscale_pam_session_event_type, tailscale_pam_session_event_status) "
-                        "(rate(%s[%s]))" % (sel("tailscale_pam_session_events_total"), RI),
+                        "(rate({}[{}]))".format(sel("tailscale_pam_session_events_total"), RI),
                         legend="{{tailscale_pam_session_event_type}} / {{tailscale_pam_session_event_status}}",
                     )
                 ],
@@ -471,8 +478,8 @@ def tab_policy_pam(scope):
                 "logs",
                 [
                     loki_t(
-                        "%s | tailscale_snapshot_kind=`pam` | "
-                        "event_name=`tailscale.pam.snapshot` |~ `$log_filter`" % LOKI_TN,
+                        f"{LOKI_TN} | tailscale_snapshot_kind=`pam` | "
+                        "event_name=`tailscale.pam.snapshot` |~ `$log_filter`",
                         maxlines=500,
                     )
                 ],
@@ -496,7 +503,7 @@ def tab_policy_pam(scope):
                 "logs",
                 [
                     loki_t(
-                        "%s | event_name=`tailscale.pam.session` |~ `$log_filter`" % LOKI_TN,
+                        f"{LOKI_TN} | event_name=`tailscale.pam.session` |~ `$log_filter`",
                         maxlines=500,
                     )
                 ],

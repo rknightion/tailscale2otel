@@ -17,25 +17,25 @@ one attribute with its own redaction switch (`pii_filter.command_text`).
 
 from builder import (
     BAR_NOISE,
+    DASHBOARD,  # #526: wave 1 leaves every sentinel dashboard-level
+    PII,
+    RI,
     barchart_opts,
     bargauge_opts,
     logs_opts,
     loki_t,
     organize,
     panel,
-    PII,
     pii_sentinel,
     prom_t,
-    RI,
     row,
     sankey_opts,
     sentinel,
+    stat_opts,
     thr,
     ts_custom,
     ts_opts,
-    stat_opts,
 )
-from builder import DASHBOARD  # #526: wave 1 leaves every sentinel dashboard-level
 
 # Metric names — frozen strings from issue #462 / commit b61fe7a, never re-derived.
 K8S_REQUESTS = "tailscale_k8s_api_requests_total"
@@ -89,7 +89,7 @@ def tab_k8saudit(scope):
             panel(
                 "Kubernetes API requests/s",
                 "timeseries",
-                [prom_t("sum(rate(%s[%s]))" % (K8S_REQUESTS, RI))],
+                [prom_t(f"sum(rate({K8S_REQUESTS}[{RI}]))")],
                 unit="cps",
                 custom=ts_custom(),
                 options=ts_opts(),
@@ -107,7 +107,7 @@ def tab_k8saudit(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_k8s_verb) (rate(%s[%s]))" % (K8S_REQUESTS, RI),
+                        f"sum by (tailscale_k8s_verb) (rate({K8S_REQUESTS}[{RI}]))",
                         legend="{{tailscale_k8s_verb}}",
                     )
                 ],
@@ -127,7 +127,7 @@ def tab_k8saudit(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "sum by (tailscale_k8s_namespace) (rate(%s[%s]))" % (K8S_REQUESTS, RI),
+                        f"sum by (tailscale_k8s_namespace) (rate({K8S_REQUESTS}[{RI}]))",
                         legend="{{tailscale_k8s_namespace}}",
                     )
                 ],
@@ -145,8 +145,7 @@ def tab_k8saudit(scope):
                 "barchart",
                 [
                     prom_t(
-                        "topk($topn, sum by (tailscale_k8s_resource) (increase(%s[$__range])))"
-                        % K8S_REQUESTS,
+                        f"topk($topn, sum by (tailscale_k8s_resource) (increase({K8S_REQUESTS}[$__range])))",
                         legend="{{tailscale_k8s_resource}}",
                         instant=True,
                         fmt="table",
@@ -168,8 +167,7 @@ def tab_k8saudit(scope):
                 "barchart",
                 [
                     prom_t(
-                        "topk($topn, sum by (tailscale_k8s_user_agent) (increase(%s[$__range])))"
-                        % K8S_REQUESTS,
+                        f"topk($topn, sum by (tailscale_k8s_user_agent) (increase({K8S_REQUESTS}[$__range])))",
                         legend="{{tailscale_k8s_user_agent}}",
                         instant=True,
                         fmt="table",
@@ -194,7 +192,7 @@ def tab_k8saudit(scope):
                 [
                     prom_t(
                         "topk($topn, sum by (tailscale_k8s_user, tailscale_k8s_verb, "
-                        "tailscale_k8s_resource) (increase(%s[$__range])))" % K8S_REQUESTS,
+                        f"tailscale_k8s_resource) (increase({K8S_REQUESTS}[$__range])))",
                         instant=True,
                         fmt="table",
                     )
@@ -241,8 +239,7 @@ def tab_k8saudit(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_k8s_resource) (rate(%s[%s]))"
-                        % (K8S_SENSITIVE_READS, RI),
+                        f"sum by (tailscale_k8s_resource) (rate({K8S_SENSITIVE_READS}[{RI}]))",
                         legend="{{tailscale_k8s_resource}}",
                     )
                 ],
@@ -262,8 +259,7 @@ def tab_k8saudit(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "sum by (tailscale_k8s_namespace) (rate(%s[%s]))"
-                        % (K8S_SENSITIVE_READS, RI),
+                        f"sum by (tailscale_k8s_namespace) (rate({K8S_SENSITIVE_READS}[{RI}]))",
                         legend="{{tailscale_k8s_namespace}}",
                     )
                 ],
@@ -280,8 +276,7 @@ def tab_k8saudit(scope):
                 "barchart",
                 [
                     prom_t(
-                        "topk($topn, sum by (tailscale_k8s_user_agent) (increase(%s[$__range])))"
-                        % K8S_SENSITIVE_READS,
+                        f"topk($topn, sum by (tailscale_k8s_user_agent) (increase({K8S_SENSITIVE_READS}[$__range])))",
                         legend="{{tailscale_k8s_user_agent}}",
                         instant=True,
                         fmt="table",
@@ -304,8 +299,7 @@ def tab_k8saudit(scope):
                 "barchart",
                 [
                     prom_t(
-                        "topk($topn, sum by (tailscale_k8s_user) (increase(%s[$__range])))"
-                        % K8S_SENSITIVE_READS,
+                        f"topk($topn, sum by (tailscale_k8s_user) (increase({K8S_SENSITIVE_READS}[$__range])))",
                         legend="{{tailscale_k8s_user}}",
                         instant=True,
                         fmt="table",
@@ -333,8 +327,7 @@ def tab_k8saudit(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_k8s_command_class) (rate(%s[%s]))"
-                        % (K8S_EXEC_SESSIONS, RI),
+                        f"sum by (tailscale_k8s_command_class) (rate({K8S_EXEC_SESSIONS}[{RI}]))",
                         legend="{{tailscale_k8s_command_class}}",
                     )
                 ],
@@ -355,7 +348,7 @@ def tab_k8saudit(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "sum by (tailscale_k8s_namespace) (rate(%s[%s]))" % (K8S_EXEC_SESSIONS, RI),
+                        f"sum by (tailscale_k8s_namespace) (rate({K8S_EXEC_SESSIONS}[{RI}]))",
                         legend="{{tailscale_k8s_namespace}}",
                     )
                 ],
@@ -372,8 +365,7 @@ def tab_k8saudit(scope):
                 "barchart",
                 [
                     prom_t(
-                        "sum by (tailscale_k8s_session_type) (increase(%s[$__range]))"
-                        % K8S_EXEC_SESSIONS,
+                        f"sum by (tailscale_k8s_session_type) (increase({K8S_EXEC_SESSIONS}[$__range]))",
                         legend="{{tailscale_k8s_session_type}}",
                         instant=True,
                         fmt="table",
@@ -396,8 +388,7 @@ def tab_k8saudit(scope):
                 "barchart",
                 [
                     prom_t(
-                        "topk($topn, sum by (tailscale_k8s_user) (increase(%s[$__range])))"
-                        % K8S_EXEC_SESSIONS,
+                        f"topk($topn, sum by (tailscale_k8s_user) (increase({K8S_EXEC_SESSIONS}[$__range])))",
                         legend="{{tailscale_k8s_user}}",
                         instant=True,
                         fmt="table",
@@ -425,7 +416,7 @@ def tab_k8saudit(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_k8s_verb) (rate(%s[%s]))" % (K8S_MUTATIONS, RI),
+                        f"sum by (tailscale_k8s_verb) (rate({K8S_MUTATIONS}[{RI}]))",
                         legend="{{tailscale_k8s_verb}}",
                     )
                 ],
@@ -445,8 +436,7 @@ def tab_k8saudit(scope):
                 "barchart",
                 [
                     prom_t(
-                        "topk($topn, sum by (tailscale_k8s_resource) (increase(%s[$__range])))"
-                        % K8S_MUTATIONS,
+                        f"topk($topn, sum by (tailscale_k8s_resource) (increase({K8S_MUTATIONS}[$__range])))",
                         legend="{{tailscale_k8s_resource}}",
                         instant=True,
                         fmt="table",
@@ -466,7 +456,7 @@ def tab_k8saudit(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "sum by (tailscale_k8s_namespace) (rate(%s[%s]))" % (K8S_MUTATIONS, RI),
+                        f"sum by (tailscale_k8s_namespace) (rate({K8S_MUTATIONS}[{RI}]))",
                         legend="{{tailscale_k8s_namespace}}",
                     )
                 ],
@@ -485,8 +475,7 @@ def tab_k8saudit(scope):
                 "barchart",
                 [
                     prom_t(
-                        "topk($topn, sum by (tailscale_k8s_user) (increase(%s[$__range])))"
-                        % K8S_MUTATIONS,
+                        f"topk($topn, sum by (tailscale_k8s_user) (increase({K8S_MUTATIONS}[$__range])))",
                         legend="{{tailscale_k8s_user}}",
                         instant=True,
                         fmt="table",
@@ -514,7 +503,7 @@ def tab_k8saudit(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_k8s_resource) (rate(%s[%s]))" % (K8S_RBAC_PROBES, RI),
+                        f"sum by (tailscale_k8s_resource) (rate({K8S_RBAC_PROBES}[{RI}]))",
                         legend="{{tailscale_k8s_resource}}",
                     )
                 ],
@@ -535,7 +524,7 @@ def tab_k8saudit(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "sum by (tailscale_k8s_namespace) (rate(%s[%s]))" % (K8S_RBAC_PROBES, RI),
+                        f"sum by (tailscale_k8s_namespace) (rate({K8S_RBAC_PROBES}[{RI}]))",
                         legend="{{tailscale_k8s_namespace}}",
                     )
                 ],
@@ -554,8 +543,7 @@ def tab_k8saudit(scope):
                 "barchart",
                 [
                     prom_t(
-                        "topk($topn, sum by (tailscale_k8s_user) (increase(%s[$__range])))"
-                        % K8S_RBAC_PROBES,
+                        f"topk($topn, sum by (tailscale_k8s_user) (increase({K8S_RBAC_PROBES}[$__range])))",
                         legend="{{tailscale_k8s_user}}",
                         instant=True,
                         fmt="table",
@@ -583,8 +571,7 @@ def tab_k8saudit(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_k8s_session_type) (rate(%s[%s]))"
-                        % (K8S_SESSION_STARTED, RI),
+                        f"sum by (tailscale_k8s_session_type) (rate({K8S_SESSION_STARTED}[{RI}]))",
                         legend="{{tailscale_k8s_session_type}}",
                     )
                 ],
@@ -604,8 +591,7 @@ def tab_k8saudit(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "sum by (tailscale_k8s_namespace) (rate(%s[%s]))"
-                        % (K8S_SESSION_STARTED, RI),
+                        f"sum by (tailscale_k8s_namespace) (rate({K8S_SESSION_STARTED}[{RI}]))",
                         legend="{{tailscale_k8s_namespace}}",
                     )
                 ],
@@ -622,8 +608,7 @@ def tab_k8saudit(scope):
                 "barchart",
                 [
                     prom_t(
-                        "sum by (tailscale_k8s_command_class) (increase(%s[$__range]))"
-                        % K8S_SESSION_STARTED,
+                        f"sum by (tailscale_k8s_command_class) (increase({K8S_SESSION_STARTED}[$__range]))",
                         legend="{{tailscale_k8s_command_class}}",
                         instant=True,
                         fmt="table",
@@ -647,8 +632,7 @@ def tab_k8saudit(scope):
                 "barchart",
                 [
                     prom_t(
-                        "topk($topn, sum by (tailscale_k8s_user) (increase(%s[$__range])))"
-                        % K8S_SESSION_STARTED,
+                        f"topk($topn, sum by (tailscale_k8s_user) (increase({K8S_SESSION_STARTED}[$__range])))",
                         legend="{{tailscale_k8s_user}}",
                         instant=True,
                         fmt="table",
@@ -676,7 +660,7 @@ def tab_k8saudit(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (field, status) (rate(%s[%s]))" % (K8S_SCHEMA_DRIFT, RI),
+                        f"sum by (field, status) (rate({K8S_SCHEMA_DRIFT}[{RI}]))",
                         legend="{{field}}/{{status}}",
                     )
                 ],
@@ -696,11 +680,7 @@ def tab_k8saudit(scope):
             panel(
                 "Schema drift events (range)",
                 "stat",
-                [
-                    prom_t(
-                        "sum(increase(%s[$__range])) or vector(0)" % K8S_SCHEMA_DRIFT, instant=True
-                    )
-                ],
+                [prom_t(f"sum(increase({K8S_SCHEMA_DRIFT}[$__range])) or vector(0)", instant=True)],
                 unit="short",
                 novalue="0",
                 thresholds=thr([(None, "green"), (1, "red")]),
@@ -724,7 +704,7 @@ def tab_k8saudit(scope):
             panel(
                 "Recent Kubernetes API requests",
                 "logs",
-                [loki_t("%s |~ `$log_filter`" % K8S_REQ_LOG, maxlines=200)],
+                [loki_t(f"{K8S_REQ_LOG} |~ `$log_filter`", maxlines=200)],
                 options=logs_opts(),
                 desc="Live stream of proxied Kubernetes API requests; filter with the Log "
                 "filter variable. Hidden when email or exec-command redaction is "
@@ -738,7 +718,7 @@ def tab_k8saudit(scope):
             panel(
                 "Recent terminal sessions",
                 "logs",
-                [loki_t("%s |~ `$log_filter`" % K8S_SESSION_LOG, maxlines=200)],
+                [loki_t(f"{K8S_SESSION_LOG} |~ `$log_filter`", maxlines=200)],
                 options=logs_opts(),
                 desc="Live stream of recorded terminal-session starts; filter with the Log "
                 "filter variable. Hidden when email or exec-command redaction is "
@@ -764,7 +744,7 @@ def tab_k8saudit(scope):
             panel(
                 "Secret & sensitive resource reads",
                 "logs",
-                [loki_t("%s | tailscale_k8s_resource=`secrets`" % K8S_REQ_LOG, maxlines=100)],
+                [loki_t(f"{K8S_REQ_LOG} | tailscale_k8s_resource=`secrets`", maxlines=100)],
                 options=logs_opts(),
                 desc="Who attempted to read secrets, and from where. Attempts only — RBAC "
                 "may have refused any of these. Hidden under email redaction.",
@@ -776,11 +756,7 @@ def tab_k8saudit(scope):
             panel(
                 "Permission enumeration probes",
                 "logs",
-                [
-                    loki_t(
-                        "%s | tailscale_k8s_resource=~`selfsubject.*`" % K8S_REQ_LOG, maxlines=100
-                    )
-                ],
+                [loki_t(f"{K8S_REQ_LOG} | tailscale_k8s_resource=~`selfsubject.*`", maxlines=100)],
                 options=logs_opts(),
                 desc="Detail behind the RBAC-probe metrics. A burst from an unexpected "
                 "user agent is the signal; normal for UI clients. Hidden under email "
@@ -795,8 +771,8 @@ def tab_k8saudit(scope):
                 "logs",
                 [
                     loki_t(
-                        "%s | tailscale_k8s_resource=`pods` | tailscale_k8s_subresource=`log` "
-                        "| tailscale_k8s_verb=`get`" % K8S_REQ_LOG,
+                        f"{K8S_REQ_LOG} | tailscale_k8s_resource=`pods` | tailscale_k8s_subresource=`log` "
+                        "| tailscale_k8s_verb=`get`",
                         maxlines=100,
                     )
                 ],
@@ -820,7 +796,7 @@ def tab_k8saudit(scope):
                 "logs",
                 [
                     loki_t(
-                        "%s | tailscale_k8s_subresource=~`exec|attach|portforward`" % K8S_REQ_LOG,
+                        f"{K8S_REQ_LOG} | tailscale_k8s_subresource=~`exec|attach|portforward`",
                         maxlines=100,
                     )
                 ],

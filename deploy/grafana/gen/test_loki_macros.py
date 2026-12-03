@@ -6,7 +6,6 @@ import unittest
 import build
 import dashboards
 
-
 PROMETHEUS_RATE_INTERVAL = re.compile(
     r"\$(?:__rate_interval(?:_ms)?\b|\{__rate_interval(?:_ms)?\})"
 )
@@ -40,8 +39,8 @@ class LokiMacroTest(unittest.TestCase):
         self.assertEqual(
             unsupported,
             [],
-            "Loki does not interpolate Prometheus $__rate_interval; check the "
-            "assembled query before replacing macros for offline execution",
+            "Use $__auto in Loki queries; $__rate_interval is Prometheus-only. "
+            "Check the assembled query before replacing macros for offline execution.",
         )
         self.assertTrue(
             any("$__auto" in expr for _, expr in loki),

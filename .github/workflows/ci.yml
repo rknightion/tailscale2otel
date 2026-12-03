@@ -338,6 +338,14 @@ jobs:
         with:
           python-version: "3.15"
 
+      - uses: rknightion/.github/.github/actions/setup-uv@bd1afed34c6e9f33f4d91b4ec90ba1ebbe6bc5b0 # v1.42.0
+
+      - name: Sync locked Python tooling
+        run: uv sync --locked
+
+      - name: Python format, lint and types
+        run: just fmt-check-python lint-python typecheck
+
       # For promqlcheck, below. It is a separate module, so it needs its own
       # go.sum for the cache key.
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0

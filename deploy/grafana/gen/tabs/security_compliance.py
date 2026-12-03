@@ -35,16 +35,18 @@ and is indistinguishable on screen from a correctly-gated empty row.
 """
 
 from builder import (
-    joined,
+    PII,
+    WIN_FAST,
+    WIN_SLOW,
     barchart_opts,
     bargauge_opts,
+    joined,
     logs_opts,
     loki_t,
     lot,
     merge,
     organize,
     panel,
-    PII,
     pie_opts,
     pii_sentinel,
     prom_t,
@@ -52,8 +54,6 @@ from builder import (
     sentinel,
     stat_opts,
     thr,
-    WIN_FAST,
-    WIN_SLOW,
 )
 
 # Scrape-transport columns, excluded from every operator-facing table (#392).
@@ -79,8 +79,7 @@ def tab_security_compliance(scope):
     # byte-identical on purpose so the two never diverge into two meanings.
     pii_sentinel(
         "pii_perdevice",
-        '(%s{category="hostnames"} == 0) and ignoring(category) (%s{category="node_ids"} == 0)'
-        % (PII, PII),
+        f'({PII}{{category="hostnames"}} == 0) and ignoring(category) ({PII}{{category="node_ids"}} == 0)',
         scope,
     )
 
@@ -96,8 +95,9 @@ def tab_security_compliance(scope):
                 "stat",
                 [
                     prom_t(
-                        "max(%s) or vector(0)"
-                        % lot("tailscale_posture_integrations_count_ratio", WIN_SLOW),
+                        "max({}) or vector(0)".format(
+                            lot("tailscale_posture_integrations_count_ratio", WIN_SLOW)
+                        ),
                         instant=True,
                     )
                 ],
@@ -114,8 +114,9 @@ def tab_security_compliance(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "max by (tailscale_posture_provider, tailscale_posture_integration) (%s)"
-                        % lot("tailscale_posture_integration_matched_ratio", WIN_SLOW),
+                        "max by (tailscale_posture_provider, tailscale_posture_integration) ({})".format(
+                            lot("tailscale_posture_integration_matched_ratio", WIN_SLOW)
+                        ),
                         legend="{{tailscale_posture_provider}} / {{tailscale_posture_integration}}",
                     )
                 ],
@@ -134,8 +135,9 @@ def tab_security_compliance(scope):
                 "stat",
                 [
                     prom_t(
-                        "max(time() - %s)"
-                        % lot("tailscale_posture_integration_last_sync_seconds", WIN_SLOW),
+                        "max(time() - {})".format(
+                            lot("tailscale_posture_integration_last_sync_seconds", WIN_SLOW)
+                        ),
                         instant=True,
                     )
                 ],
@@ -154,8 +156,7 @@ def tab_security_compliance(scope):
                 "stat",
                 [
                     prom_t(
-                        "%s / clamp_min(%s, 1)"
-                        % (
+                        "{} / clamp_min({}, 1)".format(
                             lot("tailscale_posture_integration_matched_ratio", WIN_SLOW),
                             lot("tailscale_posture_integration_possible_matched_ratio", WIN_SLOW),
                         ),
@@ -251,8 +252,7 @@ def tab_security_compliance(scope):
                 "table",
                 [
                     prom_t(
-                        "count(%s == 1) or (0 * count(%s))"
-                        % (
+                        "count({} == 1) or (0 * count({}))".format(
                             lot(
                                 'tailscale_device_attribute_ratio{attribute="intune:isEncrypted"}',
                                 WIN_FAST,
@@ -267,18 +267,18 @@ def tab_security_compliance(scope):
                         refid="A",
                     ),
                     prom_t(
-                        "count(%s)"
-                        % lot(
-                            'tailscale_device_attribute_ratio{attribute="intune:isEncrypted"}',
-                            WIN_FAST,
+                        "count({})".format(
+                            lot(
+                                'tailscale_device_attribute_ratio{attribute="intune:isEncrypted"}',
+                                WIN_FAST,
+                            )
                         ),
                         instant=True,
                         fmt="table",
                         refid="B",
                     ),
                     prom_t(
-                        "clamp_min(sum(%s) - count(%s), 0)"
-                        % (
+                        "clamp_min(sum({}) - count({}), 0)".format(
                             lot("tailscale_devices_count_ratio", WIN_FAST),
                             lot(
                                 'tailscale_device_attribute_ratio{attribute="intune:isEncrypted"}',
@@ -314,8 +314,9 @@ def tab_security_compliance(scope):
                 "piechart",
                 [
                     prom_t(
-                        "count by (attribute, value) (%s)"
-                        % lot("tailscale_device_attribute_info_ratio", WIN_FAST),
+                        "count by (attribute, value) ({})".format(
+                            lot("tailscale_device_attribute_info_ratio", WIN_FAST)
+                        ),
                         legend="{{attribute}} = {{value}}",
                     )
                 ],
@@ -373,7 +374,9 @@ def tab_security_compliance(scope):
                 "table",
                 [
                     prom_t(
-                        "%s - time()" % lot("tailscale_device_attribute_expiry_seconds", WIN_SLOW),
+                        "{} - time()".format(
+                            lot("tailscale_device_attribute_expiry_seconds", WIN_SLOW)
+                        ),
                         instant=True,
                         fmt="table",
                     )
@@ -437,8 +440,7 @@ def tab_security_compliance(scope):
                 "table",
                 [
                     prom_t(
-                        "count(%s) or (0 * count(%s))"
-                        % (
+                        "count({}) or (0 * count({}))".format(
                             lot('tailscale_device_posture_ratio{auto_update="true"}', WIN_FAST),
                             POS,
                         ),
@@ -447,16 +449,18 @@ def tab_security_compliance(scope):
                         refid="A",
                     ),
                     prom_t(
-                        "count(%s) or (0 * count(%s))"
-                        % (lot('tailscale_device_posture_ratio{encrypted="true"}', WIN_FAST), POS),
+                        "count({}) or (0 * count({}))".format(
+                            lot('tailscale_device_posture_ratio{encrypted="true"}', WIN_FAST), POS
+                        ),
                         instant=True,
                         fmt="table",
                         refid="B",
                     ),
-                    prom_t("count(%s)" % POS, instant=True, fmt="table", refid="C"),
+                    prom_t(f"count({POS})", instant=True, fmt="table", refid="C"),
                     prom_t(
-                        "clamp_min(sum(%s) - count(%s), 0)"
-                        % (lot("tailscale_devices_count_ratio", WIN_FAST), POS),
+                        "clamp_min(sum({}) - count({}), 0)".format(
+                            lot("tailscale_devices_count_ratio", WIN_FAST), POS
+                        ),
                         instant=True,
                         fmt="table",
                         refid="D",
@@ -487,7 +491,7 @@ def tab_security_compliance(scope):
                 "stat",
                 [
                     prom_t(
-                        "count(%s == 1)" % lot("tailscale_device_update_available_ratio"),
+                        "count({} == 1)".format(lot("tailscale_device_update_available_ratio")),
                         instant=True,
                     )
                 ],
@@ -507,7 +511,7 @@ def tab_security_compliance(scope):
                 "barchart",
                 [
                     prom_t(
-                        "count by (track) (max by (track, host_id) (%s))" % POS,
+                        f"count by (track) (max by (track, host_id) ({POS}))",
                         legend="{{track}}",
                         instant=True,
                         fmt="table",
@@ -527,7 +531,7 @@ def tab_security_compliance(scope):
                 "barchart",
                 [
                     prom_t(
-                        "count by (ts_version) (max by (ts_version, host_id) (%s))" % POS,
+                        f"count by (ts_version) (max by (ts_version, host_id) ({POS}))",
                         legend="{{ts_version}}",
                         instant=True,
                         fmt="table",

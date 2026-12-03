@@ -31,7 +31,6 @@ import json
 import unittest
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[3]
 # The dashboard family (#526). The budget is measured over the union: the load a
 # stack carries is the sum of what the project ships, and a per-file budget would
@@ -154,8 +153,9 @@ class QueryBudgetTest(unittest.TestCase):
         self.assertLessEqual(
             self.totals["queries"],
             MAX_QUERIES_TOTAL,
-            "flagship is over its query budget (%d > %d)."
-            % (self.totals["queries"], MAX_QUERIES_TOTAL),
+            ("flagship is over its query budget ({:d} > {:d}).").format(
+                self.totals["queries"], MAX_QUERIES_TOTAL
+            ),
         )
 
     def test_sentinel_budget_the_fixed_per_load_cost(self):
@@ -164,10 +164,11 @@ class QueryBudgetTest(unittest.TestCase):
         self.assertLessEqual(
             self.totals["sentinels"],
             MAX_SENTINELS,
-            "presence-variable count (%d) exceeds the budget (%d). Each one is a Prometheus "
-            "query on every dashboard load regardless of which tab is open, so this is the "
-            "dashboard's fixed admission cost — the number to be most careful with."
-            % (self.totals["sentinels"], MAX_SENTINELS),
+            (
+                "presence-variable count ({:d}) exceeds the budget ({:d}). Each one is a Prometheus "
+                "query on every dashboard load regardless of which tab is open, so this is the "
+                "dashboard's fixed admission cost — the number to be most careful with."
+            ).format(self.totals["sentinels"], MAX_SENTINELS),
         )
 
     def test_per_tab_budgets(self):
@@ -176,7 +177,7 @@ class QueryBudgetTest(unittest.TestCase):
                 self.assertLessEqual(
                     queries,
                     MAX_QUERIES_PER_TAB,
-                    "tab %r issues %d queries (budget %d)" % (title, queries, MAX_QUERIES_PER_TAB),
+                    (f"tab {title!r} issues {queries:d} queries (budget {MAX_QUERIES_PER_TAB:d})"),
                 )
 
 

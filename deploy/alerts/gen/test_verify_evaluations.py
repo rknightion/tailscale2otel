@@ -6,7 +6,6 @@ import unittest
 
 from verify_evaluations import verify, wait_for_evaluations
 
-
 UTC = dt.timezone.utc
 PUBLISHED = dt.datetime(2026, 9, 1, 19, 0, 0, tzinfo=UTC)
 CHECKED = dt.datetime(2026, 9, 1, 19, 1, 0, tzinfo=UTC)

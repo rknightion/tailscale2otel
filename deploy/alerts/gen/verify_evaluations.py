@@ -30,10 +30,10 @@ import math
 import os
 import sys
 import time
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Mapping
-
+from typing import Any
 
 UTC = _dt.timezone.utc
 EPOCH = _dt.datetime(1970, 1, 1, tzinfo=UTC)
@@ -97,7 +97,7 @@ class VerificationReport:
         }
 
 
-def _as_utc(value: _dt.datetime | str | int | float) -> _dt.datetime:
+def _as_utc(value: _dt.datetime | str | float) -> _dt.datetime:
     """Convert a datetime or RFC3339/Unix timestamp to an aware UTC datetime."""
     if isinstance(value, _dt.datetime):
         result = value
@@ -106,7 +106,7 @@ def _as_utc(value: _dt.datetime | str | int | float) -> _dt.datetime:
         return result.astimezone(UTC)
 
     if isinstance(value, bool):
-        raise ValueError("boolean is not a timestamp")
+        raise ValueError("boolean is not a timestamp")  # noqa: TRY004 - malformed input uses the verifier's ValueError contract.
 
     if isinstance(value, (int, float)):
         if not math.isfinite(float(value)):
@@ -114,7 +114,7 @@ def _as_utc(value: _dt.datetime | str | int | float) -> _dt.datetime:
         return _dt.datetime.fromtimestamp(float(value), tz=UTC)
 
     if not isinstance(value, str):
-        raise ValueError("timestamp is not a string or number")
+        raise ValueError("timestamp is not a string or number")  # noqa: TRY004 - malformed input uses the verifier's ValueError contract.
 
     text = value.strip()
     if text.endswith("Z"):
@@ -247,7 +247,7 @@ def _runtime_rules(payload: Any) -> list[Mapping[str, Any]]:
 def _manifest_rule(document: Mapping[str, Any], fallback_name: str | None = None) -> ShippedRule:
     kind = document.get("kind")
     if kind not in ("AlertRule", "RecordingRule"):
-        raise ValueError("manifest has unsupported kind %r" % (kind,))
+        raise ValueError(f"manifest has unsupported kind {kind!r}")
     metadata = _mapping(document.get("metadata")) or {}
     spec = _mapping(document.get("spec")) or {}
     name = metadata.get("name") or fallback_name
@@ -255,13 +255,13 @@ def _manifest_rule(document: Mapping[str, Any], fallback_name: str | None = None
         raise ValueError("manifest has no metadata.name")
     title = spec.get("title", name)
     if not isinstance(title, str) or not title:
-        raise ValueError("%s has no spec.title" % name)
+        raise ValueError(f"{name} has no spec.title")
     paused = spec.get("paused", False)
     if not isinstance(paused, bool):
-        raise ValueError("%s has non-boolean spec.paused" % name)
+        raise ValueError(f"{name} has non-boolean spec.paused")  # noqa: TRY004 - malformed input uses the verifier's ValueError contract.
     no_data = spec.get("noDataState") if kind == "AlertRule" else None
     if no_data is not None and not isinstance(no_data, str):
-        raise ValueError("%s has non-string spec.noDataState" % name)
+        raise ValueError(f"{name} has non-string spec.noDataState")
     return ShippedRule(name, kind, title, paused, no_data)
 
 
@@ -269,7 +269,7 @@ def load_shipped(directory: str | os.PathLike[str]) -> dict[str, ShippedRule]:
     """Load all shipped alert and recording manifests from a directory."""
     root = Path(directory)
     if not root.is_dir():
-        raise ValueError("shipped manifest directory does not exist: %s" % root)
+        raise ValueError(f"shipped manifest directory does not exist: {root}")
     rules: dict[str, ShippedRule] = {}
     paths = sorted(root.glob("*.json"))
     for path in paths:
@@ -278,15 +278,15 @@ def load_shipped(directory: str | os.PathLike[str]) -> dict[str, ShippedRule]:
         try:
             document = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError) as exc:
-            raise ValueError("cannot read shipped manifest %s: %s" % (path, exc)) from exc
+            raise ValueError(f"cannot read shipped manifest {path}: {exc}") from exc
         if not isinstance(document, Mapping):
-            raise ValueError("shipped manifest %s is not an object" % path)
+            raise ValueError(f"shipped manifest {path} is not an object")  # noqa: TRY004 - malformed input uses the verifier's ValueError contract.
         rule = _manifest_rule(document)
         if rule.name in rules:
-            raise ValueError("duplicate shipped rule %s" % rule.name)
+            raise ValueError(f"duplicate shipped rule {rule.name}")
         rules[rule.name] = rule
     if not rules:
-        raise ValueError("no alert or recording manifests under %s" % root)
+        raise ValueError(f"no alert or recording manifests under {root}")
     return rules
 
 
@@ -294,7 +294,7 @@ def _coerce_shipped(value: Mapping[str, Any] | str | os.PathLike[str]) -> dict[s
     if isinstance(value, (str, os.PathLike)):
         return load_shipped(value)
     if not isinstance(value, Mapping):
-        raise ValueError("shipped rules must be a manifest directory or mapping")
+        raise ValueError("shipped rules must be a manifest directory or mapping")  # noqa: TRY004 - malformed input uses the verifier's ValueError contract.
     rules: dict[str, ShippedRule] = {}
     for fallback, document in value.items():
         if isinstance(document, ShippedRule):
@@ -302,9 +302,9 @@ def _coerce_shipped(value: Mapping[str, Any] | str | os.PathLike[str]) -> dict[s
         elif isinstance(document, Mapping):
             rule = _manifest_rule(document, str(fallback))
         else:
-            raise ValueError("shipped rule %s is not a manifest object" % fallback)
+            raise ValueError(f"shipped rule {fallback} is not a manifest object")  # noqa: TRY004 - malformed input uses the verifier's ValueError contract.
         if rule.name in rules:
-            raise ValueError("duplicate shipped rule %s" % rule.name)
+            raise ValueError(f"duplicate shipped rule {rule.name}")
         rules[rule.name] = rule
     if not rules:
         raise ValueError("no shipped rules")
@@ -354,8 +354,8 @@ def verify(
     shipped: Mapping[str, Any] | str | os.PathLike[str],
     payload: Any,
     *,
-    now: _dt.datetime | str | int | float | None = None,
-    published_at: _dt.datetime | str | int | float | None = None,
+    now: _dt.datetime | str | float | None = None,
+    published_at: _dt.datetime | str | float | None = None,
     max_age: float = 300,
     clock_skew: float = 5,
 ) -> VerificationReport:
@@ -554,7 +554,7 @@ def wait_for_evaluations(
     shipped: Mapping[str, Any] | str | os.PathLike[str],
     readback: Callable[[], Any],
     *,
-    published_at: _dt.datetime | str | int | float,
+    published_at: _dt.datetime | str | float,
     timeout: float = 300,
     poll_interval: float = 10,
     max_age: float | None = None,
@@ -595,7 +595,7 @@ def wait_for_evaluations(
                 max_age=max_age,
                 clock_skew=clock_skew,
             )
-        except Exception as exc:  # a failed read-back is never a pass
+        except Exception as exc:  # noqa: BLE001 - caller failures must report and retry, never pass.
             last = verify(
                 inventory,
                 None,
@@ -642,17 +642,16 @@ def _read_json(path: str) -> Any:
 
 def _print_report(report: VerificationReport) -> None:
     data = report.to_dict()
-    print("outcome      : %s" % data["outcome"])
-    print("shipped      : %d rules (%d required)" % (data["shipped"], data["required"]))
-    print("observed     : %d rules" % len(data["observed"]))
-    print("missing      : %d" % len(data["missing"]))
-    print("failures     : %d" % len(data["failures"]))
+    print("outcome      : {}".format(data["outcome"]))
+    print(("shipped      : {:d} rules ({:d} required)").format(data["shipped"], data["required"]))
+    print(("observed     : {:d} rules").format(len(data["observed"])))
+    print(("missing      : {:d}").format(len(data["missing"])))
+    print(("failures     : {:d}").format(len(data["failures"])))
     for failure in data["failures"]:
-        print("               - %s: %s" % (failure["name"], failure["reason"]))
+        print("               - {}: {}".format(failure["name"], failure["reason"]))
     for name, record in data["rules"].items():
         print(
-            "%s state=%r health=%r lastEvaluation=%r lastError=%r"
-            % (
+            "{} state={!r} health={!r} lastEvaluation={!r} lastError={!r}".format(
                 name,
                 record["state"],
                 record["health"],
@@ -706,7 +705,7 @@ def main(argv: list[str] | None = None) -> int:
             clock_skew=args.clock_skew,
         )
     except (OSError, ValueError, json.JSONDecodeError) as exc:
-        print("verify_evaluations: %s" % exc, file=sys.stderr)
+        print(f"verify_evaluations: {exc}", file=sys.stderr)
         return 2
 
     if args.json:

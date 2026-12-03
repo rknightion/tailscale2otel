@@ -53,15 +53,15 @@ COMPARED = ("title", "noDataState", "execErrState", "for", "paused", "labels")
 
 
 def die(msg, code=2):
-    print("verify_deployment: %s" % msg, file=sys.stderr)
+    print(f"verify_deployment: {msg}", file=sys.stderr)
     raise SystemExit(code)
 
 
 def run(cmd, cwd=None):
     try:
-        return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+        return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, check=False)
     except FileNotFoundError:
-        die("`%s` not found on PATH" % cmd[0])
+        die(f"`{cmd[0]}` not found on PATH")
         raise  # unreachable; die() exits, but keeps control flow explicit
 
 
@@ -78,7 +78,7 @@ def current_context(context=None):
     """Return gcx's selected context, accepting plain and agent output."""
     p = run(gcx_command(context, "config", "current-context"))
     if p.returncode != 0:
-        die("gcx could not determine the current context:\n%s" % (p.stdout or p.stderr).strip())
+        die(f"gcx could not determine the current context:\n{(p.stdout or p.stderr).strip()}")
 
     name = ""
     for line in p.stdout.splitlines():
@@ -113,8 +113,7 @@ def check_gcx(context=None):
     p = run(command)
     if p.returncode != 0 or "Connectivity: online" not in p.stdout:
         die(
-            "gcx cannot reach Grafana (not logged in, or offline):\n%s"
-            % (p.stdout or p.stderr).strip()
+            f"gcx cannot reach Grafana (not logged in, or offline):\n{(p.stdout or p.stderr).strip()}"
         )
     return name
 
@@ -128,7 +127,7 @@ def load_shipped():
             continue  # the folder manifest
         out[doc["metadata"]["name"]] = doc
     if not out:
-        die("no shipped manifests under %s — run just gen" % SHIPPED, code=2)
+        die(f"no shipped manifests under {SHIPPED} — run just gen", code=2)
     return out
 
 
@@ -144,7 +143,7 @@ def pull_deployed(workdir, context):
     for kind in ("alertrules", "recordingrules"):
         p = run(gcx_command(context, "resources", "pull", kind), cwd=workdir)
         if p.returncode != 0:
-            die("gcx resources pull %s failed:\n%s" % (kind, (p.stderr or p.stdout).strip()))
+            die(f"gcx resources pull {kind} failed:\n{(p.stderr or p.stdout).strip()}")
     found = {}
     for path in glob.glob(os.path.join(workdir, "resources", "**", "*.json"), recursive=True):
         try:
@@ -233,24 +232,22 @@ def main():
         json.dump(summary, sys.stdout, indent=2, sort_keys=True)
         sys.stdout.write("\n")
     else:
-        print("context      : %s" % ctx)
-        print("shipped      : %d rules (%d paused)" % (len(shipped), shipped_paused))
-        print("deployed     : %d rules (%d paused)" % (len(deployed), deployed_paused))
+        print(f"context      : {ctx}")
+        print(f"shipped      : {len(shipped):d} rules ({shipped_paused:d} paused)")
+        print(f"deployed     : {len(deployed):d} rules ({deployed_paused:d} paused)")
         print(
-            "missing      : %d  (in repo, not on the stack — run `gcx resources push`)"
-            % len(missing)
+            f"missing      : {len(missing):d}  (in repo, not on the stack — run `gcx resources push`)"
         )
         for n in missing:
-            print("               - %s" % n)
+            print(f"               - {n}")
         print(
-            "orphaned     : %d  (on the stack, deleted from the repo — push will NOT remove these)"
-            % len(orphaned)
+            f"orphaned     : {len(orphaned):d}  (on the stack, deleted from the repo — push will NOT remove these)"
         )
         for n in orphaned:
-            print("               - %s" % n)
-        print("drifted      : %d  (same name, different behaviour)" % len(drifted))
+            print(f"               - {n}")
+        print(f"drifted      : {len(drifted):d}  (same name, different behaviour)")
         for n, fields in drifted.items():
-            print("               - %s: %s" % (n, ", ".join(fields)))
+            print("               - {}: {}".format(n, ", ".join(fields)))
 
     return 1 if (missing or orphaned or drifted) else 0
 

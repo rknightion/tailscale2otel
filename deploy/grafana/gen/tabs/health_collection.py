@@ -37,7 +37,10 @@ exactly the same reasoning as has_nodemetrics above.
 """
 
 from builder import (
-    vmap,
+    RI,
+    TBL_NOISE,
+    WIN_FAST,
+    WIN_SLOW,
     bargauge_opts,
     heatmap_opts,
     hq,
@@ -46,19 +49,16 @@ from builder import (
     panel,
     prom_t,
     raw_sentinel,
-    RI,
     row,
     sentinel,
-    state_timeline_opts,
     stat_opts,
-    TBL_NOISE,
+    state_timeline_opts,
     thr,
     ts_custom,
     ts_opts,
-    WIN_FAST,
-    WIN_SLOW,
+    vmap,
 )
-from maps import bool_map, UP_MAP
+from maps import UP_MAP, bool_map
 
 _RDNS_EMPTY = (
     "No reverse-DNS cache series. Requires enrichment.reverse_dns.enabled and "
@@ -106,7 +106,11 @@ def tab_health_collection(scope):
             panel(
                 "Node-metrics targets up",
                 "stat",
-                [prom_t("count(%s == 1) or vector(0)" % lot("tailscale_node_up_ratio", "15m"))],
+                [
+                    prom_t(
+                        "count({} == 1) or vector(0)".format(lot("tailscale_node_up_ratio", "15m"))
+                    )
+                ],
                 unit="short",
                 thresholds=thr([(None, "red"), (1, "green")]),
                 options=stat_opts(color="background"),
@@ -119,7 +123,7 @@ def tab_health_collection(scope):
             panel(
                 "Node-metrics targets total",
                 "stat",
-                [prom_t("count(%s) or vector(0)" % lot("tailscale_node_up_ratio", "15m"))],
+                [prom_t("count({}) or vector(0)".format(lot("tailscale_node_up_ratio", "15m")))],
                 unit="short",
                 options=stat_opts(),
                 desc="Node-metrics scrape targets configured/discovered, up or down.",
@@ -131,7 +135,11 @@ def tab_health_collection(scope):
             panel(
                 "Node-metrics discovery OK",
                 "stat",
-                [prom_t("max(%s)" % lot("tailscale2otel_nodemetrics_discovery_success_ratio"))],
+                [
+                    prom_t(
+                        "max({})".format(lot("tailscale2otel_nodemetrics_discovery_success_ratio"))
+                    )
+                ],
                 mappings=UP_MAP,
                 thresholds=thr([(None, "red"), (1, "green")]),
                 options=stat_opts(color="background"),
@@ -144,7 +152,7 @@ def tab_health_collection(scope):
             panel(
                 "Node-metrics discovered targets",
                 "stat",
-                [prom_t("max(%s)" % lot("tailscale2otel_nodemetrics_discovery_targets"))],
+                [prom_t("max({})".format(lot("tailscale2otel_nodemetrics_discovery_targets")))],
                 unit="short",
                 options=stat_opts(),
                 desc="Scrape targets found by the last node-metrics discovery pass.",
@@ -182,8 +190,7 @@ def tab_health_collection(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (reason) (rate(tailscale2otel_nodemetrics_scrape_failures_total[%s]))"
-                        % RI,
+                        f"sum by (reason) (rate(tailscale2otel_nodemetrics_scrape_failures_total[{RI}]))",
                         legend="{{reason}}",
                     )
                 ],
@@ -209,18 +216,18 @@ def tab_health_collection(scope):
         [
             prom_t(
                 "histogram_quantile(0.5, sum by (le, tailscale_collector) "
-                "(rate(tailscale2otel_scrape_duration_histogram_seconds_bucket%s[%s])))" % (cf, RI),
+                f"(rate(tailscale2otel_scrape_duration_histogram_seconds_bucket{cf}[{RI}])))",
                 legend="p50 {{tailscale_collector}}",
             ),
             prom_t(
                 "histogram_quantile(0.95, sum by (le, tailscale_collector) "
-                "(rate(tailscale2otel_scrape_duration_histogram_seconds_bucket%s[%s])))" % (cf, RI),
+                f"(rate(tailscale2otel_scrape_duration_histogram_seconds_bucket{cf}[{RI}])))",
                 legend="p95 {{tailscale_collector}}",
                 refid="B",
             ),
             prom_t(
                 "histogram_quantile(0.99, sum by (le, tailscale_collector) "
-                "(rate(tailscale2otel_scrape_duration_histogram_seconds_bucket%s[%s])))" % (cf, RI),
+                f"(rate(tailscale2otel_scrape_duration_histogram_seconds_bucket{cf}[{RI}])))",
                 legend="p99 {{tailscale_collector}}",
                 refid="C",
             ),
@@ -238,8 +245,9 @@ def tab_health_collection(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "max by (tailscale_collector) (%s)"
-                        % lot("tailscale2otel_scrape_duration_seconds" + cf),
+                        "max by (tailscale_collector) ({})".format(
+                            lot("tailscale2otel_scrape_duration_seconds" + cf)
+                        ),
                         legend="{{tailscale_collector}}",
                     )
                 ],
@@ -259,7 +267,7 @@ def tab_health_collection(scope):
                 "state-timeline",
                 [
                     prom_t(
-                        "max by (tailscale_collector) (tailscale2otel_scrape_success_ratio%s)" % cf,
+                        f"max by (tailscale_collector) (tailscale2otel_scrape_success_ratio{cf})",
                         legend="{{tailscale_collector}}",
                     )
                 ],
@@ -301,7 +309,9 @@ def tab_health_collection(scope):
                 "table",
                 [
                     prom_t(
-                        "time() - %s" % lot("tailscale2otel_scrape_last_timestamp_seconds" + cf),
+                        "time() - {}".format(
+                            lot("tailscale2otel_scrape_last_timestamp_seconds" + cf)
+                        ),
                         instant=True,
                         fmt="table",
                     )
@@ -332,8 +342,7 @@ def tab_health_collection(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_collector, error_type) (rate(tailscale2otel_scrape_errors_total%s[%s]))"
-                        % (cf, RI),
+                        f"sum by (tailscale_collector, error_type) (rate(tailscale2otel_scrape_errors_total{cf}[{RI}]))",
                         legend="{{tailscale_collector}} / {{error_type}}",
                     )
                 ],
@@ -401,12 +410,11 @@ def tab_health_collection(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (http_response_status_code) (rate(tailscale2otel_api_requests_total[%s]))"
-                        % RI,
+                        f"sum by (http_response_status_code) (rate(tailscale2otel_api_requests_total[{RI}]))",
                         legend="status {{http_response_status_code}}",
                     ),
                     prom_t(
-                        "sum by (endpoint) (rate(tailscale2otel_api_requests_total[%s]))" % RI,
+                        f"sum by (endpoint) (rate(tailscale2otel_api_requests_total[{RI}]))",
                         legend="endpoint {{endpoint}}",
                         refid="B",
                     ),
@@ -429,7 +437,7 @@ def tab_health_collection(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (endpoint) (rate(tailscale2otel_api_retries_total[%s]))" % RI,
+                        f"sum by (endpoint) (rate(tailscale2otel_api_retries_total[{RI}]))",
                         legend="{{endpoint}}",
                     )
                 ],
@@ -476,12 +484,11 @@ def tab_health_collection(scope):
                 "timeseries",
                 [
                     prom_t(
-                        'sum(rate(tailscale2otel_api_requests_total{http_response_status_code="429"}[%s]))'
-                        % RI,
+                        f'sum(rate(tailscale2otel_api_requests_total{{http_response_status_code="429"}}[{RI}]))',
                         legend="429/s",
                     ),
                     prom_t(
-                        "sum(rate(tailscale2otel_api_retries_total[%s]))" % RI,
+                        f"sum(rate(tailscale2otel_api_retries_total[{RI}]))",
                         legend="retries/s",
                         refid="B",
                     ),
@@ -581,8 +588,8 @@ def tab_health_collection(scope):
                 "stat",
                 [
                     prom_t(
-                        "sum(rate(tailscale2otel_api_rate_limit_wait_seconds_count[%s])) / "
-                        "clamp_min(sum(rate(tailscale2otel_api_requests_total[%s])), 1)" % (RI, RI)
+                        f"sum(rate(tailscale2otel_api_rate_limit_wait_seconds_count[{RI}])) / "
+                        f"clamp_min(sum(rate(tailscale2otel_api_requests_total[{RI}])), 1)"
                     )
                 ],
                 unit="percentunit",
@@ -601,7 +608,9 @@ def tab_health_collection(scope):
                 "table",
                 [
                     prom_t(
-                        "time() - %s" % lot("tailscale2otel_api_last_probe_seconds", WIN_SLOW),
+                        "time() - {}".format(
+                            lot("tailscale2otel_api_last_probe_seconds", WIN_SLOW)
+                        ),
                         instant=True,
                         fmt="table",
                     )
@@ -646,7 +655,7 @@ def tab_health_collection(scope):
                 "table",
                 [
                     prom_t(
-                        "%s == 1" % lot("tailscale2otel_capability_status_ratio", WIN_SLOW),
+                        "{} == 1".format(lot("tailscale2otel_capability_status_ratio", WIN_SLOW)),
                         instant=True,
                         fmt="table",
                     )
@@ -695,7 +704,7 @@ def tab_health_collection(scope):
                 "table",
                 [
                     prom_t(
-                        "%s == 1" % lot("tailscale2otel_api_availability_ratio", WIN_SLOW),
+                        "{} == 1".format(lot("tailscale2otel_api_availability_ratio", WIN_SLOW)),
                         instant=True,
                         fmt="table",
                     )
@@ -778,8 +787,7 @@ def tab_health_collection(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (outcome) (rate(tailscale2otel_metrics_scrape_requests_total[%s]))"
-                        % RI,
+                        f"sum by (outcome) (rate(tailscale2otel_metrics_scrape_requests_total[{RI}]))",
                         legend="{{outcome}}",
                     )
                 ],
@@ -819,7 +827,7 @@ def tab_health_collection(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum(rate(tailscale2otel_metrics_scrape_gather_errors_total[%s]))" % RI,
+                        f"sum(rate(tailscale2otel_metrics_scrape_gather_errors_total[{RI}]))",
                         legend="gather errors/s",
                     )
                 ],
@@ -841,8 +849,7 @@ def tab_health_collection(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (reason) (rate(tailscale2otel_metrics_auth_rejected_total[%s]))"
-                        % RI,
+                        f"sum by (reason) (rate(tailscale2otel_metrics_auth_rejected_total[{RI}]))",
                         legend="{{reason}}",
                     )
                 ],
@@ -896,8 +903,7 @@ def tab_health_collection(scope):
                 "stat",
                 [
                     prom_t(
-                        "max(%s) / clamp_min(max(%s), 1)"
-                        % (
+                        "max({}) / clamp_min(max({}), 1)".format(
                             lot("tailscale_rdns_cache_entries_ratio", WIN_FAST),
                             lot("tailscale_rdns_cache_capacity_ratio", WIN_FAST),
                         )
@@ -921,13 +927,11 @@ def tab_health_collection(scope):
                 "timeseries",
                 [
                     prom_t(
-                        'sum(rate(tailscale_rdns_cache_lookups_total{result=~"hit|stale"}[%s])) / clamp_min(sum(rate(tailscale_rdns_cache_lookups_total[%s])), 1)'
-                        % (RI, RI),
+                        f'sum(rate(tailscale_rdns_cache_lookups_total{{result=~"hit|stale"}}[{RI}])) / clamp_min(sum(rate(tailscale_rdns_cache_lookups_total[{RI}])), 1)',
                         legend="cache-served",
                     ),
                     prom_t(
-                        'sum(rate(tailscale_rdns_cache_lookups_total{result="stale"}[%s])) / clamp_min(sum(rate(tailscale_rdns_cache_lookups_total[%s])), 1)'
-                        % (RI, RI),
+                        f'sum(rate(tailscale_rdns_cache_lookups_total{{result="stale"}}[{RI}])) / clamp_min(sum(rate(tailscale_rdns_cache_lookups_total[{RI}])), 1)',
                         legend="of which stale",
                         refid="B",
                     ),
@@ -949,11 +953,11 @@ def tab_health_collection(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (result) (rate(tailscale_rdns_queries_total[%s]))" % RI,
+                        f"sum by (result) (rate(tailscale_rdns_queries_total[{RI}]))",
                         legend="query {{result}}",
                     ),
                     prom_t(
-                        "rate(tailscale_rdns_cache_evictions_total[%s])" % RI,
+                        f"rate(tailscale_rdns_cache_evictions_total[{RI}])",
                         legend="evictions/s",
                         refid="B",
                     ),
@@ -962,7 +966,7 @@ def tab_health_collection(scope):
                     # refresh failure is the warning that stale names are heading for
                     # expiry rather than renewal.
                     prom_t(
-                        "sum by (result) (rate(tailscale_rdns_refreshes_total[%s]))" % RI,
+                        f"sum by (result) (rate(tailscale_rdns_refreshes_total[{RI}]))",
                         legend="refresh {{result}}",
                         refid="C",
                     ),
@@ -984,11 +988,11 @@ def tab_health_collection(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum(rate(tailscale_rdns_cache_overflows_total[%s]))" % RI,
+                        f"sum(rate(tailscale_rdns_cache_overflows_total[{RI}]))",
                         legend="overflows/s",
                     ),
                     prom_t(
-                        "sum(rate(tailscale_rdns_cache_lookups_total[%s]))" % RI,
+                        f"sum(rate(tailscale_rdns_cache_lookups_total[{RI}]))",
                         legend="lookups/s (accepted)",
                         refid="B",
                     ),
@@ -1014,8 +1018,7 @@ def tab_health_collection(scope):
                 "timeseries",
                 [
                     prom_t(
-                        'sum by (tailscale_tailnet) (rate(tailscale2otel_api_requests_total{http_response_status_code=~"4..|5..", tailscale_tailnet!=""}[%s]))'
-                        % RI,
+                        f'sum by (tailscale_tailnet) (rate(tailscale2otel_api_requests_total{{http_response_status_code=~"4..|5..", tailscale_tailnet!=""}}[{RI}]))',
                         legend="{{tailscale_tailnet}}",
                     )
                 ],
