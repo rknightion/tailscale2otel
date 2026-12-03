@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check the configuration reference through the pinned site renderer."""
 
 import html.parser

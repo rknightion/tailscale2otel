@@ -226,21 +226,26 @@ regen_coverage() {
   go test -C "$ROOT" ./internal/catalog -run TestSignalCoverageDocInSync -update -count=1 >/dev/null
 }
 
+# The generator can be called outside the checkout. Select this project's lockfile.
+project_python() {
+  uv run --project "$ROOT" --locked python "$@"
+}
+
 regen_dashboards() {
-  if ! command -v python3 >/dev/null 2>&1; then
-    skip "python3 not installed -> deploy/grafana + deploy/alerts not regenerated (CI will gate them)"
+  if ! command -v uv >/dev/null 2>&1; then
+    skip "uv not installed -> deploy/grafana + deploy/alerts not regenerated (CI will gate them)"
     return 0
   fi
   # ONE invocation writes the whole dashboard FAMILY (#526): build.py emits every
   # entry in dashboards.ALL to its own spec.out. Both must be built in one process
   # so the signal-coverage union is computed across them.
   note "deploy/grafana/tailscale2otel-{tailnet,health}.json (grafana/gen/build.py)"
-  python3 "$ROOT/deploy/grafana/gen/build.py" --out-dir "$ROOT" >/dev/null
+  project_python "$ROOT/deploy/grafana/gen/build.py" --out-dir "$ROOT" >/dev/null
   # MUST run after build.py: build_rules.py resolves each alert's canonical panel
   # BY TITLE against the generated dashboard, and hard-fails on a title that
   # matches zero or more than one panel.
   note "deploy/alerts/grafana-managed/ (alerts/gen/build_rules.py)"
-  python3 "$ROOT/deploy/alerts/gen/build_rules.py" --out "$ROOT/deploy/alerts/grafana-managed" >/dev/null
+  project_python "$ROOT/deploy/alerts/gen/build_rules.py" --out "$ROOT/deploy/alerts/grafana-managed" >/dev/null
   note "docs/alert-profiles.md (alerts/gen/build_rules.py --docs-out)"
   # The installable-profile (#389) installation guide: a pure function of the
   # PROFILES table and each rule's policy in build_rules.py, so it is safe to
@@ -248,7 +253,7 @@ regen_dashboards() {
   # a unittest in deploy/alerts/gen/test_rules.py (run in the `dashboards-drift`
   # CI job's "generator unit tests" step), not by the fail-on-diff `git diff`
   # below — that check is scoped to deploy/grafana + deploy/alerts on purpose.
-  python3 "$ROOT/deploy/alerts/gen/build_rules.py" --docs-out "$ROOT/docs/alert-profiles.md" >/dev/null
+  project_python "$ROOT/deploy/alerts/gen/build_rules.py" --docs-out "$ROOT/docs/alert-profiles.md" >/dev/null
   # Nothing under deploy/grafana or deploy/alerts is hand-maintained any more —
   # the four legacy classic-schema dashboards and the Prometheus-ruler rules file
   # were deleted (#394) precisely because sitting outside this gate let them rot.
@@ -262,23 +267,23 @@ regen_dashboards() {
 }
 
 regen_promrules() {
-  if ! command -v python3 >/dev/null 2>&1; then
-    skip "python3 not installed -> deploy/alerts/prometheus/tailscale2otel.rules.yaml not regenerated (CI will gate it)"
+  if ! command -v uv >/dev/null 2>&1; then
+    skip "uv not installed -> deploy/alerts/prometheus/tailscale2otel.rules.yaml not regenerated (CI will gate it)"
     return 0
   fi
   note "deploy/alerts/prometheus/tailscale2otel.rules.yaml (alerts/gen/build_rules.py --prom-out)"
   mkdir -p "$ROOT/deploy/alerts/prometheus"
-  python3 "$ROOT/deploy/alerts/gen/build_rules.py" \
+  project_python "$ROOT/deploy/alerts/gen/build_rules.py" \
     --prom-out "$ROOT/deploy/alerts/prometheus/tailscale2otel.rules.yaml" >/dev/null
 }
 
 regen_counts() {
-  if ! command -v python3 >/dev/null 2>&1; then
-    skip "python3 not installed -> internal/catalog/capability_counts.json not regenerated (CI will gate it)"
+  if ! command -v uv >/dev/null 2>&1; then
+    skip "uv not installed -> internal/catalog/capability_counts.json not regenerated (CI will gate it)"
     return 0
   fi
   note "internal/catalog/capability_counts.json (public capability counts)"
-  python3 "$ROOT/scripts/check-capability-counts.py" --write
+  project_python "$ROOT/scripts/check-capability-counts.py" --write
 }
 
 # The target list, derived from the functions above rather than restated.

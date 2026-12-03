@@ -1,4 +1,7 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.15"
+# ///
 """Build deterministic, public-safe PAM API fixtures from local captures."""
 
 from __future__ import annotations

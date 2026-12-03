@@ -1,4 +1,7 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.15"
+# ///
 """Watch the Tailscale changelog for new observability surfaces (#446).
 
 WHAT WAS ALREADY COVERED, AND IS NOT REDONE HERE. The OpenAPI half of #446 is

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Fail when documentation claims a surface is open that the code refuses (#331).
 
 WHY THIS EXISTS. Three separate changes made the exporter's local surfaces fail
@@ -126,7 +125,7 @@ def scan_file(path, rel):
     hits = []
     try:
         text = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
+    except OSError, UnicodeDecodeError:
         return hits
     lines = text.splitlines()
     for i in range(len(lines)):

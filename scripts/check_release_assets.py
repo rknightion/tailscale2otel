@@ -1,4 +1,7 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.15"
+# ///
 """Post-publish completeness gate for a GitHub release (#442).
 
 WHY THIS EXISTS. The release is visible before its assets are. release-please

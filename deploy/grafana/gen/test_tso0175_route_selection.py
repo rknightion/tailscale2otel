@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Route-selection mode is visible through a scoped, absence-preserving panel."""
 
 import importlib.util

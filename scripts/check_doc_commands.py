@@ -1,4 +1,7 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.15"
+# ///
 """Validate the install commands in README.md and docs/ against the real schemas (#445).
 
 WHY THIS EXISTS. The install commands in the README are the first thing anyone

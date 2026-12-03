@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Regression tests for operational dashboard navigation.
 
 This module asserts three things about the domain-grouped structure:

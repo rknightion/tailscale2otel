@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Tests for the post-publication Grafana rule evaluation verifier."""
 
 import datetime as dt
@@ -6,7 +5,7 @@ import unittest
 
 from verify_evaluations import verify, wait_for_evaluations
 
-UTC = dt.timezone.utc
+UTC = dt.UTC
 PUBLISHED = dt.datetime(2026, 9, 1, 19, 0, 0, tzinfo=UTC)
 CHECKED = dt.datetime(2026, 9, 1, 19, 1, 0, tzinfo=UTC)
 

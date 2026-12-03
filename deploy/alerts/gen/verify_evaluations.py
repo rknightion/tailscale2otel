@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Fail-closed verification of Grafana rule evaluation after publication.
 
 The desired-state manifests prove what this repository asks Grafana to create;
@@ -35,7 +34,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-UTC = _dt.timezone.utc
+UTC = _dt.UTC
 EPOCH = _dt.datetime(1970, 1, 1, tzinfo=UTC)
 _MISSING = object()
 
@@ -140,7 +139,7 @@ def _timestamp(value: Any) -> tuple[_dt.datetime | None, str | None]:
             return None, "zero"
         try:
             result = _as_utc(value)
-        except (OverflowError, OSError, ValueError):
+        except OverflowError, OSError, ValueError:
             return None, "invalid"
         return (None, "zero") if result <= EPOCH else (result, None)
 
@@ -158,7 +157,7 @@ def _timestamp(value: Any) -> tuple[_dt.datetime | None, str | None]:
 
     try:
         result = _as_utc(text)
-    except (OverflowError, OSError, ValueError):
+    except OverflowError, OSError, ValueError:
         return None, "invalid"
     return (None, "zero") if result <= EPOCH else (result, None)
 

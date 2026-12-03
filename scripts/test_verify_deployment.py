@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Regression tests for the scoped Grafana deployment reachability check."""
 
 import subprocess

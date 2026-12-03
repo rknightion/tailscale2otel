@@ -1,4 +1,7 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.15"
+# ///
 """Report the required CI state of one commit: exit 0 green, 1 red, 2 pending or unreadable.
 
 `just ci-status <sha>` runs this, and the loop landing tool reads `main` through it (LOOP.md

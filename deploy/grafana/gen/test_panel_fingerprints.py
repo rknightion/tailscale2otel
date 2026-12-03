@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Structural regression fingerprints for #396 requirement 5.
 
 NOT a pixel/screenshot test — a golden STRUCTURAL fingerprint (viz type, unit, threshold

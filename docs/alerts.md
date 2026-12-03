@@ -43,7 +43,7 @@ The manifests are **generated** by
 Edit the generator, not the JSON, and regenerate with:
 
 ```bash
-python3 deploy/alerts/gen/build_rules.py --out deploy/alerts/grafana-managed
+uv run --locked python deploy/alerts/gen/build_rules.py --out deploy/alerts/grafana-managed
 ```
 
 Every `*.json` in the output directory is deleted before writing, so a renamed or removed rule
@@ -149,7 +149,7 @@ server, or the Terraform `grafana_apps_rules_alertrule_v0alpha1` /
 `gcx resources validate -p deploy/alerts/grafana-managed` is a **client-side** check only -
 `alertrules.rules.alerting.grafana.app` does not support server-side dry-run, so it confirms the
 manifests parse and that the kind is served, nothing more. The spec check is
-`python3 deploy/alerts/gen/validate_manifests.py`, which runs offline and in CI.
+`uv run --locked python deploy/alerts/gen/validate_manifests.py`, which runs offline and in CI.
 
 ## Metric naming in rule expressions
 
@@ -189,5 +189,5 @@ The committed file renders `coverage_critical`'s "absence is the alert" semantic
 The offline contract tests cover the rest:
 
 ```bash
-python3 -m unittest discover -s deploy/alerts/gen -t deploy/alerts/gen
+uv run --locked python -m unittest discover -s deploy/alerts/gen -t deploy/alerts/gen
 ```

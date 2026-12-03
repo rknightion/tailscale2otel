@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Regression tests for the fleet/security signal coverage added by #392 and #401.
 
 Everything here asserts against the BUILT dashboard document, never the generator

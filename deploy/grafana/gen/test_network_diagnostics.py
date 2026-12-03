@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Regression tests for the Network & Flows / Node Metrics diagnostics work (#391, #402).
 
 Everything here asserts against the BUILT dashboard document, never the generator

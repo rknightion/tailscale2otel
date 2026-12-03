@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Contracts for specialist dashboard visualisations.
 
 These tests exercise the emitted Grafana schema rather than implementation text.  A

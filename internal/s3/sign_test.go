@@ -17,7 +17,7 @@ import (
 //
 // Regenerate with (botocore installed):
 //
-//	python3 -c '
+//	uv run --locked python -c '
 //	import hashlib
 //	from botocore.auth import S3SigV4Auth
 //	from botocore.awsrequest import AWSRequest

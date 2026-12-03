@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """ACL age panels must expose whether their timestamp is authoritative or observed."""
 
 import importlib.util

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Colour-vision-deficiency (CVD) and light/dark-theme gates for #396 requirement 1.
 
 Three structural properties are asserted against the BUILT dashboard document, never the

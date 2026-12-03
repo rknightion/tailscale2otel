@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Generate and check the public capability-count summaries."""
 
 from __future__ import annotations

@@ -952,7 +952,7 @@ func TestPythonGeneratorTestsRunInCI(t *testing.T) {
 	}
 	body := recipeBackedWorkflowBody(t, steps, "test-python", "unittest discover")
 	if !strings.Contains(body, "unittest discover") {
-		t.Error("dashboards-drift never runs `python3 -m unittest discover`, so the generator " +
+		t.Error("dashboards-drift never runs `unittest discover`, so the generator " +
 			"unit tests execute nowhere and only pass by being run by hand")
 	}
 	// scripts/ carries the release-completeness gate (#442), whose own logic

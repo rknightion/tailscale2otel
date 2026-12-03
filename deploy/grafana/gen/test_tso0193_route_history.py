@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Route-mode table labels the retained two-hour observations, not current state."""
 
 import copy

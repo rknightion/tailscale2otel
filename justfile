@@ -263,8 +263,8 @@ typecheck:
 test-python:
     set -euo pipefail
     for d in deploy/grafana/gen deploy/alerts/gen scripts; do
-      echo "== uv run --locked python3 -m unittest discover ($d)"
-      uv run --locked python3 -m unittest discover -s "$d" -t "$d" -v
+      echo "== uv run --locked python -m unittest discover ($d)"
+      uv run --locked python -m unittest discover -s "$d" -t "$d" -v
     done
 
 # fail when `go mod tidy` moves go.mod/go.sum; tidies in place when it does
@@ -423,7 +423,7 @@ gen-check: gen-dashboards gen-promrules gen-counts
       echo "::error::generated dashboards, rules, or capability counts are out of date — run 'just gen dashboards promrules counts' and commit the result" >&2
       exit 1
     fi
-    python3 scripts/check-capability-counts.py
+    uv run --locked python scripts/check-capability-counts.py
 
 # assert docs/metrics.md matches the in-code catalog and documented commands resolve
 [group('check')]
@@ -433,7 +433,7 @@ docs-check:
     mkdir -p bin
     go build -C tools/metricscatalog -o "$PWD/bin/metricscatalog" .
     ./bin/metricscatalog -check
-    python3 scripts/check_doc_commands.py
+    uv run --locked python scripts/check_doc_commands.py
 
 # helm lint + template the chart and run its render-level security contracts
 [group('check')]
@@ -578,7 +578,7 @@ lint-workflows:
 # Verify configuration keys against the rendered reference, including negative controls.
 [group('check')]
 config-reference-render:
-    python3 scripts/check_config_reference.py
+    uv run --locked python scripts/check_config_reference.py
 
 # THE GATE — everything a pull request must pass, minus the container/goreleaser legs (see `ci`)
 [group('check')]
@@ -630,7 +630,7 @@ validate config="config.yaml": build
 [group('infra')]
 [no-exit-message]
 ci-status sha:
-    @python3 -B scripts/ci_status.py {{ quote(sha) }}
+    @uv run --locked python -B scripts/ci_status.py {{ quote(sha) }}
 
 # grafana-sync outcome for a commit on main: exit 0 passed, 1 failed, 2 not run yet or unreadable
 [group('infra')]
@@ -653,18 +653,18 @@ deploy-status sha:
 [group('infra')]
 [no-exit-message]
 verify-deploy context="":
-    TS2OTEL_GCX_CONTEXT='{{ context }}' python3 scripts/verify_deployment.py
+    TS2OTEL_GCX_CONTEXT='{{ context }}' uv run --locked python scripts/verify_deployment.py
 
 # verify a saved Grafana ruler read-back after a known publication boundary
 [group('infra')]
 verify-rule-evaluations published_at status_file:
-    python3 deploy/alerts/gen/verify_evaluations.py --published-at '{{ published_at }}' --status-file '{{ status_file }}' --json
+    uv run --locked python deploy/alerts/gen/verify_evaluations.py --published-at '{{ published_at }}' --status-file '{{ status_file }}' --json
 
 # DELETE alert/recording rules on the live Grafana stack that this repo no longer defines
 [confirm('This DELETES rules on the LIVE Grafana stack. Continue?')]
 [group('infra')]
 prune-rules folder keep_file:
-    python3 scripts/grafana-prune-rules.py --folder '{{ folder }}' --keep-file '{{ keep_file }}'
+    uv run --locked python scripts/grafana-prune-rules.py --folder '{{ folder }}' --keep-file '{{ keep_file }}'
 
 # regenerate THIRD_PARTY_NOTICES.md for the shipped binary (release artifact, never committed)
 [group('release')]
@@ -680,7 +680,7 @@ sbom: build
 [group('release')]
 [no-exit-message]
 release-check version tag:
-    python3 scripts/check_release_assets.py --version '{{ version }}' --tag '{{ tag }}'
+    uv run --locked python scripts/check_release_assets.py --version '{{ version }}' --tag '{{ tag }}'
 
 # block until a release tag is fetchable from the Go module proxy and sumdb
 [group('release')]

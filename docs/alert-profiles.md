@@ -6,7 +6,7 @@ description: Installable alert profiles (baseline/recommended/strict) and how to
 # Alert installation profiles
 
 <!-- GENERATED FILE. Do not hand-edit — regenerate with:
-       python3 deploy/alerts/gen/build_rules.py --docs-out docs/alert-profiles.md
+       uv run --locked python deploy/alerts/gen/build_rules.py --docs-out docs/alert-profiles.md
      (or `just gen dashboards`, which regenerates this alongside
      deploy/alerts/grafana-managed/). Content is derived entirely from the PROFILES
      table and each rule's evaluation policy in deploy/alerts/gen/build_rules.py; a
@@ -28,7 +28,7 @@ the **recommended** profile below, which is also the default render of the curre
 `strict` are alternative *installable* profiles — materialize either on demand with:
 
 ```sh
-python3 deploy/alerts/gen/build_rules.py --profile <name> --out <dir>
+uv run --locked python deploy/alerts/gen/build_rules.py --profile <name> --out <dir>
 gcx resources push -p <dir>
 ```
 

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Tests for the release completeness gate (#442).
 
 The gate's whole value is that it fails on a release that already shipped and
