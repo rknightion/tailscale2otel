@@ -27,15 +27,15 @@ PERMANENTLY hidden and is indistinguishable on screen from a correctly-gated emp
 """
 
 from builder import (
+    PII,
+    RI,
     barchart_opts,
     logs_opts,
     loki_t,
     organize,
     panel,
-    PII,
     pii_sentinel,
     prom_t,
-    RI,
     row,
     sentinel,
     stat_opts,
@@ -50,8 +50,7 @@ def tab_security_audit_trail(scope):
     sentinel("has_audit_changes", "tailscale_config_audit_changes_total", scope)
     pii_sentinel(
         "pii_actor",
-        '(%s{category="emails"} == 0) and ignoring(category) (%s{category="user_display_names"} == 0)'
-        % (PII, PII),
+        f'({PII}{{category="emails"}} == 0) and ignoring(category) ({PII}{{category="user_display_names"}} == 0)',
         scope,
     )
 
@@ -68,7 +67,7 @@ def tab_security_audit_trail(scope):
                 [
                     prom_t(
                         "sum by (tailscale_audit_change, tailscale_audit_action) "
-                        "(rate(tailscale_config_audit_changes_total[%s]))" % RI,
+                        f"(rate(tailscale_config_audit_changes_total[{RI}]))",
                         legend="{{tailscale_audit_change}}/{{tailscale_audit_action}}",
                     )
                 ],
@@ -87,8 +86,7 @@ def tab_security_audit_trail(scope):
                 [
                     prom_t(
                         "sum by (tailscale_audit_action) "
-                        '(rate(tailscale_config_audit_changes_total{tailscale_audit_change="device"}[%s]))'
-                        % RI,
+                        f'(rate(tailscale_config_audit_changes_total{{tailscale_audit_change="device"}}[{RI}]))',
                         legend="{{tailscale_audit_action}}",
                     )
                 ],
@@ -150,7 +148,7 @@ def tab_security_audit_trail(scope):
             panel(
                 "Audit events (range)",
                 "stat",
-                [loki_t("sum(count_over_time(%s [$__range]))" % AUD, instant=True)],
+                [loki_t(f"sum(count_over_time({AUD} [$__range]))", instant=True)],
                 unit="short",
                 novalue="0",
                 options=stat_opts(color="value"),
@@ -168,7 +166,7 @@ def tab_security_audit_trail(scope):
                 # so show 0 rather than "No data" on a healthy tailnet with no WARN audits.
                 [
                     loki_t(
-                        "sum(count_over_time(%s | severity_text=`WARN` [$__range]))" % AUD,
+                        f"sum(count_over_time({AUD} | severity_text=`WARN` [$__range]))",
                         instant=True,
                     )
                 ],
@@ -279,10 +277,10 @@ def tab_security_audit_trail(scope):
                 [
                     prom_t(
                         "sum by (tailscale_audit_change, tailscale_audit_action) "
-                        "(rate(tailscale_config_audit_changes_total[%s]))" % RI,
+                        f"(rate(tailscale_config_audit_changes_total[{RI}]))",
                         legend="metric {{tailscale_audit_change}}/{{tailscale_audit_action}}",
                     ),
-                    loki_t("sum(rate(%s [$__auto]))" % AUD, legend="log events"),
+                    loki_t(f"sum(rate({AUD} [$__auto]))", legend="log events"),
                 ],
                 unit="cps",
                 custom=ts_custom(),
@@ -299,7 +297,7 @@ def tab_security_audit_trail(scope):
             panel(
                 "Recent configuration changes",
                 "logs",
-                [loki_t("%s |~ `$log_filter`" % AUD, maxlines=200)],
+                [loki_t(f"{AUD} |~ `$log_filter`", maxlines=200)],
                 options=logs_opts(wrap=False),
                 desc="Live audit stream; filter with the Log filter variable.",
             ),

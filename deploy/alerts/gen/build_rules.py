@@ -83,6 +83,7 @@ import argparse
 import json
 import os
 import re
+import sys
 
 PROM = "grafanacloud-prom"
 LOKI = "grafanacloud-logs"
@@ -185,7 +186,7 @@ def _scalar(v):
     if isinstance(v, (int, float)):
         return repr(v) if isinstance(v, float) else str(v)
     s = str(v).replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
-    return '"%s"' % s
+    return '"{}"'.format(s)
 
 
 def yamlify(obj, indent=0):
@@ -193,18 +194,15 @@ def yamlify(obj, indent=0):
     if isinstance(obj, dict):
         lines = []
         for k, v in obj.items():
-            if isinstance(v, dict) and v:
-                lines.append("%s%s:" % (pad, k))
-                lines.append(yamlify(v, indent + 1))
-            elif isinstance(v, list) and v:
-                lines.append("%s%s:" % (pad, k))
+            if isinstance(v, dict) and v or isinstance(v, list) and v:
+                lines.append("{}{}:".format(pad, k))
                 lines.append(yamlify(v, indent + 1))
             elif isinstance(v, dict):
-                lines.append("%s%s: {}" % (pad, k))
+                lines.append("{}{}: {{}}".format(pad, k))
             elif isinstance(v, list):
-                lines.append("%s%s: []" % (pad, k))
+                lines.append("{}{}: []".format(pad, k))
             else:
-                lines.append("%s%s: %s" % (pad, k, _scalar(v)))
+                lines.append("{}{}: {}".format(pad, k, _scalar(v)))
         return "\n".join(lines)
     if isinstance(obj, list):
         lines = []
@@ -212,12 +210,12 @@ def yamlify(obj, indent=0):
             if isinstance(item, (dict, list)) and item:
                 block = yamlify(item, indent + 1).split("\n")
                 stripped = block[0][(indent + 1) * 2 :]
-                block = ["%s- %s" % (pad, stripped)] + block[1:]
+                block = ["{}- {}".format(pad, stripped)] + block[1:]
                 lines.extend(block)
             else:
-                lines.append("%s- %s" % (pad, _scalar(item)))
+                lines.append("{}- {}".format(pad, _scalar(item)))
         return "\n".join(lines)
-    return "%s%s" % (pad, _scalar(obj))
+    return "{}{}".format(pad, _scalar(obj))
 
 
 # ---------------------------------------------------------------------------
@@ -248,7 +246,7 @@ def _seconds(dur):
         return int(dur)
     m = _DUR_RE.match(dur)
     if not m:
-        raise ValueError("cannot parse duration %r; use <int><s|m|h|d>" % (dur,))
+        raise ValueError("cannot parse duration {!r}; use <int><s|m|h|d>".format(dur))
     return int(m.group(1)) * _DUR_UNITS[m.group(2)]
 
 
@@ -260,10 +258,10 @@ def godur(dur):
     h, rem = divmod(total, 3600)
     m, s = divmod(rem, 60)
     if h:
-        return "%dh%dm%ds" % (h, m, s)
+        return "{:d}h{:d}m{:d}s".format(h, m, s)
     if m:
-        return "%dm%ds" % (m, s)
-    return "%ds" % s
+        return "{:d}m{:d}s".format(m, s)
+    return "{:d}s".format(s)
 
 
 def _query_node(expr, ds_uid, lookback=3600, *, instant=False):
@@ -361,18 +359,19 @@ def runbook_slugs():
             with open(RUNBOOK_DOC, encoding="utf-8") as f:
                 body = f.read()
         except OSError as err:
-            raise ValueError("cannot read the runbook page %s: %s" % (RUNBOOK_DOC, err))
+            raise ValueError("cannot read the runbook page {}: {}".format(RUNBOOK_DOC, err))
         _runbook_slugs_cache = set(_RUNBOOK_ANCHOR.findall(body))
         if not _runbook_slugs_cache:
-            raise ValueError("%s declares no `## Heading {#slug}` sections" % RUNBOOK_DOC)
+            raise ValueError("{} declares no `## Heading {{#slug}}` sections".format(RUNBOOK_DOC))
     return _runbook_slugs_cache
 
 
 def runbook_url(slug):
     if slug not in runbook_slugs():
         raise ValueError(
-            "runbook slug %r has no `## ... {#%s}` section in docs/runbooks.md. Add the section "
-            "(or fix the slug) — every alert must link somewhere a human can act on." % (slug, slug)
+            "runbook slug {!r} has no `## ... {{#{}}}` section in docs/runbooks.md. Add the section (or fix the slug) — every alert must link somewhere a human can act on.".format(
+                slug, slug
+            )
         )
     return RUNBOOK_BASE + slug
 
@@ -395,7 +394,7 @@ def _panel_index():
                 with open(path, encoding="utf-8") as f:
                     doc = json.load(f)
             except (OSError, ValueError) as err:
-                raise ValueError("cannot read the generated dashboard %s: %s" % (path, err))
+                raise ValueError("cannot read the generated dashboard {}: {}".format(path, err))
             uid = doc["metadata"]["name"]
             found = 0
             for element in doc["spec"]["elements"].values():
@@ -404,7 +403,7 @@ def _panel_index():
                 index.setdefault(element["spec"]["title"], []).append((uid, element["spec"]["id"]))
                 found += 1
             if not found:
-                raise ValueError("%s contains no panels" % path)
+                raise ValueError("{} contains no panels".format(path))
         _panel_index_cache = index
     return _panel_index_cache
 
@@ -415,9 +414,10 @@ def _resolve_index(index, title):
     refs = index.get(title, [])
     if not refs:
         raise ValueError(
-            "no panel titled %r on any generated dashboard (%s). Panel titles are the link "
-            "key, so a retitled or MOVED panel must be updated here too."
-            % (title, ", ".join(os.path.basename(p) for p in DASHBOARD_DOCS))
+            "no panel titled {!r} on any generated dashboard ({}). Panel titles are the link "
+            "key, so a retitled or MOVED panel must be updated here too.".format(
+                title, ", ".join(os.path.basename(p) for p in DASHBOARD_DOCS)
+            )
         )
     if len(refs) > 1:
         # Ambiguity is an ERROR, not a pick-first: several titles are reused across
@@ -425,9 +425,10 @@ def _resolve_index(index, title):
         # first match sends an on-call engineer to the wrong tab — or, since #526,
         # to the wrong DASHBOARD.
         raise ValueError(
-            "panel title %r is used by %d panels (%s). Pick a title unique to the canonical "
-            "panel, or qualify the panel's title in deploy/grafana/gen/tabs/."
-            % (title, len(refs), ", ".join("%s#%s" % (u, i) for (u, i) in refs))
+            (
+                "panel title {!r} is used by {:d} panels ({!s}). Pick a title unique to the canonical "
+                "panel, or qualify the panel's title in deploy/grafana/gen/tabs/."
+            ).format(title, len(refs), ", ".join("{}#{}".format(u, i) for (u, i) in refs))
         )
     return refs[0]
 
@@ -511,13 +512,15 @@ def alert(
     # default would let the next rule inherit it without anyone deciding.
     if policy not in POLICY:
         raise ValueError(
-            "unknown evaluation policy %r for %s; valid: %s"
-            % (policy, uid, ", ".join(sorted(POLICY)))
+            "unknown evaluation policy {!r} for {}; valid: {}".format(
+                policy, uid, ", ".join(sorted(POLICY))
+            )
         )
     if severity not in SEVERITY_VALUES:
         raise ValueError(
-            "unknown severity %r for %s; valid: %s"
-            % (severity, uid, ", ".join(sorted(SEVERITY_VALUES)))
+            "unknown severity {!r} for {}; valid: {}".format(
+                severity, uid, ", ".join(sorted(SEVERITY_VALUES))
+            )
         )
     nodata, execerr = POLICY[policy]
     POLICY_BY_UID[uid] = policy
@@ -610,13 +613,11 @@ def _path_byte_fraction(path, win="10m"):
     below must keep producing a byte-identical expression — its recorded rule is already shipped."""
 
     def _u(sel):
-        return (
-            'sum(label_replace(rate(tailscaled_inbound_bytes_total%s[%s]), "dir", "in", "", "") '
-            'or label_replace(rate(tailscaled_outbound_bytes_total%s[%s]), "dir", "out", "", ""))'
-            % (sel, win, sel, win)
+        return 'sum(label_replace(rate(tailscaled_inbound_bytes_total{}[{}]), "dir", "in", "", "") or label_replace(rate(tailscaled_outbound_bytes_total{}[{}]), "dir", "out", "", ""))'.format(
+            sel, win, sel, win
         )
 
-    return "%s / clamp_min(%s, 1)" % (_u('{path="%s"}' % path), _u(""))
+    return "{} / clamp_min({}, 1)".format(_u('{{path="{}"}}'.format(path)), _u(""))
 
 
 def _derp_byte_fraction(win="10m"):
@@ -637,13 +638,8 @@ def _burn(sli, short, long, thr):
     Requiring both windows is what suppresses a single blip: the short window
     catches a fast burn early, the long window refuses to fire on one bad minute.
     """
-    return "(1 - avg_over_time(%s[%s]) > bool %s) * (1 - avg_over_time(%s[%s]) > bool %s)" % (
-        sli,
-        short,
-        thr,
-        sli,
-        long,
-        thr,
+    return "(1 - avg_over_time({}[{}]) > bool {}) * (1 - avg_over_time({}[{}]) > bool {})".format(
+        sli, short, thr, sli, long, thr
     )
 
 
@@ -3498,8 +3494,10 @@ def check_runbook_coverage():
     orphans = sorted(runbook_slugs() - used)
     if orphans:
         raise ValueError(
-            "docs/runbooks.md has %d section(s) no rule links to: %s. Either a rule was renamed or "
-            "removed, or the section should go." % (len(orphans), ", ".join(orphans))
+            (
+                "docs/runbooks.md has {:d} section(s) no rule links to: {!s}. Either a rule was renamed or "
+                "removed, or the section should go."
+            ).format(len(orphans), ", ".join(orphans))
         )
 
 
@@ -3534,7 +3532,7 @@ class ProfileDecision:
 
     def __init__(self, paused, why):
         if not why or len(why) < 20:
-            raise ValueError("profile decision needs a real explanation, got %r" % (why,))
+            raise ValueError("profile decision needs a real explanation, got {!r}".format(why))
         self.paused = bool(paused)
         self.why = why
 
@@ -3559,17 +3557,15 @@ def _baseline_decide(rule):
     if policy in ("coverage_critical", "core"):
         return ProfileDecision(
             False,
-            "baseline enables only coverage_critical and core policy rules — this rule is "
-            "policy=%r, whose signal is emitted by any running exporter with no optional "
-            "collector, feature, or site-specific threshold required, so it is actionable "
-            "the moment tailscale2otel starts." % (policy,),
+            "baseline enables only coverage_critical and core policy rules — this rule is policy={!r}, whose signal is emitted by any running exporter with no optional collector, feature, or site-specific threshold required, so it is actionable the moment tailscale2otel starts.".format(
+                policy
+            ),
         )
     return ProfileDecision(
         True,
-        "baseline enables only coverage_critical and core policy rules — this rule is "
-        "policy=%r, which needs either an optional collector/feature turned on or a "
-        "site-specific threshold tuned before it means anything, so baseline ships it "
-        "paused." % (policy,),
+        "baseline enables only coverage_critical and core policy rules — this rule is policy={!r}, which needs either an optional collector/feature turned on or a site-specific threshold tuned before it means anything, so baseline ships it paused.".format(
+            policy
+        ),
     )
 
 
@@ -3608,50 +3604,77 @@ def _strict_decide(rule):
     )
 
 
-PROFILES = {
-    "recommended": {
-        "decide": _recommended_decide,
-        "overrides": {},
-        "exceptions": {},
-        "rationale": (
-            "Preserves every rule's authored paused state from the current catalogue. An "
-            "explicit recommended render is byte-identical to what `--out` produces with "
-            "no `--profile` flag."
-        ),
-    },
-    "baseline": {
-        "decide": _baseline_decide,
-        "overrides": {},
-        "exceptions": {},
-        "rationale": (
-            "The smallest set worth waking someone up to. Enables only coverage_critical "
-            "(the exporter itself is down) and core-policy rules (a signal every running "
-            "exporter always emits, so its absence is always abnormal) — nothing that "
-            "needs an optional collector or feature turned on, and nothing that needs a "
-            "site-specific threshold tuned first. Recording rules keep their recommended "
-            "paused state; they never page on their own."
-        ),
-    },
-    "strict": {
-        "decide": _strict_decide,
-        "overrides": {},
-        "exceptions": STRICT_EXCEPTIONS,
-        "rationale": (
-            "Enables every alert and every recording rule EXCEPT the explicit exceptions "
-            "below, which stay paused because enabling them blind is actively misleading "
-            "rather than merely noisy — a documented placeholder threshold, a per-plan "
-            "ingest-cost budget, or a signal that is legitimately absent on a healthy, "
-            "idle deployment."
-        ),
-    },
-}
+# The standalone generator predates these typing APIs. Keep the schema
+# available to the tooling interpreter without requiring it at older runtimes.
+if sys.version_info >= (3, 11):
+    from collections.abc import Callable
+    from typing import Any, NotRequired, TypedDict
+
+    ProfileOverride = TypedDict(
+        "ProfileOverride",
+        {"why": str, "dur": NotRequired[str], "thr": NotRequired[int | float | list[int | float]]},
+    )
+    Profile = TypedDict(
+        "Profile",
+        {
+            "decide": Callable[[dict[str, Any]], ProfileDecision],
+            "overrides": dict[str, ProfileOverride],
+            "exceptions": dict[str, str],
+            "rationale": str,
+        },
+    )
+
+
+def _profiles(profiles: "dict[str, Profile]") -> "dict[str, Profile]":
+    return profiles
+
+
+PROFILES = _profiles(
+    {
+        "recommended": {
+            "decide": _recommended_decide,
+            "overrides": {},
+            "exceptions": {},
+            "rationale": (
+                "Preserves every rule's authored paused state from the current catalogue. An "
+                "explicit recommended render is byte-identical to what `--out` produces with "
+                "no `--profile` flag."
+            ),
+        },
+        "baseline": {
+            "decide": _baseline_decide,
+            "overrides": {},
+            "exceptions": {},
+            "rationale": (
+                "The smallest set worth waking someone up to. Enables only coverage_critical "
+                "(the exporter itself is down) and core-policy rules (a signal every running "
+                "exporter always emits, so its absence is always abnormal) — nothing that "
+                "needs an optional collector or feature turned on, and nothing that needs a "
+                "site-specific threshold tuned first. Recording rules keep their recommended "
+                "paused state; they never page on their own."
+            ),
+        },
+        "strict": {
+            "decide": _strict_decide,
+            "overrides": {},
+            "exceptions": STRICT_EXCEPTIONS,
+            "rationale": (
+                "Enables every alert and every recording rule EXCEPT the explicit exceptions "
+                "below, which stay paused because enabling them blind is actively misleading "
+                "rather than merely noisy — a documented placeholder threshold, a per-plan "
+                "ingest-cost budget, or a signal that is legitimately absent on a healthy, "
+                "idle deployment."
+            ),
+        },
+    }
+)
 
 
 def profile_names():
     return sorted(PROFILES)
 
 
-def _apply_override(rule, override):
+def _apply_override(rule, override: "ProfileOverride"):
     """Return a copy of `rule` with a declarative threshold/`for` override applied.
 
     Routed through the SAME godur()/_threshold_node() construction alert() itself
@@ -3664,12 +3687,15 @@ def _apply_override(rule, override):
     why = override.get("why", "")
     if len(why) <= 30:
         raise ValueError(
-            "override for %r needs a `why` longer than 30 characters, got %r" % (rule["uid"], why)
+            "override for {!r} needs a `why` longer than 30 characters, got {!r}".format(
+                rule["uid"], why
+            )
         )
     if is_recording(rule):
         raise ValueError(
-            "override for %r: recording rules have no threshold or `for` to override"
-            % (rule["uid"],)
+            "override for {!r}: recording rules have no threshold or `for` to override".format(
+                rule["uid"]
+            )
         )
     new_rule = dict(rule)
     prom = dict(rule["_prom"])
@@ -3687,9 +3713,9 @@ def _apply_override(rule, override):
         )
         if not thr_ok:
             raise ValueError(
-                "override for %r: thr must be a number (or [lo, hi] for within_range), "
-                "got %r — a non-numeric threshold is exactly the malformed-pipeline shape "
-                "this generator exists to make impossible" % (rule["uid"], thr)
+                "override for {!r}: thr must be a number (or [lo, hi] for within_range), "
+                "got {!r} — a non-numeric threshold is exactly the malformed-pipeline shape "
+                "this generator exists to make impossible".format(rule["uid"], thr)
             )
         prom["thr"] = thr
         expressions = dict(rule["expressions"])
@@ -3712,7 +3738,7 @@ def apply_profile(profile_name):
     """
     if profile_name not in PROFILES:
         raise ValueError(
-            "unknown profile %r; valid: %s" % (profile_name, ", ".join(profile_names()))
+            "unknown profile {!r}; valid: {}".format(profile_name, ", ".join(profile_names()))
         )
     profile = PROFILES[profile_name]
     decide = profile["decide"]
@@ -3763,7 +3789,9 @@ def _profile_report(profile_name):
             why = rule["_profile_why"]
             if not why:
                 raise ValueError(
-                    "%s: profile %r produced an empty explanation" % (rule["uid"], profile_name)
+                    "{}: profile {!r} produced an empty explanation".format(
+                        rule["uid"], profile_name
+                    )
                 )
             rows.append((rule["uid"], rule["title"], kind, enabled, why))
             if rule["_profile_is_exception"]:
@@ -3875,12 +3903,13 @@ def generate_alert_profiles_doc():
     lines = [_DOC_HEADER]
     for name in profile_names():
         report = _profile_report(name)
-        lines.append("\n## `%s`\n" % name)
-        lines.append("\n%s\n" % report["rationale"])
+        lines.append("\n## `{}`\n".format(name))
+        lines.append("\n{}\n".format(report["rationale"]))
         lines.append(
-            "\n- Alert rules: **%d enabled**, %d paused\n"
-            "- Recording rules: **%d enabled**, %d paused\n"
-            % (
+            (
+                "\n- Alert rules: **{:d} enabled**, {:d} paused\n"
+                "- Recording rules: **{:d} enabled**, {:d} paused\n"
+            ).format(
                 report["alerts_enabled"],
                 report["alerts_paused"],
                 report["recording_enabled"],
@@ -3890,11 +3919,11 @@ def generate_alert_profiles_doc():
         if report["exceptions"]:
             lines.append("\nExplicit exceptions (stay paused, with a reason):\n\n")
             for uid, title, why in report["exceptions"]:
-                lines.append("- `%s` (%s) — %s\n" % (uid, title, why))
+                lines.append("- `{}` ({}) — {}\n".format(uid, title, why))
         if report["overrides"]:
             lines.append("\nThreshold/`for` overrides:\n\n")
             for uid, title, why in report["overrides"]:
-                lines.append("- `%s` (%s) — %s\n" % (uid, title, why))
+                lines.append("- `{}` ({}) — {}\n".format(uid, title, why))
     lines.append("\n" + _COORDINATION_COVERAGE_DOC)
     lines.append("\n## Recording rules\n\n")
     lines.append(
@@ -3909,8 +3938,9 @@ def generate_alert_profiles_doc():
         # description from silently corrupting the generated table.
         safe_desc = desc.replace("|", "\\|").replace("\n", " ")
         lines.append(
-            "| `%s` | `%s` | %s | %s | %s | %s |\n"
-            % (uid, metric, states[0], states[1], states[2], safe_desc)
+            "| `{}` | `{}` | {} | {} | {} | {} |\n".format(
+                uid, metric, states[0], states[1], states[2], safe_desc
+            )
         )
     return "".join(lines)
 
@@ -3994,7 +4024,7 @@ def emit_grafana_managed(outdir, profile="recommended"):
 
     for _, group in apply_profile(profile):
         for rule in group:
-            path = os.path.join(outdir, "%s.json" % rule["uid"])
+            path = os.path.join(outdir, "{}.json".format(rule["uid"]))
             _write_json(path, _manifest(rule))
             written.append(path)
     return written
@@ -4025,7 +4055,7 @@ def prom_alertname(title):
         parts.append(word if word[:1].isupper() else word[:1].upper() + word[1:])
     name = "".join(parts)
     if not name or not name[0].isalpha():
-        raise ValueError("cannot derive a promtool alert name from %r" % (title,))
+        raise ValueError("cannot derive a promtool alert name from {!r}".format(title))
     return name
 
 
@@ -4037,20 +4067,20 @@ def _prom_expr(rule):
     p = rule["_prom"]
     expr, op, thr = p["expr"], p["op"], p["thr"]
     if op == "gt":
-        out = "(%s) > %s" % (expr, _num(thr))
+        out = "({}) > {}".format(expr, _num(thr))
     elif op == "lt":
-        out = "(%s) < %s" % (expr, _num(thr))
+        out = "({}) < {}".format(expr, _num(thr))
     elif op == "within_range":
         lo, hi = thr
-        out = "((%s) > %s) < %s" % (expr, _num(lo), _num(hi))
+        out = "(({}) > {}) < {}".format(expr, _num(lo), _num(hi))
     else:
-        raise ValueError("no Prometheus rendering for threshold op %r" % (op,))
+        raise ValueError("no Prometheus rendering for threshold op {!r}".format(op))
     if p["policy"] == "coverage_critical":
         # Grafana says "absence is the alert" with noDataState: Alerting, which
         # Prometheus has no equivalent for. `or absent(...)` is the faithful
         # translation; without it the rendering silently drops the semantics the
         # absent() fixture case exists to prove.
-        out = "(%s) or absent(%s)" % (out, expr)
+        out = "({}) or absent({})".format(out, expr)
     return out
 
 
@@ -4174,28 +4204,33 @@ def main():
         for policy in POLICY_BY_UID.values():
             tally[policy] += 1
         print(
-            "wrote %d manifests to %s  (profile=%s, %d alert rules, %d recording rules, "
-            "%d paused)" % (len(written), args.out, args.profile, n_alert, n_rec, n_paused)
+            "wrote {:d} manifests to {!s}  (profile={!s}, {:d} alert rules, {:d} recording rules, {:d} paused)".format(
+                len(written), args.out, args.profile, n_alert, n_rec, n_paused
+            )
         )
-        print("  policy: %s" % ", ".join("%s=%d" % (k, tally[k]) for k in POLICY))
+        print("  policy: {}".format(", ".join(("{!s}={:d}".format(k, tally[k])) for k in POLICY)))
         print(
-            "  links:  runbook=%d/%d over %d sections, panel=%d/%d"
-            % (n_alert, n_alert, len(runbook_slugs()), n_panel, n_alert)
+            "  links:  runbook={:d}/{:d} over {:d} sections, panel={:d}/{:d}".format(
+                n_alert, n_alert, len(runbook_slugs()), n_panel, n_alert
+            )
         )
-        print("  push:   gcx resources push -p %s" % args.out)
+        print("  push:   gcx resources push -p {}".format(args.out))
 
     if args.prom_out:
         doc = emit_prom_rules(args.prom_out, args.profile)
         n = sum(len(g["rules"]) for g in doc["groups"])
         print(
-            "wrote %s  (profile=%s, %d Prometheus-compatible rules)"
-            % (args.prom_out, args.profile, n)
+            "wrote {!s}  (profile={!s}, {:d} Prometheus-compatible rules)".format(
+                args.prom_out, args.profile, n
+            )
         )
 
     if args.docs_out:
         emit_alert_profiles_doc(args.docs_out)
         print(
-            "wrote %s  (alert-profile installation guide, documents all profiles)" % args.docs_out
+            "wrote {}  (alert-profile installation guide, documents all profiles)".format(
+                args.docs_out
+            )
         )
 
 

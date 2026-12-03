@@ -151,7 +151,7 @@ class HighRiskPanelFingerprintTest(unittest.TestCase):
             missing,
             set(),
             "high-risk panel(s) named in the golden fixture no "
-            "longer exist in the built dashboard: %r" % missing,
+            f"longer exist in the built dashboard: {missing!r}",
         )
 
     def test_every_occurrence_of_a_repeated_title_fingerprints_identically(self):
@@ -161,7 +161,7 @@ class HighRiskPanelFingerprintTest(unittest.TestCase):
             first = fps[0]
             for other in fps[1:]:
                 self.assertEqual(
-                    first, other, "%r renders with different semantics on different tabs" % title
+                    first, other, f"{title!r} renders with different semantics on different tabs"
                 )
 
     def test_every_high_risk_panel_matches_its_golden_fingerprint(self):
@@ -172,7 +172,7 @@ class HighRiskPanelFingerprintTest(unittest.TestCase):
             if actual != expected:
                 mismatches.append((title, expected, actual))
         if mismatches:
-            lines = ["%r:\n  expected %s\n  actual   %s" % (t, e, a) for (t, e, a) in mismatches]
+            lines = [f"{t!r}:\n  expected {e}\n  actual   {a}" for (t, e, a) in mismatches]
             self.fail("high-risk panel fingerprint drift:\n" + "\n".join(lines))
 
 

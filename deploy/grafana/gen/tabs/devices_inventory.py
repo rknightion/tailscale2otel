@@ -56,33 +56,33 @@ empty row.
 """
 
 from builder import (
-    joined,
     BAR_NOISE,
-    category_bar_opts,
+    PII,
+    WIN_FAST,
+    WIN_SLOW,
     autogrid_row,
     barchart_opts,
+    category_bar_opts,
     geomap_opts,
     hq,
+    joined,
     logs_opts,
     loki_t,
     lot,
     merge,
     organize,
     panel,
-    PII,
-    pie_opts,
     pii_sentinel,
     prom_t,
     row,
-    state_timeline_opts,
     stat_opts,
+    state_timeline_opts,
     thr,
     ts_custom,
     ts_opts,
-    WIN_FAST,
-    WIN_SLOW,
 )
-from maps import bool_map, BOOL_HEALTHY_OFF, BOOL_HEALTHY_ON, BOOL_NEUTRAL
+from maps import BOOL_HEALTHY_OFF, BOOL_HEALTHY_ON, BOOL_NEUTRAL, bool_map
+
 from tabs._devices_common import NO_PER_DEVICE, TP, flag_map, host_drilldown
 
 # Tailnet/provider selectors (#392). Both are real per-series metric LABELS (not resource
@@ -128,14 +128,14 @@ _NO_GEO = (
 
 def _pop(which, win=WIN_SLOW):
     """last_over_time over one device population's slice of the fleet count."""
-    return lot("tailscale_devices_count_ratio{%s, %s}" % (_POPULATIONS[which], TP), win)
+    return lot(f"tailscale_devices_count_ratio{{{_POPULATIONS[which]}, {TP}}}", win)
 
 
 def _pop_count(which, win=WIN_SLOW):
     """Population count, zero only while the unfiltered inventory family is present."""
-    return "sum(%s) or (0 * sum(%s))" % (
+    return "sum({}) or (0 * sum({}))".format(
         _pop(which, win),
-        lot("tailscale_devices_count_ratio{%s}" % TP, win),
+        lot(f"tailscale_devices_count_ratio{{{TP}}}", win),
     )
 
 
@@ -143,8 +143,7 @@ def tab_devices_inventory(scope):
     # The one sentinel this sub-tab's rows reference, declared at THIS tab's scope.
     pii_sentinel(
         "pii_perdevice",
-        '(%s{category="hostnames"} == 0) and ignoring(category) (%s{category="node_ids"} == 0)'
-        % (PII, PII),
+        f'({PII}{{category="hostnames"}} == 0) and ignoring(category) ({PII}{{category="node_ids"}} == 0)',
         scope,
     )
 
@@ -154,7 +153,7 @@ def tab_devices_inventory(scope):
     # entirely — they folded into the `device_filters` adhoc variable, which injects its
     # own matchers into every query against this datasource, so naming them here as well
     # would filter twice and pin the panel to whatever the deleted variables defaulted to.
-    df = '{os_type=~"$os_type", host_name=~"$host_name", %s}' % TP
+    df = f'{{os_type=~"$os_type", host_name=~"$host_name", {TP}}}'
     on = lot("tailscale_device_online_ratio" + df)
 
     # Shared infra label exclusion list for instant-vector tables
@@ -174,7 +173,7 @@ def tab_devices_inventory(scope):
             panel(
                 "Online",
                 "stat",
-                [prom_t("count(%s == 1) or vector(0)" % on)],
+                [prom_t(f"count({on} == 1) or vector(0)")],
                 unit="short",
                 thresholds=thr([(None, "red"), (1, "green")]),
                 options=stat_opts(color="background"),
@@ -188,7 +187,7 @@ def tab_devices_inventory(scope):
             panel(
                 "Total",
                 "stat",
-                [prom_t("count(%s) or vector(0)" % on)],
+                [prom_t(f"count({on}) or vector(0)")],
                 unit="short",
                 options=stat_opts(),
                 desc="Devices the control plane knows about, online or not, within the tab's "
@@ -201,7 +200,7 @@ def tab_devices_inventory(scope):
             panel(
                 "Offline",
                 "stat",
-                [prom_t("count(%s == 0) or vector(0)" % on)],
+                [prom_t(f"count({on} == 0) or vector(0)")],
                 unit="short",
                 options=stat_opts(color="value"),
                 desc="Devices registered but not currently connected. Read alongside 'Stale "
@@ -216,7 +215,11 @@ def tab_devices_inventory(scope):
             panel(
                 "Updates available",
                 "stat",
-                [prom_t("count(%s == 1)" % lot("tailscale_device_update_available_ratio" + df))],
+                [
+                    prom_t(
+                        "count({} == 1)".format(lot("tailscale_device_update_available_ratio" + df))
+                    )
+                ],
                 unit="short",
                 thresholds=thr([(None, "green"), (1, "yellow")]),
                 options=stat_opts(color="value"),
@@ -232,7 +235,7 @@ def tab_devices_inventory(scope):
             panel(
                 "Distinct users",
                 "stat",
-                [prom_t("count(%s == 1)" % lot("tailscale_user_connected_ratio", WIN_SLOW))],
+                [prom_t("count({} == 1)".format(lot("tailscale_user_connected_ratio", WIN_SLOW)))],
                 unit="short",
                 options=stat_opts(),
                 novalue="No per-user data — needs the users collector and "
@@ -271,8 +274,9 @@ def tab_devices_inventory(scope):
                 "piechart",
                 [
                     prom_t(
-                        "sum by (os_type, tailscale_authorized, tailscale_external) (%s)"
-                        % lot("tailscale_devices_count_ratio{%s}" % TP, WIN_SLOW),
+                        "sum by (os_type, tailscale_authorized, tailscale_external) ({})".format(
+                            lot(f"tailscale_devices_count_ratio{{{TP}}}", WIN_SLOW)
+                        ),
                         legend="{{os_type}} · authorized={{tailscale_authorized}} · external={{tailscale_external}}",
                     )
                 ],
@@ -303,8 +307,8 @@ def tab_devices_inventory(scope):
             "Online vs total",
             "timeseries",
             [
-                prom_t("count(tailscale_device_online_ratio%s == 1)" % df, legend="online"),
-                prom_t("count(tailscale_device_online_ratio%s)" % df, legend="total"),
+                prom_t(f"count(tailscale_device_online_ratio{df} == 1)", legend="online"),
+                prom_t(f"count(tailscale_device_online_ratio{df})", legend="total"),
             ],
             unit="short",
             custom=ts_custom(fill=10),
@@ -318,7 +322,7 @@ def tab_devices_inventory(scope):
             [
                 prom_t(
                     "sum by (os_type, tailscale_authorized, tailscale_external) "
-                    "(tailscale_devices_count_ratio{%s})" % TP,
+                    f"(tailscale_devices_count_ratio{{{TP}}})",
                     legend="{{os_type}} · authorized={{tailscale_authorized}} · external={{tailscale_external}}",
                 )
             ],
@@ -455,8 +459,9 @@ def tab_devices_inventory(scope):
                 "stat",
                 [
                     prom_t(
-                        "count((time() - %s) > 30*86400) or vector(0)"
-                        % lot("tailscale_device_last_seen_seconds", WIN_SLOW)
+                        "count((time() - {}) > 30*86400) or vector(0)".format(
+                            lot("tailscale_device_last_seen_seconds", WIN_SLOW)
+                        )
                     )
                 ],
                 unit="short",
@@ -474,7 +479,9 @@ def tab_devices_inventory(scope):
                 "stat",
                 [
                     prom_t(
-                        "max(%s) or vector(0)" % lot("tailscale_devices_untagged_ratio", WIN_SLOW)
+                        "max({}) or vector(0)".format(
+                            lot("tailscale_devices_untagged_ratio", WIN_SLOW)
+                        )
                     )
                 ],
                 unit="short",
@@ -491,7 +498,9 @@ def tab_devices_inventory(scope):
                 "stat",
                 [
                     prom_t(
-                        "max(%s) or vector(0)" % lot("tailscale_devices_ephemeral_ratio", WIN_SLOW)
+                        "max({}) or vector(0)".format(
+                            lot("tailscale_devices_ephemeral_ratio", WIN_SLOW)
+                        )
                     )
                 ],
                 unit="short",
@@ -507,7 +516,7 @@ def tab_devices_inventory(scope):
             panel(
                 "Outdated (≥N behind)",
                 "stat",
-                [prom_t("max(%s)" % lot("tailscale_devices_outdated_ratio", WIN_SLOW))],
+                [prom_t("max({})".format(lot("tailscale_devices_outdated_ratio", WIN_SLOW)))],
                 unit="short",
                 thresholds=thr([(None, "green"), (1, "yellow")]),
                 options=stat_opts(color="background"),
@@ -526,7 +535,7 @@ def tab_devices_inventory(scope):
             panel(
                 "Exporter update available",
                 "stat",
-                [prom_t("max(%s)" % lot("tailscale2otel_update_available_ratio", WIN_SLOW))],
+                [prom_t("max({})".format(lot("tailscale2otel_update_available_ratio", WIN_SLOW)))],
                 mappings=bool_map("up to date", "update available", "green", "yellow"),
                 thresholds=thr([(None, "green"), (1, "yellow")]),
                 options=stat_opts(color="background"),
@@ -564,8 +573,9 @@ def tab_devices_inventory(scope):
                 "barchart",
                 [
                     prom_t(
-                        "sum by (tailscale_client_version) (max by (tailscale_client_version) (%s))"
-                        % lot("tailscale_devices_by_version_ratio", WIN_SLOW),
+                        "sum by (tailscale_client_version) (max by (tailscale_client_version) ({}))".format(
+                            lot("tailscale_devices_by_version_ratio", WIN_SLOW)
+                        ),
                         instant=True,
                         fmt="table",
                     )
@@ -583,8 +593,9 @@ def tab_devices_inventory(scope):
                 "barchart",
                 [
                     prom_t(
-                        "topk($topn, sum by (tailscale_tag) (max by (tailscale_tag) (%s)))"
-                        % lot("tailscale_devices_by_tag_ratio", WIN_SLOW),
+                        "topk($topn, sum by (tailscale_tag) (max by (tailscale_tag) ({})))".format(
+                            lot("tailscale_devices_by_tag_ratio", WIN_SLOW)
+                        ),
                         instant=True,
                         fmt="table",
                     )
@@ -623,8 +634,9 @@ def tab_devices_inventory(scope):
                 "barchart",
                 [
                     prom_t(
-                        "sum by (tailscale_distro_name, tailscale_distro_codename) (%s)"
-                        % lot("tailscale_devices_by_distro_ratio", WIN_SLOW),
+                        "sum by (tailscale_distro_name, tailscale_distro_codename) ({})".format(
+                            lot("tailscale_devices_by_distro_ratio", WIN_SLOW)
+                        ),
                         legend="{{tailscale_distro_name}} {{tailscale_distro_codename}}",
                         instant=True,
                         fmt="table",
@@ -648,10 +660,11 @@ def tab_devices_inventory(scope):
                 "barchart",
                 [
                     prom_t(
-                        "count by (tailscale_distro_name) (%s)"
-                        % lot(
-                            'tailscale_device_distro_ratio{host_name=~"$host_name", %s}' % TP,
-                            WIN_SLOW,
+                        "count by (tailscale_distro_name) ({})".format(
+                            lot(
+                                f'tailscale_device_distro_ratio{{host_name=~"$host_name", {TP}}}',
+                                WIN_SLOW,
+                            )
                         ),
                         instant=True,
                         fmt="table",
@@ -678,8 +691,9 @@ def tab_devices_inventory(scope):
                 "geomap",
                 [
                     prom_t(
-                        "sum by (geo_country_iso_code) (max by (geo_country_iso_code) (%s))"
-                        % lot("tailscale_devices_by_country_ratio{%s}" % TP, WIN_SLOW),
+                        "sum by (geo_country_iso_code) (max by (geo_country_iso_code) ({}))".format(
+                            lot(f"tailscale_devices_by_country_ratio{{{TP}}}", WIN_SLOW)
+                        ),
                         instant=True,
                         fmt="table",
                     )
@@ -715,7 +729,7 @@ def tab_devices_inventory(scope):
                 "table",
                 [
                     prom_t(
-                        "%s == 1" % lot("tailscale_device_update_available_ratio" + df),
+                        "{} == 1".format(lot("tailscale_device_update_available_ratio" + df)),
                         instant=True,
                         fmt="table",
                     )
@@ -743,7 +757,9 @@ def tab_devices_inventory(scope):
                 "table",
                 [
                     prom_t(
-                        "%s - time()" % lot("tailscale_device_key_expiry_seconds" + df, WIN_SLOW),
+                        "{} - time()".format(
+                            lot("tailscale_device_key_expiry_seconds" + df, WIN_SLOW)
+                        ),
                         instant=True,
                         fmt="table",
                     )
@@ -772,7 +788,9 @@ def tab_devices_inventory(scope):
                 "table",
                 [
                     prom_t(
-                        "time() - %s" % lot("tailscale_device_last_seen_seconds" + df, WIN_SLOW),
+                        "time() - {}".format(
+                            lot("tailscale_device_last_seen_seconds" + df, WIN_SLOW)
+                        ),
                         instant=True,
                         fmt="table",
                     )
@@ -888,8 +906,9 @@ def tab_devices_inventory(scope):
                 "table",
                 [
                     prom_t(
-                        "topk($topn, %s)"
-                        % lot('tailscale_device_version_skew_ratio{host_name=~"$host_name"}'),
+                        "topk($topn, {})".format(
+                            lot('tailscale_device_version_skew_ratio{host_name=~"$host_name"}')
+                        ),
                         instant=True,
                         fmt="table",
                     )
@@ -913,7 +932,7 @@ def tab_devices_inventory(scope):
             panel(
                 "Device online state by node",
                 "state-timeline",
-                [prom_t("tailscale_device_online_ratio%s" % df, legend="{{host_name}}")],
+                [prom_t(f"tailscale_device_online_ratio{df}", legend="{{host_name}}")],
                 mappings=bool_map("Offline", "Online", "red", "green"),
                 options=state_timeline_opts(per_page=15),
                 novalue="No per-device online series — needs cardinality.per_entity.device.",

@@ -21,9 +21,9 @@ Two of these tests exist because the failure they catch is SILENT:
 """
 
 import importlib.util
-from pathlib import Path
 import re
 import unittest
+from pathlib import Path
 
 
 def load_module(name, path):
@@ -82,7 +82,7 @@ def row_panels(doc, title):
     rows = find_rows(doc)
     if title not in rows:
         raise AssertionError(
-            "no row titled %r in the built dashboard (rows: %s)" % (title, sorted(rows))
+            f"no row titled {title!r} in the built dashboard (rows: {sorted(rows)})"
         )
     elements = doc["spec"]["elements"]
     return [elements[n] for n in element_names(rows[title])]
@@ -209,8 +209,8 @@ class AssignedSignalCoverageTest(unittest.TestCase):
         self.assertEqual(
             missing,
             [],
-            "assigned signal(s) %s are not queried by any panel — the dashboard "
-            "half of #393/#403 is incomplete for them" % missing,
+            f"assigned signal(s) {missing} are not queried by any panel — the dashboard "
+            "half of #393/#403 is incomplete for them",
         )
 
     def test_every_assigned_log_event_is_queried(self):
@@ -219,8 +219,8 @@ class AssignedSignalCoverageTest(unittest.TestCase):
         self.assertEqual(
             missing,
             [],
-            "assigned log event(s) %s are queried by no Loki panel. Log events are "
-            "reached by event_name, not as metrics." % missing,
+            f"assigned log event(s) {missing} are queried by no Loki panel. Log events are "
+            "reached by event_name, not as metrics.",
         )
 
     def test_the_extraction_is_not_vacuous(self):
@@ -229,8 +229,10 @@ class AssignedSignalCoverageTest(unittest.TestCase):
         self.assertGreater(
             len(self.queries),
             200,
-            "only %d queries extracted from the built dashboard; the extraction "
-            "is broken and every coverage assertion above is vacuous" % len(self.queries),
+            (
+                f"only {len(self.queries):d} queries extracted from the built dashboard; the extraction "
+                "is broken and every coverage assertion above is vacuous"
+            ),
         )
         self.assertNotIn("tailscale_this_metric_does_not_exist", "\n".join(self.queries))
 
@@ -240,15 +242,15 @@ class AssignedSignalCoverageTest(unittest.TestCase):
         self.assertEqual(
             missing,
             [],
-            "row(s) %s were removed. They carry the only coverage for the OAuth "
+            f"row(s) {missing} were removed. They carry the only coverage for the OAuth "
             "app, webhook-endpoint, ACL-validation and audit-pipeline signals; "
-            "removing one silently flips those back to raw_only." % missing,
+            "removing one silently flips those back to raw_only.",
         )
 
     def test_new_rows_are_not_empty(self):
         for title in NEW_ROWS:
             with self.subTest(row=title):
-                self.assertTrue(row_panels(self.doc, title), "row %r lays out no panels" % title)
+                self.assertTrue(row_panels(self.doc, title), f"row {title!r} lays out no panels")
 
     def test_policy_queries_honor_tailnet_and_provider_selectors(self):
         offenders = []
@@ -256,20 +258,20 @@ class AssignedSignalCoverageTest(unittest.TestCase):
             for p in row_panels(self.doc, row_title):
                 title = p["spec"]["title"]
                 for datasource, query in panel_queries(p):
-                    if "prometheus" in datasource and "tailscale_" in query:
-                        if (
-                            'tailscale_tailnet=~"$tailnet"' not in query
-                            or 'tailscale2otel_provider=~"$provider"' not in query
-                        ):
-                            offenders.append((row_title, title, datasource, query))
-                    if "loki" in datasource and 'service_name="tailscale2otel"' in query:
-                        if (
-                            'tailscale_tailnet=~"$tailnet"' not in query
-                            or 'tailscale2otel_provider=~"$provider"' not in query
-                        ):
-                            offenders.append((row_title, title, datasource, query))
+                    missing_selector = (
+                        'tailscale_tailnet=~"$tailnet"' not in query
+                        or 'tailscale2otel_provider=~"$provider"' not in query
+                    )
+                    if "prometheus" in datasource and "tailscale_" in query and missing_selector:
+                        offenders.append((row_title, title, datasource, query))
+                    if (
+                        "loki" in datasource
+                        and 'service_name="tailscale2otel"' in query
+                        and missing_selector
+                    ):
+                        offenders.append((row_title, title, datasource, query))
         self.assertEqual(
-            offenders, [], "Policy & Config queries bypass dashboard selectors: %s" % offenders
+            offenders, [], f"Policy & Config queries bypass dashboard selectors: {offenders}"
         )
 
 
@@ -299,7 +301,7 @@ URL_BEARING_TOKENS = [
     "sink_url",
     "hec_token",
 ]
-_URL_RE = re.compile(r"\b(?:%s)\b" % "|".join(URL_BEARING_TOKENS), re.IGNORECASE)
+_URL_RE = re.compile(r"\b(?:{})\b".format("|".join(URL_BEARING_TOKENS)), re.IGNORECASE)
 
 # The subset that can only ever mean a destination or a credential. "bucket" and
 # "uri" are ambiguous dashboard-wide — a histogram bucket and an expiry bucket
@@ -348,10 +350,10 @@ class NoURLBearingFieldsTest(unittest.TestCase):
         self.assertEqual(
             offenders,
             {},
-            "panel(s) reference URL/secret-bearing fields: %s. Redirect URIs, "
+            f"panel(s) reference URL/secret-bearing fields: {offenders}. Redirect URIs, "
             "webhook endpoint URLs, bucket/object destinations and secrets are "
             "deliberately never emitted — those metrics are counts and classes. A "
-            "panel naming one renders empty AND tells the operator a value exists." % offenders,
+            "panel naming one renders empty AND tells the operator a value exists.",
         )
 
     def test_no_panel_anywhere_names_a_destination_or_a_credential(self):
@@ -363,8 +365,8 @@ class NoURLBearingFieldsTest(unittest.TestCase):
         self.assertEqual(
             offenders,
             {},
-            "panel(s) %s name a destination or credential field. None of these are "
-            "emitted by the exporter at all." % offenders,
+            f"panel(s) {offenders} name a destination or credential field. None of these are "
+            "emitted by the exporter at all.",
         )
 
     def test_the_url_scan_can_fail(self):
@@ -391,7 +393,7 @@ class NoURLBearingFieldsTest(unittest.TestCase):
             }
         }
         self.assertEqual(
-            sorted(set(t.lower() for t in url_bearing_hits(leaky))), ["url", "webhook_url"]
+            sorted({t.lower() for t in url_bearing_hits(leaky)}), ["url", "webhook_url"]
         )
 
     def test_the_scan_tolerates_the_legitimate_count_metrics(self):
@@ -441,9 +443,9 @@ class AuditPipelineStateTest(unittest.TestCase):
         self.assertEqual(
             missing,
             [],
-            "the Audit pipeline state row never names %s. #393's core ask is that "
+            f"the Audit pipeline state row never names {missing}. #393's core ask is that "
             "an operator can tell these apart; a panel set that does not name them "
-            "leaves the reader to guess which one they are looking at." % missing,
+            "leaves the reader to guess which one they are looking at.",
         )
 
     def test_the_row_states_what_it_cannot_separate(self):
@@ -477,7 +479,9 @@ class AuditPipelineStateTest(unittest.TestCase):
         self.assertEqual(
             len(paired),
             2,
-            "expected exactly one metric and one Loki '(this range)' counter, got %d" % len(paired),
+            (
+                f"expected exactly one metric and one Loki '(this range)' counter, got {len(paired):d}"
+            ),
         )
         self.assertEqual(
             {ds for p in paired for (ds, _) in panel_queries(p)}, {"${ds_prometheus}", "${ds_loki}"}
@@ -488,9 +492,10 @@ class AuditPipelineStateTest(unittest.TestCase):
                 self.assertEqual(
                     windows,
                     {"$__range"},
-                    "panel %r uses window(s) %s; both '(this range)' panels must "
-                    "read exactly $__range or they answer different questions"
-                    % (p["spec"]["title"], sorted(windows)),
+                    "panel {!r} uses window(s) {}; both '(this range)' panels must "
+                    "read exactly $__range or they answer different questions".format(
+                        p["spec"]["title"], sorted(windows)
+                    ),
                 )
 
 
@@ -520,17 +525,17 @@ class EmptyStateTest(unittest.TestCase):
         for title in EMPTY_STATE_PANELS:
             with self.subTest(panel=title):
                 panel = self.by_title.get(title)
-                self.assertIsNotNone(panel, "panel %r is gone" % title)
-                nv = panel["spec"]["vizConfig"]["spec"]["fieldConfig"]["defaults"].get(
-                    "noValue", ""
-                )
-                self.assertTrue(nv, "panel %r has no noValue empty state" % title)
+                self.assertIsNotNone(panel, f"panel {title!r} is gone")
+                # The unittest assertion above rejects a missing panel.
+                viz = panel["spec"]["vizConfig"]["spec"]  # ty: ignore[not-subscriptable]
+                nv = viz["fieldConfig"]["defaults"].get("noValue", "")
+                self.assertTrue(nv, f"panel {title!r} has no noValue empty state")
                 self.assertRegex(
                     nv,
                     CONFIG_KEY_RE,
-                    "panel %r's empty state names no config key. An operator has to "
+                    f"panel {title!r}'s empty state names no config key. An operator has to "
                     "be told what to turn on; presence cannot tell them WHY it is "
-                    "off (#385)." % title,
+                    "off (#385).",
                 )
 
     def test_empty_states_do_not_assert_a_cause(self):
@@ -545,8 +550,8 @@ class EmptyStateTest(unittest.TestCase):
                 self.assertNotRegex(
                     nv,
                     banned,
-                    "panel %r's empty state asserts a cause. Absence cannot "
-                    "distinguish disabled from unsupported from never-deployed." % title,
+                    f"panel {title!r}'s empty state asserts a cause. Absence cannot "
+                    "distinguish disabled from unsupported from never-deployed.",
                 )
 
 
@@ -569,9 +574,9 @@ class TailnetFilterTest(unittest.TestCase):
         self.assertEqual(
             sorted(set(unfiltered)),
             [],
-            "panel(s) %s in the new rows ignore the Tailnet/Provider variables, so "
+            f"panel(s) {sorted(set(unfiltered))} in the new rows ignore the Tailnet/Provider variables, so "
             "on a multi-tailnet deployment they silently blend every tailnet's "
-            "series together" % sorted(set(unfiltered)),
+            "series together",
         )
 
     def test_new_loki_panels_filter_by_tailnet(self):

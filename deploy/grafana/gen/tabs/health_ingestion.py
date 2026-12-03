@@ -69,31 +69,28 @@ questions. Those panels stay separate.
 """
 
 from builder import (
-    bargauge_opts,
     CFG_DOC,
-    hq,
     LOKI_TN,
+    RI,
+    STATE_KEY,
+    WIN_FAST,
+    bargauge_opts,
+    hq,
     loki_t,
     lot,
-    organize,
     panel,
     prom_t,
     q_hist,
-    RI,
     row,
     sel,
     sentinel,
-    STATE_KEY,
     stat_opts,
-    TBL_NOISE,
     thr,
     ts_custom,
     ts_opts,
     vmap,
-    WIN_FAST,
-    WIN_SLOW,
 )
-from maps import bool_map, BOOL_HEALTHY_ON
+from maps import BOOL_HEALTHY_ON, bool_map
 
 # Empty-state copy, carried over verbatim from tabs/diagnostics.py (#526 — this
 # tab does not edit that file, but the prerequisite wording is still accurate
@@ -168,11 +165,13 @@ def tab_health_ingestion(scope):
                 "stat",
                 [
                     prom_t(
-                        "max(%s)" % lot("tailscale2otel_objectstore_cursor_age_seconds"),
+                        "max({})".format(lot("tailscale2otel_objectstore_cursor_age_seconds")),
                         legend="cursor age",
                     ),
                     prom_t(
-                        "max(%s)" % lot("tailscale2otel_objectstore_discovered_newest_age_seconds"),
+                        "max({})".format(
+                            lot("tailscale2otel_objectstore_discovered_newest_age_seconds")
+                        ),
                         legend="newest object age",
                         refid="B",
                     ),
@@ -196,7 +195,7 @@ def tab_health_ingestion(scope):
             panel(
                 "Object-store gaps clear",
                 "stat",
-                [prom_t("min(%s)" % lot("tailscale2otel_objectstore_gap_healthy_ratio"))],
+                [prom_t("min({})".format(lot("tailscale2otel_objectstore_gap_healthy_ratio")))],
                 mappings=bool_map("GAPS", "CLEAN", "red", "green"),
                 thresholds=thr([(None, "red"), (1, "green")]),
                 options=stat_opts(color="background"),
@@ -211,7 +210,7 @@ def tab_health_ingestion(scope):
             panel(
                 "Object listing complete",
                 "stat",
-                [prom_t("max(%s)" % lot("tailscale2otel_objectstore_scan_truncated_ratio"))],
+                [prom_t("max({})".format(lot("tailscale2otel_objectstore_scan_truncated_ratio")))],
                 mappings=bool_map("complete", "truncated", "green", "red"),
                 thresholds=thr([(None, "green"), (1, "red")]),
                 options=stat_opts(color="background"),
@@ -300,21 +299,21 @@ def tab_health_ingestion(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum(rate(tailscale2otel_objectstore_objects_total[%s]))" % RI,
+                        f"sum(rate(tailscale2otel_objectstore_objects_total[{RI}]))",
                         legend="objects/s",
                     ),
                     prom_t(
-                        "sum(rate(tailscale2otel_objectstore_records_total[%s]))" % RI,
+                        f"sum(rate(tailscale2otel_objectstore_records_total[{RI}]))",
                         legend="records/s",
                         refid="B",
                     ),
                     prom_t(
-                        "sum(rate(tailscale2otel_objectstore_bytes_total[%s]))" % RI,
+                        f"sum(rate(tailscale2otel_objectstore_bytes_total[{RI}]))",
                         legend="compressed read",
                         refid="C",
                     ),
                     prom_t(
-                        "sum(rate(tailscale2otel_objectstore_decompressed_bytes_total[%s]))" % RI,
+                        f"sum(rate(tailscale2otel_objectstore_decompressed_bytes_total[{RI}]))",
                         legend="decompressed",
                         refid="D",
                     ),
@@ -352,17 +351,16 @@ def tab_health_ingestion(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (reason) (rate(tailscale2otel_objectstore_skipped_total[%s]))" % RI,
+                        f"sum by (reason) (rate(tailscale2otel_objectstore_skipped_total[{RI}]))",
                         legend="skipped {{reason}}",
                     ),
                     prom_t(
-                        "sum(rate(tailscale2otel_objectstore_retries_total[%s]))" % RI,
+                        f"sum(rate(tailscale2otel_objectstore_retries_total[{RI}]))",
                         legend="retries/s",
                         refid="B",
                     ),
                     prom_t(
-                        "sum by (limit) (rate(tailscale2otel_objectstore_expansion_limit_failures_total[%s]))"
-                        % RI,
+                        f"sum by (limit) (rate(tailscale2otel_objectstore_expansion_limit_failures_total[{RI}]))",
                         legend="limit-stopped {{limit}}",
                         refid="C",
                     ),
@@ -412,8 +410,7 @@ def tab_health_ingestion(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (operation, outcome) (rate(tailscale2otel_objectstore_requests_total[%s]))"
-                        % RI,
+                        f"sum by (operation, outcome) (rate(tailscale2otel_objectstore_requests_total[{RI}]))",
                         legend="{{operation}} {{outcome}}",
                     ),
                     prom_t(
@@ -474,13 +471,11 @@ def tab_health_ingestion(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_tailnet, signal) (increase(tailscale2otel_ingress_wal_permanent_drops_total[%s]))"
-                        % RI,
+                        f"sum by (tailscale_tailnet, signal) (increase(tailscale2otel_ingress_wal_permanent_drops_total[{RI}]))",
                         legend="{{tailscale_tailnet}} {{signal}}",
                     ),
                     prom_t(
-                        "sum by (tailscale_tailnet, source) (increase(tailscale2otel_ingress_wal_expired_entries_total[%s]))"
-                        % RI,
+                        f"sum by (tailscale_tailnet, source) (increase(tailscale2otel_ingress_wal_expired_entries_total[{RI}]))",
                         legend="{{tailscale_tailnet}} expired {{source}} entries",
                         refid="B",
                     ),
@@ -609,13 +604,11 @@ def tab_health_ingestion(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_collector, tailscale_subrequest) (rate(tailscale2otel_subrequest_attempts_total[%s]))"
-                        % RI,
+                        f"sum by (tailscale_collector, tailscale_subrequest) (rate(tailscale2otel_subrequest_attempts_total[{RI}]))",
                         legend="attempts {{tailscale_collector}}/{{tailscale_subrequest}}",
                     ),
                     prom_t(
-                        "sum by (tailscale_subrequest, tailscale_api_state) (rate(tailscale2otel_subrequest_failures_total[%s]))"
-                        % RI,
+                        f"sum by (tailscale_subrequest, tailscale_api_state) (rate(tailscale2otel_subrequest_failures_total[{RI}]))",
                         legend="failures {{tailscale_subrequest}}/{{tailscale_api_state}}",
                         refid="B",
                     ),
@@ -640,8 +633,9 @@ def tab_health_ingestion(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "min by (tailscale_collector, tailscale_subrequest) (%s)"
-                        % lot("tailscale2otel_subrequest_coverage_ratio"),
+                        "min by (tailscale_collector, tailscale_subrequest) ({})".format(
+                            lot("tailscale2otel_subrequest_coverage_ratio")
+                        ),
                         legend="{{tailscale_collector}} / {{tailscale_subrequest}}",
                     )
                 ],
@@ -667,7 +661,7 @@ def tab_health_ingestion(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (type) (rate(tailscale_stream_records_total[%s]))" % RI,
+                        f"sum by (type) (rate(tailscale_stream_records_total[{RI}]))",
                         legend="records {{type}}",
                     )
                 ],
@@ -685,11 +679,11 @@ def tab_health_ingestion(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (reason) (rate(tailscale_stream_rejected_total[%s]))" % RI,
+                        f"sum by (reason) (rate(tailscale_stream_rejected_total[{RI}]))",
                         legend="rejected {{reason}}",
                     ),
                     prom_t(
-                        "sum by (type) (rate(tailscale_stream_decode_errors_total[%s]))" % RI,
+                        f"sum by (type) (rate(tailscale_stream_decode_errors_total[{RI}]))",
                         legend="decode error {{type}}",
                         refid="B",
                     ),
@@ -713,12 +707,11 @@ def tab_health_ingestion(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_webhook_type) (rate(tailscale_webhook_events_total[%s]))"
-                        % RI,
+                        f"sum by (tailscale_webhook_type) (rate(tailscale_webhook_events_total[{RI}]))",
                         legend="accepted {{tailscale_webhook_type}}",
                     ),
                     prom_t(
-                        "sum by (reason) (rate(tailscale_webhook_rejected_total[%s]))" % RI,
+                        f"sum by (reason) (rate(tailscale_webhook_rejected_total[{RI}]))",
                         legend="rejected {{reason}}",
                         refid="B",
                     ),
@@ -790,11 +783,11 @@ def tab_health_ingestion(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (reason) (rate(tailscale_stream_rejected_total[%s]))" % RI,
+                        f"sum by (reason) (rate(tailscale_stream_rejected_total[{RI}]))",
                         legend="stream {{reason}}",
                     ),
                     prom_t(
-                        "sum by (reason) (rate(tailscale_webhook_rejected_total[%s]))" % RI,
+                        f"sum by (reason) (rate(tailscale_webhook_rejected_total[{RI}]))",
                         legend="webhook {{reason}}",
                         refid="B",
                     ),
@@ -820,11 +813,9 @@ def tab_health_ingestion(scope):
                 "Stream records accepted vs skipped/s",
                 "timeseries",
                 [
+                    prom_t(f"sum(rate(tailscale_stream_records_total[{RI}]))", legend="accepted/s"),
                     prom_t(
-                        "sum(rate(tailscale_stream_records_total[%s]))" % RI, legend="accepted/s"
-                    ),
-                    prom_t(
-                        "sum by (reason) (rate(tailscale_stream_skipped_total[%s]))" % RI,
+                        f"sum by (reason) (rate(tailscale_stream_skipped_total[{RI}]))",
                         legend="skipped {{reason}}",
                         refid="B",
                     ),
@@ -874,17 +865,14 @@ def tab_health_ingestion(scope):
                 "Webhook accepted vs duplicates & schema drift/s",
                 "timeseries",
                 [
+                    prom_t(f"sum(rate(tailscale_webhook_events_total[{RI}]))", legend="accepted/s"),
                     prom_t(
-                        "sum(rate(tailscale_webhook_events_total[%s]))" % RI, legend="accepted/s"
-                    ),
-                    prom_t(
-                        "sum(rate(tailscale_webhook_duplicates_total[%s]))" % RI,
+                        f"sum(rate(tailscale_webhook_duplicates_total[{RI}]))",
                         legend="duplicates suppressed/s",
                         refid="B",
                     ),
                     prom_t(
-                        "sum by (field, status) (rate(tailscale_webhook_schema_drift_total[%s]))"
-                        % RI,
+                        f"sum by (field, status) (rate(tailscale_webhook_schema_drift_total[{RI}]))",
                         legend="drift {{field}} {{status}}",
                         refid="C",
                     ),
@@ -915,21 +903,20 @@ def tab_health_ingestion(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (source, signal) (rate(tailscale2otel_ingest_records_total[%s]))"
-                        % RI,
+                        f"sum by (source, signal) (rate(tailscale2otel_ingest_records_total[{RI}]))",
                         legend="accepted {{source}}/{{signal}}",
                     ),
                     prom_t(
                         "sum by (source) ("
-                        'label_replace(rate(tailscale_stream_rejected_total[%(w)s]), "source", "stream", "", "") or '
-                        'label_replace(rate(tailscale_webhook_rejected_total[%(w)s]), "source", "webhook", "", "") or '
-                        'label_replace(rate(tailscale2otel_objectstore_skipped_total[%(w)s]), "source", "objectstore", "", "")'
-                        ")" % {"w": RI},
+                        f'label_replace(rate(tailscale_stream_rejected_total[{RI}]), "source", "stream", "", "") or '
+                        f'label_replace(rate(tailscale_webhook_rejected_total[{RI}]), "source", "webhook", "", "") or '
+                        f'label_replace(rate(tailscale2otel_objectstore_skipped_total[{RI}]), "source", "objectstore", "", "")'
+                        ")",
                         legend="rejected {{source}}",
                         refid="B",
                     ),
                     prom_t(
-                        "sum by (source) (rate(tailscale2otel_ingest_size_bytes_total[%s]))" % RI,
+                        f"sum by (source) (rate(tailscale2otel_ingest_size_bytes_total[{RI}]))",
                         legend="bytes {{source}}",
                         refid="C",
                     ),
@@ -973,19 +960,18 @@ def tab_health_ingestion(scope):
                     ),
                     prom_t(
                         "histogram_quantile(0.95, sum by (le, source, signal) "
-                        "(rate(tailscale2otel_ingest_event_age_seconds_bucket[%s])))" % RI,
+                        f"(rate(tailscale2otel_ingest_event_age_seconds_bucket[{RI}])))",
                         legend="p95 age {{source}}/{{signal}}",
                         refid="B",
                     ),
                     prom_t(
                         "histogram_quantile(0.95, sum by (le, source, signal) "
-                        "(rate(tailscale2otel_ingest_capture_delay_seconds_bucket[%s])))" % RI,
+                        f"(rate(tailscale2otel_ingest_capture_delay_seconds_bucket[{RI}])))",
                         legend="p95 capture delay {{source}}/{{signal}}",
                         refid="C",
                     ),
                     prom_t(
-                        "sum by (source, signal) (rate(tailscale2otel_ingest_timestamp_skew_total[%s]))"
-                        % RI,
+                        f"sum by (source, signal) (rate(tailscale2otel_ingest_timestamp_skew_total[{RI}]))",
                         legend="skew {{source}}/{{signal}}",
                         refid="D",
                     ),
@@ -1027,11 +1013,11 @@ def tab_health_ingestion(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (dedup_set) (rate(tailscale2otel_dedup_hits_total[%s]))" % RI,
+                        f"sum by (dedup_set) (rate(tailscale2otel_dedup_hits_total[{RI}]))",
                         legend="hits {{dedup_set}}",
                     ),
                     prom_t(
-                        "sum by (dedup_set) (rate(tailscale2otel_dedup_evictions_total[%s]))" % RI,
+                        f"sum by (dedup_set) (rate(tailscale2otel_dedup_evictions_total[{RI}]))",
                         legend="evictions {{dedup_set}}",
                         refid="B",
                     ),
@@ -1107,9 +1093,8 @@ def tab_health_ingestion(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "sum by (signal) (last_over_time(tailscale2otel_processor_queue_size_ratio[%s])) / "
-                        "clamp_min(sum by (signal) (last_over_time(tailscale2otel_processor_queue_capacity_ratio[%s])), 1)"
-                        % (WIN_FAST, WIN_FAST),
+                        f"sum by (signal) (last_over_time(tailscale2otel_processor_queue_size_ratio[{WIN_FAST}])) / "
+                        f"clamp_min(sum by (signal) (last_over_time(tailscale2otel_processor_queue_capacity_ratio[{WIN_FAST}])), 1)",
                         legend="{{signal}}",
                     )
                 ],
@@ -1133,8 +1118,7 @@ def tab_health_ingestion(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (signal, reason) (rate(tailscale2otel_processor_dropped_total[%s]))"
-                        % RI,
+                        f"sum by (signal, reason) (rate(tailscale2otel_processor_dropped_total[{RI}]))",
                         legend="{{signal}} {{reason}}",
                     )
                 ],
@@ -1164,11 +1148,11 @@ def tab_health_ingestion(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (field) (rate(tailscale2otel_log_record_truncated_total[%s]))" % RI,
+                        f"sum by (field) (rate(tailscale2otel_log_record_truncated_total[{RI}]))",
                         legend="records {{field}}",
                     ),
                     prom_t(
-                        "sum by (field) (rate(tailscale2otel_log_truncated_bytes_total[%s]))" % RI,
+                        f"sum by (field) (rate(tailscale2otel_log_truncated_bytes_total[{RI}]))",
                         legend="bytes {{field}}",
                         refid="B",
                     ),
@@ -1210,13 +1194,14 @@ def tab_health_ingestion(scope):
                 "stat",
                 [
                     prom_t(
-                        "min(%s)"
-                        % lot(
-                            sel(
-                                "tailscale2otel_scrape_success_ratio",
-                                'tailscale_collector="auditlogs"',
-                            ),
-                            WIN_FAST,
+                        "min({})".format(
+                            lot(
+                                sel(
+                                    "tailscale2otel_scrape_success_ratio",
+                                    'tailscale_collector="auditlogs"',
+                                ),
+                                WIN_FAST,
+                            )
                         )
                     )
                 ],
@@ -1240,7 +1225,9 @@ def tab_health_ingestion(scope):
                 "stat",
                 [
                     prom_t(
-                        "sum(increase(%s[$__range]))" % sel("tailscale_config_audit_events_total"),
+                        "sum(increase({}[$__range]))".format(
+                            sel("tailscale_config_audit_events_total")
+                        ),
                         instant=True,
                     )
                 ],
@@ -1260,8 +1247,7 @@ def tab_health_ingestion(scope):
                 "stat",
                 [
                     loki_t(
-                        "sum(count_over_time(%s | event_name=`tailscale.config.audit` [$__range]))"
-                        % LOKI_TN,
+                        f"sum(count_over_time({LOKI_TN} | event_name=`tailscale.config.audit` [$__range]))",
                         instant=True,
                     )
                 ],
@@ -1281,8 +1267,7 @@ def tab_health_ingestion(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (error_type) (rate(%s[%s]))"
-                        % (
+                        "sum by (error_type) (rate({}[{}]))".format(
                             sel(
                                 "tailscale2otel_scrape_errors_total",
                                 'tailscale_collector="auditlogs"',
@@ -1293,14 +1278,16 @@ def tab_health_ingestion(scope):
                         refid="A",
                     ),
                     prom_t(
-                        "sum by (reason) (rate(%s[%s]))"
-                        % (sel("tailscale_stream_rejected_total"), RI),
+                        "sum by (reason) (rate({}[{}]))".format(
+                            sel("tailscale_stream_rejected_total"), RI
+                        ),
                         legend="stream {{reason}}",
                         refid="B",
                     ),
                     prom_t(
-                        "sum by (reason) (rate(%s[%s]))"
-                        % (sel("tailscale_webhook_rejected_total"), RI),
+                        "sum by (reason) (rate({}[{}]))".format(
+                            sel("tailscale_webhook_rejected_total"), RI
+                        ),
                         legend="webhook {{reason}}",
                         refid="C",
                     ),
@@ -1386,7 +1373,7 @@ def tab_health_ingestion(scope):
                 [
                     prom_t(
                         "sum by (field, status) "
-                        "(rate(tailscale_config_audit_schema_drift_total[%s]))" % RI,
+                        f"(rate(tailscale_config_audit_schema_drift_total[{RI}]))",
                         legend="{{field}} / {{status}}",
                     )
                 ],

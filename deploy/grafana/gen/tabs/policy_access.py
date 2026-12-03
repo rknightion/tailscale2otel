@@ -17,6 +17,7 @@ one, which is the wrong answer for "why is there no validation result").
 """
 
 from builder import (
+    WIN_SLOW,
     acl_change_evidence,
     bargauge_opts,
     loki_t,
@@ -27,7 +28,6 @@ from builder import (
     row,
     stat_opts,
     thr,
-    WIN_SLOW,
 )
 from maps import BOOL_HEALTHY_ON
 
@@ -48,7 +48,7 @@ LOKI_TN = (
 
 def sel(metric, extra=""):
     """`<metric>{<tailnet/provider filter>[, <extra>]}` — the filtered selector."""
-    return "%s{%s%s}" % (metric, TNP, (", " + extra) if extra else "")
+    return "{}{{{}{}}}".format(metric, TNP, (", " + extra) if extra else "")
 
 
 def tab_policy_access(scope):
@@ -81,7 +81,7 @@ def tab_policy_access(scope):
             panel(
                 "ACL size",
                 "stat",
-                [prom_t("max(%s)" % lot(sel("tailscale_acl_size_bytes"), WIN_SLOW))],
+                [prom_t("max({})".format(lot(sel("tailscale_acl_size_bytes"), WIN_SLOW)))],
                 unit="bytes",
                 options=stat_opts(),
                 desc="Serialized size of the active policy file. Useful as a change detector "
@@ -96,8 +96,9 @@ def tab_policy_access(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "max by (tailscale_acl_section) (%s)"
-                        % lot(sel("tailscale_acl_rules_ratio"), WIN_SLOW),
+                        "max by (tailscale_acl_section) ({})".format(
+                            lot(sel("tailscale_acl_rules_ratio"), WIN_SLOW)
+                        ),
                         legend="{{tailscale_acl_section}}",
                     )
                 ],
@@ -116,8 +117,7 @@ def tab_policy_access(scope):
                 "bargauge",
                 [
                     prom_t(
-                        'sum by (tailscale_acl_autoapprover_kind) (%s) or on() label_replace(0 * count(%s), "tailscale_acl_autoapprover_kind", "none", "", "")'
-                        % (
+                        'sum by (tailscale_acl_autoapprover_kind) ({}) or on() label_replace(0 * count({}), "tailscale_acl_autoapprover_kind", "none", "", "")'.format(
                             lot(sel("tailscale_acl_autoapprovers_ratio"), WIN_SLOW),
                             lot(sel("tailscale_acl_size_bytes"), WIN_SLOW),
                         ),
@@ -138,8 +138,9 @@ def tab_policy_access(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "sum by (tailscale_acl_section) (%s)"
-                        % lot(sel("tailscale_acl_posture_gated_rules_ratio"), WIN_SLOW),
+                        "sum by (tailscale_acl_section) ({})".format(
+                            lot(sel("tailscale_acl_posture_gated_rules_ratio"), WIN_SLOW)
+                        ),
                         legend="{{tailscale_acl_section}}",
                     )
                 ],
@@ -161,7 +162,7 @@ def tab_policy_access(scope):
             panel(
                 "ACL policy validated",
                 "stat",
-                [prom_t("min(%s)" % lot(sel("tailscale_acl_validation_ok_ratio"), WIN_SLOW))],
+                [prom_t("min({})".format(lot(sel("tailscale_acl_validation_ok_ratio"), WIN_SLOW)))],
                 mappings=BOOL_HEALTHY_ON,
                 thresholds=thr([(None, "red"), (1, "green")]),
                 options=stat_opts(color="background"),
@@ -184,16 +185,21 @@ def tab_policy_access(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "max(%s)" % lot(sel("tailscale_acl_validation_errors_ratio"), WIN_SLOW),
+                        "max({})".format(
+                            lot(sel("tailscale_acl_validation_errors_ratio"), WIN_SLOW)
+                        ),
                         legend="errors",
                     ),
                     prom_t(
-                        "max(%s)" % lot(sel("tailscale_acl_validation_warnings_ratio"), WIN_SLOW),
+                        "max({})".format(
+                            lot(sel("tailscale_acl_validation_warnings_ratio"), WIN_SLOW)
+                        ),
                         legend="warnings",
                     ),
                     prom_t(
-                        "max(%s)"
-                        % lot(sel("tailscale_acl_validation_test_failures_ratio"), WIN_SLOW),
+                        "max({})".format(
+                            lot(sel("tailscale_acl_validation_test_failures_ratio"), WIN_SLOW)
+                        ),
                         legend="test failures",
                     ),
                 ],
@@ -215,7 +221,7 @@ def tab_policy_access(scope):
                 [
                     loki_t(
                         "sum by (tailscale_acl_validation_kind) (count_over_time("
-                        "%s | event_name=`tailscale.acl.validation_issue` [$__range]))" % LOKI_TN,
+                        f"{LOKI_TN} | event_name=`tailscale.acl.validation_issue` [$__range]))",
                         instant=True,
                     )
                 ],
@@ -251,8 +257,7 @@ def tab_policy_access(scope):
                 "logs",
                 [
                     loki_t(
-                        "%s | event_name=`tailscale.acl.policy_snapshot` |~ `$log_filter`"
-                        % LOKI_TN,
+                        f"{LOKI_TN} | event_name=`tailscale.acl.policy_snapshot` |~ `$log_filter`",
                         maxlines=500,
                     )
                 ],
@@ -277,7 +282,7 @@ def tab_policy_access(scope):
                 "logs",
                 [
                     loki_t(
-                        "%s | event_name=`tailscale.acl.policy_diff` |~ `$log_filter`" % LOKI_TN,
+                        f"{LOKI_TN} | event_name=`tailscale.acl.policy_diff` |~ `$log_filter`",
                         maxlines=200,
                     )
                 ],

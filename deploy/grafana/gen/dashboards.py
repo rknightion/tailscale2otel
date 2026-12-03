@@ -21,29 +21,28 @@ was called "-overview" in the first place.
 
 import collections
 
-from tabs.tailnet_overview import tab_tailnet_overview
+from tabs.cardinality import tab_cardinality
+from tabs.devices_connectivity import tab_devices_connectivity
 from tabs.devices_inventory import tab_devices_inventory
 from tabs.devices_posture import tab_devices_posture
-from tabs.devices_connectivity import tab_devices_connectivity
+from tabs.health_collection import tab_health_collection
+from tabs.health_delivery import tab_health_delivery
+from tabs.health_ingestion import tab_health_ingestion
+from tabs.health_overview import tab_health_overview
+from tabs.health_runtime import tab_health_runtime
+from tabs.k8saudit import tab_k8saudit
 from tabs.network import tab_network
-from tabs.security_audit_trail import tab_security_audit_trail
-from tabs.security_risk import tab_security_risk
-from tabs.security_compliance import tab_security_compliance
-from tabs.security_identity import tab_security_identity
+from tabs.nodemetrics import tab_nodemetrics
 from tabs.policy_access import tab_policy_access
 from tabs.policy_dns import tab_policy_dns
 from tabs.policy_identity import tab_policy_identity
 from tabs.policy_integrations import tab_policy_integrations
 from tabs.policy_pam import tab_policy_pam
-from tabs.k8saudit import tab_k8saudit
-from tabs.nodemetrics import tab_nodemetrics
-from tabs.health_overview import tab_health_overview
-from tabs.health_collection import tab_health_collection
-from tabs.health_ingestion import tab_health_ingestion
-from tabs.health_delivery import tab_health_delivery
-from tabs.health_runtime import tab_health_runtime
-from tabs.cardinality import tab_cardinality
-
+from tabs.security_audit_trail import tab_security_audit_trail
+from tabs.security_compliance import tab_security_compliance
+from tabs.security_identity import tab_security_identity
+from tabs.security_risk import tab_security_risk
+from tabs.tailnet_overview import tab_tailnet_overview
 
 # --- the layout vocabulary --------------------------------------------------
 #

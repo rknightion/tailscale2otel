@@ -45,6 +45,8 @@ indistinguishable on screen from a correctly-gated empty row.
 """
 
 from builder import (
+    PII,
+    WIN_SLOW,
     autogrid_row,
     bargauge_opts,
     hq,
@@ -53,7 +55,6 @@ from builder import (
     lot,
     organize,
     panel,
-    PII,
     pii_sentinel,
     prom_t,
     row,
@@ -62,7 +63,6 @@ from builder import (
     thr,
     ts_custom,
     ts_opts,
-    WIN_SLOW,
 )
 
 # Scrape-transport columns, excluded from every operator-facing table (#392).
@@ -92,16 +92,14 @@ def tab_security_identity(scope):
     sentinel("has_invites_dev", "tailscale_device_invites_count_ratio", scope)
     pii_sentinel(
         "pii_actor",
-        '(%s{category="emails"} == 0) and ignoring(category) (%s{category="user_display_names"} == 0)'
-        % (PII, PII),
+        f'({PII}{{category="emails"}} == 0) and ignoring(category) ({PII}{{category="user_display_names"}} == 0)',
         scope,
     )
     # Same expression as tabs/fleet.py's DASHBOARD-scoped declaration — kept
     # byte-identical on purpose so the two never diverge into two meanings.
     pii_sentinel(
         "pii_perdevice",
-        '(%s{category="hostnames"} == 0) and ignoring(category) (%s{category="node_ids"} == 0)'
-        % (PII, PII),
+        f'({PII}{{category="hostnames"}} == 0) and ignoring(category) ({PII}{{category="node_ids"}} == 0)',
         scope,
     )
 
@@ -119,8 +117,7 @@ def tab_security_identity(scope):
             "stat",
             [
                 prom_t(
-                    "count((%s - time() < 7*86400) and (%s - time() > 0)) or vector(0)"
-                    % (_DK, _DK),
+                    f"count(({_DK} - time() < 7*86400) and ({_DK} - time() > 0)) or vector(0)",
                     instant=True,
                 )
             ],
@@ -136,8 +133,7 @@ def tab_security_identity(scope):
             "stat",
             [
                 prom_t(
-                    "count((%s - time() < 30*86400) and (%s - time() > 0)) or vector(0)"
-                    % (_DK, _DK),
+                    f"count(({_DK} - time() < 30*86400) and ({_DK} - time() > 0)) or vector(0)",
                     instant=True,
                 )
             ],
@@ -152,8 +148,7 @@ def tab_security_identity(scope):
             "stat",
             [
                 prom_t(
-                    "count((%s - time() < 7*86400) and (%s - time() > 0)) or vector(0)"
-                    % (_AK, _AK),
+                    f"count(({_AK} - time() < 7*86400) and ({_AK} - time() > 0)) or vector(0)",
                     instant=True,
                 )
             ],
@@ -168,8 +163,7 @@ def tab_security_identity(scope):
             "stat",
             [
                 prom_t(
-                    "count((%s - time() < 30*86400) and (%s - time() > 0)) or vector(0)"
-                    % (_AK, _AK),
+                    f"count(({_AK} - time() < 30*86400) and ({_AK} - time() > 0)) or vector(0)",
                     instant=True,
                 )
             ],
@@ -245,8 +239,7 @@ def tab_security_identity(scope):
                 "logs",
                 [
                     loki_t(
-                        '{service_name="tailscale2otel"} | event_name=~`(?:%s)` |~ `$log_filter`'
-                        % _LIFECYCLE_EVENTS,
+                        f'{{service_name="tailscale2otel"}} | event_name=~`(?:{_LIFECYCLE_EVENTS})` |~ `$log_filter`',
                         maxlines=300,
                     )
                 ],
@@ -286,8 +279,9 @@ def tab_security_identity(scope):
             "bargauge",
             [
                 prom_t(
-                    "sum by (tailscale_key_owner, tailscale_key_type) (%s)"
-                    % lot("tailscale_keys_by_owner_ratio", WIN_SLOW),
+                    "sum by (tailscale_key_owner, tailscale_key_type) ({})".format(
+                        lot("tailscale_keys_by_owner_ratio", WIN_SLOW)
+                    ),
                     legend="{{tailscale_key_owner}} / {{tailscale_key_type}}",
                 )
             ],
@@ -315,7 +309,7 @@ def tab_security_identity(scope):
                 "stat",
                 [
                     prom_t(
-                        "count(%s == 0)" % lot("tailscale_key_allowed_tags_ratio", WIN_SLOW),
+                        "count({} == 0)".format(lot("tailscale_key_allowed_tags_ratio", WIN_SLOW)),
                         instant=True,
                     )
                 ],
@@ -368,7 +362,7 @@ def tab_security_identity(scope):
                 "table",
                 [
                     prom_t(
-                        "%s == 1" % lot("tailscale_key_scope_class_ratio", WIN_SLOW),
+                        "{} == 1".format(lot("tailscale_key_scope_class_ratio", WIN_SLOW)),
                         instant=True,
                         fmt="table",
                     )
@@ -403,7 +397,7 @@ def tab_security_identity(scope):
                 "table",
                 [
                     prom_t(
-                        "%s == 1" % lot("tailscale_key_tag_scope_ratio", WIN_SLOW),
+                        "{} == 1".format(lot("tailscale_key_tag_scope_ratio", WIN_SLOW)),
                         instant=True,
                         fmt="table",
                     )
@@ -504,7 +498,9 @@ def tab_security_identity(scope):
                 "stat",
                 [
                     prom_t(
-                        "max(%s)" % lot("tailscale_contact_needs_verification_ratio", WIN_SLOW),
+                        "max({})".format(
+                            lot("tailscale_contact_needs_verification_ratio", WIN_SLOW)
+                        ),
                         instant=True,
                     )
                 ],
@@ -537,8 +533,9 @@ def tab_security_identity(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_device_invite_accepted) (%s)"
-                        % lot("tailscale_device_invites_count_ratio"),
+                        "sum by (tailscale_device_invite_accepted) ({})".format(
+                            lot("tailscale_device_invites_count_ratio")
+                        ),
                         legend="accepted={{tailscale_device_invite_accepted}}",
                     )
                 ],
@@ -558,9 +555,10 @@ def tab_security_identity(scope):
                 "stat",
                 [
                     prom_t(
-                        "sum(%s) or vector(0)"
-                        % lot(
-                            'tailscale_device_invites_count_ratio{tailscale_device_invite_allow_exit_node="true"}'
+                        "sum({}) or vector(0)".format(
+                            lot(
+                                'tailscale_device_invites_count_ratio{tailscale_device_invite_allow_exit_node="true"}'
+                            )
                         ),
                         instant=True,
                     )
@@ -581,9 +579,10 @@ def tab_security_identity(scope):
                 "stat",
                 [
                     prom_t(
-                        "sum(%s) or vector(0)"
-                        % lot(
-                            'tailscale_device_invites_count_ratio{tailscale_device_invite_multi_use="true"}'
+                        "sum({}) or vector(0)".format(
+                            lot(
+                                'tailscale_device_invites_count_ratio{tailscale_device_invite_multi_use="true"}'
+                            )
                         ),
                         instant=True,
                     )

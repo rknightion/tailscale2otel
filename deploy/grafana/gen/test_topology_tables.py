@@ -2,6 +2,7 @@
 """Topology relationships must remain distinct, native table columns."""
 
 import unittest
+
 import build
 
 

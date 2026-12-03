@@ -36,15 +36,17 @@ empty row, so referencing without declaring is not an option.
 """
 
 from builder import (
-    joined,
+    PII,
+    WIN_FAST,
+    WIN_SLOW,
     autogrid_row,
-    bargauge_opts,
     barchart_opts,
+    bargauge_opts,
+    joined,
     lot,
     merge,
     organize,
     panel,
-    PII,
     pii_sentinel,
     prom_t,
     row,
@@ -53,10 +55,9 @@ from builder import (
     thr,
     ts_custom,
     ts_opts,
-    WIN_FAST,
-    WIN_SLOW,
 )
 from maps import BOOL_HEALTHY_ON
+
 from tabs._devices_common import flag_map, host_drilldown
 
 _NO_CONNECTIVITY = (
@@ -68,7 +69,7 @@ TNP = 'tailscale_tailnet=~"$tailnet", tailscale2otel_provider=~"$provider"'
 
 
 def sel(metric, extra=""):
-    return "%s{%s%s}" % (metric, TNP, (", " + extra) if extra else "")
+    return "{}{{{}{}}}".format(metric, TNP, (", " + extra) if extra else "")
 
 
 def tab_devices_connectivity(scope):
@@ -79,8 +80,7 @@ def tab_devices_connectivity(scope):
     sentinel("has_derp", "tailscale_device_derp_latency_seconds", scope)
     pii_sentinel(
         "pii_perdevice",
-        '(%s{category="hostnames"} == 0) and ignoring(category) (%s{category="node_ids"} == 0)'
-        % (PII, PII),
+        f'({PII}{{category="hostnames"}} == 0) and ignoring(category) ({PII}{{category="node_ids"}} == 0)',
         scope,
     )
     pii_sentinel("pii_topology", PII + '{category="network_topology"} == 0', scope)
@@ -106,8 +106,7 @@ def tab_devices_connectivity(scope):
                 "stat",
                 [
                     prom_t(
-                        "%s / on() group_left() sum(%s)"
-                        % (
+                        "{} / on() group_left() sum({})".format(
                             lot("tailscale_devices_direct_capable_ratio"),
                             lot("tailscale_devices_count_ratio"),
                         )
@@ -129,8 +128,7 @@ def tab_devices_connectivity(scope):
                 "stat",
                 [
                     prom_t(
-                        "%s / on() group_left() sum(%s)"
-                        % (
+                        "{} / on() group_left() sum({})".format(
                             lot("tailscale_devices_hard_nat_ratio"),
                             lot("tailscale_devices_count_ratio"),
                         )
@@ -153,8 +151,9 @@ def tab_devices_connectivity(scope):
                 "barchart",
                 [
                     prom_t(
-                        "sum by (tailscale_connectivity_capability) (max by (tailscale_connectivity_capability) (%s))"
-                        % lot("tailscale_devices_client_supports_ratio", WIN_SLOW),
+                        "sum by (tailscale_connectivity_capability) (max by (tailscale_connectivity_capability) ({}))".format(
+                            lot("tailscale_devices_client_supports_ratio", WIN_SLOW)
+                        ),
                         instant=True,
                         fmt="table",
                     )
@@ -175,8 +174,7 @@ def tab_devices_connectivity(scope):
                 "stat",
                 [
                     prom_t(
-                        "count(%s == 1) / clamp_min(count(%s), 1)"
-                        % (
+                        "count({} == 1) / clamp_min(count({}), 1)".format(
                             lot("tailscale_device_connectivity_direct_capable_ratio"),
                             lot("tailscale_device_connectivity_direct_capable_ratio"),
                         )
@@ -201,8 +199,7 @@ def tab_devices_connectivity(scope):
                 "stat",
                 [
                     prom_t(
-                        "count(%s == 1) / clamp_min(count(%s), 1)"
-                        % (
+                        "count({} == 1) / clamp_min(count({}), 1)".format(
                             lot("tailscale_device_connectivity_ipv6_ratio"),
                             lot("tailscale_device_connectivity_ipv6_ratio"),
                         )
@@ -226,8 +223,7 @@ def tab_devices_connectivity(scope):
                 "stat",
                 [
                     prom_t(
-                        "count(%s == 0) or (0 * count(%s))"
-                        % (
+                        "count({} == 0) or (0 * count({}))".format(
                             lot("tailscale_device_connectivity_udp_ratio"),
                             lot("tailscale_device_connectivity_udp_ratio"),
                         )
@@ -249,11 +245,13 @@ def tab_devices_connectivity(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "quantile(0.5, %s)" % lot("tailscale_device_connectivity_endpoints_ratio"),
+                        "quantile(0.5, {})".format(
+                            lot("tailscale_device_connectivity_endpoints_ratio")
+                        ),
                         legend="p50",
                     ),
                     prom_t(
-                        "max(%s)" % lot("tailscale_device_connectivity_endpoints_ratio"),
+                        "max({})".format(lot("tailscale_device_connectivity_endpoints_ratio")),
                         legend="max",
                     ),
                 ],
@@ -273,11 +271,10 @@ def tab_devices_connectivity(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum(%(lot_hnat)s) / on() group_left() sum(%(lot_cnt)s)"
-                        % {
-                            "lot_hnat": lot(sel("tailscale_devices_hard_nat_ratio"), WIN_FAST),
-                            "lot_cnt": lot(sel("tailscale_devices_count_ratio"), WIN_FAST),
-                        },
+                        "sum({lot_hnat}) / on() group_left() sum({lot_cnt})".format(
+                            lot_hnat=lot(sel("tailscale_devices_hard_nat_ratio"), WIN_FAST),
+                            lot_cnt=lot(sel("tailscale_devices_count_ratio"), WIN_FAST),
+                        ),
                         legend="hard-NAT fraction",
                     )
                 ],
@@ -300,7 +297,7 @@ def tab_devices_connectivity(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum(%s)" % sel("tailscaled_peer_relay_endpoints"),
+                        "sum({})".format(sel("tailscaled_peer_relay_endpoints")),
                         legend="configured endpoints",
                     )
                 ],
@@ -391,8 +388,9 @@ def tab_devices_connectivity(scope):
             "table",
             [
                 prom_t(
-                    "%s == 1"
-                    % lot('tailscale_device_connectivity_hard_nat_ratio{host_name=~"$host_name"}'),
+                    "{} == 1".format(
+                        lot('tailscale_device_connectivity_hard_nat_ratio{host_name=~"$host_name"}')
+                    ),
                     instant=True,
                     fmt="table",
                 )
@@ -410,10 +408,11 @@ def tab_devices_connectivity(scope):
             "stat",
             [
                 prom_t(
-                    "sum(%s) or vector(0)"
-                    % lot(
-                        'tailscale_exit_nodes_count_ratio{tailscale_exit_node_state="advertised"}',
-                        WIN_SLOW,
+                    "sum({}) or vector(0)".format(
+                        lot(
+                            'tailscale_exit_nodes_count_ratio{tailscale_exit_node_state="advertised"}',
+                            WIN_SLOW,
+                        )
                     )
                 )
             ],
@@ -426,10 +425,11 @@ def tab_devices_connectivity(scope):
             "stat",
             [
                 prom_t(
-                    "sum(%s) or vector(0)"
-                    % lot(
-                        'tailscale_exit_nodes_count_ratio{tailscale_exit_node_state="enabled"}',
-                        WIN_SLOW,
+                    "sum({}) or vector(0)".format(
+                        lot(
+                            'tailscale_exit_nodes_count_ratio{tailscale_exit_node_state="enabled"}',
+                            WIN_SLOW,
+                        )
                     )
                 )
             ],
@@ -440,7 +440,13 @@ def tab_devices_connectivity(scope):
         panel(
             "Unapproved subnet routes",
             "stat",
-            [prom_t("max(%s) or vector(0)" % lot("tailscale_subnet_routes_unapproved", WIN_SLOW))],
+            [
+                prom_t(
+                    "max({}) or vector(0)".format(
+                        lot("tailscale_subnet_routes_unapproved", WIN_SLOW)
+                    )
+                )
+            ],
             unit="short",
             thresholds=thr([(None, "green"), (1, "yellow")]),
             options=stat_opts(color="background"),
@@ -451,7 +457,7 @@ def tab_devices_connectivity(scope):
         panel(
             "Enabled subnet routes",
             "stat",
-            [prom_t("max(%s)" % lot("tailscale_subnet_routes_enabled", WIN_SLOW))],
+            [prom_t("max({})".format(lot("tailscale_subnet_routes_enabled", WIN_SLOW)))],
             unit="short",
             options=stat_opts(color="value"),
             novalue="No subnet-route data — needs the devices collector "
@@ -469,7 +475,7 @@ def tab_devices_connectivity(scope):
         panel(
             "Advertised subnet routes",
             "stat",
-            [prom_t("max(%s)" % lot("tailscale_subnet_routes_advertised", WIN_SLOW))],
+            [prom_t("max({})".format(lot("tailscale_subnet_routes_advertised", WIN_SLOW)))],
             unit="short",
             options=stat_opts(color="value"),
             novalue="No subnet-route data — needs the devices collector "
@@ -490,8 +496,9 @@ def tab_devices_connectivity(scope):
                 "table",
                 [
                     prom_t(
-                        "%s == 1"
-                        % lot('tailscale_device_exit_node_ratio{host_name=~"$host_name"}'),
+                        "{} == 1".format(
+                            lot('tailscale_device_exit_node_ratio{host_name=~"$host_name"}')
+                        ),
                         instant=True,
                         fmt="table",
                     )
@@ -562,8 +569,9 @@ def tab_devices_connectivity(scope):
                 "barchart",
                 [
                     prom_t(
-                        "max by (tailscale_route_cidr) (%s)"
-                        % lot("tailscale_subnet_routes_routers_ratio", WIN_SLOW),
+                        "max by (tailscale_route_cidr) ({})".format(
+                            lot("tailscale_subnet_routes_routers_ratio", WIN_SLOW)
+                        ),
                         instant=True,
                         fmt="table",
                     )
@@ -614,9 +622,10 @@ def tab_devices_connectivity(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "count by (tailscale_derp_region) (max by (tailscale_derp_region, host_name) (%s))"
-                        % lot(
-                            'tailscale_device_derp_latency_seconds{tailscale_derp_preferred="true"}'
+                        "count by (tailscale_derp_region) (max by (tailscale_derp_region, host_name) ({}))".format(
+                            lot(
+                                'tailscale_device_derp_latency_seconds{tailscale_derp_preferred="true"}'
+                            )
                         ),
                         legend="{{tailscale_derp_region}}",
                     )

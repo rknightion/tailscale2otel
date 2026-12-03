@@ -1,11 +1,11 @@
 """Portable contracts over the real generated cardinality layout and queries."""
 
 import json
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 import build
-from test_query_budget import measure, _collect_leaf_tabs, _refs
+from test_query_budget import _collect_leaf_tabs, _refs, measure
 
 ROOT = Path(__file__).resolve().parents[3]
 

@@ -8,9 +8,9 @@ so the test observes the document Grafana consumes, not the scoping helper.
 
 import copy
 import json
-from pathlib import Path
 import re
 import unittest
+from pathlib import Path
 
 import build
 import dashboards
@@ -219,14 +219,14 @@ def violations(doc):
                             expected["os"] = "os_type"
                         labels = match.group("labels") or ""
                         for label, var in expected.items():
-                            if '%s=~"$%s"' % (label, var) not in labels:
+                            if f'{label}=~"${var}"' not in labels:
                                 offenders.append((identity, metric, var, labels))
                 elif ds == "${ds_loki}" and "tailscale2otel.config.advisory" not in expr:
                     for label, var in (
                         ("tailscale_tailnet", "tailnet"),
                         ("tailscale2otel_provider", "provider"),
                     ):
-                        if var in names and '%s=~"$%s"' % (label, var) not in expr:
+                        if var in names and f'{label}=~"${var}"' not in expr:
                             offenders.append((identity, ds, var, expr))
                     if (
                         panel["vizConfig"]["group"] == "logs"
@@ -503,13 +503,13 @@ class SelectorScopeTest(unittest.TestCase):
                                 'tailscale2otel_provider=~"$provider"', labels, vs["name"]
                             )
 
-                def visit(name, stack):
-                    self.assertNotIn(name, stack, (spec.uid, tab["spec"]["title"], stack, name))
+                def visit(name, stack, deps, dashboard_uid, tab_title):
+                    self.assertNotIn(name, stack, (dashboard_uid, tab_title, stack, name))
                     for dep in deps.get(name, ()):
-                        visit(dep, stack + [name])
+                        visit(dep, stack + [name], deps, dashboard_uid, tab_title)
 
                 for name in deps:
-                    visit(name, [])
+                    visit(name, [], deps, spec.uid, tab["spec"]["title"])
 
     def checkpoint_documents(self):
         # Both the assembly path and the actual generated Grafana document.
@@ -602,7 +602,7 @@ class SelectorScopeTest(unittest.TestCase):
                         if qs.get("datasource", {}).get("name") != "${ds_prometheus}":
                             continue
                         expr = qs["spec"]["expr"]
-                        if '=~"$%s"' % var in expr:
+                        if f'=~"${var}"' in expr:
                             qs["spec"]["expr"] = re.sub(r'\w+=~"\$' + var + r'"\s*,?\s*', "", expr)
                             self.assertTrue(any(x[2] == var for x in violations(doc)), var)
                             changed = True

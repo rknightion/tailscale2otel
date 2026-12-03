@@ -8,7 +8,6 @@ import unittest
 
 import build
 
-
 SUMMARY_TILES = (
     "Exporter up",
     "Collectors OK",

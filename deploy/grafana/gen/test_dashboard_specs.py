@@ -13,9 +13,10 @@ both dashboards are built out of.
 """
 
 import importlib.util
-from pathlib import Path
 import sys
 import unittest
+from pathlib import Path
+from typing import ClassVar
 
 
 def load_module(name, path):
@@ -82,7 +83,7 @@ class GroupingLevelVariables(unittest.TestCase):
     field, so a silent apiVersion downgrade would drop every scoped variable
     without erroring."""
 
-    VAR = [{"kind": "QueryVariable", "spec": {"name": "os_type"}}]
+    VAR: ClassVar[list] = [{"kind": "QueryVariable", "spec": {"name": "os_type"}}]
 
     def test_row_tab_and_domain_all_carry_variables(self):
         for node in (

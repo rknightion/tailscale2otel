@@ -7,29 +7,27 @@ network dashboard" is delivered here, on the flagship's Network & Flows tab.
 
 from builder import (
     BAR_NOISE,
+    PII,
+    RI,
+    TNP,
     bargauge_opts,
     category_bar_opts,
-    barchart_opts,
     logs_opts,
     loki_t,
     lot,
     organize,
     panel,
-    PII,
     pie_opts,
     pii_sentinel,
     prom_t,
-    RI,
     row,
     sankey_opts,
     sentinel,
     stat_opts,
     thr,
-    TNP,
     ts_custom,
     ts_opts,
 )
-
 
 # --- rollup vs raw: pick ONE path, never add them (#391) ---------------------
 #
@@ -51,7 +49,7 @@ RAW_BYTES = "tailscale_network_io_bytes_total"
 ROLLUP_PACKETS = "tailscale_network_packets_rollup_total"
 RAW_PACKETS = "tailscale_network_packets_total"
 FLOW_FILTERS = (
-    '{%s, network_transport=~"$net_transport", tailscale_traffic_type=~"$traffic_type"}' % TNP
+    f'{{{TNP}, network_transport=~"$net_transport", tailscale_traffic_type=~"$traffic_type"}}'
 )
 SANKEY_CATALOGUE = "https://grafana.com/grafana/plugins/netsage-sankey-panel/"
 
@@ -79,8 +77,8 @@ def rollup_first(shape, rollup, raw):
     function can put between them.
     """
     if shape.count("{m}") != 1:
-        raise ValueError("rollup_first shape needs exactly one {m} placeholder: %r" % shape)
-    return "%s or %s" % (shape.replace("{m}", rollup), shape.replace("{m}", raw))
+        raise ValueError(f"rollup_first shape needs exactly one {{m}} placeholder: {shape!r}")
+    return "{} or {}".format(shape.replace("{m}", rollup), shape.replace("{m}", raw))
 
 
 def talker_bar(title, metric, label, display, filt, desc):
@@ -95,7 +93,7 @@ def talker_bar(title, metric, label, display, filt, desc):
         "barchart",
         [
             prom_t(
-                "topk($topn, sum by (%s) (rate(%s%s[%s])))" % (label, metric, filt, RI),
+                f"topk($topn, sum by ({label}) (rate({metric}{filt}[{RI}])))",
                 instant=True,
                 fmt="table",
             )
@@ -109,11 +107,7 @@ def talker_bar(title, metric, label, display, filt, desc):
 
 def topology_sankey(title, metric, prerequisite):
     """Top-N source-to-destination byte rate for the selected flow metric family."""
-    query = "topk($topn, sum by (tailscale_src_node, tailscale_dst_node) (rate(%s%s[%s])))" % (
-        metric,
-        FLOW_FILTERS,
-        RI,
-    )
+    query = f"topk($topn, sum by (tailscale_src_node, tailscale_dst_node) (rate({metric}{FLOW_FILTERS}[{RI}])))"
     return panel(
         title,
         "netsage-sankey-panel",
@@ -134,10 +128,9 @@ def topology_sankey(title, metric, prerequisite):
         ],
         novalue="No source/destination flow pairs in the selected interval.",
         desc=(
-            "Top-$topn source-to-destination paths by current byte rate. %s "
-            "This optional panel needs `netsage-sankey-panel` 1.1.4; install it from %s. "
+            f"Top-$topn source-to-destination paths by current byte rate. {prerequisite} "
+            f"This optional panel needs `netsage-sankey-panel` 1.1.4; install it from {SANKEY_CATALOGUE}. "
             "The adjacent native tables and bars remain available when the plugin is absent."
-            % (prerequisite, SANKEY_CATALOGUE)
         ),
     )
 
@@ -151,11 +144,7 @@ ROLLUP_TOPOLOGY_EMPTY = (
 
 def rollup_topology_table():
     """Keep endpoints as independent fields, including equal and delimiter-bearing names."""
-    query = "topk($topn, sum by (tailscale_src_node, tailscale_dst_node) (rate(%s%s[%s])))" % (
-        ROLLUP_BYTES,
-        FLOW_FILTERS,
-        RI,
-    )
+    query = f"topk($topn, sum by (tailscale_src_node, tailscale_dst_node) (rate({ROLLUP_BYTES}{FLOW_FILTERS}[{RI}])))"
     return panel(
         "Traffic topology - ROLLUP",
         "table",
@@ -209,7 +198,7 @@ def tab_network(scope):
     # no target_info join. Under "All" both expand to `.*`, which also matches a series
     # carrying no such label at all — so a single-tailnet deployment is unaffected.
     scope_sel = TNP
-    sf = "{%s}" % scope_sel
+    sf = f"{{{scope_sel}}}"
     loki_flow = (
         '{service_name="tailscale2otel"} | tailscale_tailnet=~"$tailnet" '
         '| tailscale2otel_provider=~"$provider" '
@@ -226,7 +215,7 @@ def tab_network(scope):
                 "stat",
                 [
                     prom_t(
-                        rollup_first("sum(rate({m}%s[%s]))" % (tf, RI), ROLLUP_BYTES, RAW_BYTES),
+                        rollup_first(f"sum(rate({{m}}{tf}[{RI}]))", ROLLUP_BYTES, RAW_BYTES),
                         instant=True,
                     )
                 ],
@@ -245,9 +234,7 @@ def tab_network(scope):
                 "stat",
                 [
                     prom_t(
-                        rollup_first(
-                            "sum(rate({m}%s[%s]))" % (tf, RI), ROLLUP_PACKETS, RAW_PACKETS
-                        ),
+                        rollup_first(f"sum(rate({{m}}{tf}[{RI}]))", ROLLUP_PACKETS, RAW_PACKETS),
                         instant=True,
                     )
                 ],
@@ -263,7 +250,7 @@ def tab_network(scope):
             panel(
                 "Flows/s (now)",
                 "stat",
-                [prom_t("sum(rate(tailscale_network_flows_total%s[%s]))" % (sf, RI), instant=True)],
+                [prom_t(f"sum(rate(tailscale_network_flows_total{sf}[{RI}]))", instant=True)],
                 unit="cps",
                 options=stat_opts(graph="area"),
                 desc="Distinct flow records observed per second, fleet-wide.",
@@ -277,8 +264,7 @@ def tab_network(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (network_transport) (rate(tailscale_network_flows_total%s[%s]))"
-                        % (tf, RI),
+                        f"sum by (network_transport) (rate(tailscale_network_flows_total{tf}[{RI}]))",
                         legend="{{network_transport}}",
                     )
                 ],
@@ -296,8 +282,7 @@ def tab_network(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_traffic_type) (rate(tailscale_network_flows_total%s[%s]))"
-                        % (tf, RI),
+                        f"sum by (tailscale_traffic_type) (rate(tailscale_network_flows_total{tf}[{RI}]))",
                         legend="{{tailscale_traffic_type}}",
                     )
                 ],
@@ -318,7 +303,7 @@ def tab_network(scope):
                 [
                     prom_t(
                         "sum by (network_transport) "
-                        "(rate(tailscale_network_flows_total%s[%s]))" % (tf, RI),
+                        f"(rate(tailscale_network_flows_total{tf}[{RI}]))",
                         legend="{{network_transport}}",
                     )
                 ],
@@ -338,7 +323,7 @@ def tab_network(scope):
                 [
                     prom_t(
                         "sum by (tailscale_traffic_type) "
-                        "(rate(tailscale_network_flows_total%s[%s]))" % (tf, RI),
+                        f"(rate(tailscale_network_flows_total{tf}[{RI}]))",
                         legend="{{tailscale_traffic_type}}",
                     )
                 ],
@@ -360,7 +345,7 @@ def tab_network(scope):
                 [
                     prom_t(
                         "sum by (trust, consistency) "
-                        "(rate(tailscale_network_reporter_observations_total%s[%s]))" % (sf, RI),
+                        f"(rate(tailscale_network_reporter_observations_total{sf}[{RI}]))",
                         legend="{{trust}} / {{consistency}}",
                     )
                 ],
@@ -382,10 +367,9 @@ def tab_network(scope):
                 [
                     prom_t(
                         "sum by (tailscale_traffic_type, field_class) "
-                        '(rate(tailscale_network_field_observations_total{state="missing"}[%s])) / '
+                        f'(rate(tailscale_network_field_observations_total{{state="missing"}}[{RI}])) / '
                         "clamp_min(sum by (tailscale_traffic_type, field_class) "
-                        "(rate(tailscale_network_field_observations_total[%s])), 0.000000001)"
-                        % (RI, RI),
+                        f"(rate(tailscale_network_field_observations_total[{RI}])), 0.000000001)",
                         legend="{{tailscale_traffic_type}} / {{field_class}}",
                     )
                 ],
@@ -412,9 +396,8 @@ def tab_network(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (source, reason) (rate(tailscale_network_data_quality_total%s[%s])) "
-                        'or on() label_replace(0 * sum(rate(tailscale_network_flows_total%s[%s])), "source", "none", "", "")'
-                        % (sf, RI, sf, RI),
+                        f"sum by (source, reason) (rate(tailscale_network_data_quality_total{sf}[{RI}])) "
+                        f'or on() label_replace(0 * sum(rate(tailscale_network_flows_total{sf}[{RI}])), "source", "none", "", "")',
                         legend="{{source}} / {{reason}}",
                     )
                 ],
@@ -437,9 +420,8 @@ def tab_network(scope):
                 [
                     prom_t(
                         "sum by (scope, tailscale_traffic_type) "
-                        "(rate(tailscale_network_dedup_conflicts_total%s[%s])) "
-                        'or on() label_replace(0 * sum(rate(tailscale_network_flows_total%s[%s])), "scope", "none", "", "")'
-                        % (sf, RI, sf, RI),
+                        f"(rate(tailscale_network_dedup_conflicts_total{sf}[{RI}])) "
+                        f'or on() label_replace(0 * sum(rate(tailscale_network_flows_total{sf}[{RI}])), "scope", "none", "", "")',
                         legend="{{scope}} / {{tailscale_traffic_type}}",
                     )
                 ],
@@ -462,9 +444,8 @@ def tab_network(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (reason) (rate(tailscale_network_store_dropped_total%s[%s])) "
-                        'or on() label_replace(0 * sum(rate(tailscale_network_flows_total%s[%s])), "reason", "none", "", "")'
-                        % (sf, RI, sf, RI),
+                        f"sum by (reason) (rate(tailscale_network_store_dropped_total{sf}[{RI}])) "
+                        f'or on() label_replace(0 * sum(rate(tailscale_network_flows_total{sf}[{RI}])), "reason", "none", "", "")',
                         legend="{{reason}}",
                     )
                 ],
@@ -489,8 +470,7 @@ def tab_network(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_exit_node, network_io_direction) (rate(tailscale_exit_node_io_bytes_total%s[%s]))"
-                        % (sf, RI),
+                        f"sum by (tailscale_exit_node, network_io_direction) (rate(tailscale_exit_node_io_bytes_total{sf}[{RI}]))",
                         legend="{{tailscale_exit_node}} {{network_io_direction}}",
                     )
                 ],
@@ -511,8 +491,7 @@ def tab_network(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_exit_node, network_io_direction) (rate(tailscale_exit_node_packets_total%s[%s]))"
-                        % (sf, RI),
+                        f"sum by (tailscale_exit_node, network_io_direction) (rate(tailscale_exit_node_packets_total{sf}[{RI}]))",
                         legend="{{tailscale_exit_node}} {{network_io_direction}}",
                     )
                 ],
@@ -536,13 +515,13 @@ def tab_network(scope):
                 "bargauge",
                 [
                     loki_t(
-                        "sum(sum_over_time(%s | unwrap tailscale_tx_bytes [$__range]))" % loki_flow,
+                        f"sum(sum_over_time({loki_flow} | unwrap tailscale_tx_bytes [$__range]))",
                         refid="A",
                         legend="tx",
                         instant=True,
                     ),
                     loki_t(
-                        "sum(sum_over_time(%s | unwrap tailscale_rx_bytes [$__range]))" % loki_flow,
+                        f"sum(sum_over_time({loki_flow} | unwrap tailscale_rx_bytes [$__range]))",
                         refid="B",
                         legend="rx",
                         instant=True,
@@ -612,7 +591,7 @@ def tab_network(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (network_io_direction) (rate(%s%s[%s]))" % (ROLLUP_BYTES, tf, RI),
+                        f"sum by (network_io_direction) (rate({ROLLUP_BYTES}{tf}[{RI}]))",
                         legend="{{network_io_direction}}",
                     )
                 ],
@@ -630,7 +609,7 @@ def tab_network(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (network_transport) (rate(%s%s[%s]))" % (ROLLUP_BYTES, tf, RI),
+                        f"sum by (network_transport) (rate({ROLLUP_BYTES}{tf}[{RI}]))",
                         legend="{{network_transport}}",
                     )
                 ],
@@ -648,7 +627,7 @@ def tab_network(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_traffic_type) (rate(%s%s[%s]))" % (ROLLUP_BYTES, tf, RI),
+                        f"sum by (tailscale_traffic_type) (rate({ROLLUP_BYTES}{tf}[{RI}]))",
                         legend="{{tailscale_traffic_type}}",
                     )
                 ],
@@ -666,9 +645,8 @@ def tab_network(scope):
                 "stat",
                 [
                     prom_t(
-                        '(sum(rate(%s{%s, tailscale_dst_node="__other__"}[%s])) or vector(0)) / '
-                        "clamp_min(sum(rate(%s%s[%s])), 1)"
-                        % (ROLLUP_BYTES, scope_sel, RI, ROLLUP_BYTES, sf, RI),
+                        f'(sum(rate({ROLLUP_BYTES}{{{scope_sel}, tailscale_dst_node="__other__"}}[{RI}])) or vector(0)) / '
+                        f"clamp_min(sum(rate({ROLLUP_BYTES}{sf}[{RI}])), 1)",
                         instant=True,
                     )
                 ],
@@ -693,8 +671,7 @@ def tab_network(scope):
                 "timeseries",
                 [
                     prom_t(
-                        'sum by (tailscale_path) (rate(%s{%s, tailscale_path!=""}[%s]))'
-                        % (ROLLUP_BYTES, scope_sel, RI),
+                        f'sum by (tailscale_path) (rate({ROLLUP_BYTES}{{{scope_sel}, tailscale_path!=""}}[{RI}]))',
                         legend="{{tailscale_path}}",
                     )
                 ],
@@ -715,8 +692,7 @@ def tab_network(scope):
                 "timeseries",
                 [
                     prom_t(
-                        'sum by (tailscale_derp_region_id) (rate(%s{%s, tailscale_derp_region_id!=""}[%s]))'
-                        % (ROLLUP_BYTES, scope_sel, RI),
+                        f'sum by (tailscale_derp_region_id) (rate({ROLLUP_BYTES}{{{scope_sel}, tailscale_derp_region_id!=""}}[{RI}]))',
                         legend="region {{tailscale_derp_region_id}}",
                     )
                 ],
@@ -737,9 +713,8 @@ def tab_network(scope):
                 "stat",
                 [
                     prom_t(
-                        'sum(rate(%s{%s, tailscale_path="derp"}[%s])) / '
-                        'clamp_min(sum(rate(%s{%s, tailscale_path!=""}[%s])), 1)'
-                        % (ROLLUP_BYTES, scope_sel, RI, ROLLUP_BYTES, scope_sel, RI),
+                        f'sum(rate({ROLLUP_BYTES}{{{scope_sel}, tailscale_path="derp"}}[{RI}])) / '
+                        f'clamp_min(sum(rate({ROLLUP_BYTES}{{{scope_sel}, tailscale_path!=""}}[{RI}])), 1)',
                         instant=True,
                     )
                 ],
@@ -802,11 +777,7 @@ def tab_network(scope):
             panel(
                 "Unique dst peers per src",
                 "table",
-                [
-                    prom_t(
-                        lot("tailscale_network_unique_dst_peers%s" % sf), instant=True, fmt="table"
-                    )
-                ],
+                [prom_t(lot(f"tailscale_network_unique_dst_peers{sf}"), instant=True, fmt="table")],
                 unit="short",
                 transformations=[
                     organize(
@@ -833,11 +804,7 @@ def tab_network(scope):
             panel(
                 "Unique dst ports per src",
                 "table",
-                [
-                    prom_t(
-                        lot("tailscale_network_unique_dst_ports%s" % sf), instant=True, fmt="table"
-                    )
-                ],
+                [prom_t(lot(f"tailscale_network_unique_dst_ports{sf}"), instant=True, fmt="table")],
                 unit="short",
                 transformations=[
                     organize(
@@ -869,7 +836,7 @@ def tab_network(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (network_io_direction) (rate(%s%s[%s]))" % (RAW_BYTES, tf, RI),
+                        f"sum by (network_io_direction) (rate({RAW_BYTES}{tf}[{RI}]))",
                         legend="{{network_io_direction}}",
                     )
                 ],
@@ -887,7 +854,7 @@ def tab_network(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (network_io_direction) (rate(%s%s[%s]))" % (RAW_PACKETS, tf, RI),
+                        f"sum by (network_io_direction) (rate({RAW_PACKETS}{tf}[{RI}]))",
                         legend="{{network_io_direction}}",
                     )
                 ],
@@ -905,7 +872,7 @@ def tab_network(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (network_transport) (rate(%s%s[%s]))" % (RAW_BYTES, tf, RI),
+                        f"sum by (network_transport) (rate({RAW_BYTES}{tf}[{RI}]))",
                         legend="{{network_transport}}",
                     )
                 ],

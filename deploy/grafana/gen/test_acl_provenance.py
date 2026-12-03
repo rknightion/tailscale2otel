@@ -2,8 +2,8 @@
 """ACL age panels must expose whether their timestamp is authoritative or observed."""
 
 import importlib.util
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 
 def load_module(name, path):

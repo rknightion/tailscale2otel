@@ -39,36 +39,48 @@ import sys
 # phrase" message tells the next person nothing about what to write instead.
 RULES = [
     (
-        re.compile(r"admin page is open|status page is open\b(?!\s*only)", re.I),
-        "the admin page is NOT open by default: with no admin.auth.token it is served only on a "
-        "loopback bind and every other bind is refused with HTTP 403 (#227), and admin.listen "
-        "itself now defaults to 127.0.0.1 (#314). Say what the loopback exception is.",
+        re.compile(r"admin page is open|status page is open\b(?!\s*only)", re.IGNORECASE),
+        (
+            "the admin page is NOT open by default: with no admin.auth.token it is served only on a "
+            "loopback bind and every other bind is refused with HTTP 403 (#227), and admin.listen "
+            "itself now defaults to 127.0.0.1 (#314). Say what the loopback exception is."
+        ),
     ),
     (
-        re.compile(r"(leave|left)\s+empty\s+to\s+keep\s+.{0,40}\bopen", re.I),
-        "an empty token does not keep a surface open on a network-reachable bind — it makes it "
-        "refuse every request with HTTP 403. Only a loopback bind stays usable without a token.",
+        re.compile(r"(leave|left)\s+empty\s+to\s+keep\s+.{0,40}\bopen", re.IGNORECASE),
+        (
+            "an empty token does not keep a surface open on a network-reachable bind — it makes it "
+            "refuse every request with HTTP 403. Only a loopback bind stays usable without a token."
+        ),
     ),
     (
-        re.compile(r"empty\s+leaves\s+.{0,40}\bopen", re.I),
-        "same as above: an empty token is a refusal on any network-reachable bind, not an open "
-        "surface with a warning.",
+        re.compile(r"empty\s+leaves\s+.{0,40}\bopen", re.IGNORECASE),
+        (
+            "same as above: an empty token is a refusal on any network-reachable bind, not an open "
+            "surface with a warning."
+        ),
     ),
     (
-        re.compile(r"empty\s*=\s*open", re.I),
-        "the Prometheus /metrics endpoint refuses requests on a network-reachable bind with no "
-        "token since #315. It is not open-with-a-WARN; it is 403 until you set "
-        "prometheus.auth.token, bind to loopback, or set prometheus.auth.allow_unauthenticated.",
+        re.compile(r"empty\s*=\s*open", re.IGNORECASE),
+        (
+            "the Prometheus /metrics endpoint refuses requests on a network-reachable bind with no "
+            "token since #315. It is not open-with-a-WARN; it is 403 until you set "
+            "prometheus.auth.token, bind to loopback, or set prometheus.auth.allow_unauthenticated."
+        ),
     ),
     (
-        re.compile(r"token auth a no-?op", re.I),
-        "an empty streaming token is not a no-op: the receiver fails closed and serves only a "
-        "loopback streaming.listen, refusing everything else (#228).",
+        re.compile(r"token auth a no-?op", re.IGNORECASE),
+        (
+            "an empty streaming token is not a no-op: the receiver fails closed and serves only a "
+            "loopback streaming.listen, refusing everything else (#228)."
+        ),
     ),
     (
-        re.compile(r"serves every series unauthenticated with an empty token", re.I),
-        "/metrics no longer serves anything unauthenticated on a network bind (#315). The reason "
-        "to be careful about publishing it is the acknowledgement flag, not an open default.",
+        re.compile(r"serves every series unauthenticated with an empty token", re.IGNORECASE),
+        (
+            "/metrics no longer serves anything unauthenticated on a network bind (#315). The reason "
+            "to be careful about publishing it is the acknowledgement flag, not an open default."
+        ),
     ),
     # The warnings rule that lived here was RETIRED by #319, which made the claim
     # true: the Config tab lists every advisory and /api/status.json carries
@@ -156,17 +168,21 @@ def main():
         )
         return 1
     for rel, lineno, why in problems:
-        print("  %s:%d — %s" % (rel, lineno, why), file=sys.stderr)
+        print(("  {!s}:{:d} — {!s}".format(rel, lineno, why)), file=sys.stderr)
     if problems:
         print(
-            "\n%d documentation claim(s) describe a surface as open that the code refuses."
-            % len(problems),
+            (
+                "\n{:d} documentation claim(s) describe a surface as open that the code refuses.".format(
+                    len(problems)
+                )
+            ),
             file=sys.stderr,
         )
         return 1
     print(
-        "check_doc_security_claims: %d files scanned against %d rules, 0 stale security claims"
-        % (scanned, len(RULES))
+        "check_doc_security_claims: {:d} files scanned against {:d} rules, 0 stale security claims".format(
+            scanned, len(RULES)
+        )
     )
     return 0
 

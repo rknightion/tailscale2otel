@@ -8,7 +8,6 @@ import unittest
 
 import build
 
-
 SUMMARY_TILES = ("Devices online / total / offline", "Users", "Device keys ≤7d")
 MISSING = (
     "No fleet source — needs device inventory",
@@ -91,7 +90,7 @@ class FleetSummaryPresenceTest(unittest.TestCase):
             for q in self.panels[title]["data"]["spec"]["queries"]:
                 expr = q["spec"]["query"]["spec"]["expr"]
                 operation = "listUsers" if title == "Users" else "listTailnetDevices"
-                self.assertIn('tailscale_api_operation="%s"' % operation, expr)
+                self.assertIn(f'tailscale_api_operation="{operation}"', expr)
                 self.assertIn('tailscale_api_state="supported"', expr)
                 collector = "users" if title == "Users" else "devices"
                 # Bind the predicate to the actual listing operand, not the
@@ -99,11 +98,11 @@ class FleetSummaryPresenceTest(unittest.TestCase):
                 source = (
                     "tailscale2otel_api_availability_ratio{"
                     'tailscale_tailnet=~"$tailnet", tailscale2otel_provider=~"$provider", '
-                    'tailscale_collector="%s", tailscale_api_operation="%s", '
-                    'tailscale_api_state="supported"}' % (collector, operation)
+                    f'tailscale_collector="{collector}", tailscale_api_operation="{operation}", '
+                    'tailscale_api_state="supported"}'
                 )
                 window = "2h" if title in ("Users", "Device keys ≤7d") else "10m"
-                success = "0 * count(last_over_time(%s[%s]) == 1)" % (source, window)
+                success = f"0 * count(last_over_time({source}[{window}]) == 1)"
                 with self.subTest(title=title, expr=expr):
                     self.assertRegex(
                         expr,

@@ -39,10 +39,9 @@ import os
 import builder
 import dashboards
 from builder import tab, tab_group
-from dashboards import DomainDef, TabDef
+from dashboards import TabDef
+from selector_scope import scope_promql, scope_queries
 from variables import build_variables, tab_controls
-from selector_scope import scope_queries, scope_promql
-
 
 # ---------------------------------------------------------------------------
 # assembly
@@ -202,7 +201,7 @@ def _build_leaf(node, flat_rows=None, controls=()):
     if flat_rows is not None:
         for r in rows:
             r2 = json.loads(json.dumps(r))
-            r2["spec"]["title"] = "[%s] %s" % (node.title, r2["spec"].get("title", ""))
+            r2["spec"]["title"] = "[{}] {}".format(node.title, r2["spec"].get("title", ""))
             flat_rows.append(r2)
         return None
     # Two sources, one list: the base controls this leaf is the only reader of
@@ -247,7 +246,7 @@ def build(spec, flat=False, only=None, folder=None):
         known = {leaf.title for leaf in dashboards.leaves(spec)}
         if only not in known:
             raise SystemExit(
-                "unknown tab %r on %s; known: %s" % (only, spec.uid, ", ".join(sorted(known)))
+                "unknown tab {!r} on {}; known: {}".format(only, spec.uid, ", ".join(sorted(known)))
             )
         flat = True
 
@@ -341,17 +340,17 @@ def build_family():
         prefix = spec.uid + "/"
         rename = {name: prefix + name for name in doc["spec"]["elements"]}
 
-        def _rewrite(node):
+        def _rewrite(node, rename):
             if isinstance(node, dict):
                 if node.get("kind") == "ElementReference" and node.get("name") in rename:
                     node["name"] = rename[node["name"]]
                 for v in node.values():
-                    _rewrite(v)
+                    _rewrite(v, rename)
             elif isinstance(node, list):
                 for v in node:
-                    _rewrite(v)
+                    _rewrite(v, rename)
 
-        _rewrite(doc["spec"]["layout"])
+        _rewrite(doc["spec"]["layout"], rename)
         for name, el in doc["spec"]["elements"].items():
             merged["spec"]["elements"][rename[name]] = el
         merged["spec"]["layout"]["spec"]["tabs"].extend(doc["spec"]["layout"]["spec"]["tabs"])
@@ -412,7 +411,7 @@ def main_argv(argv=None):
         doc["spec"]["title"] = preview.title
         with open(args.out, "w") as f:
             json.dump(doc, f, indent=2)
-        print("wrote %s  (%d panels)" % (args.out, len(builder.ELEMENTS)))
+        print(f"wrote {args.out!s}  ({len(builder.ELEMENTS):d} panels)")
         return
 
     if not args.out_dir:
@@ -425,7 +424,7 @@ def main_argv(argv=None):
         path = os.path.join(args.out_dir, spec.out)
         with open(path, "w") as f:
             json.dump(doc, f, indent=2)
-        print("wrote %s  (%d panels)" % (path, len(builder.ELEMENTS)))
+        print(f"wrote {path!s}  ({len(builder.ELEMENTS):d} panels)")
 
 
 def main():

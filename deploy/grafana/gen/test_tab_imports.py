@@ -4,7 +4,6 @@ import ast
 import unittest
 from pathlib import Path
 
-
 GEN_DIR = Path(__file__).resolve().parent
 TABS_DIR = GEN_DIR / "tabs"
 DASHBOARDS = GEN_DIR / "dashboards.py"
@@ -39,7 +38,7 @@ def assert_no_orphaned_tab_modules(source):
     orphaned = _orphaned_tab_modules(source)
     if orphaned:
         raise AssertionError(
-            "tab modules are not imported by dashboards.py: %s" % ", ".join(orphaned)
+            "tab modules are not imported by dashboards.py: {}".format(", ".join(orphaned))
         )
 
 
@@ -52,7 +51,7 @@ class TabImportTest(unittest.TestCase):
         imported = sorted(_imported_tab_modules(source))
         self.assertTrue(imported)
         module = imported[0]
-        import_line = "from tabs.%s import " % module
+        import_line = f"from tabs.{module} import "
         removed = next(
             line for line in source.splitlines(keepends=True) if line.startswith(import_line)
         )

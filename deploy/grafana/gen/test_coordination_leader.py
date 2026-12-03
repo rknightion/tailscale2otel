@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-
 import importlib.util
 import json
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 
 def load_module(name, path):
@@ -28,7 +27,7 @@ class CoordinationLeaderPanelTest(unittest.TestCase):
             "coordination_state",
         ):
             if expected not in rendered:
-                raise AssertionError("coordination leadership panel missing %s" % expected)
+                raise AssertionError(f"coordination leadership panel missing {expected}")
 
     def test_overview_renders_current_lease_holder_and_state(self):
         doc = dashboard.build(dashboard.dashboards.HEALTH, True, only="Overview")
@@ -42,7 +41,7 @@ class CoordinationLeaderPanelTest(unittest.TestCase):
             "increase(",
         ):
             if expected not in rendered:
-                raise AssertionError("coordination handover panel missing %s" % expected)
+                raise AssertionError(f"coordination handover panel missing {expected}")
 
     def test_overview_renders_recent_leadership_handovers(self):
         doc = dashboard.build(dashboard.dashboards.HEALTH, True, only="Overview")

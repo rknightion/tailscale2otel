@@ -3,8 +3,8 @@
 
 import copy
 import importlib.util
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 spec = importlib.util.spec_from_file_location(
     "route_history_dashboard", Path(__file__).with_name("build.py")

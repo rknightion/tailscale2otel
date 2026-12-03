@@ -14,8 +14,8 @@ pass vacuously:
 """
 
 import importlib.util
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 
 def load_module(name, path):
@@ -186,10 +186,8 @@ class BooleanPolarityTest(unittest.TestCase):
                 continue
             want = BOOL_PANELS[(title, ptype)]
             for value, (text, color) in want.items():
-                self.assertEqual(opts[value]["text"], text, "%s: value %s text" % (title, value))
-                self.assertEqual(
-                    opts[value]["color"], color, "%s: value %s colour" % (title, value)
-                )
+                self.assertEqual(opts[value]["text"], text, f"{title}: value {value} text")
+                self.assertEqual(opts[value]["color"], color, f"{title}: value {value} colour")
             covered.add((title, ptype))
         self.assertEqual(covered, set(BOOL_PANELS))
 
@@ -205,12 +203,12 @@ class BooleanPolarityTest(unittest.TestCase):
             self.assertEqual(
                 opts["0"]["color"],
                 steps[0]["color"],
-                "%s: value-map 0 disagrees with its base threshold" % title,
+                f"{title}: value-map 0 disagrees with its base threshold",
             )
             self.assertEqual(
                 opts["1"]["color"],
                 steps[1]["color"],
-                "%s: value-map 1 disagrees with its 1 threshold" % title,
+                f"{title}: value-map 1 disagrees with its 1 threshold",
             )
             checked += 1
         self.assertGreaterEqual(checked, 8, "found no thresholded boolean panels — scan is broken")
@@ -228,7 +226,7 @@ class AbsentStateTest(unittest.TestCase):
                     continue
                 for metric in UNKNOWN_WHEN_ABSENT:
                     if metric in expr:
-                        offenders.append("%s: %s" % (title, metric))
+                        offenders.append(f"{title}: {metric}")
         self.assertEqual(offenders, [], "zero-filled unknown-state signals")
 
     def test_panels_with_removed_zero_fill_explain_the_empty_state(self):
@@ -238,11 +236,11 @@ class AbsentStateTest(unittest.TestCase):
                 for (t, p, d, exprs) in panels(self.doc)
                 if t == title and p == ptype and any(metric in e for e in exprs)
             ]
-            self.assertTrue(matches, "no panel %r (%s) queries %s" % (title, ptype, metric))
+            self.assertTrue(matches, f"no panel {title!r} ({ptype}) queries {metric}")
             for defaults in matches:
                 novalue = defaults.get("noValue")
-                self.assertTrue(novalue, "%s: no empty-state string" % title)
-                self.assertNotEqual(novalue.strip(), "0", "%s: '0' is not an empty state" % title)
+                self.assertTrue(novalue, f"{title}: no empty-state string")
+                self.assertNotEqual(novalue.strip(), "0", f"{title}: '0' is not an empty state")
                 explanation = novalue
                 if len(novalue) <= 20:
                     descriptions = [

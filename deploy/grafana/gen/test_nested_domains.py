@@ -18,6 +18,7 @@ This module asserts three things about the domain-grouped structure:
 import importlib.util
 import unittest
 from pathlib import Path
+from typing import ClassVar
 
 
 def load_module(name, path):
@@ -178,11 +179,11 @@ class NestedStructureIsRealTest(unittest.TestCase):
             self.assertEqual(
                 layout["kind"],
                 "TabsLayout",
-                "domain %r must nest a TabsLayout, not flatten its children into rows" % title,
+                f"domain {title!r} must nest a TabsLayout, not flatten its children into rows",
             )
             children = layout["spec"]["tabs"]
             self.assertGreater(
-                len(children), 1, "domain %r has too few children to justify nesting at all" % title
+                len(children), 1, f"domain {title!r} has too few children to justify nesting at all"
             )
             for child in children:
                 self.assertEqual(child["kind"], "TabsLayoutTab")
@@ -199,7 +200,7 @@ class NestedStructureIsRealTest(unittest.TestCase):
             self.assertEqual(
                 leaf["spec"]["layout"]["kind"],
                 "RowsLayout",
-                "%r must stay a plain leaf tab, not a one-child domain" % title,
+                f"{title!r} must stay a plain leaf tab, not a one-child domain",
             )
 
     def test_negative_a_flattened_fake_would_be_caught(self):
@@ -233,7 +234,7 @@ class NoTabLostOrDuplicatedTest(unittest.TestCase):
                     walk(child_layout)
                 else:
                     title = t["spec"]["title"]
-                    self.assertNotIn(title, found, "duplicate leaf tab title %r" % title)
+                    self.assertNotIn(title, found, f"duplicate leaf tab title {title!r}")
                     found[title] = t
 
         walk(self.doc["spec"]["layout"])
@@ -250,7 +251,7 @@ class NoTabLostOrDuplicatedTest(unittest.TestCase):
         leaves = self._all_leaf_tabs()
         for title, tab_spec in leaves.items():
             panel_titles = _leaf_panel_titles(tab_spec["spec"], self.elements)
-            self.assertGreater(len(panel_titles), 0, "leaf %r lost all its panels" % title)
+            self.assertGreater(len(panel_titles), 0, f"leaf {title!r} lost all its panels")
 
     def test_both_dashboards_keep_a_nonempty_element_registry(self):
         # The family has no panel-count ceiling: a new signal earns a panel when it
@@ -300,8 +301,8 @@ class NoTabLostOrDuplicatedTest(unittest.TestCase):
         leaves = set(self._all_leaf_tabs())
         top = {t["spec"]["title"] for t in self.doc["spec"]["layout"]["spec"]["tabs"]}
         for gone in DISSOLVED_LEAF_TABS:
-            self.assertNotIn(gone, leaves, "%r was dissolved by #526" % gone)
-            self.assertNotIn(gone, top, "%r was dissolved by #526" % gone)
+            self.assertNotIn(gone, leaves, f"{gone!r} was dissolved by #526")
+            self.assertNotIn(gone, top, f"{gone!r} was dissolved by #526")
 
     def test_negative_a_dropped_leaf_would_be_caught(self):
         """Proves test_every_original_leaf_tab_still_exists_exactly_once is not
@@ -334,7 +335,7 @@ class TwoLevelGatingTest(unittest.TestCase):
             self.assertEqual(
                 gate,
                 sentinel,
-                "%r must stay gated on %r once nested under its domain" % (leaf_title, sentinel),
+                f"{leaf_title!r} must stay gated on {sentinel!r} once nested under its domain",
             )
 
     def test_core_leaves_carry_no_conditional_rendering(self):
@@ -351,7 +352,7 @@ class TwoLevelGatingTest(unittest.TestCase):
             leaf = self._leaf(domain_title, leaf_title)
             self.assertIsNone(
                 leaf["spec"].get("conditionalRendering"),
-                "%r is core content and must not be gated" % leaf_title,
+                f"{leaf_title!r} is core content and must not be gated",
             )
 
     def test_domains_with_any_core_leaf_are_not_gated_at_the_domain_level(self):
@@ -363,7 +364,7 @@ class TwoLevelGatingTest(unittest.TestCase):
             domain = self._domain(title)
             self.assertIsNone(
                 domain["spec"].get("conditionalRendering"),
-                "domain %r contains always-present content and must not be gated" % title,
+                f"domain {title!r} contains always-present content and must not be gated",
             )
 
     def test_negative_an_ungated_optional_leaf_would_be_caught(self):
@@ -388,7 +389,7 @@ class TwoLevelGatingTest(unittest.TestCase):
 class CollapsedDetailRowsTest(unittest.TestCase):
     """Details start collapsed when an earlier row tells an operator to investigate."""
 
-    EXPECTED = {
+    EXPECTED: ClassVar[dict] = {
         dashboard.dashboards.TAILNET.uid: {
             "Connectivity detail (per device)",
             "Exit-node inventory",

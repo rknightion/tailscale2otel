@@ -2,8 +2,8 @@
 """Route-selection mode is visible through a scoped, absence-preserving panel."""
 
 import importlib.util
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 spec = importlib.util.spec_from_file_location(
     "route_selection_dashboard", Path(__file__).with_name("build.py")

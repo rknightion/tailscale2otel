@@ -15,24 +15,23 @@ Delivery/Runtime/Cost & Cardinality — this tab stays a summary.
 """
 
 from builder import (
+    RI,
+    TBL_NOISE,
+    WIN_SLOW,
     autogrid_row,
     hq,
     lot,
     organize,
     panel,
     prom_t,
-    RI,
     row,
     sentinel,
     stat_opts,
-    TBL_NOISE,
     thr,
     ts_custom,
     ts_opts,
-    WIN_SLOW,
 )
 from maps import BOOL_HEALTHY_ON, UP_MAP
-
 
 # Panel titles on this tab carry a "(summary)" qualifier where the same panel also
 # appears in full on a detail tab (#526). That is not cosmetic: an alert rule links
@@ -73,7 +72,7 @@ def tab_health_overview(scope):
         (
             summary_tile(
                 "Exporter up",
-                [prom_t("max(%s)" % lot("tailscale2otel_up_ratio"))],
+                [prom_t("max({})".format(lot("tailscale2otel_up_ratio")))],
                 mappings=UP_MAP,
                 thresholds=thr([(None, "red"), (1, "green")]),
                 options=stat_opts(color="background"),
@@ -87,8 +86,7 @@ def tab_health_overview(scope):
                 "Collectors OK",
                 [
                     prom_t(
-                        "count(%s == 1) or (0 * count(%s))"
-                        % (
+                        "count({} == 1) or (0 * count({}))".format(
                             lot("tailscale2otel_scrape_success_ratio"),
                             lot("tailscale2otel_scrape_success_ratio"),
                         )
@@ -106,7 +104,7 @@ def tab_health_overview(scope):
         (
             summary_tile(
                 "Goroutines (summary)",
-                [prom_t("max(%s)" % lot("tailscale2otel_runtime_goroutines_ratio"))],
+                [prom_t("max({})".format(lot("tailscale2otel_runtime_goroutines_ratio")))],
                 unit="short",
                 options=stat_opts(graph="area"),
                 desc="Current goroutine count — a runaway climb usually means a stuck collector "
@@ -118,7 +116,7 @@ def tab_health_overview(scope):
         (
             summary_tile(
                 "GOMAXPROCS (summary)",
-                [prom_t("max(%s)" % lot("tailscale2otel_runtime_gomaxprocs_ratio"))],
+                [prom_t("max({})".format(lot("tailscale2otel_runtime_gomaxprocs_ratio")))],
                 unit="short",
                 options=stat_opts(),
                 desc="Go scheduler's configured max OS threads — mostly a deployment sanity check.",
@@ -201,7 +199,7 @@ def tab_health_overview(scope):
             "table",
             [
                 prom_t(
-                    "time() - %s" % lot("tailscale2otel_scrape_last_timestamp_seconds"),
+                    "time() - {}".format(lot("tailscale2otel_scrape_last_timestamp_seconds")),
                     instant=True,
                     fmt="table",
                 )
@@ -221,8 +219,7 @@ def tab_health_overview(scope):
             "timeseries",
             [
                 prom_t(
-                    "sum by (http_response_status_code) (rate(tailscale2otel_api_requests_total[%s]))"
-                    % RI,
+                    f"sum by (http_response_status_code) (rate(tailscale2otel_api_requests_total[{RI}]))",
                     legend="{{http_response_status_code}}",
                 )
             ],
@@ -241,8 +238,7 @@ def tab_health_overview(scope):
             "timeseries",
             [
                 prom_t(
-                    "sum by (outcome) (rate(tailscale2otel_export_duration_seconds_count[%s]))"
-                    % RI,
+                    f"sum by (outcome) (rate(tailscale2otel_export_duration_seconds_count[{RI}]))",
                     legend="{{outcome}}",
                 )
             ],
@@ -340,7 +336,7 @@ def tab_health_overview(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (cpu_mode) (rate(process_cpu_time_seconds_total[%s]))" % RI,
+                        f"sum by (cpu_mode) (rate(process_cpu_time_seconds_total[{RI}]))",
                         legend="{{cpu_mode}}",
                     )
                 ],
@@ -383,8 +379,7 @@ def tab_health_overview(scope):
             "timeseries",
             [
                 prom_t(
-                    "sum by (tailscale_collector) (rate(tailscale2otel_scrape_errors_total[%s]))"
-                    % RI,
+                    f"sum by (tailscale_collector) (rate(tailscale2otel_scrape_errors_total[{RI}]))",
                     legend="{{tailscale_collector}}",
                 )
             ],
@@ -398,8 +393,7 @@ def tab_health_overview(scope):
             "timeseries",
             [
                 prom_t(
-                    "sum by (tailscale_collector) (rate(tailscale2otel_checkpoint_persist_errors_total[%s]))"
-                    % RI,
+                    f"sum by (tailscale_collector) (rate(tailscale2otel_checkpoint_persist_errors_total[{RI}]))",
                     legend="{{tailscale_collector}}",
                 )
             ],
@@ -413,7 +407,7 @@ def tab_health_overview(scope):
             "timeseries",
             [
                 prom_t(
-                    "sum by (component) (rate(tailscale2otel_component_errors_total[%s]))" % RI,
+                    f"sum by (component) (rate(tailscale2otel_component_errors_total[{RI}]))",
                     legend="{{component}}",
                 )
             ],
@@ -427,7 +421,7 @@ def tab_health_overview(scope):
             "timeseries",
             [
                 prom_t(
-                    "sum by (reason) (rate(tailscale2otel_admin_auth_rejected_total[%s]))" % RI,
+                    f"sum by (reason) (rate(tailscale2otel_admin_auth_rejected_total[{RI}]))",
                     legend="{{reason}}",
                 )
             ],
@@ -447,18 +441,16 @@ def tab_health_overview(scope):
                 [
                     prom_t(
                         (
-                            'sum(rate(tailscale2otel_api_requests_total{http_response_status_code="429"}[%s])) '
-                            "or (0 * sum(rate(tailscale2otel_api_requests_total[%s])))"
-                        )
-                        % (RI, RI),
+                            f'sum(rate(tailscale2otel_api_requests_total{{http_response_status_code="429"}}[{RI}])) '
+                            f"or (0 * sum(rate(tailscale2otel_api_requests_total[{RI}])))"
+                        ),
                         legend="429/s",
                     ),
                     prom_t(
                         (
-                            "sum(rate(tailscale2otel_api_retries_total[%s])) "
-                            "or (0 * sum(rate(tailscale2otel_api_requests_total[%s])))"
-                        )
-                        % (RI, RI),
+                            f"sum(rate(tailscale2otel_api_retries_total[{RI}])) "
+                            f"or (0 * sum(rate(tailscale2otel_api_requests_total[{RI}])))"
+                        ),
                         legend="retries/s",
                         refid="B",
                     ),
@@ -540,8 +532,7 @@ def tab_health_overview(scope):
                         "timeseries",
                         [
                             prom_t(
-                                "sum by (tailscale_collector) (rate(tailscale2otel_log_catchup_skipped_seconds_total[%s]))"
-                                % RI,
+                                f"sum by (tailscale_collector) (rate(tailscale2otel_log_catchup_skipped_seconds_total[{RI}]))",
                                 legend="{{tailscale_collector}}",
                             )
                         ],

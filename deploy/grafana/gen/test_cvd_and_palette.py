@@ -99,7 +99,7 @@ class PaletteDerivationSanityTest(unittest.TestCase):
         self.assertLessEqual(
             len(DECLARED_PALETTE),
             10,
-            "palette grew unexpectedly large: %r" % sorted(DECLARED_PALETTE),
+            f"palette grew unexpectedly large: {sorted(DECLARED_PALETTE)!r}",
         )
 
     def test_the_declared_palette_contains_no_raw_hex_codes(self):
@@ -108,7 +108,7 @@ class PaletteDerivationSanityTest(unittest.TestCase):
             hexish,
             [],
             "a raw hex colour is not theme-aware and was allowed into the frozen "
-            "palette: %r" % hexish,
+            f"palette: {hexish!r}",
         )
 
 
@@ -122,7 +122,7 @@ class NoColourOutsideDeclaredPaletteTest(unittest.TestCase):
         self.assertEqual(
             offenders,
             set(),
-            "colour(s) used outside the declared, theme-safe palette: %r" % offenders,
+            f"colour(s) used outside the declared, theme-safe palette: {offenders!r}",
         )
 
     def test_no_raw_hex_colour_appears_anywhere_in_the_built_document(self):
@@ -131,7 +131,7 @@ class NoColourOutsideDeclaredPaletteTest(unittest.TestCase):
             offenders,
             [],
             "raw hex colour(s) bypass Grafana's theme-aware named-colour "
-            "resolution and are very likely to render badly in one theme: %r" % offenders,
+            f"resolution and are very likely to render badly in one theme: {offenders!r}",
         )
 
     def test_the_hex_check_can_fail(self):
@@ -165,7 +165,7 @@ class BooleanPanelsCarryDistinctTextTest(unittest.TestCase):
             offenders,
             [],
             "boolean panel(s) with a missing text label — colour alone would "
-            "carry the meaning: %r" % offenders,
+            f"carry the meaning: {offenders!r}",
         )
 
     def test_every_boolean_panel_uses_distinct_text_for_its_two_states(self):
@@ -180,7 +180,7 @@ class BooleanPanelsCarryDistinctTextTest(unittest.TestCase):
             [],
             "boolean panel(s) whose two states render identical text — a "
             "colour-blind reader (or a greyscale printout) cannot tell them "
-            "apart: %r" % offenders,
+            f"apart: {offenders!r}",
         )
 
     def test_the_distinct_text_check_can_fail(self):
@@ -292,7 +292,7 @@ class NegativeTestFiresTest(unittest.TestCase):
                 }
             ],
         )
-        _title, opts = list(all_bool_mapped_panels(doc))[0]
+        _title, opts = next(all_bool_mapped_panels(doc))
         self.assertEqual((opts["0"].get("text") or "").strip(), "")
 
     def test_boolean_text_scan_stays_silent_on_distinct_text(self):
@@ -308,7 +308,7 @@ class NegativeTestFiresTest(unittest.TestCase):
                 }
             ],
         )
-        _title, opts = list(all_bool_mapped_panels(doc))[0]
+        _title, opts = next(all_bool_mapped_panels(doc))
         self.assertNotEqual(opts["0"]["text"], opts["1"]["text"])
 
 

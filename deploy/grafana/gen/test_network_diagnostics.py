@@ -28,8 +28,8 @@ Four defects are guarded:
 
 import importlib.util
 import json
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 
 def load_module(name, path):
@@ -106,7 +106,7 @@ def panels(doc):
 def panel_spec(doc, title):
     found = [el["spec"] for el in doc["spec"]["elements"].values() if el["spec"]["title"] == title]
     if len(found) != 1:
-        raise AssertionError("expected exactly one panel titled %r, found %d" % (title, len(found)))
+        raise AssertionError(f"expected exactly one panel titled {title!r}, found {len(found):d}")
     return found[0]
 
 
@@ -197,9 +197,9 @@ class RawRollupSeparationTest(unittest.TestCase):
         self.assertEqual(
             offenders,
             [],
-            "panel(s) %s name a raw flow metric and its rollup counterpart in "
+            f"panel(s) {offenders} name a raw flow metric and its rollup counterpart in "
             "one expression outside the `<rollup> or <raw>` fallback — the two "
-            "measure the same traffic, so combining them double-counts" % offenders,
+            "measure the same traffic, so combining them double-counts",
         )
 
     def test_no_panel_stacks_a_raw_target_against_a_rollup_target(self):
@@ -211,8 +211,8 @@ class RawRollupSeparationTest(unittest.TestCase):
         self.assertEqual(
             offenders,
             [],
-            "panel(s) %s carry a raw target and a rollup target; a stacked "
-            "render adds them" % offenders,
+            f"panel(s) {offenders} carry a raw target and a rollup target; a stacked "
+            "render adds them",
         )
 
     def test_the_rollup_first_fallback_is_actually_used(self):
@@ -235,28 +235,24 @@ class RawRollupSeparationTest(unittest.TestCase):
         # the safe fallback; the detector must agree.
         raw, rollup = "tailscale_network_io_bytes_total", "tailscale_network_io_rollup_bytes_total"
         self.assertTrue(
-            expr_mixes_raw_and_rollup("sum(rate(%s[5m])) + sum(rate(%s[5m]))" % (rollup, raw))
+            expr_mixes_raw_and_rollup(f"sum(rate({rollup}[5m])) + sum(rate({raw}[5m]))")
         )
+        self.assertTrue(expr_mixes_raw_and_rollup(f"sum(rate({rollup}[5m]) or rate({raw}[5m]))"))
         self.assertTrue(
-            expr_mixes_raw_and_rollup("sum(rate(%s[5m]) or rate(%s[5m]))" % (rollup, raw))
-        )
-        self.assertTrue(
-            expr_mixes_raw_and_rollup(
-                "sum(rate(%s[5m])) or sum by (job) (rate(%s[5m]))" % (rollup, raw)
-            )
+            expr_mixes_raw_and_rollup(f"sum(rate({rollup}[5m])) or sum by (job) (rate({raw}[5m]))")
         )
         self.assertFalse(
-            expr_mixes_raw_and_rollup("sum(rate(%s[5m])) or sum(rate(%s[5m]))" % (rollup, raw))
+            expr_mixes_raw_and_rollup(f"sum(rate({rollup}[5m])) or sum(rate({raw}[5m]))")
         )
-        self.assertFalse(expr_mixes_raw_and_rollup("sum(rate(%s[5m]))" % rollup))
+        self.assertFalse(expr_mixes_raw_and_rollup(f"sum(rate({rollup}[5m]))"))
         self.assertTrue(
             panel_mixes_raw_and_rollup_across_targets(
-                ["sum(rate(%s[5m]))" % rollup, "sum(rate(%s[5m]))" % raw]
+                [f"sum(rate({rollup}[5m]))", f"sum(rate({raw}[5m]))"]
             )
         )
         self.assertFalse(
             panel_mixes_raw_and_rollup_across_targets(
-                ["sum(rate(%s[5m]))" % rollup, "sum(rate(%s[5m]))" % rollup]
+                [f"sum(rate({rollup}[5m]))", f"sum(rate({rollup}[5m]))"]
             )
         )
 
@@ -321,7 +317,7 @@ class FlowVisualisationTest(unittest.TestCase):
             )
             query = spec["data"]["spec"]["queries"][0]["spec"]["query"]["spec"]
             self.assertFalse(query["instant"])
-            self.assertIn("sum by (%s)" % dimension, query["expr"])
+            self.assertIn(f"sum by ({dimension})", query["expr"])
             self.assertIn("tailscale_network_flows_total", query["expr"])
 
     def test_sankey_rows_preserve_signal_and_pii_gates(self):
@@ -355,8 +351,8 @@ class TopTalkerCategoryTest(unittest.TestCase):
             xfield = options.get("xField")
             self.assertTrue(
                 xfield,
-                "%s: no xField — the barchart falls back to the first string "
-                "column, which is how a time-like category shipped" % title,
+                f"{title}: no xField — the barchart falls back to the first string "
+                "column, which is how a time-like category shipped",
             )
             renames = {}
             excludes = set()
@@ -367,13 +363,13 @@ class TopTalkerCategoryTest(unittest.TestCase):
             self.assertIn(
                 xfield,
                 renames.values(),
-                "%s: xField %r is not produced by any rename — the category "
-                "would resolve to a raw label name or nothing" % (title, xfield),
+                f"{title}: xField {xfield!r} is not produced by any rename — the category "
+                "would resolve to a raw label name or nothing",
             )
-            self.assertIn("Time", excludes, "%s: Time column not excluded" % title)
-            self.assertIn("instance", excludes, "%s: instance column not excluded" % title)
+            self.assertIn("Time", excludes, f"{title}: Time column not excluded")
+            self.assertIn("instance", excludes, f"{title}: instance column not excluded")
             self.assertIn(
-                "Value", renames, "%s: the value column keeps its generic 'Value' name" % title
+                "Value", renames, f"{title}: the value column keeps its generic 'Value' name"
             )
 
     def test_top_talker_categories_are_device_dimensions(self):
@@ -385,10 +381,14 @@ class TopTalkerCategoryTest(unittest.TestCase):
                 "Destination node": "tailscale_dst_node",
                 "Destination service": "tailscale_dst_service",
             }.get(options["xField"])
-            self.assertIsNotNone(label, "%s: unexpected category %r" % (title, options["xField"]))
+            self.assertIsNotNone(
+                label, "{}: unexpected category {!r}".format(title, options["xField"])
+            )
             self.assertTrue(
-                any("sum by (%s)" % label in e for e in exprs),
-                "%s: category %r does not match the query's group-by" % (title, options["xField"]),
+                any(f"sum by ({label})" in e for e in exprs),
+                "{}: category {!r} does not match the query's group-by".format(
+                    title, options["xField"]
+                ),
             )
 
 
@@ -428,7 +428,7 @@ class AclDropsAreNotAFaultTest(unittest.TestCase):
             acl_only = any('tailscale_drop_reason="acl"' in e for e in exprs)
             if acl_only and not any('tailscale_drop_reason!="acl"' in e for e in exprs):
                 self.assertNotIn(
-                    "red", json.dumps(defaults), "%s: an acl-only panel must not colour red" % title
+                    "red", json.dumps(defaults), f"{title}: an acl-only panel must not colour red"
                 )
 
 
@@ -444,7 +444,7 @@ class SignalCoverageInventoryTest(unittest.TestCase):
         self.assertEqual(
             NEWLY_COVERED - seen,
             set(),
-            "signal(s) %s are no longer queried by any panel" % sorted(NEWLY_COVERED - seen),
+            f"signal(s) {sorted(NEWLY_COVERED - seen)} are no longer queried by any panel",
         )
 
     def test_expected_panels_still_exist(self):
@@ -452,7 +452,7 @@ class SignalCoverageInventoryTest(unittest.TestCase):
         self.assertEqual(
             EXPECTED_PANELS - titles,
             set(),
-            "panel(s) %s were removed" % sorted(EXPECTED_PANELS - titles),
+            f"panel(s) {sorted(EXPECTED_PANELS - titles)} were removed",
         )
 
     def test_panel_titles_stay_unique_where_alerts_link_them(self):
@@ -463,8 +463,9 @@ class SignalCoverageInventoryTest(unittest.TestCase):
             self.assertEqual(
                 titles.count(title),
                 1,
-                "%r appears %d times; an alert panel link cannot resolve it"
-                % (title, titles.count(title)),
+                (
+                    f"{title!r} appears {titles.count(title):d} times; an alert panel link cannot resolve it"
+                ),
             )
 
     def test_raw_flow_rows_name_their_prerequisite_config_key(self):
@@ -484,7 +485,7 @@ class SignalCoverageInventoryTest(unittest.TestCase):
             self.assertIn(
                 "cardinality.flow.metrics_mode",
                 desc,
-                "%s: does not name the config key that emits it" % title,
+                f"{title}: does not name the config key that emits it",
             )
 
 

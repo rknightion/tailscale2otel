@@ -5,7 +5,6 @@ import unittest
 
 import review_changelog as rc
 
-
 FEED = """<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel>
   <item>
@@ -34,8 +33,8 @@ def write(tmp, name, body):
 
 class FeedTest(unittest.TestCase):
     def setUp(self):
-        import tempfile
         import pathlib
+        import tempfile
 
         self._dir = tempfile.TemporaryDirectory()
         self.tmp = pathlib.Path(self._dir.name)
@@ -116,7 +115,7 @@ class BaselineTest(unittest.TestCase):
         reviewed = rc.load_baseline()
         self.assertGreater(len(reviewed), 100)
         for guid, entry in reviewed.items():
-            self.assertIn(entry.get("verdict"), rc.VERDICTS, "bad verdict on %s" % guid)
+            self.assertIn(entry.get("verdict"), rc.VERDICTS, f"bad verdict on {guid}")
 
     def test_an_unknown_verdict_is_rejected(self):
         # load_baseline() reads a fixed path, so exercise the validation rule it

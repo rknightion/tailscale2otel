@@ -2,12 +2,14 @@
 
 from builder import (
     BAR_NOISE,
-    category_bar_opts,
+    DASHBOARD,  # #526: wave 1 leaves every sentinel dashboard-level
+    RI,
+    WIN_FAST,
     bargauge_opts,
+    category_bar_opts,
     organize,
     panel,
     prom_t,
-    RI,
     row,
     sel,
     sentinel,
@@ -15,10 +17,8 @@ from builder import (
     thr,
     ts_custom,
     ts_opts,
-    WIN_FAST,
 )
 from maps import UP_MAP
-from builder import DASHBOARD  # #526: wave 1 leaves every sentinel dashboard-level
 
 # Curated node-metric families (#402). Named once so a panel cannot typo one into a
 # silently empty chart — internal/catalog/dashboardrefs_test.go only catches a name
@@ -53,18 +53,17 @@ _TABLE_NOISE = [
 
 def lot(metric, w=WIN_FAST):
     """Tab-local last sample, scoped before the range selector."""
-    return "last_over_time(%s[%s])" % (sel(metric), w)
+    return f"last_over_time({sel(metric)}[{w}])"
 
 
 def derp_byte_fraction(by=""):
     """Scoped directional union; preserve asymmetric inbound/outbound traffic."""
-    grp = ("by (%s) " % by) if by else ""
+    grp = (f"by ({by}) ") if by else ""
 
     def union(extra=""):
         return (
-            'sum %s(label_replace(rate(%s[%s]), "dir", "in", "", "") '
-            'or label_replace(rate(%s[%s]), "dir", "out", "", ""))'
-            % (
+            'sum {}(label_replace(rate({}[{}]), "dir", "in", "", "") '
+            'or label_replace(rate({}[{}]), "dir", "out", "", ""))'.format(
                 grp,
                 sel("tailscaled_inbound_bytes_total", extra),
                 RI,
@@ -73,7 +72,7 @@ def derp_byte_fraction(by=""):
             )
         )
 
-    return "%s / clamp_min(%s, 1)" % (union('path="derp"'), union())
+    return "{} / clamp_min({}, 1)".format(union('path="derp"'), union())
 
 
 def tab_nodemetrics(scope):
@@ -109,8 +108,7 @@ def tab_nodemetrics(scope):
                 "stat",
                 [
                     prom_t(
-                        "count(%s == 1) / count(%s)"
-                        % (
+                        "count({} == 1) / count({})".format(
                             lot("tailscale_node_up_ratio", "15m"),
                             lot("tailscale_node_up_ratio", "15m"),
                         )
@@ -135,7 +133,11 @@ def tab_nodemetrics(scope):
             panel(
                 "Discovery OK",
                 "stat",
-                [prom_t("max(%s)" % lot("tailscale2otel_nodemetrics_discovery_success_ratio"))],
+                [
+                    prom_t(
+                        "max({})".format(lot("tailscale2otel_nodemetrics_discovery_success_ratio"))
+                    )
+                ],
                 mappings=UP_MAP,
                 thresholds=thr([(None, "red"), (1, "green")]),
                 options=stat_opts(color="background"),
@@ -155,8 +157,9 @@ def tab_nodemetrics(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_node) (rate(%s[%s]))"
-                        % (sel("tailscaled_inbound_bytes_total"), RI),
+                        "sum by (tailscale_node) (rate({}[{}]))".format(
+                            sel("tailscaled_inbound_bytes_total"), RI
+                        ),
                         legend="{{tailscale_node}}",
                     )
                 ],
@@ -174,8 +177,9 @@ def tab_nodemetrics(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_node) (rate(%s[%s]))"
-                        % (sel("tailscaled_outbound_bytes_total"), RI),
+                        "sum by (tailscale_node) (rate({}[{}]))".format(
+                            sel("tailscaled_outbound_bytes_total"), RI
+                        ),
                         legend="{{tailscale_node}}",
                     )
                 ],
@@ -193,8 +197,9 @@ def tab_nodemetrics(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_node) (rate(%s[%s]))"
-                        % (sel("tailscaled_inbound_packets_total"), RI),
+                        "sum by (tailscale_node) (rate({}[{}]))".format(
+                            sel("tailscaled_inbound_packets_total"), RI
+                        ),
                         legend="{{tailscale_node}}",
                     )
                 ],
@@ -212,8 +217,9 @@ def tab_nodemetrics(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_node) (rate(%s[%s]))"
-                        % (sel("tailscaled_outbound_packets_total"), RI),
+                        "sum by (tailscale_node) (rate({}[{}]))".format(
+                            sel("tailscaled_outbound_packets_total"), RI
+                        ),
                         legend="{{tailscale_node}}",
                     )
                 ],
@@ -236,8 +242,9 @@ def tab_nodemetrics(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_node, reason) (rate(%s[%s]))"
-                        % (sel("tailscaled_outbound_dropped_packets_total"), RI),
+                        "sum by (tailscale_node, reason) (rate({}[{}]))".format(
+                            sel("tailscaled_outbound_dropped_packets_total"), RI
+                        ),
                         legend="{{tailscale_node}} {{reason}}",
                     )
                 ],
@@ -362,8 +369,7 @@ def tab_nodemetrics(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (path) (rate(%s[%s]) + rate(%s[%s]))"
-                        % (
+                        "sum by (path) (rate({}[{}]) + rate({}[{}]))".format(
                             sel("tailscaled_inbound_bytes_total"),
                             RI,
                             sel("tailscaled_outbound_bytes_total"),
@@ -399,8 +405,7 @@ def tab_nodemetrics(scope):
                 "barchart",
                 [
                     prom_t(
-                        "sum by (path) (rate(%s[%s]) + rate(%s[%s]))"
-                        % (
+                        "sum by (path) (rate({}[{}]) + rate({}[{}]))".format(
                             sel("tailscaled_inbound_bytes_total"),
                             RI,
                             sel("tailscaled_outbound_bytes_total"),
@@ -429,8 +434,9 @@ def tab_nodemetrics(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "max by (tailscale_derp_region) (%s)"
-                        % lot("tailscale_derp_region_latency_min_seconds"),
+                        "max by (tailscale_derp_region) ({})".format(
+                            lot("tailscale_derp_region_latency_min_seconds")
+                        ),
                         legend="{{tailscale_derp_region}}",
                     )
                 ],
@@ -447,8 +453,9 @@ def tab_nodemetrics(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "max by (tailscale_derp_region) (%s)"
-                        % lot("tailscale_derp_region_devices_ratio"),
+                        "max by (tailscale_derp_region) ({})".format(
+                            lot("tailscale_derp_region_devices_ratio")
+                        ),
                         legend="{{tailscale_derp_region}}",
                     )
                 ],
@@ -465,8 +472,9 @@ def tab_nodemetrics(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "max by (tailscale_derp_region) (%s)"
-                        % lot("tailscale_derp_region_preferred_ratio"),
+                        "max by (tailscale_derp_region) ({})".format(
+                            lot("tailscale_derp_region_preferred_ratio")
+                        ),
                         legend="{{tailscale_derp_region}}",
                     )
                 ],
@@ -489,8 +497,9 @@ def tab_nodemetrics(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_health_type) (%s)"
-                        % lot("tailscale_node_health_messages_ratio", "15m"),
+                        "sum by (tailscale_health_type) ({})".format(
+                            lot("tailscale_node_health_messages_ratio", "15m")
+                        ),
                         legend="{{tailscale_health_type}}",
                     )
                 ],
@@ -509,8 +518,9 @@ def tab_nodemetrics(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_path) (rate(%s[%s]))"
-                        % (sel("tailscale_node_io_bytes_total"), RI),
+                        "sum by (tailscale_path) (rate({}[{}]))".format(
+                            sel("tailscale_node_io_bytes_total"), RI
+                        ),
                         legend="{{tailscale_path}}",
                     )
                 ],
@@ -530,7 +540,7 @@ def tab_nodemetrics(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_path) (rate(%s[%s]))" % (sel(NODE_PACKETS), RI),
+                        f"sum by (tailscale_path) (rate({sel(NODE_PACKETS)}[{RI}]))",
                         legend="{{tailscale_path}}",
                     )
                 ],
@@ -551,8 +561,9 @@ def tab_nodemetrics(scope):
                 "barchart",
                 [
                     prom_t(
-                        "sum by (tailscale_path) (rate(%s[%s]))"
-                        % (sel("tailscale_node_io_bytes_total"), RI),
+                        "sum by (tailscale_path) (rate({}[{}]))".format(
+                            sel("tailscale_node_io_bytes_total"), RI
+                        ),
                         instant=True,
                         fmt="table",
                     )
@@ -622,8 +633,7 @@ def tab_nodemetrics(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (network_io_direction) (rate(%s[%s]))"
-                        % (sel(NODE_DROPPED, DROP_POLICY), RI),
+                        f"sum by (network_io_direction) (rate({sel(NODE_DROPPED, DROP_POLICY)}[{RI}]))",
                         legend="acl {{network_io_direction}}",
                     )
                 ],
@@ -646,8 +656,7 @@ def tab_nodemetrics(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_drop_reason) (rate(%s[%s]))"
-                        % (sel(NODE_DROPPED, DROP_NOT_POLICY), RI),
+                        f"sum by (tailscale_drop_reason) (rate({sel(NODE_DROPPED, DROP_NOT_POLICY)}[{RI}]))",
                         legend="{{tailscale_drop_reason}}",
                     )
                 ],
@@ -672,9 +681,8 @@ def tab_nodemetrics(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_drop_reason) (rate(%s[%s])) / "
-                        "scalar(clamp_min(sum(rate(%s[%s])) + sum(rate(%s[%s])), 1))"
-                        % (sel(NODE_DROPPED), RI, sel(NODE_PACKETS), RI, sel(NODE_DROPPED), RI),
+                        f"sum by (tailscale_drop_reason) (rate({sel(NODE_DROPPED)}[{RI}])) / "
+                        f"scalar(clamp_min(sum(rate({sel(NODE_PACKETS)}[{RI}])) + sum(rate({sel(NODE_DROPPED)}[{RI}])), 1))",
                         legend="{{tailscale_drop_reason}}",
                     )
                 ],
@@ -697,7 +705,7 @@ def tab_nodemetrics(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_node) (rate(%s[%s]))" % (sel(NODE_RELAY_BYTES), RI),
+                        f"sum by (tailscale_node) (rate({sel(NODE_RELAY_BYTES)}[{RI}]))",
                         legend="{{tailscale_node}}",
                     )
                 ],
@@ -717,7 +725,7 @@ def tab_nodemetrics(scope):
                 [
                     prom_t(
                         "sum by (tailscale_peer_relay_transport_in, tailscale_peer_relay_transport_out) "
-                        "(rate(%s[%s]))" % (sel(NODE_RELAY_BYTES), RI),
+                        f"(rate({sel(NODE_RELAY_BYTES)}[{RI}]))",
                         legend="{{tailscale_peer_relay_transport_in}} -> {{tailscale_peer_relay_transport_out}}",
                     )
                 ],
@@ -737,7 +745,7 @@ def tab_nodemetrics(scope):
                 [
                     prom_t(
                         "sum by (tailscale_peer_relay_transport_in, tailscale_peer_relay_transport_out) "
-                        "(rate(%s[%s]))" % (sel(NODE_RELAY_PACKETS), RI),
+                        f"(rate({sel(NODE_RELAY_PACKETS)}[{RI}]))",
                         legend="{{tailscale_peer_relay_transport_in}} -> {{tailscale_peer_relay_transport_out}}",
                     )
                 ],
@@ -757,8 +765,9 @@ def tab_nodemetrics(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_peer_relay_state) (%s)"
-                        % lot(NODE_RELAY_ENDPOINTS, "15m"),
+                        "sum by (tailscale_peer_relay_state) ({})".format(
+                            lot(NODE_RELAY_ENDPOINTS, "15m")
+                        ),
                         legend="{{tailscale_peer_relay_state}}",
                     )
                 ],
@@ -776,9 +785,10 @@ def tab_nodemetrics(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (tailscale_peer_relay_state) (%s) / "
-                        "scalar(clamp_min(sum(%s), 1))"
-                        % (lot(NODE_RELAY_ENDPOINTS, "15m"), lot(NODE_RELAY_ENDPOINTS, "15m")),
+                        "sum by (tailscale_peer_relay_state) ({}) / "
+                        "scalar(clamp_min(sum({}), 1))".format(
+                            lot(NODE_RELAY_ENDPOINTS, "15m"), lot(NODE_RELAY_ENDPOINTS, "15m")
+                        ),
                         legend="{{tailscale_peer_relay_state}}",
                     )
                 ],
@@ -804,7 +814,7 @@ def tab_nodemetrics(scope):
                 [
                     prom_t(
                         "sum by (tailscale_node, tailscale_service_name, network_io_direction) "
-                        "(rate(%s[%s]))" % (sel(NODE_SERVICE_BYTES), RI),
+                        f"(rate({sel(NODE_SERVICE_BYTES)}[{RI}]))",
                         legend="{{tailscale_service_name}} {{tailscale_node}} {{network_io_direction}}",
                     )
                 ],
