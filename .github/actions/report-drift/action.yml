@@ -45,7 +45,7 @@ runs:
         if [ -n "$existing" ]; then
           gh issue comment "$existing" --body-file "${INPUTS_REPORT_PATH}"
         else
-          gh issue create --label "${INPUTS_LANE_LABEL}" --title "${INPUTS_TITLE}" --body-file "${INPUTS_REPORT_PATH}"
+          gh issue create --label "${INPUTS_LANE_LABEL}" --label needs-triage --title "${INPUTS_TITLE}" --body-file "${INPUTS_REPORT_PATH}"
         fi
     - name: Claude enrichment
       if: ${{ inputs.anthropic-api-key != '' || inputs.claude-code-oauth-token != '' }}
