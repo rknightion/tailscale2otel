@@ -50,16 +50,33 @@ simply has no data — which is why `test_sentinel_registry` checks resolution p
 scope rather than merely that the name exists somewhere.
 """
 
-from builder import (joined, acl_change_evidence, autogrid_row, lot, merge, organize, panel, prom_t, raw_sentinel, RI,
-                     row, sentinel, stat_opts, thr, ts_custom, ts_opts, WIN_FAST, WIN_SLOW)
+from builder import (
+    joined,
+    acl_change_evidence,
+    autogrid_row,
+    lot,
+    merge,
+    organize,
+    panel,
+    prom_t,
+    raw_sentinel,
+    RI,
+    row,
+    sentinel,
+    stat_opts,
+    thr,
+    ts_custom,
+    ts_opts,
+    WIN_FAST,
+    WIN_SLOW,
+)
 from maps import bool_map, BOOL_HEALTHY_ON, UP_MAP
 
 
 # The controls-menu cross-link the degradation row points at (see builder.dashboard_link
 # and dashboards.py's TAILNET.sibling_title). builder.panel() hardcodes `links: []`, so a
 # panel description is the only markdown surface available to name it.
-HEALTH_LINK = ('Follow "Exporter health →" in the controls menu for the full '
-               'per-stage diagnosis.')
+HEALTH_LINK = 'Follow "Exporter health →" in the controls menu for the full per-stage diagnosis.'
 
 # tailscale_tailnet is a real per-series metric label (roadmap item L) — filter it
 # directly, no target_info join. Excludes "" and the "-" single-tailnet placeholder.
@@ -70,6 +87,7 @@ TNP = 'tailscale_tailnet=~"$tailnet", tailscale2otel_provider=~"$provider"'
 def sel(metric, extra=""):
     return "%s{%s%s}" % (metric, TNP, (", " + extra) if extra else "")
 
+
 # Frozen fleet/user/key tile set: Devices online / total / offline, Users,
 # Device keys ≤7d. Do not use process liveness as inventory evidence.
 FLEET_MISSING = "No fleet source — needs device inventory"
@@ -78,16 +96,19 @@ KEY_MISSING = "No device key source — needs per-device inventory"
 
 
 def missing_map(text):
-    return [{"type": "special", "options": {"match": "null", "result":
-             {"text": text, "color": "gray"}}}]
+    return [
+        {"type": "special", "options": {"match": "null", "result": {"text": text, "color": "gray"}}}
+    ]
 
 
 def listing_zero(collector, operation, window):
     # Observe emits every state (including supported=0 on a failed listing).
     # Only an actually successful list is evidence of an empty population.
-    source = sel("tailscale2otel_api_availability_ratio",
-                 'tailscale_collector="%s", tailscale_api_operation="%s", '
-                 'tailscale_api_state="supported"' % (collector, operation))
+    source = sel(
+        "tailscale2otel_api_availability_ratio",
+        'tailscale_collector="%s", tailscale_api_operation="%s", '
+        'tailscale_api_state="supported"' % (collector, operation),
+    )
     return "0 * count(%s == 1)" % lot(source, window)
 
 
@@ -99,14 +120,22 @@ def device_zero(window):
     return "(0 * count(%s)) or (%s unless count(%s))" % (
         lot(sel("tailscale_device_online_ratio"), window),
         listing_zero("devices", "listTailnetDevices", window),
-        lot(sel("tailscale_devices_count_ratio"), window))
+        lot(sel("tailscale_devices_count_ratio"), window),
+    )
 
 
 # Resource/infra columns stripped from the per-tailnet tables. Deliberately NOT
 # builder.TBL_NOISE: these tables key on `tailscale_tailnet` / `tailscale2otel_provider`
 # and must keep the Value column, which TBL_NOISE drops.
-_TBL_INFRA = ["Time", "__name__", "job", "instance", "service_instance_id",
-              "service_name", "service_namespace"]
+_TBL_INFRA = [
+    "Time",
+    "__name__",
+    "job",
+    "instance",
+    "service_instance_id",
+    "service_name",
+    "service_namespace",
+]
 
 
 # Four tiles on this tab duplicate a panel the health dashboard owns, so they carry a
@@ -137,7 +166,8 @@ def tab_tailnet_overview(scope):
         "query_result("
         "(count(tailscale2otel_scrape_success_ratio == 0) or vector(0)) + "
         "(sum(increase(tailscale2otel_export_failures_total[1h])) or vector(0)) > 0)",
-        scope)
+        scope,
+    )
     # Re-homed here in #526 wave 3. Both names used to be declared at DASHBOARD scope by
     # modules that no longer exist: has_multitailnet by tabs/tailnets.py, which decision 5
     # folds into this tab, and has_acl_risk by tabs/security.py, which decision 5 splits
@@ -155,9 +185,10 @@ def tab_tailnet_overview(scope):
     # cannot false-positive a single-tailnet deployment into the MSP row.
     raw_sentinel(
         "has_multitailnet",
-        'query_result(count(count by (tailscale_tailnet) '
+        "query_result(count(count by (tailscale_tailnet) "
         '({__name__=~"tailscale_.+", tailscale_tailnet!="", tailscale_tailnet!="-"})) > 1)',
-        scope)
+        scope,
+    )
 
     # --- 1. is the tailnet healthy? -----------------------------------------
     #
@@ -169,58 +200,145 @@ def tab_tailnet_overview(scope):
     # "1 device online" is not a threshold anyone can set fleet-independently, and the
     # trend panel in Activity is the honest version of that question.
     health = [
-        (panel("Devices online / total / offline", "stat",
-               [prom_t("count(%s == 1) or %s" % (lot(sel("tailscale_device_online_ratio")), device_zero(WIN_FAST)),
-                       legend="online"),
-                prom_t("count(%s) or %s" % (lot(sel("tailscale_device_online_ratio")), device_zero(WIN_FAST)),
-                       legend="total"),
-                prom_t("count(%s == 0) or %s" % (lot(sel("tailscale_device_online_ratio")), device_zero(WIN_FAST)),
-                       legend="offline")],
-               unit="short", options=stat_opts(color="value"),
-               novalue=FLEET_MISSING, mappings=missing_map(FLEET_MISSING),
-               desc="Devices currently reporting online, the total the exporter can see, and "
-                    "the remainder offline (normal for laptops and phones)."), 5, 5),
+        (
+            panel(
+                "Devices online / total / offline",
+                "stat",
+                [
+                    prom_t(
+                        "count(%s == 1) or %s"
+                        % (lot(sel("tailscale_device_online_ratio")), device_zero(WIN_FAST)),
+                        legend="online",
+                    ),
+                    prom_t(
+                        "count(%s) or %s"
+                        % (lot(sel("tailscale_device_online_ratio")), device_zero(WIN_FAST)),
+                        legend="total",
+                    ),
+                    prom_t(
+                        "count(%s == 0) or %s"
+                        % (lot(sel("tailscale_device_online_ratio")), device_zero(WIN_FAST)),
+                        legend="offline",
+                    ),
+                ],
+                unit="short",
+                options=stat_opts(color="value"),
+                novalue=FLEET_MISSING,
+                mappings=missing_map(FLEET_MISSING),
+                desc="Devices currently reporting online, the total the exporter can see, and "
+                "the remainder offline (normal for laptops and phones).",
+            ),
+            5,
+            5,
+        ),
         # No zero-fill: update availability is suppressed entirely when the control plane
         # does not report it (Headscale) or per-device metrics are off, and "0 updates
         # needed" is a different statement from "we were not told" (#385).
-        (panel("Updates available", "stat",
-               [prom_t("count(%s == 1)" % lot("tailscale_device_update_available_ratio"))],
-               unit="short", thresholds=thr([(None, "green"), (1, "yellow")]),
-               options=stat_opts(color="value"),
-               novalue="No device update data — needs the devices collector and a control plane "
-                       "that reports update availability.",
-               desc="Devices with a Tailscale client update waiting."), 3, 5),
-        (panel("Users", "stat",
-               [prom_t("sum(max by (tailscale_user_role, tailscale_user_status, tailscale_user_type) (%s)) or (%s)"
-                       % (lot(sel("tailscale_users_count_ratio"), WIN_SLOW),
-                          listing_zero("users", "listUsers", WIN_SLOW)))],
-               unit="short", options=stat_opts(),
-               novalue=USER_MISSING, mappings=missing_map(USER_MISSING),
-               desc="Users known to the tailnet, across every role, status and type."), 3, 5),
-        (panel("Device keys ≤7d", "stat",
-               [prom_t("count((%s - time() < 7*86400) and (%s - time() > 0)) or %s"
-                       % (lot(sel("tailscale_device_key_expiry_seconds"), WIN_SLOW),
-                          lot(sel("tailscale_device_key_expiry_seconds"), WIN_SLOW),
-                          device_zero(WIN_SLOW)))],
-               unit="short", thresholds=thr([(None, "green"), (1, "yellow"), (3, "red")]),
-               options=stat_opts(color="background"),
-               novalue=KEY_MISSING, mappings=missing_map(KEY_MISSING),
-               desc="Device node keys expiring within 7 days. Zero requires device source "
-                    "evidence; missing per-device data in a nonempty fleet is not zero."), 4, 5),
-        (panel("ACL change evidence age (summary)", "stat",
-               [prom_t(acl_change_evidence(sel("tailscale_acl_last_audit_change_seconds"),
-                                           sel("tailscale_acl_last_changed_seconds")),
-                       legend="{{provenance}}")],
-               unit="s", options=stat_opts(graph="none"),
-               desc="Prefers the configuration-audit event's source timestamp. Until one has "
-                    "been observed, shows when this exporter first observed the current ETag; "
-                    "that approximation survives restart only with a durable checkpoint store."), 6, 5),
-        (panel("Flow logging", "stat",
-               [prom_t("max(%s)" % lot('tailscale_feature_enabled_ratio{tailscale_feature="network_flow_logging"}',
-                                       WIN_SLOW))],
-               mappings=BOOL_HEALTHY_ON, thresholds=thr([(None, "red"), (1, "green")]),
-               options=stat_opts(color="background"),
-               desc="Tailnet network-flow-logging feature state."), 3, 5),
+        (
+            panel(
+                "Updates available",
+                "stat",
+                [prom_t("count(%s == 1)" % lot("tailscale_device_update_available_ratio"))],
+                unit="short",
+                thresholds=thr([(None, "green"), (1, "yellow")]),
+                options=stat_opts(color="value"),
+                novalue="No device update data — needs the devices collector and a control plane "
+                "that reports update availability.",
+                desc="Devices with a Tailscale client update waiting.",
+            ),
+            3,
+            5,
+        ),
+        (
+            panel(
+                "Users",
+                "stat",
+                [
+                    prom_t(
+                        "sum(max by (tailscale_user_role, tailscale_user_status, tailscale_user_type) (%s)) or (%s)"
+                        % (
+                            lot(sel("tailscale_users_count_ratio"), WIN_SLOW),
+                            listing_zero("users", "listUsers", WIN_SLOW),
+                        )
+                    )
+                ],
+                unit="short",
+                options=stat_opts(),
+                novalue=USER_MISSING,
+                mappings=missing_map(USER_MISSING),
+                desc="Users known to the tailnet, across every role, status and type.",
+            ),
+            3,
+            5,
+        ),
+        (
+            panel(
+                "Device keys ≤7d",
+                "stat",
+                [
+                    prom_t(
+                        "count((%s - time() < 7*86400) and (%s - time() > 0)) or %s"
+                        % (
+                            lot(sel("tailscale_device_key_expiry_seconds"), WIN_SLOW),
+                            lot(sel("tailscale_device_key_expiry_seconds"), WIN_SLOW),
+                            device_zero(WIN_SLOW),
+                        )
+                    )
+                ],
+                unit="short",
+                thresholds=thr([(None, "green"), (1, "yellow"), (3, "red")]),
+                options=stat_opts(color="background"),
+                novalue=KEY_MISSING,
+                mappings=missing_map(KEY_MISSING),
+                desc="Device node keys expiring within 7 days. Zero requires device source "
+                "evidence; missing per-device data in a nonempty fleet is not zero.",
+            ),
+            4,
+            5,
+        ),
+        (
+            panel(
+                "ACL change evidence age (summary)",
+                "stat",
+                [
+                    prom_t(
+                        acl_change_evidence(
+                            sel("tailscale_acl_last_audit_change_seconds"),
+                            sel("tailscale_acl_last_changed_seconds"),
+                        ),
+                        legend="{{provenance}}",
+                    )
+                ],
+                unit="s",
+                options=stat_opts(graph="none"),
+                desc="Prefers the configuration-audit event's source timestamp. Until one has "
+                "been observed, shows when this exporter first observed the current ETag; "
+                "that approximation survives restart only with a durable checkpoint store.",
+            ),
+            6,
+            5,
+        ),
+        (
+            panel(
+                "Flow logging",
+                "stat",
+                [
+                    prom_t(
+                        "max(%s)"
+                        % lot(
+                            'tailscale_feature_enabled_ratio{tailscale_feature="network_flow_logging"}',
+                            WIN_SLOW,
+                        )
+                    )
+                ],
+                mappings=BOOL_HEALTHY_ON,
+                thresholds=thr([(None, "red"), (1, "green")]),
+                options=stat_opts(color="background"),
+                desc="Tailnet network-flow-logging feature state.",
+            ),
+            3,
+            5,
+        ),
     ]
 
     # --- 2. is the exporter feeding it healthy? ------------------------------
@@ -229,28 +347,46 @@ def tab_tailnet_overview(scope):
     # quiet tailnet". Four panels, one question: is the feed alive? Four same-size
     # stats, so autogrid rather than a fixed 24-column split (decision 6).
     exporter = [
-        panel("Exporter up (summary)", "stat", [prom_t("max(%s)" % lot("tailscale2otel_up_ratio"))],
-              mappings=UP_MAP, thresholds=thr([(None, "red"), (1, "green")]),
-              options=stat_opts(color="background"),
-              desc="Whether the exporter process feeding this dashboard is reporting alive. "
-                   "Down means every panel here is stale, not that the tailnet is quiet."),
-        panel("Collectors OK (summary)", "stat",
-              [prom_t("count(%s == 1) or vector(0)" % lot("tailscale2otel_scrape_success_ratio"))],
-              unit="short", thresholds=thr([(None, "green")]), options=stat_opts(color="value"),
-              desc="Collectors whose last scrape succeeded. A drop here empties whichever "
-                   "panels that collector feeds; the degradation row below names it."),
-        panel("Scrape errors/s (summary)", "stat",
-              [prom_t("sum(rate(tailscale2otel_scrape_errors_total[%s])) or vector(0)" % RI)],
-              unit="cps", thresholds=thr([(None, "green"), (0.001, "red")]),
-              options=stat_opts(color="background"),
-              desc="Collector scrape attempts failing per second, fleet-wide. Non-zero opens "
-                   "the degradation-detail row below."),
-        panel("Export failures/s", "stat",
-              [prom_t("sum(rate(tailscale2otel_export_failures_total[%s])) or vector(0)" % RI)],
-              unit="cps", thresholds=thr([(None, "green"), (0.001, "red")]),
-              options=stat_opts(color="background"),
-              desc="OTLP exports failing per second. Data is being collected but not "
-                   "delivered, so panels here go stale while the tailnet is fine."),
+        panel(
+            "Exporter up (summary)",
+            "stat",
+            [prom_t("max(%s)" % lot("tailscale2otel_up_ratio"))],
+            mappings=UP_MAP,
+            thresholds=thr([(None, "red"), (1, "green")]),
+            options=stat_opts(color="background"),
+            desc="Whether the exporter process feeding this dashboard is reporting alive. "
+            "Down means every panel here is stale, not that the tailnet is quiet.",
+        ),
+        panel(
+            "Collectors OK (summary)",
+            "stat",
+            [prom_t("count(%s == 1) or vector(0)" % lot("tailscale2otel_scrape_success_ratio"))],
+            unit="short",
+            thresholds=thr([(None, "green")]),
+            options=stat_opts(color="value"),
+            desc="Collectors whose last scrape succeeded. A drop here empties whichever "
+            "panels that collector feeds; the degradation row below names it.",
+        ),
+        panel(
+            "Scrape errors/s (summary)",
+            "stat",
+            [prom_t("sum(rate(tailscale2otel_scrape_errors_total[%s])) or vector(0)" % RI)],
+            unit="cps",
+            thresholds=thr([(None, "green"), (0.001, "red")]),
+            options=stat_opts(color="background"),
+            desc="Collector scrape attempts failing per second, fleet-wide. Non-zero opens "
+            "the degradation-detail row below.",
+        ),
+        panel(
+            "Export failures/s",
+            "stat",
+            [prom_t("sum(rate(tailscale2otel_export_failures_total[%s])) or vector(0)" % RI)],
+            unit="cps",
+            thresholds=thr([(None, "green"), (0.001, "red")]),
+            options=stat_opts(color="background"),
+            desc="OTLP exports failing per second. Data is being collected but not "
+            "delivered, so panels here go stale while the tailnet is fine.",
+        ),
     ]
 
     # --- 3. what is happening? ----------------------------------------------
@@ -258,25 +394,48 @@ def tab_tailnet_overview(scope):
     # Deliberate asymmetry is absent here (three equal-width timeseries), but the
     # panels differ in what they plot rather than in size, so autogrid is correct.
     activity = [
-        panel("Network throughput", "timeseries",
-              [prom_t("sum(rate(tailscale_network_io_rollup_bytes_total[%s])) or "
-                      "sum(rate(tailscale_network_io_bytes_total[%s]))" % (RI, RI),
-                      legend="throughput")],
-              unit="Bps", custom=ts_custom(fill=20), options=ts_opts(),
-              desc="Total flow throughput (rollup if present, else raw)."),
-        panel("Audit & flow events/s", "timeseries",
-              [prom_t("sum(rate(tailscale_config_audit_events_total[%s]))" % RI, legend="audit/s"),
-               prom_t("sum(rate(tailscale_network_flows_total[%s]))" % RI, legend="flows/s")],
-              unit="cps", custom=ts_custom(), options=ts_opts(),
-              desc="Combined tailnet event rate — configuration-audit events and network "
-                   "flows. The audit line is broken down by action and origin in the row "
-                   "below."),
-        panel("Devices online over time", "timeseries",
-              [prom_t("count(tailscale_device_online_ratio == 1)", legend="online"),
-               prom_t("count(tailscale_device_online_ratio)", legend="total")],
-              unit="short", custom=ts_custom(fill=10), options=ts_opts(),
-              desc="Online device count against the total the exporter can see — the trend "
-                   "behind the Tailnet health tiles."),
+        panel(
+            "Network throughput",
+            "timeseries",
+            [
+                prom_t(
+                    "sum(rate(tailscale_network_io_rollup_bytes_total[%s])) or "
+                    "sum(rate(tailscale_network_io_bytes_total[%s]))" % (RI, RI),
+                    legend="throughput",
+                )
+            ],
+            unit="Bps",
+            custom=ts_custom(fill=20),
+            options=ts_opts(),
+            desc="Total flow throughput (rollup if present, else raw).",
+        ),
+        panel(
+            "Audit & flow events/s",
+            "timeseries",
+            [
+                prom_t("sum(rate(tailscale_config_audit_events_total[%s]))" % RI, legend="audit/s"),
+                prom_t("sum(rate(tailscale_network_flows_total[%s]))" % RI, legend="flows/s"),
+            ],
+            unit="cps",
+            custom=ts_custom(),
+            options=ts_opts(),
+            desc="Combined tailnet event rate — configuration-audit events and network "
+            "flows. The audit line is broken down by action and origin in the row "
+            "below.",
+        ),
+        panel(
+            "Devices online over time",
+            "timeseries",
+            [
+                prom_t("count(tailscale_device_online_ratio == 1)", legend="online"),
+                prom_t("count(tailscale_device_online_ratio)", legend="total"),
+            ],
+            unit="short",
+            custom=ts_custom(fill=10),
+            options=ts_opts(),
+            desc="Online device count against the total the exporter can see — the trend "
+            "behind the Tailnet health tiles.",
+        ),
     ]
 
     # Event-rate summary, folded in from tabs/events.py's "Audit & event rates" row
@@ -286,34 +445,73 @@ def tab_tailnet_overview(scope):
     # combined-rate panel above already conveys. Dropped rather than carried, so the
     # fold costs one panel of the budget instead of three and no signal at all.
     rates = [
-        panel("Audit events/s by action", "timeseries",
-              [prom_t("sum by (tailscale_audit_action) (rate(tailscale_config_audit_events_total[%s]))" % RI,
-                      legend="{{tailscale_audit_action}}")],
-              unit="cps", custom=ts_custom(stack="normal"), options=ts_opts(placement="right"),
-              desc="Configuration-audit events per second, split by the action performed."),
-        panel("Audit events/s by origin", "timeseries",
-              [prom_t("sum by (tailscale_audit_origin) (rate(tailscale_config_audit_events_total[%s]))" % RI,
-                      legend="{{tailscale_audit_origin}}")],
-              unit="cps", custom=ts_custom(stack="normal"), options=ts_opts(placement="right"),
-              desc="The same audit events split by where they originated (admin console, API, "
-                   "client, ...)."),
+        panel(
+            "Audit events/s by action",
+            "timeseries",
+            [
+                prom_t(
+                    "sum by (tailscale_audit_action) (rate(tailscale_config_audit_events_total[%s]))"
+                    % RI,
+                    legend="{{tailscale_audit_action}}",
+                )
+            ],
+            unit="cps",
+            custom=ts_custom(stack="normal"),
+            options=ts_opts(placement="right"),
+            desc="Configuration-audit events per second, split by the action performed.",
+        ),
+        panel(
+            "Audit events/s by origin",
+            "timeseries",
+            [
+                prom_t(
+                    "sum by (tailscale_audit_origin) (rate(tailscale_config_audit_events_total[%s]))"
+                    % RI,
+                    legend="{{tailscale_audit_origin}}",
+                )
+            ],
+            unit="cps",
+            custom=ts_custom(stack="normal"),
+            options=ts_opts(placement="right"),
+            desc="The same audit events split by where they originated (admin console, API, "
+            "client, ...).",
+        ),
     ]
 
     # --- 4. what is it capable of? ------------------------------------------
     capabilities = [
-        panel("Tailnet features", "timeseries",
-              [prom_t("max by (tailscale_feature) (tailscale_feature_enabled_ratio)",
-                      legend="{{tailscale_feature}}")],
-              unit="short", min_=0, max_=1, custom=ts_custom(style="line", fill=0, points="always"),
-              options=ts_opts(placement="right"),
-              desc="Per-feature enabled (1) / disabled (0)."),
-        panel("Tailnet settings", "timeseries",
-              [prom_t("max by (tailscale_setting_name) (tailscale_setting_enabled_ratio)",
-                      legend="{{tailscale_setting_name}}")],
-              unit="short", min_=0, max_=1, custom=ts_custom(style="line", fill=0, points="always"),
-              options=ts_opts(placement="right"),
-              desc="Per-setting enabled (1) / disabled (0) for the tailnet's configuration "
-                   "switches."),
+        panel(
+            "Tailnet features",
+            "timeseries",
+            [
+                prom_t(
+                    "max by (tailscale_feature) (tailscale_feature_enabled_ratio)",
+                    legend="{{tailscale_feature}}",
+                )
+            ],
+            unit="short",
+            min_=0,
+            max_=1,
+            custom=ts_custom(style="line", fill=0, points="always"),
+            options=ts_opts(placement="right"),
+            desc="Per-feature enabled (1) / disabled (0).",
+        ),
+        panel(
+            "Tailnet settings",
+            "timeseries",
+            [
+                prom_t(
+                    "max by (tailscale_setting_name) (tailscale_setting_enabled_ratio)",
+                    legend="{{tailscale_setting_name}}",
+                )
+            ],
+            unit="short",
+            min_=0,
+            max_=1,
+            custom=ts_custom(style="line", fill=0, points="always"),
+            options=ts_opts(placement="right"),
+            desc="Per-setting enabled (1) / disabled (0) for the tailnet's configuration switches.",
+        ),
     ]
 
     # --- gated: exporter degradation detail (is_degraded) --------------------
@@ -322,28 +520,57 @@ def tab_tailnet_overview(scope):
     # SINCE WHEN, which is exactly the amount needed to decide whether to cross over to
     # tailscale2otel-health. No diagnosis here — that duplicates a whole dashboard.
     degraded = [
-        panel("Scrape errors/s by collector", "timeseries",
-              [prom_t("sum by (tailscale_collector) (rate(tailscale2otel_scrape_errors_total[%s]))" % RI,
-                      legend="{{tailscale_collector}}")],
-              unit="cps", custom=ts_custom(), options=ts_opts(placement="right"),
-              desc="Which collector is failing, and how hard. Whatever panels that collector "
-                   "feeds are the ones reading empty for the wrong reason. " + HEALTH_LINK),
-        panel("Last scrape age by collector", "table",
-              [prom_t("time() - %s" % lot("tailscale2otel_scrape_last_timestamp_seconds"),
-                      instant=True, fmt="table")],
-              unit="s",
-              transformations=[organize(exclude=_TBL_INFRA,
-                                        rename={"tailscale_collector": "Collector",
-                                                "Value": "Age"})],
-              desc="Since when: seconds elapsed since each collector last completed a scrape. "
-                   "A row aging past its configured interval is a collector that stopped "
-                   "running rather than one that is erroring. " + HEALTH_LINK),
-        panel("Component errors/s (summary)", "timeseries",
-              [prom_t("sum by (component) (rate(tailscale2otel_component_errors_total[%s]))" % RI,
-                      legend="{{component}}")],
-              unit="cps", custom=ts_custom(), options=ts_opts(placement="right"),
-              desc="Which internal stage is erroring when no single collector is — processors, "
-                   "receivers, the checkpoint store. " + HEALTH_LINK),
+        panel(
+            "Scrape errors/s by collector",
+            "timeseries",
+            [
+                prom_t(
+                    "sum by (tailscale_collector) (rate(tailscale2otel_scrape_errors_total[%s]))"
+                    % RI,
+                    legend="{{tailscale_collector}}",
+                )
+            ],
+            unit="cps",
+            custom=ts_custom(),
+            options=ts_opts(placement="right"),
+            desc="Which collector is failing, and how hard. Whatever panels that collector "
+            "feeds are the ones reading empty for the wrong reason. " + HEALTH_LINK,
+        ),
+        panel(
+            "Last scrape age by collector",
+            "table",
+            [
+                prom_t(
+                    "time() - %s" % lot("tailscale2otel_scrape_last_timestamp_seconds"),
+                    instant=True,
+                    fmt="table",
+                )
+            ],
+            unit="s",
+            transformations=[
+                organize(
+                    exclude=_TBL_INFRA, rename={"tailscale_collector": "Collector", "Value": "Age"}
+                )
+            ],
+            desc="Since when: seconds elapsed since each collector last completed a scrape. "
+            "A row aging past its configured interval is a collector that stopped "
+            "running rather than one that is erroring. " + HEALTH_LINK,
+        ),
+        panel(
+            "Component errors/s (summary)",
+            "timeseries",
+            [
+                prom_t(
+                    "sum by (component) (rate(tailscale2otel_component_errors_total[%s]))" % RI,
+                    legend="{{component}}",
+                )
+            ],
+            unit="cps",
+            custom=ts_custom(),
+            options=ts_opts(placement="right"),
+            desc="Which internal stage is erroring when no single collector is — processors, "
+            "receivers, the checkpoint store. " + HEALTH_LINK,
+        ),
     ]
 
     # --- gated: MSP / multi-tailnet (has_multitailnet) -----------------------
@@ -365,45 +592,120 @@ def tab_tailnet_overview(scope):
     #     so the trend is the reading the table cannot provide.
     # has_multitailnet is DASHBOARD-scoped and declared elsewhere — referenced only.
     msp = [
-        (panel("Tailnets observed", "stat",
-               [prom_t('count(count by (tailscale_tailnet) '
-                       '({__name__=~"tailscale_.+", %s}))' % _TN)],
-               unit="short", options=stat_opts(color="value"),
-               desc="Number of distinct tailnets observed by this exporter instance "
-                    "(excluding the placeholder '-')."), 6, 5),
-        (panel("Providers", "table",
-               [prom_t('count by (tailscale2otel_provider) '
-                       '({__name__=~"tailscale.+", tailscale2otel_provider=~"$provider", '
-                       'tailscale2otel_provider!=""})', instant=True, fmt="table")],
-               transformations=[organize(exclude=_TBL_INFRA,
-                                         rename={"tailscale2otel_provider": "Provider",
-                                                 "Value": "Series"})],
-               desc="Control-plane provider (tailscale, headscale) and its active series "
-                    "count."), 18, 5),
-        (panel("Tailnet scorecard", "table",
-               [prom_t(joined(f'sum by (tailscale_tailnet, tailscale2otel_provider) (tailscale_device_online_ratio{{{_TN}}} == 1)', []),
-                       instant=True, fmt="table"),
-                prom_t(joined(f'max by (tailscale_tailnet, tailscale2otel_provider) (tailscale2otel_scrape_staleness_seconds{{{_TN}}})', []),
-                       instant=True, fmt="table"),
-                prom_t(joined('sum by (tailscale_tailnet, tailscale2otel_provider) (rate(tailscale2otel_api_requests_total'
-                       f'{{http_response_status_code=~"4..|5..", {_TN}}}[{RI}]))', []),
-                       instant=True, fmt="table")],
-               transformations=[
-                   merge(),
-                   organize(exclude=_TBL_INFRA,
-                            rename={"tailscale_tailnet": "Tailnet",
-                                    "Value #A": "Online devices",
-                                    "Value #B": "Max staleness (s)",
-                                    "Value #C": "API errors/s"})],
-               overrides=[{"matcher": {"id": "byName", "options": "Max staleness (s)"},
-                           "properties": [{"id": "unit", "value": "s"}]}],
-               desc="Per-tailnet health scorecard: online device count, worst scrape "
-                    "staleness, and API error rate."), 24, 8),
-        (panel("Per-tailnet online devices over time", "timeseries",
-               [prom_t('sum by (tailscale_tailnet) (tailscale_device_online_ratio{%s} == 1)' % _TN,
-                       legend="{{tailscale_tailnet}}")],
-               unit="short", custom=ts_custom(fill=10), options=ts_opts(placement="right"),
-               desc="Count of online devices per tailnet over time."), 24, 7),
+        (
+            panel(
+                "Tailnets observed",
+                "stat",
+                [
+                    prom_t(
+                        'count(count by (tailscale_tailnet) ({__name__=~"tailscale_.+", %s}))' % _TN
+                    )
+                ],
+                unit="short",
+                options=stat_opts(color="value"),
+                desc="Number of distinct tailnets observed by this exporter instance "
+                "(excluding the placeholder '-').",
+            ),
+            6,
+            5,
+        ),
+        (
+            panel(
+                "Providers",
+                "table",
+                [
+                    prom_t(
+                        "count by (tailscale2otel_provider) "
+                        '({__name__=~"tailscale.+", tailscale2otel_provider=~"$provider", '
+                        'tailscale2otel_provider!=""})',
+                        instant=True,
+                        fmt="table",
+                    )
+                ],
+                transformations=[
+                    organize(
+                        exclude=_TBL_INFRA,
+                        rename={"tailscale2otel_provider": "Provider", "Value": "Series"},
+                    )
+                ],
+                desc="Control-plane provider (tailscale, headscale) and its active series count.",
+            ),
+            18,
+            5,
+        ),
+        (
+            panel(
+                "Tailnet scorecard",
+                "table",
+                [
+                    prom_t(
+                        joined(
+                            f"sum by (tailscale_tailnet, tailscale2otel_provider) (tailscale_device_online_ratio{{{_TN}}} == 1)",
+                            [],
+                        ),
+                        instant=True,
+                        fmt="table",
+                    ),
+                    prom_t(
+                        joined(
+                            f"max by (tailscale_tailnet, tailscale2otel_provider) (tailscale2otel_scrape_staleness_seconds{{{_TN}}})",
+                            [],
+                        ),
+                        instant=True,
+                        fmt="table",
+                    ),
+                    prom_t(
+                        joined(
+                            "sum by (tailscale_tailnet, tailscale2otel_provider) (rate(tailscale2otel_api_requests_total"
+                            f'{{http_response_status_code=~"4..|5..", {_TN}}}[{RI}]))',
+                            [],
+                        ),
+                        instant=True,
+                        fmt="table",
+                    ),
+                ],
+                transformations=[
+                    merge(),
+                    organize(
+                        exclude=_TBL_INFRA,
+                        rename={
+                            "tailscale_tailnet": "Tailnet",
+                            "Value #A": "Online devices",
+                            "Value #B": "Max staleness (s)",
+                            "Value #C": "API errors/s",
+                        },
+                    ),
+                ],
+                overrides=[
+                    {
+                        "matcher": {"id": "byName", "options": "Max staleness (s)"},
+                        "properties": [{"id": "unit", "value": "s"}],
+                    }
+                ],
+                desc="Per-tailnet health scorecard: online device count, worst scrape "
+                "staleness, and API error rate.",
+            ),
+            24,
+            8,
+        ),
+        (
+            panel(
+                "Per-tailnet online devices over time",
+                "timeseries",
+                [
+                    prom_t(
+                        "sum by (tailscale_tailnet) (tailscale_device_online_ratio{%s} == 1)" % _TN,
+                        legend="{{tailscale_tailnet}}",
+                    )
+                ],
+                unit="short",
+                custom=ts_custom(fill=10),
+                options=ts_opts(placement="right"),
+                desc="Count of online devices per tailnet over time.",
+            ),
+            24,
+            7,
+        ),
     ]
 
     # --- gated: what is risky (has_acl_risk) ---------------------------------
@@ -413,65 +715,142 @@ def tab_tailnet_overview(scope):
     # three of these panels are fed by the DEVICES collector inside a row gated on the
     # ACL collector's sentinel, so they must not zero-fill.
     scorecard = [
-        (panel("Unrestricted ACL rules", "stat",
-               [prom_t("sum(%(e)s) or vector(0)" % {"e": lot("tailscale_acl_unrestricted_rules_ratio", WIN_SLOW)},
-                       instant=True)],
-               unit="short",
-               thresholds=thr([(None, "green"), (1, "red")]),
-               options=stat_opts(color="background"),
-               desc="Total ACL rules that grant unrestricted access (wildcard src/dst). Any non-zero value warrants review."), 4, 5),
-        (panel("Auto-approved exit nodes", "stat",
-               [prom_t('sum(%(e)s) or vector(0)' % {
-                   "e": lot('tailscale_acl_autoapprovers_ratio{tailscale_acl_autoapprover_kind="exit_node"}', WIN_SLOW)},
-                       instant=True)],
-               unit="short",
-               thresholds=thr([(None, "green"), (1, "yellow"), (3, "red")]),
-               options=stat_opts(color="background"),
-               desc="ACL auto-approver entries for exit-node routes. Review whether automatic exit-node approval is intended."), 4, 5),
+        (
+            panel(
+                "Unrestricted ACL rules",
+                "stat",
+                [
+                    prom_t(
+                        "sum(%(e)s) or vector(0)"
+                        % {"e": lot("tailscale_acl_unrestricted_rules_ratio", WIN_SLOW)},
+                        instant=True,
+                    )
+                ],
+                unit="short",
+                thresholds=thr([(None, "green"), (1, "red")]),
+                options=stat_opts(color="background"),
+                desc="Total ACL rules that grant unrestricted access (wildcard src/dst). Any non-zero value warrants review.",
+            ),
+            4,
+            5,
+        ),
+        (
+            panel(
+                "Auto-approved exit nodes",
+                "stat",
+                [
+                    prom_t(
+                        "sum(%(e)s) or vector(0)"
+                        % {
+                            "e": lot(
+                                'tailscale_acl_autoapprovers_ratio{tailscale_acl_autoapprover_kind="exit_node"}',
+                                WIN_SLOW,
+                            )
+                        },
+                        instant=True,
+                    )
+                ],
+                unit="short",
+                thresholds=thr([(None, "green"), (1, "yellow"), (3, "red")]),
+                options=stat_opts(color="background"),
+                desc="ACL auto-approver entries for exit-node routes. Review whether automatic exit-node approval is intended.",
+            ),
+            4,
+            5,
+        ),
         # #395: this row is gated on has_acl_risk (acl collector), but this panel's
         # metric comes from the devices collector. Zero-filling here would render a
         # healthy-looking "0" when devices is absent rather than never checked.
-        (panel("Unapproved subnet routes", "stat",
-               [prom_t("max(%(e)s)" % {"e": lot("tailscale_subnet_routes_unapproved", WIN_SLOW)},
-                       instant=True)],
-               unit="short",
-               thresholds=thr([(None, "green"), (1, "yellow")]),
-               options=stat_opts(color="background"),
-               novalue="No subnet-route data — needs the devices collector "
-                       "(collectors.devices) and a control plane that reports approved routes.",
-               desc="Subnet routes advertised but not yet approved by an admin."), 4, 5),
+        (
+            panel(
+                "Unapproved subnet routes",
+                "stat",
+                [
+                    prom_t(
+                        "max(%(e)s)" % {"e": lot("tailscale_subnet_routes_unapproved", WIN_SLOW)},
+                        instant=True,
+                    )
+                ],
+                unit="short",
+                thresholds=thr([(None, "green"), (1, "yellow")]),
+                options=stat_opts(color="background"),
+                novalue="No subnet-route data — needs the devices collector "
+                "(collectors.devices) and a control plane that reports approved routes.",
+                desc="Subnet routes advertised but not yet approved by an admin.",
+            ),
+            4,
+            5,
+        ),
         # #395: same gating mismatch as above — devices collector, acl-gated row.
-        (panel("Untagged devices", "stat",
-               [prom_t("max(%(e)s)" % {"e": lot("tailscale_devices_untagged_ratio")},
-                       instant=True)],
-               unit="short",
-               thresholds=thr([(None, "green"), (1, "yellow"), (5, "red")]),
-               options=stat_opts(color="background"),
-               novalue="No device-tag data — needs the devices collector (collectors.devices) "
-                       "and a control plane that reports device tags.",
-               desc="Devices not associated with any ACL tag — harder to audit and apply granular policies to."), 4, 5),
+        (
+            panel(
+                "Untagged devices",
+                "stat",
+                [
+                    prom_t(
+                        "max(%(e)s)" % {"e": lot("tailscale_devices_untagged_ratio")}, instant=True
+                    )
+                ],
+                unit="short",
+                thresholds=thr([(None, "green"), (1, "yellow"), (5, "red")]),
+                options=stat_opts(color="background"),
+                novalue="No device-tag data — needs the devices collector (collectors.devices) "
+                "and a control plane that reports device tags.",
+                desc="Devices not associated with any ACL tag — harder to audit and apply granular policies to.",
+            ),
+            4,
+            5,
+        ),
         # #395: same gating mismatch — device-invite data comes from the devices
         # collector, not acl.
-        (panel("Pending exit-node shares", "stat",
-               [prom_t('sum(%(e)s)' % {
-                   "e": lot('tailscale_device_invites_count_ratio{tailscale_device_invite_accepted="false",tailscale_device_invite_allow_exit_node="true"}', WIN_SLOW)},
-                       instant=True)],
-               unit="short",
-               thresholds=thr([(None, "green"), (1, "yellow")]),
-               options=stat_opts(color="background"),
-               novalue="No device-invite data — needs the devices collector "
-                       "(collectors.devices.collect_device_invites).",
-               desc="Pending device share invitations that grant exit-node access."), 4, 5),
-        (panel("SSH wildcard enabled", "stat",
-               [prom_t("max(%(e)s) or vector(0)" % {"e": lot("tailscale_acl_ssh_wildcard_ratio", WIN_SLOW)},
-                       instant=True)],
-               unit="short",
-               # Inverse risk: a wildcard SSH rule (1) is the state to act on. The
-               # scorecard rates it yellow, so the map is yellow too, not red.
-               mappings=bool_map(off_color="green", on_color="yellow"),
-               thresholds=thr([(None, "green"), (1, "yellow")]),
-               options=stat_opts(color="background"),
-               desc="Whether the tailnet ACL contains a wildcard SSH rule."), 4, 5),
+        (
+            panel(
+                "Pending exit-node shares",
+                "stat",
+                [
+                    prom_t(
+                        "sum(%(e)s)"
+                        % {
+                            "e": lot(
+                                'tailscale_device_invites_count_ratio{tailscale_device_invite_accepted="false",tailscale_device_invite_allow_exit_node="true"}',
+                                WIN_SLOW,
+                            )
+                        },
+                        instant=True,
+                    )
+                ],
+                unit="short",
+                thresholds=thr([(None, "green"), (1, "yellow")]),
+                options=stat_opts(color="background"),
+                novalue="No device-invite data — needs the devices collector "
+                "(collectors.devices.collect_device_invites).",
+                desc="Pending device share invitations that grant exit-node access.",
+            ),
+            4,
+            5,
+        ),
+        (
+            panel(
+                "SSH wildcard enabled",
+                "stat",
+                [
+                    prom_t(
+                        "max(%(e)s) or vector(0)"
+                        % {"e": lot("tailscale_acl_ssh_wildcard_ratio", WIN_SLOW)},
+                        instant=True,
+                    )
+                ],
+                unit="short",
+                # Inverse risk: a wildcard SSH rule (1) is the state to act on. The
+                # scorecard rates it yellow, so the map is yellow too, not red.
+                mappings=bool_map(off_color="green", on_color="yellow"),
+                thresholds=thr([(None, "green"), (1, "yellow")]),
+                options=stat_opts(color="background"),
+                desc="Whether the tailnet ACL contains a wildcard SSH rule.",
+            ),
+            4,
+            5,
+        ),
     ]
 
     return [

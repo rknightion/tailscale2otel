@@ -22,8 +22,10 @@ TP = 'tailscale_tailnet=~"$tailnet", tailscale2otel_provider=~"$provider"'
 # The per-device families are all gated behind one config key, and absence means the
 # field was never collected rather than "none found" — so no panel reading them
 # zero-fills (#385).
-NO_PER_DEVICE = ("No per-device series — needs cardinality.per_entity.device, and a "
-                 "control plane that reports this field.")
+NO_PER_DEVICE = (
+    "No per-device series — needs cardinality.per_entity.device, and a "
+    "control plane that reports this field."
+)
 
 
 def host_drilldown(field="Host"):
@@ -33,11 +35,21 @@ def host_drilldown(field="Host"):
     open, so it survives the `--tab` preview builds and any `--uid` the artifact is
     generated under. A `d/<uid>` path would pin it to one.
     """
-    return {"matcher": {"id": "byName", "options": field},
-            "properties": [{"id": "links", "value": [
-                {"title": "Scope this dashboard to ${__value.text}",
-                 "url": "?var-host_name=${__value.text}&${__url_time_range}",
-                 "targetBlank": False}]}]}
+    return {
+        "matcher": {"id": "byName", "options": field},
+        "properties": [
+            {
+                "id": "links",
+                "value": [
+                    {
+                        "title": "Scope this dashboard to ${__value.text}",
+                        "url": "?var-host_name=${__value.text}&${__url_time_range}",
+                        "targetBlank": False,
+                    }
+                ],
+            }
+        ],
+    }
 
 
 def flag_map(field, mapping):
@@ -47,8 +59,10 @@ def flag_map(field, mapping):
     polarity), so they go through overrides — which also keeps them out of
     test_semantic_maps.py's panel-level inventory.
     """
-    return {"matcher": {"id": "byName", "options": field},
-            "properties": [{"id": "mappings", "value": mapping}]}
+    return {
+        "matcher": {"id": "byName", "options": field},
+        "properties": [{"id": "mappings", "value": mapping}],
+    }
 
 
 def count_flag(selector):
