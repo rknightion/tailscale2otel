@@ -66,6 +66,12 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      # The tool-pin test calls `just lint`, which also runs locked Ruff.
+      - uses: rknightion/.github/.github/actions/setup-uv@bd1afed34c6e9f33f4d91b4ec90ba1ebbe6bc5b0 # v1.42.0
+
+      - name: Sync locked Python tooling
+        run: uv sync --locked
+
       - name: CI policy and release pin tests
         run: just fast-path-guards
 
@@ -91,6 +97,12 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+
+      # The tool-pin test calls `just lint`, which also runs locked Ruff.
+      - uses: rknightion/.github/.github/actions/setup-uv@bd1afed34c6e9f33f4d91b4ec90ba1ebbe6bc5b0 # v1.42.0
+
+      - name: Sync locked Python tooling
+        run: uv sync --locked
 
       # No separate `go vet` or `go build` step: `go test -race` below compiles every package, and
       # the lint job runs golangci-lint, whose standard set includes govet.

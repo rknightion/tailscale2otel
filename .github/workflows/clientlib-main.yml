@@ -53,6 +53,17 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      # The upstream code tested below must not share a uv cache with trusted jobs.
+      - name: Set up uv without shared cache
+        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          version: '0.13.12'
+          enable-cache: 'false'
+          github-token: ''
+
+      - name: Sync locked Python tooling
+        run: uv sync --locked
+
       - name: Bump client lib (ephemeral; not committed)
         id: bump
         env:
