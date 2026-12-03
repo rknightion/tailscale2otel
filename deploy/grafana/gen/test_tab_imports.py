@@ -39,8 +39,7 @@ def assert_no_orphaned_tab_modules(source):
     orphaned = _orphaned_tab_modules(source)
     if orphaned:
         raise AssertionError(
-            "tab modules are not imported by dashboards.py: %s"
-            % ", ".join(orphaned)
+            "tab modules are not imported by dashboards.py: %s" % ", ".join(orphaned)
         )
 
 
@@ -54,8 +53,9 @@ class TabImportTest(unittest.TestCase):
         self.assertTrue(imported)
         module = imported[0]
         import_line = "from tabs.%s import " % module
-        removed = next(line for line in source.splitlines(keepends=True)
-                       if line.startswith(import_line))
+        removed = next(
+            line for line in source.splitlines(keepends=True) if line.startswith(import_line)
+        )
         mutated = source.replace(removed, "", 1)
 
         with self.assertRaisesRegex(AssertionError, module):

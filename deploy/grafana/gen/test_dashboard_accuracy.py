@@ -30,9 +30,10 @@ def panel(doc, title):
 
 
 def queries(p):
-    return [q["spec"]["query"]["spec"].get("expr") or
-            q["spec"]["query"]["spec"].get("query", "")
-            for q in p["data"]["spec"]["queries"]]
+    return [
+        q["spec"]["query"]["spec"].get("expr") or q["spec"]["query"]["spec"].get("query", "")
+        for q in p["data"]["spec"]["queries"]
+    ]
 
 
 class CardinalityAccuracyTest(unittest.TestCase):
@@ -40,9 +41,11 @@ class CardinalityAccuracyTest(unittest.TestCase):
         self.doc = dashboard.build_family()
 
     def test_cap_panels_use_the_exported_limit_not_a_10k_literal(self):
-        titles = ["Busiest metric — % of cap",
-                  "Series cap utilization over time (top $topn)",
-                  "Per-metric utilization (top-N)"]
+        titles = [
+            "Busiest metric — % of cap",
+            "Series cap utilization over time (top $topn)",
+            "Per-metric utilization (top-N)",
+        ]
         rendered = json.dumps([panel(self.doc, title) for title in titles]).lower()
         self.assertNotIn("10000", rendered)
         self.assertNotIn("10k", rendered)
@@ -67,17 +70,30 @@ class NodeMetricsPresentationTest(unittest.TestCase):
 
     def test_tailnet_summary_exposes_up_over_total(self):
         p = panel(self.doc, "Targets up / total")
-        self.assertEqual(p["vizConfig"]["spec"]["fieldConfig"]["defaults"]["unit"],
-                         "percentunit")
+        self.assertEqual(p["vizConfig"]["spec"]["fieldConfig"]["defaults"]["unit"], "percentunit")
         expr = " ".join(queries(p))
         self.assertGreaterEqual(expr.count("tailscale_node_up_ratio"), 2)
 
     def test_raw_node_tables_remove_transport_and_resource_noise(self):
-        titles = ["Advertised routes", "Approved routes", "Health messages",
-                  "Home DERP region", "Peer relay endpoints"]
-        noise = {"Time", "__name__", "job", "instance", "service_instance_id",
-                 "service_name", "service_namespace", "deployment_environment_name",
-                 "otel_scope_name", "otel_scope_version"}
+        titles = [
+            "Advertised routes",
+            "Approved routes",
+            "Health messages",
+            "Home DERP region",
+            "Peer relay endpoints",
+        ]
+        noise = {
+            "Time",
+            "__name__",
+            "job",
+            "instance",
+            "service_instance_id",
+            "service_name",
+            "service_namespace",
+            "deployment_environment_name",
+            "otel_scope_name",
+            "otel_scope_version",
+        }
         for title in titles:
             p = panel(self.doc, title)
             excluded = set()
@@ -95,10 +111,10 @@ class NatRelaySemanticsTest(unittest.TestCase):
         self.assertNotIn("NAT → relay pressure", titles)
         hard_nat = panel(self.doc, "Hard-NAT fraction")
         relays = panel(self.doc, "Configured peer-relay endpoints")
-        self.assertEqual(hard_nat["vizConfig"]["spec"]["fieldConfig"]["defaults"]["unit"],
-                         "percentunit")
-        self.assertEqual(relays["vizConfig"]["spec"]["fieldConfig"]["defaults"]["unit"],
-                         "short")
+        self.assertEqual(
+            hard_nat["vizConfig"]["spec"]["fieldConfig"]["defaults"]["unit"], "percentunit"
+        )
+        self.assertEqual(relays["vizConfig"]["spec"]["fieldConfig"]["defaults"]["unit"], "short")
         self.assertNotIn("pressure", (hard_nat["description"] + relays["description"]).lower())
         for p in (hard_nat, relays):
             expr = " ".join(queries(p))
@@ -139,8 +155,11 @@ class FlowLogReconciliationTest(unittest.TestCase):
             self.assertNotIn('"noValue": "0"', json.dumps(p))
 
     def test_healthy_hygiene_counters_zero_only_with_flow_source_present(self):
-        for title in ("Rejected flow records/s", "Dedup counter conflicts/s",
-                      "Flow-view store drops/s"):
+        for title in (
+            "Rejected flow records/s",
+            "Dedup counter conflicts/s",
+            "Flow-view store drops/s",
+        ):
             expr = " ".join(queries(panel(self.doc, title)))
             self.assertIn(" or ", expr)
             self.assertIn("tailscale_network_flows_total", expr)
@@ -209,10 +228,16 @@ class TraceSpanCoverageTest(unittest.TestCase):
         repo = Path(__file__).resolve().parents[3]
         all_queries = " ".join(q for p in panels(self.doc) for q in queries(p))
         for span_prefix, source in self.SPAN_SOURCES.items():
-            self.assertIn(span_prefix, (repo / source).read_text(),
-                          "%s no longer proves an emitted span class" % source)
-            self.assertIn(span_prefix, all_queries,
-                          "%s spans have no dashboard discovery/query route" % span_prefix)
+            self.assertIn(
+                span_prefix,
+                (repo / source).read_text(),
+                "%s no longer proves an emitted span class" % source,
+            )
+            self.assertIn(
+                span_prefix,
+                all_queries,
+                "%s spans have no dashboard discovery/query route" % span_prefix,
+            )
 
 
 class PyroscopeRouteTest(unittest.TestCase):
@@ -221,8 +246,9 @@ class PyroscopeRouteTest(unittest.TestCase):
 
     def test_health_dashboard_exposes_a_pyroscope_datasource(self):
         variables = {v["spec"]["name"]: v for v in self.doc["spec"]["variables"]}
-        self.assertEqual(variables["ds_pyroscope"]["spec"]["pluginId"],
-                         "grafana-pyroscope-datasource")
+        self.assertEqual(
+            variables["ds_pyroscope"]["spec"]["pluginId"], "grafana-pyroscope-datasource"
+        )
 
     def test_bounded_profile_panels_query_the_exported_profile_set(self):
         expected = {
@@ -237,8 +263,7 @@ class PyroscopeRouteTest(unittest.TestCase):
             self.assertIn("${ds_pyroscope}", rendered)
             self.assertIn(profile_type, rendered)
             query_spec = p["data"]["spec"]["queries"][0]["spec"]["query"]["spec"]
-            self.assertEqual(query_spec["labelSelector"],
-                             '{service_name="tailscale2otel"}')
+            self.assertEqual(query_spec["labelSelector"], '{service_name="tailscale2otel"}')
             if "flame graph" in title.lower():
                 self.assertIn('"maxNodes": 8192', rendered)
 
@@ -261,11 +286,24 @@ class NeutralConfigurationPresentationTest(unittest.TestCase):
         self.assertIn('"Value": true', rendered)
 
     def test_narrow_configuration_tables_hide_resource_noise(self):
-        noise = {"Time", "__name__", "job", "instance", "service_instance_id",
-                 "service_name", "service_namespace", "deployment_environment_name",
-                 "otel_scope_name", "otel_scope_version"}
-        for title in ("Resolvers", "Per-user detail", "Backing hosts by service",
-                      "Integration sync detail"):
+        noise = {
+            "Time",
+            "__name__",
+            "job",
+            "instance",
+            "service_instance_id",
+            "service_name",
+            "service_namespace",
+            "deployment_environment_name",
+            "otel_scope_name",
+            "otel_scope_version",
+        }
+        for title in (
+            "Resolvers",
+            "Per-user detail",
+            "Backing hosts by service",
+            "Integration sync detail",
+        ):
             p = panel(self.doc, title)
             excluded = set()
             for transform in p["data"]["spec"]["transformations"]:
@@ -276,11 +314,18 @@ class NeutralConfigurationPresentationTest(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
+
 class ScrapeBudgetMeaningTest(unittest.TestCase):
     def test_budget_panel_names_used_fraction(self):
-        p = panel(dashboard.build_family(), 'Scrape budget used')
-        defaults = p['vizConfig']['spec']['fieldConfig']['defaults']
-        self.assertEqual(defaults['unit'], 'percentunit')
-        self.assertEqual(defaults['thresholds']['steps'], [
-            {'color': 'green', 'value': None}, {'color': 'yellow', 'value': 0.8}, {'color': 'red', 'value': 1}])
-        self.assertIn('tailscale2otel_scrape_budget_ratio', queries(p)[0])
+        p = panel(dashboard.build_family(), "Scrape budget used")
+        defaults = p["vizConfig"]["spec"]["fieldConfig"]["defaults"]
+        self.assertEqual(defaults["unit"], "percentunit")
+        self.assertEqual(
+            defaults["thresholds"]["steps"],
+            [
+                {"color": "green", "value": None},
+                {"color": "yellow", "value": 0.8},
+                {"color": "red", "value": 1},
+            ],
+        )
+        self.assertIn("tailscale2otel_scrape_budget_ratio", queries(p)[0])

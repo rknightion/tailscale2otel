@@ -5,6 +5,7 @@ was added. Discovery needs only the stdlib: it binds every generated Overview
 query to those executed expressions and freezes their expected outcomes. It
 intentionally does not pretend to implement or execute PromQL in Python.
 """
+
 import json
 from pathlib import Path
 import unittest
@@ -16,12 +17,16 @@ class ListingBehaviorFixtureTest(unittest.TestCase):
     def test_generated_queries_match_executed_behavior_fixture(self):
         overview = presence.FleetSummaryPresenceTest()
         overview.setUp()
-        queries = [q["spec"]["query"]["spec"]["expr"]
-                   .replace("$tailnet", "fixture").replace("$provider", "tailscale")
-                   for title in presence.SUMMARY_TILES
-                   for q in overview.panels[title]["data"]["spec"]["queries"]]
-        fixture = json.loads((Path(__file__).parent / "testdata" / "tso0195" /
-                              "listing-rules.json").read_text())
+        queries = [
+            q["spec"]["query"]["spec"]["expr"]
+            .replace("$tailnet", "fixture")
+            .replace("$provider", "tailscale")
+            for title in presence.SUMMARY_TILES
+            for q in overview.panels[title]["data"]["spec"]["queries"]
+        ]
+        fixture = json.loads(
+            (Path(__file__).parent / "testdata" / "tso0195" / "listing-rules.json").read_text()
+        )
         # Order is online, total, offline, users, keys. None means no sample,
         # not a reassuring zero. Wrong scope and per-entity-off stay missing.
         outcomes = {
@@ -40,12 +45,19 @@ class ListingBehaviorFixtureTest(unittest.TestCase):
         for case in fixture["tests"]:
             with self.subTest(scenario=case["name"]):
                 tests = case["promql_expr_test"]
-                self.assertEqual([test["expr"] for test in tests], queries,
-                                 "generated query changed from the executed behavior fixture")
+                self.assertEqual(
+                    [test["expr"] for test in tests],
+                    queries,
+                    "generated query changed from the executed behavior fixture",
+                )
                 self.assertEqual([test["eval_time"] for test in tests], ["10m"] * 5)
-                self.assertEqual([test["exp_samples"] for test in tests],
-                                 [[] if value is None else [{"labels": "{}", "value": value}]
-                                  for value in outcomes[case["name"]]])
+                self.assertEqual(
+                    [test["exp_samples"] for test in tests],
+                    [
+                        [] if value is None else [{"labels": "{}", "value": value}]
+                        for value in outcomes[case["name"]]
+                    ],
+                )
 
 
 if __name__ == "__main__":

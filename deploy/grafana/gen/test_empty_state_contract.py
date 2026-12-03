@@ -55,7 +55,9 @@ def load_module(name, path):
     return module
 
 
-dashboard = load_module("tailscale2otel_dashboard_empty_state", Path(__file__).with_name("build.py"))
+dashboard = load_module(
+    "tailscale2otel_dashboard_empty_state", Path(__file__).with_name("build.py")
+)
 
 
 # ---------------------------------------------------------------------------
@@ -112,7 +114,8 @@ def _prom_to_otel_map():
     mapping = {}
     for block in re.finditer(
         r'<!-- BEGIN GENERATED: metrics groups="[^"]+" -->\n(.*?)\n<!-- END GENERATED -->',
-        doctext, re.S,
+        doctext,
+        re.S,
     ):
         for line in block.group(1).splitlines():
             if not line.startswith("| `"):
@@ -188,7 +191,7 @@ def metrics_in_expr(expr):
     found = set()
     for m in _METRIC_TOKEN_RE.finditer(expr):
         tok = m.group(1)
-        if expr[m.end(1):m.end(1) + 1] == "=":
+        if expr[m.end(1) : m.end(1) + 1] == "=":
             continue
         if tok in ALL_METRIC_NAMES:
             found.add(tok)
@@ -282,6 +285,7 @@ def sentinel_metric_map(doc):
 # with synthetic input, as this gate's own negative test (see NegativeTestFiresTest).
 # ---------------------------------------------------------------------------
 
+
 def gate_owners(gate_names, sentinel_metric):
     """The set of collector owners a row's gates (its own present= plus its enclosing
     tab's) collectively assert are running. `sentinel_metric` maps a gate name to its
@@ -317,11 +321,11 @@ def find_cross_collector_violations(rows, sentinel_metric):
     (panel, metric) pair, naming the panel, its row, the row's gates, the offending
     metric, and both collectors involved."""
     offenders = []
-    for (row_title, gates, panels) in rows:
+    for row_title, gates, panels in rows:
         if not gates:
             continue  # ungated row: not this contract's concern
         owners = gate_owners(gates, sentinel_metric)
-        for (panel_title, viz_group, expr) in panels:
+        for panel_title, viz_group, expr in panels:
             if viz_group not in STAT_LIKE:
                 continue
             if "or vector(0)" not in expr:
@@ -329,24 +333,32 @@ def find_cross_collector_violations(rows, sentinel_metric):
             for metric in metrics_in_expr(expr):
                 metric_owner = collector_owner(metric)
                 if is_cross_collector_violation(metric_owner, owners):
-                    offenders.append({
-                        "panel": panel_title, "row": row_title, "gates": gates,
-                        "metric": metric, "metric_owner": metric_owner,
-                        "gate_owners": sorted(owners),
-                    })
+                    offenders.append(
+                        {
+                            "panel": panel_title,
+                            "row": row_title,
+                            "gates": gates,
+                            "metric": metric,
+                            "metric_owner": metric_owner,
+                            "gate_owners": sorted(owners),
+                        }
+                    )
     return offenders
 
 
 def _format_offender(o):
-    return ("panel %r in row %r (gated by %s, owner(s) %s) zero-fills metric %r "
-            "owned by collector %r — the row can render while that collector is "
-            "absent, so the panel's `0` is a lie" %
-            (o["panel"], o["row"], o["gates"], o["gate_owners"], o["metric"], o["metric_owner"]))
+    return (
+        "panel %r in row %r (gated by %s, owner(s) %s) zero-fills metric %r "
+        "owned by collector %r — the row can render while that collector is "
+        "absent, so the panel's `0` is a lie"
+        % (o["panel"], o["row"], o["gates"], o["gate_owners"], o["metric"], o["metric_owner"])
+    )
 
 
 # ---------------------------------------------------------------------------
 # tests
 # ---------------------------------------------------------------------------
+
 
 class CollectorOwnershipDerivationTest(unittest.TestCase):
     """Guards the derivation itself: if the source/doc scan breaks, every other test
@@ -382,8 +394,11 @@ class CollectorOwnershipDerivationTest(unittest.TestCase):
             self.assertEqual(collector_owner(prom_name), expected, prom_name)
 
     def test_selfobs_and_unresolvable_metrics_bucket_as_shared(self):
-        for prom_name in ("tailscale2otel_series_active", "tailscale2otel_scrape_success_ratio",
-                           "no_such_metric_anywhere"):
+        for prom_name in (
+            "tailscale2otel_series_active",
+            "tailscale2otel_scrape_success_ratio",
+            "no_such_metric_anywhere",
+        ):
             self.assertEqual(collector_owner(prom_name), "shared", prom_name)
 
     def test_histogram_suffix_stripping_resolves_to_the_base_metrics_collector(self):
@@ -394,15 +409,19 @@ class CollectorOwnershipDerivationTest(unittest.TestCase):
         self.assertEqual(collector_owner("tailscale_devices_key_expiry_days_bucket"), "devices")
 
     def test_metrics_in_expr_ignores_label_keys_and_matches_selector_position(self):
-        expr = ('sum(last_over_time(tailscale_device_invites_count_ratio'
-                '{tailscale_device_invite_accepted="false",tailscale_device_invite_allow_exit_node="true"}'
-                '[2h])) or vector(0)')
+        expr = (
+            "sum(last_over_time(tailscale_device_invites_count_ratio"
+            '{tailscale_device_invite_accepted="false",tailscale_device_invite_allow_exit_node="true"}'
+            "[2h])) or vector(0)"
+        )
         self.assertEqual(metrics_in_expr(expr), {"tailscale_device_invites_count_ratio"})
 
     def test_metrics_in_expr_finds_every_metric_in_a_multi_metric_expression(self):
         expr = "sum(tailscale_acl_unrestricted_rules_ratio) + sum(tailscale_devices_untagged_ratio)"
-        self.assertEqual(metrics_in_expr(expr),
-                         {"tailscale_acl_unrestricted_rules_ratio", "tailscale_devices_untagged_ratio"})
+        self.assertEqual(
+            metrics_in_expr(expr),
+            {"tailscale_acl_unrestricted_rules_ratio", "tailscale_devices_untagged_ratio"},
+        )
 
 
 class CrossCollectorZeroFillTest(unittest.TestCase):
@@ -416,8 +435,10 @@ class CrossCollectorZeroFillTest(unittest.TestCase):
     def test_no_gated_stat_panel_zero_fills_a_different_collectors_metric(self):
         offenders = find_cross_collector_violations(self.rows, self.sentinel_metric)
         if offenders:
-            self.fail("cross-collector zero-fill violation(s):\n" +
-                      "\n".join(_format_offender(o) for o in offenders))
+            self.fail(
+                "cross-collector zero-fill violation(s):\n"
+                + "\n".join(_format_offender(o) for o in offenders)
+            )
 
     def test_the_scan_actually_examined_a_reasonable_number_of_gated_rows(self):
         # Guards the guard: if the layout-walk regresses to finding zero gated rows,
@@ -425,14 +446,17 @@ class CrossCollectorZeroFillTest(unittest.TestCase):
         gated = [r for r in self.rows if r[1]]
         self.assertGreaterEqual(len(gated), 30, "found suspiciously few gated rows")
         zero_fill_stat_panels = 0
-        for (_title, gates, panels) in self.rows:
+        for _title, gates, panels in self.rows:
             if not gates:
                 continue
-            for (_ptitle, viz_group, expr) in panels:
+            for _ptitle, viz_group, expr in panels:
                 if viz_group in STAT_LIKE and "or vector(0)" in expr:
                     zero_fill_stat_panels += 1
-        self.assertGreater(zero_fill_stat_panels, 5,
-                           "found suspiciously few zero-filled stat-like panels in gated rows")
+        self.assertGreater(
+            zero_fill_stat_panels,
+            5,
+            "found suspiciously few zero-filled stat-like panels in gated rows",
+        )
 
 
 class RowScanIsNotBlindTest(unittest.TestCase):
@@ -455,10 +479,13 @@ class RowScanIsNotBlindTest(unittest.TestCase):
 
     def test_no_row_reads_as_having_zero_panels(self):
         empty = sorted(title for (title, _gates, panels) in self.rows if not panels)
-        self.assertEqual(empty, [],
-                         "extract_rows() found no panels in these rows — it almost "
-                         "certainly does not understand their layout kind, so every "
-                         "check in this file is passing vacuously on them")
+        self.assertEqual(
+            empty,
+            [],
+            "extract_rows() found no panels in these rows — it almost "
+            "certainly does not understand their layout kind, so every "
+            "check in this file is passing vacuously on them",
+        )
 
     def test_the_scan_covers_the_whole_family(self):
         # A floor, so a walker that silently stopped descending into (say) sub-tabs
@@ -468,15 +495,42 @@ class RowScanIsNotBlindTest(unittest.TestCase):
     def test_negative_an_unreadable_layout_kind_would_be_caught(self):
         """Proves the zero-panel assertion is not vacuous: a row whose layout kind the
         walker does not handle must read as empty and be reported."""
-        doc = {"spec": {"elements": {}, "layout": {"kind": "TabsLayout", "spec": {"tabs": [
-            {"kind": "TabsLayoutTab", "spec": {"title": "T", "layout": {
-                "kind": "RowsLayout", "spec": {"rows": [
-                    {"kind": "RowsLayoutRow", "spec": {
-                        "title": "future layout", "layout": {
-                            "kind": "SomeLayoutKindFromTheFuture", "spec": {"items": []}}}}]}}}},
-        ]}}}}
-        self.assertEqual([t for (t, _g, p) in extract_rows(doc) if not p],
-                         ["future layout"])
+        doc = {
+            "spec": {
+                "elements": {},
+                "layout": {
+                    "kind": "TabsLayout",
+                    "spec": {
+                        "tabs": [
+                            {
+                                "kind": "TabsLayoutTab",
+                                "spec": {
+                                    "title": "T",
+                                    "layout": {
+                                        "kind": "RowsLayout",
+                                        "spec": {
+                                            "rows": [
+                                                {
+                                                    "kind": "RowsLayoutRow",
+                                                    "spec": {
+                                                        "title": "future layout",
+                                                        "layout": {
+                                                            "kind": "SomeLayoutKindFromTheFuture",
+                                                            "spec": {"items": []},
+                                                        },
+                                                    },
+                                                }
+                                            ]
+                                        },
+                                    },
+                                },
+                            },
+                        ]
+                    },
+                },
+            }
+        }
+        self.assertEqual([t for (t, _g, p) in extract_rows(doc) if not p], ["future layout"])
 
 
 class NotViolationsStayInvisibleTest(unittest.TestCase):
@@ -507,8 +561,10 @@ class NotViolationsStayInvisibleTest(unittest.TestCase):
         owners = gate_owners(gates, self.sentinel_metric)
         for expr in exprs:
             for metric in metrics_in_expr(expr):
-                self.assertFalse(is_cross_collector_violation(collector_owner(metric), owners),
-                                 "Exit nodes / Unapproved subnet routes wrongly flagged")
+                self.assertFalse(
+                    is_cross_collector_violation(collector_owner(metric), owners),
+                    "Exit nodes / Unapproved subnet routes wrongly flagged",
+                )
 
     def test_selfobs_rows_are_never_flagged(self):
         # "Service health (golden signals)" / "App health" — has_selfobs containing
@@ -519,7 +575,7 @@ class NotViolationsStayInvisibleTest(unittest.TestCase):
             if "has_selfobs" not in gates:
                 continue
             owners = gate_owners(gates, self.sentinel_metric)
-            for (_ptitle, viz_group, expr) in panels:
+            for _ptitle, viz_group, expr in panels:
                 if viz_group not in STAT_LIKE or "or vector(0)" not in expr:
                     continue
                 for metric in metrics_in_expr(expr):
@@ -532,7 +588,7 @@ class NotViolationsStayInvisibleTest(unittest.TestCase):
         gates, panels = self.by_row["Key-expiry distribution"]
         owners = gate_owners(gates, self.sentinel_metric)
         found_zero_fill = False
-        for (_ptitle, viz_group, expr) in panels:
+        for _ptitle, viz_group, expr in panels:
             if viz_group not in STAT_LIKE or "or vector(0)" not in expr:
                 continue
             for metric in metrics_in_expr(expr):
@@ -551,8 +607,10 @@ class NotViolationsStayInvisibleTest(unittest.TestCase):
             self.assertTrue(exprs, "%r not found in Security scorecard" % title)
             for expr in exprs:
                 for metric in metrics_in_expr(expr):
-                    self.assertFalse(is_cross_collector_violation(collector_owner(metric), owners),
-                                     "%s wrongly flagged" % title)
+                    self.assertFalse(
+                        is_cross_collector_violation(collector_owner(metric), owners),
+                        "%s wrongly flagged" % title,
+                    )
 
 
 class NegativeTestFiresTest(unittest.TestCase):
@@ -574,11 +632,19 @@ class NegativeTestFiresTest(unittest.TestCase):
 
     def test_gate_fires_on_a_cross_collector_zero_fill(self):
         sentinel_metric = {"has_acl_risk": "tailscale_acl_unrestricted_rules_ratio"}
-        rows = [(
-            "Security scorecard", ["has_acl_risk"],
-            [("Untagged devices", "stat",
-              "max(last_over_time(tailscale_devices_untagged_ratio[10m])) or vector(0)")],
-        )]
+        rows = [
+            (
+                "Security scorecard",
+                ["has_acl_risk"],
+                [
+                    (
+                        "Untagged devices",
+                        "stat",
+                        "max(last_over_time(tailscale_devices_untagged_ratio[10m])) or vector(0)",
+                    )
+                ],
+            )
+        ]
         offenders = find_cross_collector_violations(rows, sentinel_metric)
         self.assertEqual(len(offenders), 1)
         o = offenders[0]
@@ -593,20 +659,36 @@ class NegativeTestFiresTest(unittest.TestCase):
         # zero-fill, so it is out of this gate's scope entirely — see the empty-state
         # text-rule tests below for the OTHER half of the real fix).
         sentinel_metric = {"has_acl_risk": "tailscale_acl_unrestricted_rules_ratio"}
-        rows = [(
-            "Security scorecard", ["has_acl_risk"],
-            [("Untagged devices", "stat",
-              "max(last_over_time(tailscale_devices_untagged_ratio[10m]))")],
-        )]
+        rows = [
+            (
+                "Security scorecard",
+                ["has_acl_risk"],
+                [
+                    (
+                        "Untagged devices",
+                        "stat",
+                        "max(last_over_time(tailscale_devices_untagged_ratio[10m]))",
+                    )
+                ],
+            )
+        ]
         self.assertEqual(find_cross_collector_violations(rows, sentinel_metric), [])
 
     def test_gate_stays_silent_on_a_same_collector_zero_fill(self):
         sentinel_metric = {"has_exit": "tailscale_device_exit_node_ratio"}
-        rows = [(
-            "Exit nodes", ["has_exit"],
-            [("Unapproved subnet routes", "stat",
-              "max(last_over_time(tailscale_subnet_routes_unapproved[2h])) or vector(0)")],
-        )]
+        rows = [
+            (
+                "Exit nodes",
+                ["has_exit"],
+                [
+                    (
+                        "Unapproved subnet routes",
+                        "stat",
+                        "max(last_over_time(tailscale_subnet_routes_unapproved[2h])) or vector(0)",
+                    )
+                ],
+            )
+        ]
         self.assertEqual(find_cross_collector_violations(rows, sentinel_metric), [])
 
     def test_gate_stays_silent_when_the_only_gate_is_collector_agnostic(self):
@@ -614,20 +696,36 @@ class NegativeTestFiresTest(unittest.TestCase):
         # sentinel_metric has no entry for it -> "shared" owner -> nothing to check
         # against. This must not be guessed at as a violation.
         sentinel_metric = {}
-        rows = [(
-            "MSP scorecard", ["has_multitailnet"],
-            [("Tailnets observed", "stat",
-              "count(tailscale_devices_untagged_ratio) or vector(0)")],
-        )]
+        rows = [
+            (
+                "MSP scorecard",
+                ["has_multitailnet"],
+                [
+                    (
+                        "Tailnets observed",
+                        "stat",
+                        "count(tailscale_devices_untagged_ratio) or vector(0)",
+                    )
+                ],
+            )
+        ]
         self.assertEqual(find_cross_collector_violations(rows, sentinel_metric), [])
 
     def test_gate_ignores_non_stat_like_panels(self):
         sentinel_metric = {"has_acl_risk": "tailscale_acl_unrestricted_rules_ratio"}
-        rows = [(
-            "Security scorecard", ["has_acl_risk"],
-            [("Untagged devices over time", "timeseries",
-              "max(tailscale_devices_untagged_ratio) or vector(0)")],
-        )]
+        rows = [
+            (
+                "Security scorecard",
+                ["has_acl_risk"],
+                [
+                    (
+                        "Untagged devices over time",
+                        "timeseries",
+                        "max(tailscale_devices_untagged_ratio) or vector(0)",
+                    )
+                ],
+            )
+        ]
         self.assertEqual(find_cross_collector_violations(rows, sentinel_metric), [])
 
 
@@ -674,33 +772,48 @@ class EmptyStateTextRulesTest(unittest.TestCase):
         self.assertGreater(len(prose), 20, "found suspiciously few prose empty-state strings")
 
     def test_every_prose_empty_state_says_more_than_a_word(self):
-        for (title, nv) in self.novalues:
+        for title, nv in self.novalues:
             if _NUMERIC_NOVALUE_RE.match(nv.strip()):
                 continue  # a bare number is a display default, not a prose message
             with self.subTest(panel=title):
                 explanation = nv
                 if len(nv) <= 20:
-                    descriptions = [e["spec"]["description"] for e in self.doc["spec"]["elements"].values()
-                                    if e["spec"]["title"] == title]
-                    explanation = next((d.split("When empty: ", 1)[1] for d in descriptions
-                                        if "When empty: " in d), "")
-                self.assertGreater(len(explanation), 20,
-                                   "%r: empty-state text says too little to name a "
-                                   "prerequisite (%r)" % (title, nv))
+                    descriptions = [
+                        e["spec"]["description"]
+                        for e in self.doc["spec"]["elements"].values()
+                        if e["spec"]["title"] == title
+                    ]
+                    explanation = next(
+                        (
+                            d.split("When empty: ", 1)[1]
+                            for d in descriptions
+                            if "When empty: " in d
+                        ),
+                        "",
+                    )
+                self.assertGreater(
+                    len(explanation),
+                    20,
+                    "%r: empty-state text says too little to name a "
+                    "prerequisite (%r)" % (title, nv),
+                )
 
     def test_no_prose_empty_state_asserts_a_cause_as_fact(self):
         offenders = []
-        for (title, nv) in self.novalues:
+        for title, nv in self.novalues:
             if _NUMERIC_NOVALUE_RE.match(nv.strip()):
                 continue
             lowered = nv.lower()
             for phrase in FORBIDDEN_CAUSE_PHRASES:
                 if phrase in lowered:
                     offenders.append((title, phrase, nv))
-        self.assertEqual(offenders, [],
-                         "empty-state text states a cause as fact (absence cannot "
-                         "distinguish disabled from unsupported from never-deployed): "
-                         + "; ".join("%r contains %r" % (t, p) for (t, p, _nv) in offenders))
+        self.assertEqual(
+            offenders,
+            [],
+            "empty-state text states a cause as fact (absence cannot "
+            "distinguish disabled from unsupported from never-deployed): "
+            + "; ".join("%r contains %r" % (t, p) for (t, p, _nv) in offenders),
+        )
 
     def test_the_cause_phrase_check_can_fail(self):
         # Guards the guard.
@@ -710,17 +823,26 @@ class EmptyStateTextRulesTest(unittest.TestCase):
 
 class OptionalFeedAbsenceTest(unittest.TestCase):
     def test_optional_feeds_do_not_invent_zero(self):
-        panels = {p["spec"]["title"]: p["spec"] for p in dashboard.build_family()["spec"]["elements"].values()}
+        panels = {
+            p["spec"]["title"]: p["spec"]
+            for p in dashboard.build_family()["spec"]["elements"].values()
+        }
         panel = panels["Undecodable objects (broken feed)"]
         expr = panel["data"]["spec"]["queries"][0]["spec"]["query"]["spec"]["expr"]
         self.assertNotIn("vector(0)", expr)
-        self.assertIn("0 * count(last_over_time(tailscale2otel_objectstore_gap_healthy_ratio{", expr)
+        self.assertIn(
+            "0 * count(last_over_time(tailscale2otel_objectstore_gap_healthy_ratio{", expr
+        )
         anchor = expr.split("tailscale2otel_objectstore_gap_healthy_ratio", 1)[1]
         self.assertIn('tailscale_tailnet=~"$tailnet"', anchor)
         self.assertIn('tailscale2otel_provider=~"$provider"', anchor)
+
         def no_value(title):
             return panels[title]["vizConfig"]["spec"]["fieldConfig"]["defaults"]["noValue"]
-        self.assertEqual(no_value("Pull-endpoint gather errors/s"), no_value("Pull-endpoint requests in flight"))
+
+        self.assertEqual(
+            no_value("Pull-endpoint gather errors/s"), no_value("Pull-endpoint requests in flight")
+        )
         self.assertNotEqual(no_value("Pull-endpoint gather errors/s"), "0")
         self.assertEqual(no_value("API 429 / retries"), "0")
 

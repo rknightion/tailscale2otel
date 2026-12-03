@@ -48,9 +48,7 @@ class AnnotationLayerContractTest(unittest.TestCase):
                 self.assertFalse(spec["hide"])
                 self.assertEqual(query["queryType"], "tags")
                 self.assertFalse(query["matchAny"])
-                self.assertEqual(
-                    query["tags"], ["tailscale2otel", "category:" + category]
-                )
+                self.assertEqual(query["tags"], ["tailscale2otel", "category:" + category])
 
     def test_point_timeline_layer_stays_visible(self):
         layer = next(
@@ -83,9 +81,7 @@ class DenseAnnotationLegibilityTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.docs = {
-            spec.uid: BUILD.build(spec) for spec in BUILD.dashboards.ALL
-        }
+        cls.docs = {spec.uid: BUILD.build(spec) for spec in BUILD.dashboards.ALL}
 
     def panels(self):
         for uid, doc in self.docs.items():
@@ -100,9 +96,7 @@ class DenseAnnotationLegibilityTest(unittest.TestCase):
                 continue
             seen += 1
             with self.subTest(dashboard=uid, panel=spec["title"]):
-                self.assertEqual(
-                    viz["spec"]["options"].get("annotations"), self.HIDE_CANVAS
-                )
+                self.assertEqual(viz["spec"]["options"].get("annotations"), self.HIDE_CANVAS)
         self.assertGreater(seen, 100)
 
     def test_panels_that_never_draw_annotations_carry_no_option(self):
@@ -122,9 +116,7 @@ class DenseAnnotationLegibilityTest(unittest.TestCase):
 
     def test_health_dashboard_lists_every_stored_event_outside_the_plots(self):
         lists = [
-            spec
-            for uid, name, spec in self.panels()
-            if spec["vizConfig"]["group"] == "annolist"
+            spec for uid, name, spec in self.panels() if spec["vizConfig"]["group"] == "annolist"
         ]
         self.assertEqual([spec["title"] for spec in lists], ["Stored annotation events"])
         panel = lists[0]
@@ -146,8 +138,16 @@ class DenseAnnotationLegibilityTest(unittest.TestCase):
         # Alert manifests address a panel by its positional numeric id, so the new panel
         # takes an id from the reserved late block and every other id keeps its place.
         health = self.docs["tailscale2otel-health"]["spec"]["elements"]
-        late = [e["spec"]["id"] for e in health.values() if e["spec"]["vizConfig"]["group"] == "annolist"]
-        rest = [e["spec"]["id"] for e in health.values() if e["spec"]["vizConfig"]["group"] != "annolist"]
+        late = [
+            e["spec"]["id"]
+            for e in health.values()
+            if e["spec"]["vizConfig"]["group"] == "annolist"
+        ]
+        rest = [
+            e["spec"]["id"]
+            for e in health.values()
+            if e["spec"]["vizConfig"]["group"] != "annolist"
+        ]
         self.assertEqual(late, [BUILD.builder.LATE_ID_BASE + 1])
         self.assertEqual(sorted(rest), list(range(1, len(rest) + 1)))
 

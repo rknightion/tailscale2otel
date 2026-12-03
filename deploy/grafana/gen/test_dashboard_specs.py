@@ -57,8 +57,7 @@ class AutoGridSeam(unittest.TestCase):
     def test_autogrid_row_still_carries_conditional_rendering(self):
         # A feature-gated uniform row must gate identically to a fixed-grid one,
         # or converting a row to AutoGrid would silently un-gate it.
-        r = builder.autogrid_row("Uniform", ["panel-1"], present="has_x",
-                                 hide_when=["pii_node"])
+        r = builder.autogrid_row("Uniform", ["panel-1"], present="has_x", hide_when=["pii_node"])
         items = r["spec"]["conditionalRendering"]["spec"]["items"]
         self.assertEqual(items[0]["spec"]["variable"], "has_x")
         self.assertEqual(items[0]["spec"]["operator"], "matches")
@@ -66,11 +65,15 @@ class AutoGridSeam(unittest.TestCase):
         self.assertEqual(items[1]["spec"]["operator"], "notMatches")
 
     def test_max_columns_is_absent_unless_asked_for(self):
-        self.assertNotIn("maxColumnCount",
-                         builder.autogrid_row("U", ["panel-1"])["spec"]["layout"]["spec"])
+        self.assertNotIn(
+            "maxColumnCount", builder.autogrid_row("U", ["panel-1"])["spec"]["layout"]["spec"]
+        )
         self.assertEqual(
-            builder.autogrid_row("U", ["panel-1"], max_columns=2)["spec"]["layout"]["spec"]["maxColumnCount"],
-            2)
+            builder.autogrid_row("U", ["panel-1"], max_columns=2)["spec"]["layout"]["spec"][
+                "maxColumnCount"
+            ],
+            2,
+        )
 
 
 class GroupingLevelVariables(unittest.TestCase):
@@ -82,28 +85,29 @@ class GroupingLevelVariables(unittest.TestCase):
     VAR = [{"kind": "QueryVariable", "spec": {"name": "os_type"}}]
 
     def test_row_tab_and_domain_all_carry_variables(self):
-        for node in (builder.row("R", [], variables=self.VAR),
-                     builder.tab("T", [], variables=self.VAR),
-                     builder.tab_group("D", [], variables=self.VAR)):
+        for node in (
+            builder.row("R", [], variables=self.VAR),
+            builder.tab("T", [], variables=self.VAR),
+            builder.tab_group("D", [], variables=self.VAR),
+        ):
             self.assertEqual(node["spec"]["variables"], self.VAR, node["kind"])
 
     def test_variables_key_is_absent_when_none_are_scoped_there(self):
         # Absent, not []. Emitting an empty list on every row would make an
         # accidental downgrade to an apiVersion without the field indetectable.
-        for node in (builder.row("R", []), builder.tab("T", []),
-                     builder.tab_group("D", [])):
+        for node in (builder.row("R", []), builder.tab("T", []), builder.tab_group("D", [])):
             self.assertNotIn("variables", node["spec"], node["kind"])
 
 
 class AdhocAndLinkSeams(unittest.TestCase):
-
     def test_adhoc_puts_datasource_and_group_at_the_kind_level(self):
         # AdhocVariableKind is NOT shaped like QueryVariable: `datasource` and a
         # required `group` are siblings of `spec`, not nested inside it. Getting
         # this wrong produces a 422 whose CUE disjunction error names layout.kind
         # and never mentions the variable — the real cause is masked (#526).
-        v = variables.adhoc_var("device_filters", "Device filters",
-                                [("__name__", "=~", "tailscale_device_.*")])
+        v = variables.adhoc_var(
+            "device_filters", "Device filters", [("__name__", "=~", "tailscale_device_.*")]
+        )
         self.assertEqual(v["kind"], "AdhocVariable")
         self.assertIn("datasource", v)
         self.assertIn("group", v)
@@ -111,16 +115,19 @@ class AdhocAndLinkSeams(unittest.TestCase):
         self.assertNotIn("group", v["spec"])
 
     def test_adhoc_base_filters_are_expanded_to_key_operator_value(self):
-        v = variables.adhoc_var("device_filters", "Device filters",
-                                [("__name__", "=~", "tailscale_device_.*")])
-        self.assertEqual(v["spec"]["baseFilters"],
-                         [{"key": "__name__", "operator": "=~",
-                           "value": "tailscale_device_.*"}])
+        v = variables.adhoc_var(
+            "device_filters", "Device filters", [("__name__", "=~", "tailscale_device_.*")]
+        )
+        self.assertEqual(
+            v["spec"]["baseFilters"],
+            [{"key": "__name__", "operator": "=~", "value": "tailscale_device_.*"}],
+        )
         self.assertEqual(v["spec"]["filters"], [])
 
     def test_cross_link_propagates_time_and_the_named_variables(self):
-        link = builder.dashboard_link("Exporter health", "tailscale2otel-health",
-                                      ("tailnet", "ds_prometheus"))
+        link = builder.dashboard_link(
+            "Exporter health", "tailscale2otel-health", ("tailnet", "ds_prometheus")
+        )
         self.assertEqual(link["placement"], "inControlsMenu")
         self.assertTrue(link["keepTime"])
         self.assertIn("${__url_time_range}", link["url"])
@@ -152,8 +159,11 @@ class VariableBudgets(unittest.TestCase):
 
     @staticmethod
     def visible(doc):
-        return [v["spec"]["name"] for v in doc["spec"]["variables"]
-                if v["spec"].get("hide", "dontHide") == "dontHide"]
+        return [
+            v["spec"]["name"]
+            for v in doc["spec"]["variables"]
+            if v["spec"].get("hide", "dontHide") == "dontHide"
+        ]
 
     def test_dashboard_level_variable_count(self):
         for uid, doc in self.docs.items():
@@ -164,8 +174,7 @@ class VariableBudgets(unittest.TestCase):
     def test_visible_control_count(self):
         for uid, doc in self.docs.items():
             with self.subTest(dashboard=uid):
-                self.assertLessEqual(len(self.visible(doc)), self.MAX_VISIBLE,
-                                     self.visible(doc))
+                self.assertLessEqual(len(self.visible(doc)), self.MAX_VISIBLE, self.visible(doc))
 
     def test_multi_install_filter_is_dashboard_wide(self):
         for uid, doc in self.docs.items():

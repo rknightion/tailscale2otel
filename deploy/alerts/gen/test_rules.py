@@ -40,8 +40,10 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
 RUNBOOKS = ROOT / "docs" / "runbooks.md"
-DASHBOARDS = [ROOT / "deploy" / "grafana" / "tailscale2otel-tailnet.json",
-              ROOT / "deploy" / "grafana" / "tailscale2otel-health.json"]
+DASHBOARDS = [
+    ROOT / "deploy" / "grafana" / "tailscale2otel-tailnet.json",
+    ROOT / "deploy" / "grafana" / "tailscale2otel-health.json",
+]
 MANIFEST_DIR = ROOT / "deploy" / "alerts" / "grafana-managed"
 PROM_RULES = ROOT / "deploy" / "alerts" / "prometheus" / "tailscale2otel.rules.yaml"
 ALERT_README = ROOT / "deploy" / "alerts" / "README.md"
@@ -133,9 +135,12 @@ class PolicyMatrixTest(unittest.TestCase):
     def test_no_policy_uses_the_rejected_uppercase_OK(self):
         for name, pair in rules.POLICY.items():
             with self.subTest(policy=name):
-                self.assertNotIn("OK", pair,
-                                 "%r uses \"OK\", which the API rejects — see the casing "
-                                 "correction in build_rules.py" % name)
+                self.assertNotIn(
+                    "OK",
+                    pair,
+                    '%r uses "OK", which the API rejects — see the casing '
+                    "correction in build_rules.py" % name,
+                )
 
     def test_emitted_states_are_valid_grafana_values(self):
         for rule in alert_rules():
@@ -170,17 +175,30 @@ class PolicyMatrixTest(unittest.TestCase):
 
     def test_unknown_policy_name_is_rejected(self):
         with self.assertRaises(ValueError):
-            rules.alert("ts2o-bogus", "Bogus", "up", "gt", 0, "5m", "info",
-                        "s", "d", policy="not-a-policy", runbook="exporter-down")
+            rules.alert(
+                "ts2o-bogus",
+                "Bogus",
+                "up",
+                "gt",
+                0,
+                "5m",
+                "info",
+                "s",
+                "d",
+                policy="not-a-policy",
+                runbook="exporter-down",
+            )
 
     def test_coverage_critical_membership_is_exactly_the_allowlist(self):
         declared = rules.POLICY_BY_UID
         actual = {uid for uid, p in declared.items() if p == "coverage_critical"}
         self.assertEqual(
-            set(COVERAGE_CRITICAL), actual,
+            set(COVERAGE_CRITICAL),
+            actual,
             "coverage_critical is the only class that pages on absence and on a "
             "query error. Adding or removing a member is a deliberate act: update "
-            "COVERAGE_CRITICAL above WITH a written reason.")
+            "COVERAGE_CRITICAL above WITH a written reason.",
+        )
 
     def test_coverage_critical_allowlist_has_no_stale_entries(self):
         # The staleness half: an allowlisted uid that no longer exists at all
@@ -202,15 +220,20 @@ class RecordingRuleTest(unittest.TestCase):
         # (`_desc`) and never emitted.
         for rule in recording_rules():
             with self.subTest(uid=rule["uid"]):
-                for field in ("condition", "noDataState", "execErrState",
-                              "notificationSettings", "annotations", "for"):
+                for field in (
+                    "condition",
+                    "noDataState",
+                    "execErrState",
+                    "notificationSettings",
+                    "annotations",
+                    "for",
+                ):
                     self.assertNotIn(field, rule)
 
     def test_recording_rules_carry_the_required_spec_fields(self):
         for rule in recording_rules():
             with self.subTest(uid=rule["uid"]):
-                for field in ("title", "trigger", "metric", "expressions",
-                              "targetDatasourceUID"):
+                for field in ("title", "trigger", "metric", "expressions", "targetDatasourceUID"):
                     self.assertIn(field, rule)
 
     def test_recording_rules_carry_no_runbook_or_panel_link(self):
@@ -241,16 +264,19 @@ class RunbookLinkTest(unittest.TestCase):
         anchors = set(runbook_anchors())
         self.assertTrue(anchors, "docs/runbooks.md declares no anchored sections")
         for rule in alert_rules():
-            slug = rule["annotations"]["runbook_url"][len(rules.RUNBOOK_BASE):]
+            slug = rule["annotations"]["runbook_url"][len(rules.RUNBOOK_BASE) :]
             with self.subTest(uid=rule["uid"], slug=slug):
                 self.assertIn(slug, anchors)
 
     def test_every_runbook_section_backs_at_least_one_rule(self):
-        used = {r["annotations"]["runbook_url"][len(rules.RUNBOOK_BASE):] for r in alert_rules()}
+        used = {r["annotations"]["runbook_url"][len(rules.RUNBOOK_BASE) :] for r in alert_rules()}
         orphans = sorted(set(runbook_anchors()) - used)
-        self.assertEqual([], orphans,
-                         "these runbook sections are referenced by no rule — either a rule was "
-                         "renamed/removed or the section is dead")
+        self.assertEqual(
+            [],
+            orphans,
+            "these runbook sections are referenced by no rule — either a rule was "
+            "renamed/removed or the section is dead",
+        )
 
     def test_runbook_anchors_are_unique(self):
         anchors = runbook_anchors()
@@ -291,8 +317,11 @@ class PanelLinkTest(unittest.TestCase):
         for rule in alert_rules():
             ann = rule["annotations"]
             with self.subTest(uid=rule["uid"]):
-                self.assertEqual("__dashboardUid__" in ann, "__panelId__" in ann,
-                                 "Grafana requires __dashboardUid__ and __panelId__ together")
+                self.assertEqual(
+                    "__dashboardUid__" in ann,
+                    "__panelId__" in ann,
+                    "Grafana requires __dashboardUid__ and __panelId__ together",
+                )
 
     def test_panel_links_resolve_in_the_generated_dashboards(self):
         linked = 0
@@ -307,9 +336,12 @@ class PanelLinkTest(unittest.TestCase):
                 self.assertIsInstance(ann["__panelId__"], str)
                 # As a PAIR: the id alone is ambiguous across the family, so a link
                 # naming one dashboard's uid and the other's panel id must fail.
-                self.assertIn((ann["__dashboardUid__"], int(ann["__panelId__"])), self.refs,
-                              "panel %s does not exist on dashboard %s"
-                              % (ann["__panelId__"], ann["__dashboardUid__"]))
+                self.assertIn(
+                    (ann["__dashboardUid__"], int(ann["__panelId__"])),
+                    self.refs,
+                    "panel %s does not exist on dashboard %s"
+                    % (ann["__panelId__"], ann["__dashboardUid__"]),
+                )
         self.assertGreater(linked, 0, "no rule links a panel; the resolver is not wired up")
 
     def test_both_dashboards_are_actually_linked_from_some_alert(self):
@@ -317,10 +349,12 @@ class PanelLinkTest(unittest.TestCase):
         # an exporter-health signal must open the health dashboard. If every link
         # resolved to one uid, the resolver would be silently falling back to
         # whichever artifact it read first.
-        got = {rule["annotations"]["__dashboardUid__"] for rule in alert_rules()
-               if "__dashboardUid__" in rule["annotations"]}
-        self.assertEqual(got, self.uids,
-                         "no alert links to %s" % sorted(self.uids - got))
+        got = {
+            rule["annotations"]["__dashboardUid__"]
+            for rule in alert_rules()
+            if "__dashboardUid__" in rule["annotations"]
+        }
+        self.assertEqual(got, self.uids, "no alert links to %s" % sorted(self.uids - got))
 
     def test_provisioning_only_top_level_panel_fields_are_not_used(self):
         # dashboardUid/panelId as TOP-LEVEL rule fields belong to the apiVersion: 1
@@ -374,8 +408,7 @@ class RuleShapeTest(unittest.TestCase):
 
     def test_readme_advisory_prose_counts_match_the_catalogue(self):
         text = ALERT_README.read_text()
-        actual_severity = sum(rule["labels"]["severity"] == "advisory"
-                              for rule in alert_rules())
+        actual_severity = sum(rule["labels"]["severity"] == "advisory" for rule in alert_rules())
         rules.rules_by_uid()
         actual_policy = Counter(rules.POLICY_BY_UID.values())["advisory"]
         for pattern, expected in [
@@ -491,8 +524,10 @@ class AlertableSignalCoverageTest(unittest.TestCase):
         blobs = [p.read_text() for p in MANIFEST_DIR.glob("*.json")]
         for metric in self.REQUIRED:
             with self.subTest(metric=metric):
-                self.assertTrue(any(metric in b for b in blobs),
-                                "%s is referenced by no shipped manifest" % metric)
+                self.assertTrue(
+                    any(metric in b for b in blobs),
+                    "%s is referenced by no shipped manifest" % metric,
+                )
 
     def test_the_webhook_rule_still_selects_both_ip_forwarding_types(self):
         # The rule's whole value is the two-type selector: these health events
@@ -512,7 +547,8 @@ class IngressPermanentLossAlertTest(unittest.TestCase):
             "(increase(tailscale2otel_ingress_wal_permanent_drops_total[5m]) > 0) or "
             "((tailscale2otel_ingress_wal_permanent_drops_total > 0) unless "
             "tailscale2otel_ingress_wal_permanent_drops_total offset 5m))",
-            rules.rule_expr(rule))
+            rules.rule_expr(rule),
+        )
         self.assertEqual("gt", rule["_prom"]["op"])
         self.assertEqual(0, rule["_prom"]["thr"])
         self.assertEqual("0s", rule["_prom"]["dur"])
@@ -585,7 +621,6 @@ class CoordinationNoStandbyAlertTest(unittest.TestCase):
         self.assertIn("__panelId__", rule["annotations"])
 
 
-
 class MemoryLimitCurrentQueryTest(unittest.TestCase):
     def test_memory_limit_queries_current_state_without_changing_other_rules(self):
         by_uid = rules.rules_by_uid()
@@ -601,6 +636,7 @@ class MemoryLimitCurrentQueryTest(unittest.TestCase):
                 with self.subTest(uid=uid):
                     self.assertFalse(rule["expressions"]["A"]["model"]["instant"])
                     self.assertTrue(rule["expressions"]["A"]["model"]["range"])
+
 
 class CoordinationFlappingAlertTest(unittest.TestCase):
     """Flapping comes from completed handovers, never gauge churn."""
@@ -720,15 +756,13 @@ class NewAlertRulesTest(unittest.TestCase):
         # coverage gap" and add an unactionable alert on it.
         for rule in alert_rules():
             with self.subTest(uid=rule["uid"]):
-                self.assertNotIn("tailscale_network_store_dropped_total",
-                                 rules.rule_expr(rule))
+                self.assertNotIn("tailscale_network_store_dropped_total", rules.rule_expr(rule))
 
     def test_webhook_duplicates_is_never_alerted(self):
         # A counted duplicate is the dedup failsafe working, not a fault.
         for rule in alert_rules():
             with self.subTest(uid=rule["uid"]):
-                self.assertNotIn("tailscale_webhook_duplicates_total",
-                                 rules.rule_expr(rule))
+                self.assertNotIn("tailscale_webhook_duplicates_total", rules.rule_expr(rule))
 
 
 class PausedRecordingGateTest(unittest.TestCase):
@@ -758,7 +792,8 @@ class PausedRecordingGateTest(unittest.TestCase):
                         "That alert would get NO series at all, and under `optional` "
                         "policy (noDataState: Ok) it would be silently dead forever while "
                         "every offline check still passes. Ship this recording rule "
-                        "enabled (paused=False)." % (rec["metric"], rec["uid"]))
+                        "enabled (paused=False)." % (rec["metric"], rec["uid"]),
+                    )
 
 
 class NoRawRollupDoubleCountTest(unittest.TestCase):
@@ -783,15 +818,20 @@ class NoRawRollupDoubleCountTest(unittest.TestCase):
                 with self.subTest(uid=rec["uid"]):
                     parts = expr.split(" or ")
                     self.assertEqual(
-                        2, len(parts),
+                        2,
+                        len(parts),
                         "expected exactly one ` or ` splitting the rollup fallback from "
-                        "the raw fallback; got: %r" % expr)
+                        "the raw fallback; got: %r" % expr,
+                    )
                     self.assertIn(rollup, parts[0])
                     self.assertNotIn(raw, parts[0])
                     self.assertIn(raw, parts[1])
                     self.assertNotIn(rollup, parts[1])
-        self.assertTrue(seen_both, "no recording rule references both raw and rollup "
-                         "flow-byte counters, so this guard is untested")
+        self.assertTrue(
+            seen_both,
+            "no recording rule references both raw and rollup "
+            "flow-byte counters, so this guard is untested",
+        )
 
 
 class PathByteFractionConstructionTest(unittest.TestCase):
@@ -810,17 +850,21 @@ class PathByteFractionConstructionTest(unittest.TestCase):
 
     def test_derp_and_direct_recorded_expressions_use_label_replace_union(self):
         by_uid = rules.rules_by_uid()
-        for uid, path in (("ts2o-rec-derp-byte-fraction", "derp"),
-                          ("ts2o-rec-direct-byte-fraction", "direct")):
+        for uid, path in (
+            ("ts2o-rec-derp-byte-fraction", "derp"),
+            ("ts2o-rec-direct-byte-fraction", "direct"),
+        ):
             with self.subTest(uid=uid):
                 expr = rules.rule_expr(by_uid[uid])
                 self.assertIn("label_replace(", expr)
                 self.assertIn(") or label_replace(", expr)
                 self.assertNotRegex(
-                    expr, r"rate\([^)]*inbound_bytes_total[^)]*\)\s*\+\s*rate\(",
+                    expr,
+                    r"rate\([^)]*inbound_bytes_total[^)]*\)\s*\+\s*rate\(",
                     "a one-to-one `+` join silently drops any node present in only one "
                     "direction (asymmetric relay traffic); the union construction exists "
-                    "precisely to avoid that")
+                    "precisely to avoid that",
+                )
 
 
 class SLOBurnExpressionTest(unittest.TestCase):
@@ -852,17 +896,23 @@ class SLOBurnExpressionTest(unittest.TestCase):
             expr = rules.rule_expr(by_uid[uid])
             with self.subTest(uid=uid):
                 self.assertEqual(2, expr.count("> bool"), expr)
-                self.assertNotIn(" and ", expr,
-                                 "`and` returns the left operand's VALUE, making the "
-                                 "threshold depend on the error rate's magnitude instead "
-                                 "of on both windows agreeing")
+                self.assertNotIn(
+                    " and ",
+                    expr,
+                    "`and` returns the left operand's VALUE, making the "
+                    "threshold depend on the error rate's magnitude instead "
+                    "of on both windows agreeing",
+                )
                 referenced = [m for m in self.SLI_METRICS if m in expr]
                 self.assertEqual(1, len(referenced), expr)
                 windows = re.findall(r"avg_over_time\([^\[]+\[(\w+)\]\)", expr)
                 self.assertEqual(2, len(windows), expr)
-                self.assertNotEqual(windows[0], windows[1],
-                                    "the two windows must differ; a burn alert with "
-                                    "identical short/long windows is not multi-window")
+                self.assertNotEqual(
+                    windows[0],
+                    windows[1],
+                    "the two windows must differ; a burn alert with "
+                    "identical short/long windows is not multi-window",
+                )
 
 
 class SLISeparationTest(unittest.TestCase):
@@ -881,11 +931,17 @@ class SLISeparationTest(unittest.TestCase):
     )
 
     def test_three_slis_are_distinct_recording_rules_with_distinct_expressions(self):
-        by_metric = {r["metric"]: rules.rule_expr(r) for r in recording_rules()
-                     if r["metric"] in self.SLI_METRICS}
+        by_metric = {
+            r["metric"]: rules.rule_expr(r)
+            for r in recording_rules()
+            if r["metric"] in self.SLI_METRICS
+        }
         self.assertEqual(set(self.SLI_METRICS), set(by_metric))
-        self.assertEqual(3, len(set(by_metric.values())),
-                         "the three SLIs must not share an expression: %r" % by_metric)
+        self.assertEqual(
+            3,
+            len(set(by_metric.values())),
+            "the three SLIs must not share an expression: %r" % by_metric,
+        )
 
     def test_delivery_burn_alert_references_only_the_delivery_sli(self):
         expr = rules.rule_expr(rules.rules_by_uid()["ts2o-slo-delivery-fast-burn"])
@@ -985,8 +1041,7 @@ class ManifestEmitTest(unittest.TestCase):
             rules.emit_grafana_managed(tmp)
             names = sorted(p.name for p in Path(tmp).glob("*.json"))
         expected = sorted(
-            ["_folder.json"]
-            + [f"{r['uid']}.json" for _, g in rules.groups() for r in g]
+            ["_folder.json"] + [f"{r['uid']}.json" for _, g in rules.groups() for r in g]
         )
         self.assertEqual(expected, names)
 
@@ -1031,7 +1086,9 @@ class ManifestEmitTest(unittest.TestCase):
                     continue
                 doc = json.loads(p.read_text())
                 with self.subTest(name=p.name):
-                    self.assertEqual(rules.FOLDER, doc["metadata"]["annotations"]["grafana.app/folder"])
+                    self.assertEqual(
+                        rules.FOLDER, doc["metadata"]["annotations"]["grafana.app/folder"]
+                    )
                     self.assertEqual(rules.FOLDER, doc["metadata"]["labels"]["grafana.app/folder"])
 
     def test_internal_keys_never_reach_a_manifest(self):
@@ -1101,20 +1158,26 @@ class ValidatorTest(unittest.TestCase):
         self.assertTrue(any("metadata.name" in e for e in errors), errors)
 
     def test_rejects_a_lone_panel_annotation(self):
-        errors = self._errors_for(lambda d: d["spec"]["annotations"].pop("__panelId__", None)
-                                  or d["spec"]["annotations"].update(__dashboardUid__="x"))
+        errors = self._errors_for(
+            lambda d: (
+                d["spec"]["annotations"].pop("__panelId__", None)
+                or d["spec"]["annotations"].update(__dashboardUid__="x")
+            )
+        )
         self.assertTrue(any("__panelId__" in e or "__dashboardUid__" in e for e in errors), errors)
 
     def test_rejects_non_string_panel_id(self):
         def mutate(d):
             d["spec"]["annotations"]["__dashboardUid__"] = "x"
             d["spec"]["annotations"]["__panelId__"] = 12
+
         errors = self._errors_for(mutate)
         self.assertTrue(any("__panelId__" in e for e in errors), errors)
 
     def test_rejects_alert_only_fields_on_a_recording_rule(self):
-        errors = self._errors_for(lambda d: d["spec"].update(noDataState="Ok"),
-                                  base=self._good_recording())
+        errors = self._errors_for(
+            lambda d: d["spec"].update(noDataState="Ok"), base=self._good_recording()
+        )
         self.assertTrue(any("RecordingRule" in e for e in errors), errors)
 
     def test_rejects_a_missing_folder_manifest(self):
@@ -1143,7 +1206,8 @@ class PrometheusRenderingTest(unittest.TestCase):
         self.assertTrue(PROM_RULES.is_file(), f"{PROM_RULES} is missing")
         want = rules._PROM_HEADER + rules.yamlify(rules.build_prom_rules()) + "\n"
         self.assertEqual(
-            want, PROM_RULES.read_text(),
+            want,
+            PROM_RULES.read_text(),
             "committed Prometheus rules are out of date with the generator -- run "
             "'just gen promrules' and commit the result",
         )
@@ -1151,16 +1215,19 @@ class PrometheusRenderingTest(unittest.TestCase):
     def test_shipped_groups_are_the_stable_public_names(self):
         doc = rules.build_prom_rules()
         self.assertEqual(
-            ["tailscale2otel-health", "tailscale2otel-security",
-             "tailscale2otel-integrations", "tailscale2otel-network",
-             "tailscale2otel-recording"],
+            [
+                "tailscale2otel-health",
+                "tailscale2otel-security",
+                "tailscale2otel-integrations",
+                "tailscale2otel-network",
+                "tailscale2otel-recording",
+            ],
             [group["name"] for group in doc["groups"]],
         )
 
     def test_rendered_alerts_keep_their_runbook_links(self):
         doc = rules.build_prom_rules()
-        alerts = [rule for group in doc["groups"] for rule in group["rules"]
-                  if "alert" in rule]
+        alerts = [rule for group in doc["groups"] for rule in group["rules"] if "alert" in rule]
         self.assertTrue(alerts)
         for alert in alerts:
             with self.subTest(alert=alert["alert"]):
@@ -1176,9 +1243,12 @@ class PrometheusRenderingTest(unittest.TestCase):
     def test_loki_rules_are_excluded(self):
         doc = rules.build_prom_rules()
         rendered = json.dumps(doc)
-        self.assertNotIn("count_over_time({", rendered,
-                         "a LogQL expression reached the Prometheus rendering; promtool "
-                         "cannot parse it and the whole file fails to load")
+        self.assertNotIn(
+            "count_over_time({",
+            rendered,
+            "a LogQL expression reached the Prometheus rendering; promtool "
+            "cannot parse it and the whole file fails to load",
+        )
         loki = [r for r in alert_rules() if r["_prom"]["ds"] == rules.LOKI]
         self.assertTrue(loki, "no Loki-backed rule left, so this exclusion is untested")
 
@@ -1221,16 +1291,16 @@ class PrometheusRenderingTest(unittest.TestCase):
                 self.assertNotIn("absent(", by_name[name]["expr"])
 
     def test_rendering_is_deterministic(self):
-        self.assertEqual(rules.yamlify(rules.build_prom_rules()),
-                         rules.yamlify(rules.build_prom_rules()))
+        self.assertEqual(
+            rules.yamlify(rules.build_prom_rules()), rules.yamlify(rules.build_prom_rules())
+        )
 
 
 ALERT_PROFILES_DOC = ROOT / "docs" / "alert-profiles.md"
 
 
 def _profile_enabled_uids(profile):
-    return {r["uid"] for _, group in rules.apply_profile(profile) for r in group
-            if not r["paused"]}
+    return {r["uid"] for _, group in rules.apply_profile(profile) for r in group if not r["paused"]}
 
 
 class InstallableProfilesTest(unittest.TestCase):
@@ -1300,7 +1370,8 @@ class InstallableProfilesTest(unittest.TestCase):
         # deliberate act, not a silent drift.
         self.assertEqual(
             {"ts2o-api-rate-limit-wait-high", "ts2o-ingest-data-stale", "ts2o-export-volume-high"},
-            set(rules.STRICT_EXCEPTIONS))
+            set(rules.STRICT_EXCEPTIONS),
+        )
 
     def test_strict_exceptions_stay_paused_and_everything_else_enabled(self):
         by_uid = rules.rules_by_uid()
@@ -1343,9 +1414,12 @@ class InstallableProfilesTest(unittest.TestCase):
         # true subset with no exceptions of its own.
         recommended = _profile_enabled_uids("recommended")
         strict = _profile_enabled_uids("strict")
-        self.assertEqual(set(), recommended - strict,
-                         "recommended enables a rule that strict does not -- strict is "
-                         "supposed to be a superset")
+        self.assertEqual(
+            set(),
+            recommended - strict,
+            "recommended enables a rule that strict does not -- strict is "
+            "supposed to be a superset",
+        )
 
     def test_baseline_is_a_subset_of_strict(self):
         baseline = _profile_enabled_uids("baseline")
@@ -1380,10 +1454,13 @@ class InstallableProfilesTest(unittest.TestCase):
         recommended = _profile_enabled_uids("recommended")
         declared = rules.POLICY_BY_UID
         extra = baseline - recommended
-        self.assertEqual(self.KNOWN_BASELINE_ENABLES_BEYOND_RECOMMENDED, extra,
-                         "baseline enables a different set of rules beyond recommended's "
-                         "than the reviewed list above -- update KNOWN_BASELINE_ENABLES_"
-                         "BEYOND_RECOMMENDED with a reason, don't just widen it")
+        self.assertEqual(
+            self.KNOWN_BASELINE_ENABLES_BEYOND_RECOMMENDED,
+            extra,
+            "baseline enables a different set of rules beyond recommended's "
+            "than the reviewed list above -- update KNOWN_BASELINE_ENABLES_"
+            "BEYOND_RECOMMENDED with a reason, don't just widen it",
+        )
         # every uid on that list really is core policy, ships paused in
         # recommended today, and is enabled (not paused) under baseline -- i.e.
         # it is exactly the "core policy but authored paused=True" case.
@@ -1419,9 +1496,13 @@ class InstallableProfilesTest(unittest.TestCase):
         # -- rather than a hand-mutated dict that happens to look right.
         rule = rules.rules_by_uid()["ts2o-exporter-down"]
         overridden = rules._apply_override(
-            rule, {"dur": "17m", "thr": 3, "why": "a synthetic override exercised only by this test"})
+            rule,
+            {"dur": "17m", "thr": 3, "why": "a synthetic override exercised only by this test"},
+        )
         self.assertEqual("17m0s", overridden["for"])
-        self.assertEqual([3], overridden["expressions"]["C"]["model"]["conditions"][0]["evaluator"]["params"])
+        self.assertEqual(
+            [3], overridden["expressions"]["C"]["model"]["conditions"][0]["evaluator"]["params"]
+        )
         # Untouched fields carry over unchanged.
         self.assertEqual(rule["title"], overridden["title"])
 
@@ -1460,10 +1541,12 @@ class AlertProfilesDocTest(unittest.TestCase):
         want = rules.generate_alert_profiles_doc()
         got = ALERT_PROFILES_DOC.read_text()
         self.assertEqual(
-            want, got,
+            want,
+            got,
             "docs/alert-profiles.md is out of date with its generator -- run "
             "'python3 deploy/alerts/gen/build_rules.py --docs-out docs/alert-profiles.md' "
-            "(or 'just gen dashboards') and commit the result")
+            "(or 'just gen dashboards') and commit the result",
+        )
 
     def test_doc_mentions_every_profile(self):
         text = ALERT_PROFILES_DOC.read_text()

@@ -70,41 +70,100 @@ from selector_scope import scope_queries, scope_promql
 # layers would be identical.
 def tag_annotation(name, tags, color, enable, hide, match_any=False):
     """One annotation layer over the Grafana annotation store, selected by tags."""
-    return {"kind": "AnnotationQuery", "spec": {
-        "builtIn": False, "enable": enable, "hide": hide, "iconColor": color, "name": name,
-        "query": {"kind": "DataQuery", "version": "v0", "group": "grafana",
-                  "datasource": {"name": "-- Grafana --"},
-                  "spec": {"queryType": "tags", "matchAny": match_any, "tags": tags, "limit": 100}}}}
+    return {
+        "kind": "AnnotationQuery",
+        "spec": {
+            "builtIn": False,
+            "enable": enable,
+            "hide": hide,
+            "iconColor": color,
+            "name": name,
+            "query": {
+                "kind": "DataQuery",
+                "version": "v0",
+                "group": "grafana",
+                "datasource": {"name": "-- Grafana --"},
+                "spec": {"queryType": "tags", "matchAny": match_any, "tags": tags, "limit": 100},
+            },
+        },
+    }
 
 
 def annotation_layers():
     return [
-        {"kind": "AnnotationQuery", "spec": {
-            "builtIn": True, "enable": True, "hide": True, "iconColor": "rgba(0, 211, 255, 1)",
-            "name": "Annotations & Alerts",
-            "query": {"kind": "DataQuery", "version": "v0", "group": "grafana",
-                      "datasource": {"name": "-- Grafana --"}, "spec": {}}}},
+        {
+            "kind": "AnnotationQuery",
+            "spec": {
+                "builtIn": True,
+                "enable": True,
+                "hide": True,
+                "iconColor": "rgba(0, 211, 255, 1)",
+                "name": "Annotations & Alerts",
+                "query": {
+                    "kind": "DataQuery",
+                    "version": "v0",
+                    "group": "grafana",
+                    "datasource": {"name": "-- Grafana --"},
+                    "spec": {},
+                },
+            },
+        },
         # OR only the writer's point-rule tags, never the root tag: root would
         # also match historical rollup regions. TestDashboardPointRules guards
         # this list against the Go rule registry and lifecycle marker.
-        tag_annotation("Tailnet events", [
-            "rule:tailscale.config_change", "rule:tailscale.policy_snapshot",
-            "rule:tailscale.device_inventory_change", "rule:tailscale.acl.risk_finding",
-            "rule:tailscale.key_expiring", "rule:tailscale.device_key_expiring",
-            "rule:tailscale2otel.startup",
-        ], "light-blue", enable=True, hide=False, match_any=True),
+        tag_annotation(
+            "Tailnet events",
+            [
+                "rule:tailscale.config_change",
+                "rule:tailscale.policy_snapshot",
+                "rule:tailscale.device_inventory_change",
+                "rule:tailscale.acl.risk_finding",
+                "rule:tailscale.key_expiring",
+                "rule:tailscale.device_key_expiring",
+                "rule:tailscale2otel.startup",
+            ],
+            "light-blue",
+            enable=True,
+            hide=False,
+            match_any=True,
+        ),
         # Category overlays remain opt-in and include historical rollup regions.
         # Enabling one alongside the default can double-draw point markers.
-        tag_annotation("— config changes only", ["tailscale2otel", "category:config_change"],
-                       "light-orange", enable=False, hide=False),
-        tag_annotation("— key expiry only", ["tailscale2otel", "category:expiry"],
-                       "light-yellow", enable=False, hide=False),
-        tag_annotation("— policy changes only", ["tailscale2otel", "category:policy_change"],
-                       "light-purple", enable=False, hide=False),
-        tag_annotation("— inventory changes only", ["tailscale2otel", "category:inventory"],
-                       "light-green", enable=False, hide=False),
-        tag_annotation("— risk findings only", ["tailscale2otel", "category:risk"],
-                       "light-red", enable=False, hide=False),
+        tag_annotation(
+            "— config changes only",
+            ["tailscale2otel", "category:config_change"],
+            "light-orange",
+            enable=False,
+            hide=False,
+        ),
+        tag_annotation(
+            "— key expiry only",
+            ["tailscale2otel", "category:expiry"],
+            "light-yellow",
+            enable=False,
+            hide=False,
+        ),
+        tag_annotation(
+            "— policy changes only",
+            ["tailscale2otel", "category:policy_change"],
+            "light-purple",
+            enable=False,
+            hide=False,
+        ),
+        tag_annotation(
+            "— inventory changes only",
+            ["tailscale2otel", "category:inventory"],
+            "light-green",
+            enable=False,
+            hide=False,
+        ),
+        tag_annotation(
+            "— risk findings only",
+            ["tailscale2otel", "category:risk"],
+            "light-red",
+            enable=False,
+            hide=False,
+        ),
     ]
 
 
@@ -115,6 +174,7 @@ def _build_leaf(node, flat_rows=None, controls=()):
     scoped = tab_controls(node.title) + builder.registered_sentinels(builder.tab_scope(node.title))
     visible = list(controls) + scoped
     refs = []
+
     def collect(n):
         if isinstance(n, dict):
             if n.get("kind") == "ElementReference":
@@ -124,6 +184,7 @@ def _build_leaf(node, flat_rows=None, controls=()):
         elif isinstance(n, list):
             for value in n:
                 collect(value)
+
     collect(rows)
     scope_queries([builder.ELEMENTS[ref] for ref in refs], visible)
     names = {v["spec"]["name"] for v in visible}
@@ -132,7 +193,11 @@ def _build_leaf(node, flat_rows=None, controls=()):
         if isinstance(q, dict):
             # Dropdown option queries keep their explicit one-way dependencies
             # (host -> OS); adding all sibling filters creates a variable cycle.
-            scope_names = names if v["spec"]["name"].startswith(("has_", "pii_")) else {c["spec"]["name"] for c in controls}
+            scope_names = (
+                names
+                if v["spec"]["name"].startswith(("has_", "pii_"))
+                else {c["spec"]["name"] for c in controls}
+            )
             q["spec"]["query"] = scope_promql(q["spec"]["query"], scope_names - {v["spec"]["name"]})
     if flat_rows is not None:
         for r in rows:
@@ -181,8 +246,9 @@ def build(spec, flat=False, only=None, folder=None):
     if only is not None:
         known = {leaf.title for leaf in dashboards.leaves(spec)}
         if only not in known:
-            raise SystemExit("unknown tab %r on %s; known: %s"
-                             % (only, spec.uid, ", ".join(sorted(known))))
+            raise SystemExit(
+                "unknown tab %r on %s; known: %s" % (only, spec.uid, ", ".join(sorted(known)))
+            )
         flat = True
 
     flat_rows = [] if flat else None
@@ -203,13 +269,24 @@ def build(spec, flat=False, only=None, folder=None):
         "title": spec.title,
         "description": spec.description,
         "tags": list(spec.tags),
-        "editable": True, "liveNow": False, "preload": False, "cursorSync": "Crosshair",
-        "timeSettings": {"from": "now-6h", "to": "now", "autoRefresh": "1m",
-                         "autoRefreshIntervals": ["10s", "30s", "1m", "5m", "15m", "30m", "1h"],
-                         "timezone": "browser", "hideTimepicker": False, "fiscalYearStartMonth": 0},
+        "editable": True,
+        "liveNow": False,
+        "preload": False,
+        "cursorSync": "Crosshair",
+        "timeSettings": {
+            "from": "now-6h",
+            "to": "now",
+            "autoRefresh": "1m",
+            "autoRefreshIntervals": ["10s", "30s", "1m", "5m", "15m", "30m", "1h"],
+            "timezone": "browser",
+            "hideTimepicker": False,
+            "fiscalYearStartMonth": 0,
+        },
         "annotations": annotation_layers(),
         "links": [builder.dashboard_link(spec.sibling_title, spec.sibling, spec.link_vars)],
-        "variables": variables, "elements": builder.ELEMENTS, "layout": layout,
+        "variables": variables,
+        "elements": builder.ELEMENTS,
+        "layout": layout,
     }
     # Global presence queries also intersect the selected dashboard controls.
     names = {v["spec"]["name"] for v in variables}
@@ -218,13 +295,21 @@ def build(spec, flat=False, only=None, folder=None):
         if isinstance(q, dict):
             # Tailnet/provider enumerate the selectable universe independently;
             # mutually scoping their options would introduce a dependency cycle.
-            scope_names = names - {"tailnet", "provider"} if v["spec"]["name"] in {"tailnet", "provider"} else names - {v["spec"]["name"]}
+            scope_names = (
+                names - {"tailnet", "provider"}
+                if v["spec"]["name"] in {"tailnet", "provider"}
+                else names - {v["spec"]["name"]}
+            )
             q["spec"]["query"] = scope_promql(q["spec"]["query"], scope_names)
     meta = {"name": spec.uid}
     if folder:
         meta["annotations"] = {"grafana.app/folder": folder}
-    return {"apiVersion": "dashboard.grafana.app/v2", "kind": "Dashboard",
-            "metadata": meta, "spec": doc_spec}
+    return {
+        "apiVersion": "dashboard.grafana.app/v2",
+        "kind": "Dashboard",
+        "metadata": meta,
+        "spec": doc_spec,
+    }
 
 
 def build_family():
@@ -272,7 +357,8 @@ def build_family():
         merged["spec"]["layout"]["spec"]["tabs"].extend(doc["spec"]["layout"]["spec"]["tabs"])
         have = {v["spec"]["name"] for v in merged["spec"]["variables"]}
         merged["spec"]["variables"].extend(
-            v for v in doc["spec"]["variables"] if v["spec"]["name"] not in have)
+            v for v in doc["spec"]["variables"] if v["spec"]["name"] not in have
+        )
     return merged
 
 
@@ -281,8 +367,7 @@ def _preview_spec(spec, flat, only):
     overwrite the shipped dashboard."""
     if only:
         slug = "-".join("".join(c if c.isalnum() else " " for c in only.lower()).split())
-        return spec._replace(uid=spec.uid + "-prev-" + slug,
-                             title=spec.title + " — " + only)
+        return spec._replace(uid=spec.uid + "-prev-" + slug, title=spec.title + " — " + only)
     if flat:
         return spec._replace(uid=spec.uid + "-flat", title=spec.title + " (flat)")
     return spec
@@ -292,21 +377,32 @@ def main_argv(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", help="write a single (preview) artifact here")
     ap.add_argument("--out-dir", help="write every dashboard to its spec.out, rooted here")
-    ap.add_argument("--dashboard", choices=sorted(dashboards.BY_KEY),
-                    help="which dashboard --flat/--tab apply to")
-    ap.add_argument("--flat", action="store_true",
-                    help="emit a rows-only variant (no tabs) for full-page snapshots")
+    ap.add_argument(
+        "--dashboard",
+        choices=sorted(dashboards.BY_KEY),
+        help="which dashboard --flat/--tab apply to",
+    )
+    ap.add_argument(
+        "--flat",
+        action="store_true",
+        help="emit a rows-only variant (no tabs) for full-page snapshots",
+    )
     ap.add_argument("--tab", help="emit a rows-only dashboard for just this tab")
-    ap.add_argument("--folder", default=None,
-                    help="pin to a Grafana folder UID via metadata annotation "
-                         "(omit for a portable, folder-agnostic artifact)")
+    ap.add_argument(
+        "--folder",
+        default=None,
+        help="pin to a Grafana folder UID via metadata annotation "
+        "(omit for a portable, folder-agnostic artifact)",
+    )
     args = ap.parse_args(argv)
 
     if args.flat or args.tab:
         if not args.dashboard:
-            ap.error("--flat/--tab require --dashboard: a tab title such as "
-                     "\"Overview\" exists on more than one dashboard, so the "
-                     "request is otherwise ambiguous")
+            ap.error(
+                "--flat/--tab require --dashboard: a tab title such as "
+                '"Overview" exists on more than one dashboard, so the '
+                "request is otherwise ambiguous"
+            )
         if not args.out:
             ap.error("--flat/--tab write a single preview artifact; pass --out")
         spec = dashboards.BY_KEY[args.dashboard]
@@ -320,8 +416,10 @@ def main_argv(argv=None):
         return
 
     if not args.out_dir:
-        ap.error("pass --out-dir to write every dashboard, or --dashboard with "
-                 "--flat/--tab and --out for a preview")
+        ap.error(
+            "pass --out-dir to write every dashboard, or --dashboard with "
+            "--flat/--tab and --out for a preview"
+        )
     for spec in dashboards.ALL:
         doc = build(spec, folder=args.folder)
         path = os.path.join(args.out_dir, spec.out)
