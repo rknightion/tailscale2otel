@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Regression tests for boolean value-map polarity and absent-state handling (#385).
 
 Two defects are guarded here, both asserted against the BUILT dashboard document

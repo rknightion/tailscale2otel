@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Generate the tailscale2otel Grafana dashboards (schema v2).
 
 This emits the whole dashboard FAMILY — one artifact per entry in
@@ -22,9 +21,9 @@ dashboards.py for what dashboards exist and what is on each, and the tabs/
 package for each tab's panel definitions.
 
 Usage:
-    python3 build.py --out-dir .                      # write every artifact to its spec.out
-    python3 build.py --dashboard health --flat --out /tmp/x.json   # rows-only, all tabs
-    python3 build.py --dashboard tailnet --tab "Network & Flows" --out /tmp/x.json
+    uv run --locked python build.py --out-dir .
+    uv run --locked python build.py --dashboard health --flat --out /tmp/x.json
+    uv run --locked python build.py --dashboard tailnet --tab "Network & Flows" --out /tmp/x.json
 
 `--flat`/`--tab` require `--dashboard`: "Overview" exists on both dashboards, so
 without the selector a preview request is ambiguous.

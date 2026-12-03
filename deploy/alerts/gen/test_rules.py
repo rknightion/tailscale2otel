@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Contract tests for the Grafana-managed rule generator.
 
 What this file exists to pin down, none of which any other gate covers:
@@ -26,7 +25,7 @@ What this file exists to pin down, none of which any other gate covers:
     executes this committed artifact, so its alert names must be unique and its
     expressions must be renderable for every non-Loki rule.
 
-Run: ``python3 -m unittest discover -s deploy/alerts/gen -t deploy/alerts/gen``
+Run: ``uv run --locked python -m unittest discover -s deploy/alerts/gen -t deploy/alerts/gen``
 """
 
 import importlib.util
@@ -1546,7 +1545,8 @@ class AlertProfilesDocTest(unittest.TestCase):
             want,
             got,
             "docs/alert-profiles.md is out of date with its generator -- run "
-            "'python3 deploy/alerts/gen/build_rules.py --docs-out docs/alert-profiles.md' "
+            "'uv run --locked python deploy/alerts/gen/build_rules.py "
+            "--docs-out docs/alert-profiles.md' "
             "(or 'just gen dashboards') and commit the result",
         )
 

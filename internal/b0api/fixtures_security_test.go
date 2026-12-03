@@ -11,6 +11,10 @@ import (
 	"testing"
 )
 
+func pamRedactorCommand(input, output string) *exec.Cmd {
+	return exec.Command("uv", "run", "--project", "../..", "--locked", "python", "../../scripts/redact-pam-fixtures.py", "--allow-partial", "--input", input, "--output", output)
+}
+
 func TestPAMFixtureRedactorRemovesSensitiveValues(t *testing.T) {
 	input := t.TempDir()
 	output := t.TempDir()
@@ -31,7 +35,7 @@ func TestPAMFixtureRedactorRemovesSensitiveValues(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(input, "pam_synthetic.json"), []byte(document), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	command := exec.Command("python3", "../../scripts/redact-pam-fixtures.py", "--allow-partial", "--input", input, "--output", output)
+	command := pamRedactorCommand(input, output)
 	if result, err := command.CombinedOutput(); err != nil {
 		t.Fatalf("run redactor: %v\n%s", err, result)
 	}
@@ -76,7 +80,7 @@ func TestPAMFixtureRedactorRefusesToOverwriteInput(t *testing.T) {
 	if err := os.WriteFile(path, original, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	command := exec.Command("python3", "../../scripts/redact-pam-fixtures.py", "--allow-partial", "--input", directory, "--output", directory)
+	command := pamRedactorCommand(directory, directory)
 	if result, err := command.CombinedOutput(); err == nil || !strings.Contains(string(result), "must not overwrite") {
 		t.Fatalf("redactor result = %q, err = %v; want overwrite refusal", result, err)
 	}
@@ -114,7 +118,7 @@ func TestPAMFixtureRedactorRejectsAddressCapacityOverflow(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(input, "pam_synthetic.json"), body, 0o600); err != nil {
 				t.Fatal(err)
 			}
-			command := exec.Command("python3", "../../scripts/redact-pam-fixtures.py", "--allow-partial", "--input", input, "--output", output)
+			command := pamRedactorCommand(input, output)
 			if result, err := command.CombinedOutput(); err == nil || !strings.Contains(string(result), tt.wantMarker) {
 				t.Fatalf("redactor result = %q, err = %v; want %s", result, err, tt.wantMarker)
 			}

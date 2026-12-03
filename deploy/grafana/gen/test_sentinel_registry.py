@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Regression tests for the sentinel (presence-variable) registry (#495).
 
 Before #495 every has_*/pii_* presence variable was declared in one place

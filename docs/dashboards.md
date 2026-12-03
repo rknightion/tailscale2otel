@@ -37,7 +37,7 @@ Both are **generated from code** (`gen/build.py` + `gen/dashboards.py`, standard
 Edit the generator, not the JSON, and regenerate with:
 
 ```bash
-python3 gen/build.py --out-dir .
+uv run --locked python gen/build.py --out-dir .
 ```
 
 ### `tailscale2otel-tailnet` tabs

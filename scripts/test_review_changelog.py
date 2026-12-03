@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Tests for the changelog review lane (#446)."""
 
 import unittest

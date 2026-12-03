@@ -66,7 +66,7 @@ and 5xx never trigger this drop policy. This is not a paging availability alarm.
 generator, not the JSON:
 
 ```bash
-python3 gen/build_rules.py --out grafana-managed
+uv run --locked python gen/build_rules.py --out grafana-managed
 ```
 
 One manifest per rule (`<uid>.json`), plus `_folder.json`. Every `*.json` in the
@@ -188,7 +188,7 @@ recording-rule field contract, both link contracts, emit determinism, and the
 Prometheus rendering:
 
 ```bash
-python3 -m unittest discover -s deploy/alerts/gen -t deploy/alerts/gen
+uv run --locked python -m unittest discover -s deploy/alerts/gen -t deploy/alerts/gen
 ```
 
 ### `tailscale2otel-health` - exporter self-health
@@ -361,11 +361,11 @@ Thresholds, `for:` windows and the enabled/paused split all live in
 
 ```bash
 # 1. regenerate + validate the shipped manifests
-python3 deploy/alerts/gen/build_rules.py --out deploy/alerts/grafana-managed
-python3 deploy/alerts/gen/validate_manifests.py
+uv run --locked python deploy/alerts/gen/build_rules.py --out deploy/alerts/grafana-managed
+uv run --locked python deploy/alerts/gen/validate_manifests.py
 
 # 2. generator + manifest contract tests
-python3 -m unittest discover -s deploy/alerts/gen -t deploy/alerts/gen
+uv run --locked python -m unittest discover -s deploy/alerts/gen -t deploy/alerts/gen
 
 # 3. EXECUTE the committed Prometheus-compatible rules
 just gen promrules
@@ -386,8 +386,8 @@ removed from this repo keeps evaluating on the stack indefinitely, firing agains
 nobody maintains any more. Nothing in the normal workflow tells you that happened.
 
 ```sh
-python3 scripts/verify_deployment.py            # read-only, against the current gcx context
-python3 scripts/verify_deployment.py --json     # machine-readable summary
+uv run --locked python scripts/verify_deployment.py          # read-only, against the current gcx context
+uv run --locked python scripts/verify_deployment.py --json   # machine-readable summary
 ```
 
 It compares the deployed rules with the manifests in `grafana-managed/` and reports three kinds of

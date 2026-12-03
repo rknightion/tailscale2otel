@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Tests for check_doc_security_claims."""
 
 import pathlib

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Unit-consistency gates for #396 requirement 2 (units/precision/legend/table conventions).
 
 Everything here is derived, never a hand-picked panel list, from two sources that already

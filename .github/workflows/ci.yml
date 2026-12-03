@@ -306,6 +306,8 @@ jobs:
           cache: true
           cache-dependency-path: tools/metricscatalog/go.sum
 
+      - uses: rknightion/.github/.github/actions/setup-uv@47daba3c58a92980a69a843ce966a3d3e6192ab5 # v1.42.2
+
       # Fail if the generated metric/log tables in docs/metrics.md drift from the
       # in-code telemetry catalog. Regenerate with `go run ./tools/metricscatalog
       # -write` (from the repo root) and commit the result.
@@ -345,10 +347,6 @@ jobs:
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
         with:
           just-version: '1.59.0'
-
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.15"
 
       - uses: rknightion/.github/.github/actions/setup-uv@47daba3c58a92980a69a843ce966a3d3e6192ab5 # v1.42.2
 

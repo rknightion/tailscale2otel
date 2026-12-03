@@ -1,11 +1,10 @@
-#!/usr/bin/env python3
 """Delete alert/recording rules on a Grafana stack that this repo no longer defines.
 
 `gcx resources push` is create-or-update only: it never deletes. Without this step a
 rule dropped from the generator keeps evaluating and paging forever, and nothing in CI
 says so. This closes that half.
 
-    python3 scripts/grafana-prune-rules.py \
+    uv run --locked python scripts/grafana-prune-rules.py \
         --folder opnsense-alerts --folder opnsense-exporter-health-alerts \
         --keep-file /tmp/expected.txt
 

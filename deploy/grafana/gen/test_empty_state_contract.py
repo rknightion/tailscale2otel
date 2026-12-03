@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Generator-level gate for the #395 "prerequisite-aware empty states" contract.
 
 The contract: a stat-like panel (`stat`/`gauge`/`bargauge`) inside a conditionally-rendered

@@ -39,11 +39,13 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: rknightion/.github/.github/actions/setup-uv@47daba3c58a92980a69a843ce966a3d3e6192ab5 # v1.42.2
+
       - name: Review new changelog entries
         id: review
         run: |
           set +e
-          python3 scripts/review_changelog.py --report /tmp/changelog-review.md
+          uv run --locked python scripts/review_changelog.py --report /tmp/changelog-review.md
           echo "code=$?" >> "$GITHUB_OUTPUT"
 
       # Exit 3 is the repository's drift signal. Anything else non-zero means the

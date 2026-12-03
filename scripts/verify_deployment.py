@@ -1,4 +1,7 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.15"
+# ///
 """Post-deployment smoke verification: compare what is DEPLOYED with what this repo ships.
 
 Read-only by default and by design. It never pushes, never mutates, and never prints
@@ -8,10 +11,10 @@ evaluating on the stack forever, firing against an expression nobody maintains. 
 those is the main reason this exists.
 
 Usage:
-    python3 scripts/verify_deployment.py                 # verify against the current gcx context
-    python3 scripts/verify_deployment.py --context NAME  # verify against an explicit gcx context
-    python3 scripts/verify_deployment.py --json          # machine-readable summary
-    python3 scripts/verify_deployment.py --keep <dir>    # retain the sanitized pull for inspection
+    uv run --locked python scripts/verify_deployment.py
+    uv run --locked python scripts/verify_deployment.py --context NAME
+    uv run --locked python scripts/verify_deployment.py --json
+    uv run --locked python scripts/verify_deployment.py --keep <dir>
 
 Exit codes:
     0  deployed state matches the repo
@@ -149,7 +152,7 @@ def pull_deployed(workdir, context):
         try:
             with open(path, encoding="utf-8") as f:
                 doc = json.load(f)
-        except (OSError, ValueError):
+        except OSError, ValueError:
             continue
         name = (doc.get("metadata") or {}).get("name", "")
         if name.startswith(PREFIX) and doc.get("apiVersion") == OUR_API:

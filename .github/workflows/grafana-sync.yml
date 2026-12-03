@@ -140,14 +140,12 @@ jobs:
     name: publish alert and recording rules
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      GRAFANA_SERVER: ${{ vars.GRAFANA_SERVER }}
-      GRAFANA_TOKEN: ${{ secrets.GRAFANA_TOKEN }}
-      GRAFANA_STACK_ID: ${{ vars.GRAFANA_STACK_ID }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - uses: rknightion/.github/.github/actions/setup-uv@47daba3c58a92980a69a843ce966a3d3e6192ab5 # v1.42.2
 
       - name: install gcx
         run: |
@@ -165,7 +163,7 @@ jobs:
       - name: list the rules this repository defines
         run: |
           set -euo pipefail
-          python3 - > expected-rules.txt <<'PY'
+          uv run --locked python - > expected-rules.txt <<'PY'
           import glob, json
           for path in sorted(glob.glob("deploy/alerts/grafana-managed/*.json")):
               with open(path, encoding="utf-8") as fh:
@@ -176,8 +174,12 @@ jobs:
           echo "this repository defines $(wc -l < expected-rules.txt) rules"
 
       - name: prune rules the repository no longer defines
+        env: &grafana_rules_env
+          GRAFANA_SERVER: ${{ vars.GRAFANA_SERVER }}
+          GRAFANA_TOKEN: ${{ secrets.GRAFANA_TOKEN }}
+          GRAFANA_STACK_ID: ${{ vars.GRAFANA_STACK_ID }}
         run: |
-          python3 scripts/grafana-prune-rules.py \
+          uv run --locked python scripts/grafana-prune-rules.py \
             --folder "${RULES_FOLDER}" \
             --keep-file expected-rules.txt
 
@@ -185,4 +187,5 @@ jobs:
       # managerId=gcx from how they were first pushed; stripping the manager fields
       # sends provenance '' against a stack that holds 'api' and 409s every rule.
       - name: push rules
+        env: *grafana_rules_env
         run: gcx resources push -p deploy/alerts/grafana-managed --on-error abort

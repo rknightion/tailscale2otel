@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Coverage + safety tests for the audit/integration and inventory surfaces
 (#393 "Events & Logs" audit semantics, #403 OAuth/webhook/log-stream inventory).
 

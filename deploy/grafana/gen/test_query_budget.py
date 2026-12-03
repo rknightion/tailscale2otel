@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Explicit query-load budget for the flagship dashboard (#397).
 
 #397 asks for a benchmark and a budget. The benchmark half that can be measured

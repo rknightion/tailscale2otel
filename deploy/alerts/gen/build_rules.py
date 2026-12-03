@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Generate the tailscale2otel alerting + recording-rule artifacts.
 
 Emits one ``rules.alerting.grafana.app/v0alpha1`` manifest per rule (plus a
@@ -17,8 +16,8 @@ dependency — a tiny block-YAML emitter lives in ``yamlify`` below, used by the
 Prometheus-compatible rendering).
 
 Usage:
-    python3 build_rules.py --out ../grafana-managed          # Grafana-managed artifact
-    python3 build_rules.py --prom-out ../prometheus/tailscale2otel.rules.yaml
+    uv run --locked python build_rules.py --out ../grafana-managed
+    uv run --locked python build_rules.py --prom-out ../prometheus/tailscale2otel.rules.yaml
 
 Deploy with (folder first, so the rules resolve it)::
 
@@ -83,7 +82,8 @@ import argparse
 import json
 import os
 import re
-import sys
+from collections.abc import Callable
+from typing import Any, NotRequired, TypedDict
 
 PROM = "grafanacloud-prom"
 LOKI = "grafanacloud-logs"
@@ -3604,28 +3604,22 @@ def _strict_decide(rule):
     )
 
 
-# The standalone generator predates these typing APIs. Keep the schema
-# available to the tooling interpreter without requiring it at older runtimes.
-if sys.version_info >= (3, 11):
-    from collections.abc import Callable
-    from typing import Any, NotRequired, TypedDict
-
-    ProfileOverride = TypedDict(
-        "ProfileOverride",
-        {"why": str, "dur": NotRequired[str], "thr": NotRequired[int | float | list[int | float]]},
-    )
-    Profile = TypedDict(
-        "Profile",
-        {
-            "decide": Callable[[dict[str, Any]], ProfileDecision],
-            "overrides": dict[str, ProfileOverride],
-            "exceptions": dict[str, str],
-            "rationale": str,
-        },
-    )
+ProfileOverride = TypedDict(
+    "ProfileOverride",
+    {"why": str, "dur": NotRequired[str], "thr": NotRequired[int | float | list[int | float]]},
+)
+Profile = TypedDict(
+    "Profile",
+    {
+        "decide": Callable[[dict[str, Any]], ProfileDecision],
+        "overrides": dict[str, ProfileOverride],
+        "exceptions": dict[str, str],
+        "rationale": str,
+    },
+)
 
 
-def _profiles(profiles: "dict[str, Profile]") -> "dict[str, Profile]":
+def _profiles(profiles: dict[str, Profile]) -> dict[str, Profile]:
     return profiles
 
 
@@ -3674,7 +3668,7 @@ def profile_names():
     return sorted(PROFILES)
 
 
-def _apply_override(rule, override: "ProfileOverride"):
+def _apply_override(rule, override: ProfileOverride):
     """Return a copy of `rule` with a declarative threshold/`for` override applied.
 
     Routed through the SAME godur()/_threshold_node() construction alert() itself
@@ -3821,7 +3815,7 @@ description: Installable alert profiles (baseline/recommended/strict) and how to
 # Alert installation profiles
 
 <!-- GENERATED FILE. Do not hand-edit — regenerate with:
-       python3 deploy/alerts/gen/build_rules.py --docs-out docs/alert-profiles.md
+       uv run --locked python deploy/alerts/gen/build_rules.py --docs-out docs/alert-profiles.md
      (or `just gen dashboards`, which regenerates this alongside
      deploy/alerts/grafana-managed/). Content is derived entirely from the PROFILES
      table and each rule's evaluation policy in deploy/alerts/gen/build_rules.py; a
@@ -3843,7 +3837,7 @@ the **recommended** profile below, which is also the default render of the curre
 `strict` are alternative *installable* profiles — materialize either on demand with:
 
 ```sh
-python3 deploy/alerts/gen/build_rules.py --profile <name> --out <dir>
+uv run --locked python deploy/alerts/gen/build_rules.py --profile <name> --out <dir>
 gcx resources push -p <dir>
 ```
 

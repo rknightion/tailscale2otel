@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Tests for the documented-command checker (#445)."""
 
 import unittest

@@ -191,6 +191,8 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: rknightion/.github/.github/actions/setup-uv@47daba3c58a92980a69a843ce966a3d3e6192ab5 # v1.42.2
+
       # Uploads settle asynchronously after their jobs report success, so poll
       # rather than reading once. Bounded: five attempts, ~2.5 minutes total,
       # then report whatever is actually there.
@@ -202,7 +204,7 @@ jobs:
         run: |
           set -uo pipefail
           for attempt in 1 2 3 4 5; do
-            if python3 scripts/check_release_assets.py --version "$VERSION" --tag "$TAG"; then
+            if uv run --locked python scripts/check_release_assets.py --version "$VERSION" --tag "$TAG"; then
               exit 0
             fi
             [ "$attempt" -eq 5 ] && break

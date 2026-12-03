@@ -231,6 +231,10 @@ jobs:
         env:
           TS_TAILNET: ${{ vars.TS_TAILNET }}
 
+      - name: Set up uv for the failure report
+        if: steps.live.outputs.code != '0' && steps.live.outputs.code != ''
+        uses: rknightion/.github/.github/actions/setup-uv@47daba3c58a92980a69a843ce966a3d3e6192ab5 # v1.42.2
+
       - name: Build report
         if: steps.live.outputs.code != '0' && steps.live.outputs.code != ''
         env:
@@ -240,10 +244,10 @@ jobs:
           # The test already routes every error through contract.SanitizeEvidence, but this
           # report goes into a PUBLIC issue, so strip the tailnet name from anything the Go
           # test harness itself printed (panics, file:line banners) as a second line of
-          # defence. Literal replacement via python3 — no regex metacharacter escaping to
-          # get wrong, and the tailnet name is read from the environment, never interpolated
+          # defence. Literal replacement avoids regex metacharacter escaping.
+          # The tailnet name is read from the environment, never interpolated
           # into the script.
-          python3 -c 'import os,sys; t=os.environ.get("TS_TAILNET","").strip(); d=sys.stdin.read(); sys.stdout.write(d.replace(t,"[redacted]") if t else d)' \
+          uv run --locked python -c 'import os,sys; t=os.environ.get("TS_TAILNET","").strip(); d=sys.stdin.read(); sys.stdout.write(d.replace(t,"[redacted]") if t else d)' \
             < /tmp/live.log > /tmp/live.sanitized.log
           {
             echo "## Live Tailscale API contract failures"

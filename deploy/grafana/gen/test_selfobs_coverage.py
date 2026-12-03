@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Coverage tests for the exporter-health signals rebuilt in #386/#399/#404/#405.
 
 The disposition manifest (#390) proved a block of catalog signals had no

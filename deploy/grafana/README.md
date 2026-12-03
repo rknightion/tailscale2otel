@@ -18,7 +18,7 @@ and then the alert rules, which resolve each panel by title.
 For a focused preview of one dashboard or tab:
 
 ```sh
-python3 gen/build.py --dashboard tailnet --tab "Network & Flows" --out /tmp/tailnet-network.json
+uv run --locked python gen/build.py --dashboard tailnet --tab "Network & Flows" --out /tmp/tailnet-network.json
 ```
 
 ## Publishing and importing

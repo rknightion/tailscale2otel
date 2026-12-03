@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Structural gates over the two-dashboard seam (#526).
 
 These assert the CONTRACT the parallel tab lanes code against — the shape of a

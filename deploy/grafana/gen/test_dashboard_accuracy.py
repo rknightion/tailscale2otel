@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Regression contracts for the live-dashboard accuracy repairs in TSO-0022."""
 
 import importlib.util

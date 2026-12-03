@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Panel-description gates for #396 requirement 3 (caveats and missing-state behaviour).
 
 The set under test is DERIVED from the built dashboard's own layout, never hand-picked:

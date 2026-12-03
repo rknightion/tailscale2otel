@@ -12,34 +12,8 @@ package = false
 [tool.ruff]
 extend = ".github/python/ruff.toml"
 
-# The tool environment is 3.15; these helpers still run with system python3.
-# Ruff stops at py37. Do not introduce newer syntax/APIs into older helpers.
-[tool.ruff.per-file-target-version]
-"deploy/alerts/gen/*.py" = "py37"
-"deploy/grafana/gen/**/*.py" = "py39"
-"scripts/check-capability-counts.py" = "py37"
-"scripts/check_config_reference.py" = "py37"
-"scripts/check_doc_commands.py" = "py311"
-"scripts/check_doc_security_claims.py" = "py37"
-"scripts/check_release_assets.py" = "py37"
-"scripts/grafana-prune-rules.py" = "py37"
-"scripts/redact-pam-fixtures.py" = "py37"
-"scripts/review_changelog.py" = "py37"
-"scripts/test_check_doc_commands.py" = "py311"
-"scripts/test_check_doc_security_claims.py" = "py37"
-"scripts/test_check_release_assets.py" = "py37"
-"scripts/test_review_changelog.py" = "py37"
-"scripts/test_verify_deployment.py" = "py39"
-"scripts/verify_deployment.py" = "py37"
-
 [tool.ruff.lint.per-file-ignores]
-# Retain existing interpreter markers on files invoked via python3 or unittest,
-# without changing their Git modes. Executable scripts still get EXE001.
-"deploy/alerts/gen/{build_rules,test_rules,test_verify_evaluations,validate_manifests,verify_evaluations}.py" = ["EXE001"]
-"deploy/grafana/gen/{build,test_acl_provenance,test_coordination_leader,test_cvd_and_palette,test_dashboard_accuracy,test_dashboard_specs,test_empty_state_contract,test_fleet_signals,test_ingest_freshness,test_nested_domains,test_network_diagnostics,test_panel_descriptions,test_panel_fingerprints,test_policy_inventory,test_query_budget,test_selfobs_coverage,test_semantic_maps,test_sentinel_registry,test_specialist_panels,test_topology_tables,test_tso0175_route_selection,test_tso0193_route_history,test_unit_consistency}.py" = ["EXE001"]
-"scripts/{check-capability-counts,check_config_reference,check_doc_security_claims,grafana-prune-rules,test_check_doc_commands,test_check_doc_security_claims,test_check_release_assets,test_review_changelog,test_verify_deployment}.py" = ["EXE001"]
-# The standalone alert generator, manifest validator and documentation guard
-# (and the guard's tests) predate f-strings, even at Ruff's oldest target.
+# Keep existing format strings in the alert generator, validator and documentation guard.
 "deploy/alerts/gen/{build_rules,validate_manifests}.py" = ["UP032"]
 "scripts/{check_doc_security_claims,test_check_doc_security_claims}.py" = ["UP032"]
 

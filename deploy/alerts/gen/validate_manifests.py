@@ -1,10 +1,9 @@
-#!/usr/bin/env python3
 """Validate the generated Grafana-managed manifests under deploy/alerts/grafana-managed/.
 
 Exits 1 if any file is not well-formed JSON, carries the wrong apiVersion/kind, or
 violates one of the field rules below — so a hand-edited or stale manifest cannot
 ship silently. Wired into deploy/alerts/gen/test_rules.py, which CI already runs
-via `python3 -m unittest discover -s deploy/alerts/gen`.
+via `uv run --locked python -m unittest discover -s deploy/alerts/gen`.
 
 Expected shapes:
   * ``_folder.json``   -> folder.grafana.app/v1beta1, kind Folder
@@ -34,7 +33,7 @@ then ignores:
     ``{title, trigger, metric, expressions, targetDatasourceUID, labels, paused}``
     — notably it has no ``annotations`` and no ``for``.
 
-Run standalone:  python3 deploy/alerts/gen/validate_manifests.py [DIR]
+Run from the repository: uv run --locked python deploy/alerts/gen/validate_manifests.py [DIR]
 """
 
 import json
