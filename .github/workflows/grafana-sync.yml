@@ -59,7 +59,7 @@ jobs:
       # note this lane pushes commits rather than firing a repository_dispatch.
       - name: Mint a scoped GitSync token
         id: bao
-        uses: rknightion/.github/.github/actions/broker-token@434216718d14945dbc6786a4043160d6eaa237e9 # v1.41.2
+        uses: rknightion/.github/.github/actions/broker-token@bd1afed34c6e9f33f4d91b4ec90ba1ebbe6bc5b0 # v1.42.0
         with:
           permission-set: gitsync
           # One shared permission set — all three publisher repos target the same hub
