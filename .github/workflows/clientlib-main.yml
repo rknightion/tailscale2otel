@@ -57,7 +57,7 @@ jobs:
       - name: Set up uv without shared cache
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: '0.13.12'
+          version: '0.13.13'
           enable-cache: 'false'
           github-token: ''
 
