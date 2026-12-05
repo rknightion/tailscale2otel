@@ -128,6 +128,7 @@ install-promtool:
 [script('bash')]
 fmt: fmt-python
     set -euo pipefail
+    export PATH="$(go env GOPATH)/bin:$PATH"
     just --fmt
     for m in {{ modules }}; do
       echo "== golangci-lint fmt ($m)"
@@ -140,6 +141,7 @@ fmt: fmt-python
 [script('bash')]
 fmt-check: fmt-check-python
     set -euo pipefail
+    export PATH="$(go env GOPATH)/bin:$PATH"
     just --fmt --check
     for m in {{ modules }}; do
       echo "== golangci-lint fmt --diff ($m)"
@@ -147,13 +149,14 @@ fmt-check: fmt-check-python
     done
 
 # Assert the installed golangci-lint reports the justfile pin before lint runs.
-# This deliberately hard-errors on a missing or mismatched tool: a skipped lint
-# has no CI fail-on-diff backstop and would report a green result that means
-# nothing. Run `just setup` to install the pinned tool.
+# Missing or unparseable tools always fail. A version mismatch hard-errors in CI
+# (CI=true) and warns locally so Homebrew patch upgrades do not block local
+# checks. Run `just setup` to install the pinned tool.
 [private]
 [script('bash')]
 assert-golangci-version:
     set -euo pipefail
+    export PATH="$(go env GOPATH)/bin:$PATH"
     if ! command -v golangci-lint >/dev/null 2>&1; then
       echo "::error::golangci-lint is missing; run 'just setup' to install the pinned tool" >&2
       exit 1
@@ -170,8 +173,11 @@ assert-golangci-version:
       exit 1
     fi
     if [ "$got" != "$normalized_want" ]; then
-      echo "::error::golangci-lint reports $got, but the justfile pins $want; run 'just setup'" >&2
-      exit 1
+      if [ "${CI:-}" = "true" ]; then
+        echo "::error::golangci-lint reports $got, but the justfile pins $want; run 'just setup'" >&2
+        exit 1
+      fi
+      echo "warning: golangci-lint reports $got, but the justfile pins $want; findings may differ from CI; run 'just setup' to match" >&2
     fi
 
 # lint Python helpers, then run golangci-lint over one module or all modules
@@ -180,6 +186,7 @@ assert-golangci-version:
 [script('bash')]
 lint module="": assert-golangci-version lint-python
     set -euo pipefail
+    export PATH="$(go env GOPATH)/bin:$PATH"
     targets='{{ module }}'
     [ -n "$targets" ] || targets='{{ modules }}'
     for m in $targets; do
@@ -289,13 +296,14 @@ tidy-check module="":
     done
 
 # Assert the installed govulncheck reports the justfile pin before vuln runs.
-# This deliberately hard-errors on a missing or mismatched tool: a skipped
-# vulnerability scan leaves no downstream trace that CI can catch. Run `just
-# setup` to install the pinned tool.
+# Missing or unparseable tools always fail. A version mismatch hard-errors in CI
+# (CI=true) and warns locally so Homebrew patch upgrades do not block local
+# checks. Run `just setup` to install the pinned tool.
 [private]
 [script('bash')]
 assert-govulncheck-version:
     set -euo pipefail
+    export PATH="$(go env GOPATH)/bin:$PATH"
     if ! command -v govulncheck >/dev/null 2>&1; then
       echo "::error::govulncheck is missing; run 'just setup' to install the pinned tool" >&2
       exit 1
@@ -312,8 +320,11 @@ assert-govulncheck-version:
       exit 1
     fi
     if [ "$got" != "$normalized_want" ]; then
-      echo "::error::govulncheck reports $got, but the justfile pins $want; run 'just setup'" >&2
-      exit 1
+      if [ "${CI:-}" = "true" ]; then
+        echo "::error::govulncheck reports $got, but the justfile pins $want; run 'just setup'" >&2
+        exit 1
+      fi
+      echo "warning: govulncheck reports $got, but the justfile pins $want; findings may differ from CI; run 'just setup' to match" >&2
     fi
 
 # scan one module for known vulnerabilities, or every module when module is empty
@@ -322,6 +333,7 @@ assert-govulncheck-version:
 [script('bash')]
 vuln module="": assert-govulncheck-version
     set -euo pipefail
+    export PATH="$(go env GOPATH)/bin:$PATH"
     targets='{{ module }}'
     [ -n "$targets" ] || targets='{{ modules }}'
     for m in $targets; do
@@ -484,11 +496,14 @@ promql:
     go run -C tools/promqlcheck . -root "$PWD"
 
 # Assert the installed promtool reports the justfile pin before rules-check runs.
-# Run `just setup` to install the pinned tool.
+# Missing or unparseable tools always fail. A version mismatch hard-errors in CI
+# (CI=true) and warns locally so Homebrew patch upgrades do not block local
+# checks. Run `just setup` to install the pinned tool.
 [private]
 [script('bash')]
 assert-promtool-version:
     set -euo pipefail
+    export PATH="$(go env GOPATH)/bin:$PATH"
     if ! command -v promtool >/dev/null 2>&1; then
       echo "::error::promtool is not on PATH; run 'just setup' (it installs into $(go env GOPATH)/bin)" >&2
       exit 1
@@ -504,8 +519,11 @@ assert-promtool-version:
       exit 1
     fi
     if [ "$got" != "$want" ]; then
-      echo "::error::promtool reports $got, but the justfile pins $want; run 'just setup'" >&2
-      exit 1
+      if [ "${CI:-}" = "true" ]; then
+        echo "::error::promtool reports $got, but the justfile pins $want; run 'just setup'" >&2
+        exit 1
+      fi
+      echo "warning: promtool reports $got, but the justfile pins $want; findings may differ from CI; run 'just setup' to match" >&2
     fi
 
 # promtool-validate and unit-test the shipped Prometheus rules
@@ -514,6 +532,7 @@ assert-promtool-version:
 [script('bash')]
 rules-check: assert-promtool-version
     set -euo pipefail
+    export PATH="$(go env GOPATH)/bin:$PATH"
     promtool check rules deploy/alerts/prometheus/tailscale2otel.rules.yaml
     promtool test rules deploy/alerts/tests/*.yaml
 

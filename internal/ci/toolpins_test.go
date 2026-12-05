@@ -16,9 +16,10 @@ import (
 )
 
 // These tests exercise the same boundary that protects the generation tools:
-// just lint and just vuln must inspect the binary they are about to run. A
-// stale local install otherwise reports a green result from a different rule
-// or vulnerability database than the pinned CI tool.
+// just lint, just vuln, and just rules-check must inspect the binary they are
+// about to run. In CI (CI=true) a mismatched tool hard-fails so the gate stays
+// pinned; locally a mismatch warns and still runs so Homebrew patch upgrades do
+// not block local checks, while missing or unparseable tools always fail.
 func TestToolPinAssertions(t *testing.T) {
 	root := repositoryRoot(t)
 	justPath, err := exec.LookPath("just")
@@ -32,6 +33,7 @@ func TestToolPinAssertions(t *testing.T) {
 			name:       "golangci-lint",
 			binary:     "golangci-lint",
 			recipe:     "lint",
+			recipeArgs: []string{"."},
 			versionArg: "version",
 			version: func(pin string) string {
 				return fmt.Sprintf("golangci-lint has version %s built with go1.27.1 from (unknown) on (unknown)", strings.TrimPrefix(pin, "v"))
@@ -41,23 +43,37 @@ func TestToolPinAssertions(t *testing.T) {
 			name:       "govulncheck",
 			binary:     "govulncheck",
 			recipe:     "vuln",
+			recipeArgs: []string{"."},
 			versionArg: "-version",
 			version: func(pin string) string {
 				return fmt.Sprintf("Go: go1.27.1\nScanner: govulncheck@%s\nDB: https://vuln.go.dev", pin)
 			},
 		},
+		{
+			name:       "promtool",
+			binary:     "promtool",
+			recipe:     "rules-check",
+			versionArg: "--version",
+			version: func(pin string) string {
+				return fmt.Sprintf("promtool, version %s (branch: HEAD, revision: unknown)", strings.TrimPrefix(pin, "v"))
+			},
+		},
 	}
 
 	for _, tc := range cases {
-		t.Run(tc.name+" rejects wrong version", func(t *testing.T) {
-			pin := pins[tc.name]
-			wrong := "99.99.99"
-			if strings.TrimPrefix(pin, "v") == wrong {
-				wrong = "0.0.0"
-			}
-			result := runPinnedTool(t, root, justPath, tc, tc.version(fmt.Sprintf("v%s", wrong)))
+		pin := pins[tc.name]
+		wrong := "99.99.99"
+		if strings.TrimPrefix(pin, "v") == wrong {
+			wrong = "0.0.0"
+		}
+
+		t.Run(tc.name+" rejects wrong version in CI", func(t *testing.T) {
+			result := runPinnedTool(t, root, justPath, tc, tc.version("v"+wrong), "true")
 			if result.err == nil {
-				t.Fatalf("just %s accepted %s at the wrong version; stdout=%q stderr=%q", tc.recipe, tc.name, result.stdout, result.stderr)
+				t.Fatalf("just %s accepted %s at the wrong version in CI; stdout=%q stderr=%q", tc.recipe, tc.name, result.stdout, result.stderr)
+			}
+			if !strings.Contains(result.stderr, "::error::") {
+				t.Errorf("just %s CI error does not emit ::error::: %s", tc.recipe, result.stderr)
 			}
 			if !strings.Contains(result.stderr, pin) {
 				t.Errorf("just %s error does not name the justfile pin %q: %s", tc.recipe, pin, result.stderr)
@@ -70,20 +86,83 @@ func TestToolPinAssertions(t *testing.T) {
 			}
 		})
 
-		t.Run(tc.name+" rejects prerelease", func(t *testing.T) {
-			result := runPinnedTool(t, root, justPath, tc, tc.version(pins[tc.name]+"-rc.1"))
+		t.Run(tc.name+" rejects prerelease in CI", func(t *testing.T) {
+			result := runPinnedTool(t, root, justPath, tc, tc.version(pin+"-rc.1"), "true")
 			if result.err == nil || result.invoked {
-				t.Fatalf("just %s accepted a prerelease of its pin", tc.recipe)
+				t.Fatalf("just %s accepted a prerelease of its pin in CI", tc.recipe)
+			}
+		})
+
+		t.Run(tc.name+" warns on wrong version locally", func(t *testing.T) {
+			result := runPinnedTool(t, root, justPath, tc, tc.version("v"+wrong), "")
+			if result.err != nil {
+				t.Fatalf("just %s failed locally on a version mismatch: stdout=%q stderr=%q: %v", tc.recipe, result.stdout, result.stderr, result.err)
+			}
+			if !strings.Contains(result.stderr, "warning:") {
+				t.Errorf("just %s local mismatch did not emit warning: %s", tc.recipe, result.stderr)
+			}
+			if !strings.Contains(result.stderr, pin) {
+				t.Errorf("just %s local warning does not name the justfile pin %q: %s", tc.recipe, pin, result.stderr)
+			}
+			if !strings.Contains(result.stderr, "just setup") {
+				t.Errorf("just %s local warning does not name `just setup`: %s", tc.recipe, result.stderr)
+			}
+			if !result.invoked {
+				t.Fatalf("just %s did not invoke %s after local version warning", tc.recipe, tc.name)
+			}
+		})
+
+		t.Run(tc.name+" warns on prerelease locally", func(t *testing.T) {
+			result := runPinnedTool(t, root, justPath, tc, tc.version(pin+"-rc.1"), "")
+			if result.err != nil {
+				t.Fatalf("just %s failed locally on a prerelease mismatch: stdout=%q stderr=%q: %v", tc.recipe, result.stdout, result.stderr, result.err)
+			}
+			if !strings.Contains(result.stderr, "warning:") {
+				t.Errorf("just %s local prerelease mismatch did not emit warning: %s", tc.recipe, result.stderr)
+			}
+			if !result.invoked {
+				t.Fatalf("just %s did not invoke %s after local prerelease warning", tc.recipe, tc.name)
+			}
+		})
+
+		t.Run(tc.name+" rejects unparseable version locally", func(t *testing.T) {
+			result := runPinnedTool(t, root, justPath, tc, "unparseable output", "")
+			if result.err == nil || result.invoked {
+				t.Fatalf("just %s accepted unparseable %s version output: stdout=%q stderr=%q", tc.recipe, tc.name, result.stdout, result.stderr)
 			}
 		})
 
 		t.Run(tc.name+" reaches matching version", func(t *testing.T) {
-			result := runPinnedTool(t, root, justPath, tc, tc.version(pins[tc.name]))
+			result := runPinnedTool(t, root, justPath, tc, tc.version(pin), "true")
 			if result.err != nil {
 				t.Fatalf("just %s rejected the pinned %s: stdout=%q stderr=%q: %v", tc.recipe, tc.name, result.stdout, result.stderr, result.err)
 			}
 			if !result.invoked {
 				t.Fatalf("just %s passed the pin check without reaching %s", tc.recipe, tc.name)
+			}
+		})
+
+		t.Run(tc.name+" prefers GOPATH/bin over PATH", func(t *testing.T) {
+			pathShimDir := t.TempDir()
+			pathMarker := filepath.Join(pathShimDir, "invoked")
+			writeToolShim(t, pathShimDir, tc.binary, tc.versionArg, tc.version("v"+wrong), pathMarker)
+
+			gopathDir := t.TempDir()
+			gopathBin := filepath.Join(gopathDir, "bin")
+			gopathMarker := filepath.Join(gopathBin, "invoked")
+			writeToolShim(t, gopathBin, tc.binary, tc.versionArg, tc.version(pin), gopathMarker)
+
+			result := runRecipeWithEnv(t, root, justPath, tc, toolTestEnv(pathShimDir, gopathDir, "true"), gopathMarker)
+			if result.err != nil {
+				t.Fatalf("just %s did not prefer GOPATH/bin over PATH: stdout=%q stderr=%q: %v", tc.recipe, result.stdout, result.stderr, result.err)
+			}
+			if !result.invoked {
+				t.Fatalf("just %s did not invoke the GOPATH/bin binary", tc.recipe)
+			}
+			if _, statErr := os.Stat(pathMarker); statErr == nil {
+				t.Fatalf("just %s invoked the PATH binary instead of GOPATH/bin", tc.recipe)
+			} else if !os.IsNotExist(statErr) {
+				t.Fatalf("stat PATH invocation marker: %v", statErr)
 			}
 		})
 	}
@@ -304,6 +383,7 @@ type toolPinCase struct {
 	name       string
 	binary     string
 	recipe     string
+	recipeArgs []string
 	versionArg string
 	version    func(string) string
 }
@@ -330,35 +410,55 @@ func readToolPins(t *testing.T, root string) map[string]string {
 	if err != nil {
 		t.Fatalf("read justfile: %v", err)
 	}
-	re := regexp.MustCompile(`(?m)^(golangci_version|govulncheck_version)\s*:=\s*"([^"]+)"\s*$`)
-	pins := make(map[string]string, 2)
+	re := regexp.MustCompile(`(?m)^(golangci_version|govulncheck_version|promtool_version)\s*:=\s*"([^"]+)"\s*$`)
+	pins := make(map[string]string, 3)
 	for _, match := range re.FindAllStringSubmatch(string(b), -1) {
 		switch match[1] {
 		case "golangci_version":
 			pins["golangci-lint"] = match[2]
 		case "govulncheck_version":
 			pins["govulncheck"] = match[2]
+		case "promtool_version":
+			pins["promtool"] = match[2]
 		}
 	}
-	if len(pins) != 2 {
-		t.Fatalf("justfile pins were not found for both tools: %v", pins)
+	if len(pins) != 3 {
+		t.Fatalf("justfile pins were not found for all tools: %v", pins)
 	}
 	return pins
 }
 
-func runPinnedTool(t *testing.T, root, justPath string, tc toolPinCase, versionOutput string) toolRunResult {
+func writeToolShim(t *testing.T, dir, binary, versionArg, versionOutput, marker string) {
+	t.Helper()
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatalf("create shim dir %s: %v", dir, err)
+	}
+	versionFile := filepath.Join(dir, "version.txt")
+	if err := os.WriteFile(versionFile, []byte(versionOutput+"\n"), 0o644); err != nil {
+		t.Fatalf("write version fixture for %s: %v", binary, err)
+	}
+	shim := fmt.Sprintf("#!/bin/sh\nif [ \"$1\" = %q ]; then\ncat %q\nexit 0\nfi\nprintf '%%s\\n' invoked >> %q\nexit 0\n", versionArg, versionFile, marker)
+	shimPath := filepath.Join(dir, binary)
+	if err := os.WriteFile(shimPath, []byte(shim), 0o755); err != nil {
+		t.Fatalf("write %s shim: %v", binary, err)
+	}
+}
+
+func runPinnedTool(t *testing.T, root, justPath string, tc toolPinCase, versionOutput, ciEnv string) toolRunResult {
 	t.Helper()
 	shimDir := t.TempDir()
+	gopathDir := t.TempDir()
 	marker := filepath.Join(shimDir, "invoked")
-	shim := fmt.Sprintf("#!/bin/sh\nif [ \"$1\" = %q ]; then\nprintf '%%s\\n' \"$TOOLPIN_VERSION_OUTPUT\"\nexit 0\nfi\nprintf '%%s\\n' invoked >> \"$TOOLPIN_MARKER\"\nexit 0\n", tc.versionArg)
-	shimPath := filepath.Join(shimDir, tc.binary)
-	if err := os.WriteFile(shimPath, []byte(shim), 0o755); err != nil {
-		t.Fatalf("write %s shim: %v", tc.binary, err)
-	}
+	writeToolShim(t, shimDir, tc.binary, tc.versionArg, versionOutput, marker)
+	return runRecipeWithEnv(t, root, justPath, tc, toolTestEnv(shimDir, gopathDir, ciEnv), marker)
+}
 
-	cmd := exec.Command(justPath, tc.recipe, ".")
+func runRecipeWithEnv(t *testing.T, root, justPath string, tc toolPinCase, env []string, marker string) toolRunResult {
+	t.Helper()
+	args := append([]string{tc.recipe}, tc.recipeArgs...)
+	cmd := exec.Command(justPath, args...)
 	cmd.Dir = root
-	cmd.Env = toolTestEnv(shimDir, marker, versionOutput)
+	cmd.Env = env
 	devNull, err := os.Open(os.DevNull)
 	if err != nil {
 		t.Fatalf("open %s: %v", os.DevNull, err)
@@ -377,10 +477,10 @@ func runPinnedTool(t *testing.T, root, justPath string, tc toolPinCase, versionO
 	return toolRunResult{stdout: stdout.String(), stderr: stderr.String(), err: err, invoked: invoked}
 }
 
-func toolTestEnv(shimDir, marker, versionOutput string) []string {
-	env := make([]string, 0, len(os.Environ())+2)
+func toolTestEnv(shimDir, gopathDir, ciEnv string) []string {
+	env := make([]string, 0, len(os.Environ())+3)
 	for _, entry := range os.Environ() {
-		if strings.HasPrefix(entry, "JUST_YES=") || strings.HasPrefix(entry, "PATH=") || strings.HasPrefix(entry, "TOOLPIN_MARKER=") || strings.HasPrefix(entry, "TOOLPIN_VERSION_OUTPUT=") {
+		if strings.HasPrefix(entry, "JUST_YES=") || strings.HasPrefix(entry, "PATH=") || strings.HasPrefix(entry, "GOPATH=") || strings.HasPrefix(entry, "GOBIN=") || strings.HasPrefix(entry, "CI=") {
 			continue
 		}
 		env = append(env, entry)
@@ -389,6 +489,9 @@ func toolTestEnv(shimDir, marker, versionOutput string) []string {
 	if path := os.Getenv("PATH"); path != "" {
 		pathValue += string(os.PathListSeparator) + path
 	}
-	env = append(env, "PATH="+pathValue, "TOOLPIN_MARKER="+marker, "TOOLPIN_VERSION_OUTPUT="+versionOutput)
+	env = append(env, "PATH="+pathValue, "GOPATH="+gopathDir)
+	if ciEnv != "" {
+		env = append(env, "CI="+ciEnv)
+	}
 	return env
 }
