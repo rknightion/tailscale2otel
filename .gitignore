@@ -136,3 +136,6 @@ docs/fonts/
 
 # Temporary output directory used by `just semconv-check`
 /.tools/
+
+# Local npm install for lockfile-pinned Quint (`just spec-check`)
+/tools/quint/node_modules/

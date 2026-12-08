@@ -120,6 +120,23 @@ jobs:
       - name: go mod tidy leaves no diff
         run: just tidy-check .
 
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Install pinned Quint
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --prefix tools/quint --ignore-scripts --no-audit --no-fund
+          expected_version="$(node -e 'console.log(require("./tools/quint/package.json").devDependencies["@informalsystems/quint"])')"
+          actual_version="$(tools/quint/node_modules/.bin/quint --version)"
+          test "$actual_version" = "$expected_version" || { echo "Expected quint ${expected_version}, found ${actual_version}" >&2; exit 1; }
+
+      - name: Run ingresswal Quint spec-check
+        run: just spec-check </dev/null
+
   # All five modules in one job (#1145). Every lint step runs after an earlier
   # module fails, so one run reports every module. gofmt/goimports are enforced
   # here via the `formatters` block in .golangci.yml. The root step owns the
