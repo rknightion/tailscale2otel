@@ -17,6 +17,7 @@ import (
 
 	"github.com/rknightion/tailscale2otel/v5/internal/metricdoc"
 	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
+	tsemconv "github.com/rknightion/tailscale2otel/v5/internal/telemetry/semconv"
 )
 
 // Metric readers and log/span processors — everything between an SDK provider
@@ -619,24 +620,24 @@ const (
 // lines to add there.
 var (
 	docQueueSize = metricdoc.Metric{
-		Name:        "tailscale2otel.processor.queue.size",
-		Unit:        "1",
+		Name:        tsemconv.ProcessorQueueSizeName,
+		Unit:        tsemconv.ProcessorQueueSizeUnit,
 		Instrument:  metricdoc.Gauge,
 		Description: "Current number of records/spans buffered in this app's own log/trace batch processor queue, awaiting export, by signal.",
 		Attributes:  []string{semconv.AttrExportSignal},
 		Group:       groupSelfObs,
 	}
 	docQueueCapacity = metricdoc.Metric{
-		Name:        "tailscale2otel.processor.queue.capacity",
-		Unit:        "1",
+		Name:        tsemconv.ProcessorQueueCapacityName,
+		Unit:        tsemconv.ProcessorQueueCapacityUnit,
 		Instrument:  metricdoc.Gauge,
 		Description: "Configured maximum size of this app's own log/trace batch processor queue, by signal.",
 		Attributes:  []string{semconv.AttrExportSignal},
 		Group:       groupSelfObs,
 	}
 	docQueueDropped = metricdoc.Metric{
-		Name:        "tailscale2otel.processor.dropped",
-		Unit:        "1",
+		Name:        tsemconv.ProcessorDroppedName,
+		Unit:        tsemconv.ProcessorDroppedUnit,
 		Instrument:  metricdoc.Counter,
 		Description: "Records/spans dropped because this app's own log/trace batch processor queue was full when offered, by signal and reason.",
 		Attributes:  []string{semconv.AttrExportSignal, attrDropReason},

@@ -1,5 +1,7 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
+import 'semconv.just'
+
 # Every Go module in the repository. There is no go.work ON PURPOSE — each tool
 # module is a separate go.mod so it never affects the root module's `go build
 # ./...` — so nothing run from the root reaches them and every leg has to be

@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
+	tsemconv "github.com/rknightion/tailscale2otel/v5/internal/telemetry/semconv"
 )
 
 // Self-cardinality metric names. The tracker never measures any metric in the
@@ -15,9 +16,9 @@ import (
 // emit hot path that calls Observe).
 const (
 	seriesSelfPrefix     = "tailscale2otel.series."
-	seriesActiveMetric   = seriesSelfPrefix + "active"
-	seriesLimitMetric    = seriesSelfPrefix + "limit"
-	seriesOverflowMetric = seriesSelfPrefix + "overflowing"
+	seriesActiveMetric   = tsemconv.SeriesActiveName
+	seriesLimitMetric    = tsemconv.SeriesLimitName
+	seriesOverflowMetric = tsemconv.SeriesOverflowingName
 )
 
 // defaultSeriesCap bounds the distinct fingerprints tracked per source metric.

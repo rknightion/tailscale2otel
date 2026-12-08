@@ -46,6 +46,7 @@ require (
 	k8s.io/apimachinery v0.37.3
 	k8s.io/client-go v0.37.3
 	modernc.org/sqlite v1.64.0
+	pgregory.net/rapid v1.3.0
 	tailscale.com/client/tailscale/v2 v2.12.0
 )
 

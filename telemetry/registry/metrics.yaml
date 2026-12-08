@@ -1,0 +1,357 @@
+groups:
+  # --- internal/telemetry self-observability metrics ---
+  - id: metric.tailscale2otel.build_info
+    type: metric
+    metric_name: tailscale2otel.build_info
+    stability: development
+    brief: "Constant 1 build-info gauge carrying build version and Go runtime version off the metrics Resource."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: version
+        requirement_level: required
+      - ref: go.version
+        requirement_level: required
+  - id: metric.tailscale2otel.export.datapoints
+    type: metric
+    metric_name: tailscale2otel.export.datapoints
+    stability: development
+    brief: "Metric data points handed to the OTLP metric exporter per export cycle."
+    instrument: counter
+    unit: "{datapoint}"
+  - id: metric.tailscale2otel.export.diagnostics.suppressed
+    type: metric
+    metric_name: tailscale2otel.export.diagnostics.suppressed
+    stability: development
+    brief: "Export-failure diagnostic log lines suppressed during a sustained OTLP outage, by signal and error class."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: signal
+        requirement_level: required
+      - ref: error.type
+        requirement_level: required
+  - id: metric.tailscale2otel.export.duration
+    type: metric
+    metric_name: tailscale2otel.export.duration
+    stability: development
+    brief: "Wall-clock duration of each OTLP Export() call to the backend, by signal and outcome."
+    instrument: histogram
+    unit: "s"
+    attributes:
+      - ref: signal
+        requirement_level: required
+      - ref: outcome
+        requirement_level: required
+  - id: metric.tailscale2otel.export.failures
+    type: metric
+    metric_name: tailscale2otel.export.failures
+    stability: development
+    brief: "OTLP export failures, by error class and signal."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: error.type
+        requirement_level: required
+      - ref: signal
+        requirement_level: required
+  - id: metric.tailscale2otel.export.log_records
+    type: metric
+    metric_name: tailscale2otel.export.log_records
+    stability: development
+    brief: "Log records handed to the OTLP log exporter per export batch."
+    instrument: counter
+    unit: "{record}"
+  - id: metric.tailscale2otel.export.spans
+    type: metric
+    metric_name: tailscale2otel.export.spans
+    stability: development
+    brief: "Spans handed to the OTLP trace exporter per export batch."
+    instrument: counter
+    unit: "{span}"
+  - id: metric.tailscale2otel.log.record.truncated
+    type: metric
+    metric_name: tailscale2otel.log.record.truncated
+    stability: development
+    brief: "Count of log records whose body or attribute value was truncated before export, by field."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: field
+        requirement_level: required
+  - id: metric.tailscale2otel.log.truncated.bytes
+    type: metric
+    metric_name: tailscale2otel.log.truncated.bytes
+    stability: development
+    brief: "Bytes dropped from log record bodies or attribute values by truncation, by field."
+    instrument: counter
+    unit: "By"
+    attributes:
+      - ref: field
+        requirement_level: required
+  - id: metric.tailscale2otel.processor.dropped
+    type: metric
+    metric_name: tailscale2otel.processor.dropped
+    stability: development
+    brief: "Records or spans dropped because the batch processor queue was full when offered, by signal and reason."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: signal
+        requirement_level: required
+      - ref: reason
+        requirement_level: required
+  - id: metric.tailscale2otel.processor.queue.capacity
+    type: metric
+    metric_name: tailscale2otel.processor.queue.capacity
+    stability: development
+    brief: "Configured maximum size of the log or trace batch processor queue, by signal."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: signal
+        requirement_level: required
+  - id: metric.tailscale2otel.processor.queue.size
+    type: metric
+    metric_name: tailscale2otel.processor.queue.size
+    stability: development
+    brief: "Current number of records or spans buffered in the log or trace batch processor queue, by signal."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: signal
+        requirement_level: required
+  - id: metric.tailscale2otel.series.active
+    type: metric
+    metric_name: tailscale2otel.series.active
+    stability: development
+    brief: "Distinct time series tracked per source metric name, pinned at the per-metric cap."
+    instrument: gauge
+    unit: "{series}"
+    attributes:
+      - ref: metric.name
+        requirement_level: required
+  - id: metric.tailscale2otel.series.limit
+    type: metric
+    metric_name: tailscale2otel.series.limit
+    stability: development
+    brief: "Effective per-metric active-series cap (cardinality.metric_limit)."
+    instrument: gauge
+    unit: "{series}"
+  - id: metric.tailscale2otel.series.overflowing
+    type: metric
+    metric_name: tailscale2otel.series.overflowing
+    stability: development
+    brief: "1 when metric.name reached the per-metric series cap, else 0."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: metric.name
+        requirement_level: required
+
+  # --- internal/collector scheduler and checkpoint metrics ---
+  - id: metric.tailscale2otel.scrape.duration
+    type: metric
+    metric_name: tailscale2otel.scrape.duration
+    stability: development
+    brief: "Wall-clock duration of the last scrape, per collector."
+    instrument: gauge
+    unit: "s"
+    attributes:
+      - ref: tailscale.collector
+        requirement_level: required
+  - id: metric.tailscale2otel.scrape.duration.histogram
+    type: metric
+    metric_name: tailscale2otel.scrape.duration.histogram
+    stability: development
+    brief: "Distribution of scrape wall-clock durations, per collector, carrying trace exemplars."
+    instrument: histogram
+    unit: "s"
+    attributes:
+      - ref: tailscale.collector
+        requirement_level: required
+  - id: metric.tailscale2otel.scrape.success
+    type: metric
+    metric_name: tailscale2otel.scrape.success
+    stability: development
+    brief: "1 if the last scrape for a collector succeeded, else 0."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.collector
+        requirement_level: required
+  - id: metric.tailscale2otel.scrape.errors
+    type: metric
+    metric_name: tailscale2otel.scrape.errors
+    stability: development
+    brief: "Count of scrape errors, by collector and error class."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: tailscale.collector
+        requirement_level: required
+      - ref: error.type
+        requirement_level: required
+  - id: metric.tailscale2otel.scrape.last_timestamp
+    type: metric
+    metric_name: tailscale2otel.scrape.last_timestamp
+    stability: development
+    brief: "Unix timestamp the last scrape finished (success or failure), per collector."
+    instrument: gauge
+    unit: "s"
+    attributes:
+      - ref: tailscale.collector
+        requirement_level: required
+  - id: metric.tailscale2otel.scrape.staleness
+    type: metric
+    metric_name: tailscale2otel.scrape.staleness
+    stability: development
+    brief: "Seconds since a collector's last successful scrape."
+    instrument: gauge
+    unit: "s"
+    attributes:
+      - ref: tailscale.collector
+        requirement_level: required
+  - id: metric.tailscale2otel.scrape.budget
+    type: metric
+    metric_name: tailscale2otel.scrape.budget
+    stability: development
+    brief: "Last scrape duration as a fraction of the collector poll interval."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.collector
+        requirement_level: required
+  - id: metric.tailscale2otel.checkpoint.persist.errors
+    type: metric
+    metric_name: tailscale2otel.checkpoint.persist.errors
+    stability: development
+    brief: "Count of checkpoint-persistence failures, by collector."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: tailscale.collector
+        requirement_level: required
+  - id: metric.tailscale2otel.checkpoint.disk.size
+    type: metric
+    metric_name: tailscale2otel.checkpoint.disk.size
+    stability: development
+    brief: "On-disk size of the checkpoint file in bytes."
+    instrument: gauge
+    unit: "By"
+  - id: metric.tailscale2otel.checkpoint.persist.age
+    type: metric
+    metric_name: tailscale2otel.checkpoint.persist.age
+    stability: development
+    brief: "Seconds since the checkpoint file was last successfully written."
+    instrument: gauge
+    unit: "s"
+  - id: metric.tailscale2otel.log.catchup.skipped
+    type: metric
+    metric_name: tailscale2otel.log.catchup.skipped
+    stability: development
+    brief: "Catch-up time span intentionally skipped because it predates delivery.log_max_record_age, by collector."
+    instrument: counter
+    unit: "s"
+    attributes:
+      - ref: tailscale.collector
+        requirement_level: required
+
+  # --- core internal/appcatalog metrics (liveness, API, component, ingress WAL) ---
+  - id: metric.tailscale2otel.up
+    type: metric
+    metric_name: tailscale2otel.up
+    stability: development
+    brief: "Liveness flag: 1 while the service is running and reporting."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale2otel.api.requests
+    type: metric
+    metric_name: tailscale2otel.api.requests
+    stability: development
+    brief: "Tailscale API requests, by endpoint and HTTP status code."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: endpoint
+        requirement_level: required
+      - ref: http.response.status_code
+        requirement_level: required
+  - id: metric.tailscale2otel.api.retries
+    type: metric
+    metric_name: tailscale2otel.api.retries
+    stability: development
+    brief: "Tailscale API retry attempts, by endpoint."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: endpoint
+        requirement_level: required
+  - id: metric.tailscale2otel.api.duration
+    type: metric
+    metric_name: tailscale2otel.api.duration
+    stability: development
+    brief: "Tailscale API request wall-clock latency in seconds, by endpoint and HTTP status code."
+    instrument: histogram
+    unit: "s"
+    attributes:
+      - ref: endpoint
+        requirement_level: required
+      - ref: http.response.status_code
+        requirement_level: required
+  - id: metric.tailscale2otel.api.rate_limit.wait
+    type: metric
+    metric_name: tailscale2otel.api.rate_limit.wait
+    stability: development
+    brief: "Time a Tailscale API request spent blocked on the client-side rate limiter, by endpoint."
+    instrument: histogram
+    unit: "s"
+    attributes:
+      - ref: endpoint
+        requirement_level: required
+  - id: metric.tailscale2otel.component.errors
+    type: metric
+    metric_name: tailscale2otel.component.errors
+    stability: development
+    brief: "Failures of non-collector subsystems, by component."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: component
+        requirement_level: required
+  - id: metric.tailscale2otel.ingress_wal.pending.entries
+    type: metric
+    metric_name: tailscale2otel.ingress_wal.pending.entries
+    stability: development
+    brief: "Durable ingress-WAL entries awaiting successful processor application and flush."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale2otel.ingress_wal.pending.size
+    type: metric
+    metric_name: tailscale2otel.ingress_wal.pending.size
+    stability: development
+    brief: "Encoded on-disk bytes consumed by durable ingress-WAL entries."
+    instrument: gauge
+    unit: "By"
+  - id: metric.tailscale2otel.ingress_wal.permanent.drops
+    type: metric
+    metric_name: tailscale2otel.ingress_wal.permanent.drops
+    stability: development
+    brief: "Pinned metrics collections or durable log batches dropped after consecutive permanent 4xx rejections."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: signal
+        requirement_level: required
+  - id: metric.tailscale2otel.ingress_wal.expired.entries
+    type: metric
+    metric_name: tailscale2otel.ingress_wal.expired.entries
+    stability: development
+    brief: "Ingress WAL entries retired without replay because they exceeded ingress_wal.max_replay_age."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: source
+        requirement_level: required
+      - ref: signal
+        requirement_level: required

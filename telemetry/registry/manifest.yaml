@@ -1,0 +1,8 @@
+# Weaver registry for the telemetry tailscale2otel emits. Run `just semconv` after editing.
+file_format: definition_manifest/2.0
+name: tailscale2otel
+description: Metrics, spans and attributes emitted by tailscale2otel.
+schema_url: https://github.com/rknightion/tailscale2otel/telemetry/0.1.0
+dependencies:
+  - schema_url: https://opentelemetry.io/schemas/1.43.0
+    registry_path: https://github.com/open-telemetry/semantic-conventions/archive/refs/tags/v1.43.0.zip[model]

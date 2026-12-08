@@ -1,0 +1,546 @@
+groups:
+  - id: registry.tailscale2otel
+    type: attribute_group
+    brief: Attributes tailscale2otel records on its self-observability metrics and spans.
+    attributes:
+      - id: tailscale2otel.provider
+        type:
+          members:
+            - id: tailscale
+              value: "tailscale"
+              brief: "Tailscale control plane."
+              stability: development
+            - id: headscale
+              value: "headscale"
+              brief: "Self-hosted Headscale control plane."
+              stability: development
+        stability: development
+        brief: Control-plane provider configured for this exporter runtime.
+      - id: tailscale2otel.span.class
+        type:
+          members:
+            - id: scrape
+              value: "scrape"
+              brief: "Collector polling scrape root span."
+              stability: development
+            - id: receiver
+              value: "receiver"
+              brief: "Inbound streaming or webhook receiver root span."
+              stability: development
+            - id: background
+              value: "background"
+              brief: "Background maintenance or release-check root span."
+              stability: development
+        stability: development
+        brief: Workload class attached at span start for per-class head sampling.
+      - id: component
+        type:
+          members:
+            - id: stream
+              value: "stream"
+              brief: "Streaming (HEC) receiver subsystem."
+              stability: development
+            - id: webhook
+              value: "webhook"
+              brief: "Webhook receiver subsystem."
+              stability: development
+            - id: admin
+              value: "admin"
+              brief: "Admin HTTP server subsystem."
+              stability: development
+            - id: auto_configure
+              value: "auto_configure"
+              brief: "Streaming auto-configure subsystem."
+              stability: development
+            - id: metrics
+              value: "metrics"
+              brief: "Prometheus /metrics listener subsystem."
+              stability: development
+            - id: ingress_wal
+              value: "ingress_wal"
+              brief: "Durable ingress WAL subsystem."
+              stability: development
+        stability: development
+        brief: Bounded subsystem name on component-error and TLS-reload metrics.
+      - id: dedup.set
+        type:
+          members:
+            - id: flow
+              value: "flow"
+              brief: "Flow log de-duplication set."
+              stability: development
+            - id: audit
+              value: "audit"
+              brief: "Audit log de-duplication set."
+              stability: development
+            - id: webhook_cross
+              value: "webhook_cross"
+              brief: "Cross-source webhook/audit de-duplication set."
+              stability: development
+        stability: development
+        brief: De-duplication set name on dedup self-observability metrics.
+      - id: endpoint
+        type: string
+        stability: development
+        brief: Bounded logical API endpoint class for Tailscale API request metrics.
+        examples: ["devices"]
+      - id: field
+        type:
+          members:
+            - id: body
+              value: "body"
+              brief: "Log record body was truncated."
+              stability: development
+            - id: attribute
+              value: "attribute"
+              brief: "A log record attribute value was truncated."
+              stability: development
+        stability: development
+        brief: Log record field affected by truncation before OTLP export.
+      - id: go.version
+        type: string
+        stability: development
+        brief: Go toolchain version reported by runtime.Version() on tailscale2otel.build_info.
+        examples: ["go1.27.4"]
+      - id: headscale.endpoint
+        type: string
+        stability: development
+        brief: Bounded logical Headscale API endpoint class on headscale.api client spans.
+        examples: ["nodes"]
+      - id: headscale.rate_limit.wait_ms
+        type: int
+        stability: development
+        brief: Milliseconds a Headscale API request waited on the client-side rate limiter.
+        examples: [15]
+      - id: instance
+        type: string
+        stability: development
+        brief: Configured or discovered node-metrics scrape instance label.
+        examples: ["node-1"]
+      - id: metric.group
+        type: string
+        stability: development
+        brief: Catalog group name on tailscale2otel.series.by_group.
+        examples: ["Self-observability"]
+      - id: metric.name
+        type: string
+        stability: development
+        brief: Source OTel metric name tracked by cardinality self-observability gauges.
+        examples: ["tailscale.network.io"]
+      - id: outcome
+        type:
+          members:
+            - id: success
+              value: "success"
+              brief: "The operation succeeded."
+              stability: development
+            - id: failure
+              value: "failure"
+              brief: "The operation failed."
+              stability: development
+        stability: development
+        brief: Bounded outcome classification on export duration metrics.
+      - id: reason
+        type: string
+        stability: development
+        brief: Bounded code-defined reason classification on self-observability counters.
+        examples: ["queue_full"]
+      - id: release.source
+        type: string
+        stability: development
+        brief: Release-check feed name on release.check client spans.
+        examples: ["tailscale2otel"]
+      - id: signal
+        type:
+          members:
+            - id: metrics
+              value: "metrics"
+              brief: "OTLP metrics signal."
+              stability: development
+            - id: logs
+              value: "logs"
+              brief: "OTLP logs signal."
+              stability: development
+            - id: traces
+              value: "traces"
+              brief: "OTLP traces signal."
+              stability: development
+            - id: flow
+              value: "flow"
+              brief: "Network flow log ingestion signal."
+              stability: development
+            - id: audit
+              value: "audit"
+              brief: "Configuration audit log ingestion signal."
+              stability: development
+            - id: webhook
+              value: "webhook"
+              brief: "Webhook event ingestion signal."
+              stability: development
+            - id: k8s_audit
+              value: "k8s_audit"
+              brief: "Kubernetes API audit log ingestion signal."
+              stability: development
+        stability: development
+        brief: Bounded OTLP or ingestion signal class.
+      - id: source
+        type:
+          members:
+            - id: poll
+              value: "poll"
+              brief: "Control-plane API polling path."
+              stability: development
+            - id: stream
+              value: "stream"
+              brief: "Streaming (HEC) receiver path."
+              stability: development
+            - id: webhook
+              value: "webhook"
+              brief: "Webhook receiver path."
+              stability: development
+            - id: objectstore
+              value: "objectstore"
+              brief: "Object-store log ingestion path."
+              stability: development
+        stability: development
+        brief: Bounded ingestion path on tailscale2otel.ingest.* and WAL expiry metrics.
+      - id: version
+        type: string
+        stability: development
+        brief: Exporter build version carried on tailscale2otel.build_info (kept off the metrics Resource).
+        examples: ["v5.0.0"]
+
+  - id: registry.tailscale2otel.tailscale
+    type: attribute_group
+    brief: Tailscale-domain attributes recorded on tailscale2otel metrics, logs and spans.
+    attributes:
+      - id: tailscale.acl.etag
+        type: string
+        stability: development
+        brief: ACL policy ETag revision reported by the Tailscale API.
+        examples: ["etag-1"]
+      - id: tailscale.api.operation
+        type: string
+        stability: development
+        brief: Upstream OpenAPI operationId probed by a collector.
+        examples: ["listNetworkFlowLogs"]
+      - id: tailscale.api.state
+        type: string
+        stability: development
+        brief: Bounded API availability state observed for an operation.
+        examples: ["supported"]
+      - id: tailscale.capability
+        type: string
+        stability: development
+        brief: Required upstream capability on the configuration-to-capability matrix.
+        examples: ["devices"]
+      - id: tailscale.collector
+        type: string
+        stability: development
+        brief: Registered collector name on scrape metrics, availability metrics and scrape spans.
+        examples: ["devices"]
+      - id: tailscale.derp.region_id
+        type: string
+        stability: development
+        brief: Numeric DERP region ID read from a relayed flow underlay endpoint.
+        examples: ["4"]
+      - id: tailscale.drop.reason
+        type:
+          members:
+            - id: acl
+              value: "acl"
+              brief: "Dropped by ACL policy."
+              stability: development
+            - id: multicast
+              value: "multicast"
+              brief: "Dropped multicast packet."
+              stability: development
+            - id: link_local_unicast
+              value: "link_local_unicast"
+              brief: "Dropped link-local unicast packet."
+              stability: development
+            - id: too_short
+              value: "too_short"
+              brief: "Dropped truncated or too-short packet."
+              stability: development
+            - id: fragment
+              value: "fragment"
+              brief: "Dropped IP fragment."
+              stability: development
+            - id: unknown_protocol
+              value: "unknown_protocol"
+              brief: "Dropped packet with unknown protocol."
+              stability: development
+            - id: error
+              value: "error"
+              brief: "Dropped due to processing error."
+              stability: development
+            - id: other
+              value: "other"
+              brief: "Any unrecognized drop reason folded to keep cardinality bounded."
+              stability: development
+        stability: development
+        brief: Bounded admit-set of packet drop reasons on curated node metrics.
+      - id: tailscale.dst.node
+        type: string
+        stability: development
+        brief: Destination tailnet node name (or folded remainder sentinel).
+        examples: ["db-1"]
+      - id: tailscale.dst.os
+        type: string
+        stability: development
+        brief: Destination node operating system reported in flow records.
+        examples: ["linux"]
+      - id: tailscale.dst.service
+        type: string
+        stability: development
+        brief: Port-inferred IANA service name for the destination endpoint.
+        examples: ["https"]
+      - id: tailscale.dst.tags
+        type: string
+        stability: development
+        brief: Comma-joined ACL tags on the destination node.
+        examples: ["tag:server"]
+      - id: tailscale.dst.user
+        type: string
+        stability: development
+        brief: Destination node user login reported in flow records.
+        examples: ["user@example.invalid"]
+      - id: tailscale.endpoint
+        type: string
+        stability: development
+        brief: Bounded logical Tailscale API endpoint class on tailscale.api client spans.
+        examples: ["devices"]
+      - id: tailscale.exit_node
+        type: string
+        stability: development
+        brief: Short hostname or node ID of the exit node relaying exit traffic.
+        examples: ["exit-1"]
+      - id: tailscale.feature
+        type: string
+        stability: development
+        brief: Optional Tailscale feature name on tailscale.feature.enabled gauges.
+        examples: ["flowlogs"]
+      - id: tailscale.flow.window.end
+        type: string
+        stability: development
+        brief: RFC3339Nano end timestamp of the capture window a flow record describes.
+        examples: ["2026-01-01T00:01:00Z"]
+      - id: tailscale.flow.window.start
+        type: string
+        stability: development
+        brief: RFC3339Nano start timestamp of the capture window a flow record describes.
+        examples: ["2026-01-01T00:00:00Z"]
+      - id: tailscale.health.type
+        type: string
+        stability: development
+        brief: Code-defined tailscaled health-warning class on curated node health gauges.
+        examples: ["network-status"]
+      - id: tailscale.node.id
+        type: string
+        stability: development
+        brief: Tailscale node identifier.
+        examples: ["node-id-example"]
+      - id: tailscale.path
+        type:
+          members:
+            - id: direct
+              value: "direct"
+              brief: "Direct peer-to-peer path."
+              stability: development
+            - id: derp
+              value: "derp"
+              brief: "Relayed through a DERP server."
+              stability: development
+            - id: peer_relay
+              value: "peer_relay"
+              brief: "Relayed through a peer relay."
+              stability: development
+            - id: other
+              value: "other"
+              brief: "Any unrecognized path folded to keep cardinality bounded."
+              stability: development
+        stability: development
+        brief: Bounded data-plane path vocabulary shared by flow metrics and curated node metrics.
+      - id: tailscale.peer_relay.state
+        type:
+          members:
+            - id: connecting
+              value: "connecting"
+              brief: "Peer relay endpoint is connecting."
+              stability: development
+            - id: open
+              value: "open"
+              brief: "Peer relay endpoint is open."
+              stability: development
+            - id: other
+              value: "other"
+              brief: "Unrecognized peer relay state."
+              stability: development
+        stability: development
+        brief: Bounded peer-relay endpoint state.
+      - id: tailscale.peer_relay.transport_in
+        type:
+          members:
+            - id: udp4
+              value: "udp4"
+              brief: "UDP over IPv4."
+              stability: development
+            - id: udp6
+              value: "udp6"
+              brief: "UDP over IPv6."
+              stability: development
+            - id: other
+              value: "other"
+              brief: "Unrecognized ingress transport."
+              stability: development
+        stability: development
+        brief: Bounded peer-relay ingress transport.
+      - id: tailscale.peer_relay.transport_out
+        type:
+          members:
+            - id: udp4
+              value: "udp4"
+              brief: "UDP over IPv4."
+              stability: development
+            - id: udp6
+              value: "udp6"
+              brief: "UDP over IPv6."
+              stability: development
+            - id: other
+              value: "other"
+              brief: "Unrecognized egress transport."
+              stability: development
+        stability: development
+        brief: Bounded peer-relay egress transport.
+      - id: tailscale.posture.impacting
+        type: string
+        stability: development
+        brief: Whether a server-evaluated posture assertion is impacting access.
+        examples: ["true"]
+      - id: tailscale.posture.name
+        type: string
+        stability: development
+        brief: Name of a server-evaluated device posture check.
+        examples: ["os_version"]
+      - id: tailscale.rate_limit.wait_ms
+        type: int
+        stability: development
+        brief: Milliseconds a Tailscale API request waited on the client-side rate limiter.
+        examples: [25]
+      - id: tailscale.snapshot.bytes
+        type: int
+        stability: development
+        brief: Total byte length of a chunked snapshot emission.
+        examples: [4096]
+      - id: tailscale.snapshot.emission_id
+        type: string
+        stability: development
+        brief: Unique identifier correlating chunks of one snapshot emission.
+        examples: ["snap-1"]
+      - id: tailscale.snapshot.kind
+        type: string
+        stability: development
+        brief: Snapshot kind carried by the shared chunked snapshot contract.
+        examples: ["acl"]
+      - id: tailscale.snapshot.reason
+        type: string
+        stability: development
+        brief: Trigger reason for emitting a snapshot.
+        examples: ["changed"]
+      - id: tailscale.snapshot.revision
+        type: string
+        stability: development
+        brief: Revision identifier for a snapshot payload.
+        examples: ["rev-1"]
+      - id: tailscale.snapshot.seq
+        type: int
+        stability: development
+        brief: 1-based sequence number of one chunk in a snapshot emission.
+        examples: [1]
+      - id: tailscale.snapshot.total
+        type: int
+        stability: development
+        brief: Total chunk count in a snapshot emission.
+        examples: [1]
+      - id: tailscale.src.node
+        type: string
+        stability: development
+        brief: Source tailnet node name (or folded remainder sentinel).
+        examples: ["web-1"]
+      - id: tailscale.src.os
+        type: string
+        stability: development
+        brief: Source node operating system reported in flow records.
+        examples: ["linux"]
+      - id: tailscale.src.tags
+        type: string
+        stability: development
+        brief: Comma-joined ACL tags on the source node.
+        examples: ["tag:client"]
+      - id: tailscale.src.user
+        type: string
+        stability: development
+        brief: Source node user login reported in flow records.
+        examples: ["user@example.invalid"]
+      - id: tailscale.stream.audits
+        type: int
+        stability: development
+        brief: Audit records decoded from one stream.receive request.
+        examples: [5]
+      - id: tailscale.stream.flows
+        type: int
+        stability: development
+        brief: Flow records decoded from one stream.receive request.
+        examples: [20]
+      - id: tailscale.stream.skipped
+        type: int
+        stability: development
+        brief: Unclassified or dropped envelopes skipped during one stream.receive request.
+        examples: [0]
+      - id: tailscale.subrequest
+        type: string
+        stability: development
+        brief: Bounded per-entity API subrequest name (for example device_invites).
+        examples: ["device_invites"]
+      - id: tailscale.tags
+        type: string
+        stability: development
+        brief: Comma-joined ACL tags on a tailnet entity.
+        examples: ["tag:prod"]
+      - id: tailscale.tailnet
+        type: string
+        stability: development
+        brief: Configured tailnet name stamped as a per-signal constant attribute by tailnet providers.
+        examples: ["example-tailnet"]
+      - id: tailscale.traffic_type
+        type:
+          members:
+            - id: virtual
+              value: "virtual"
+              brief: "Overlay tailnet-to-tailnet traffic."
+              stability: development
+            - id: subnet
+              value: "subnet"
+              brief: "Subnet-routed traffic."
+              stability: development
+            - id: exit
+              value: "exit"
+              brief: "Exit-node traffic."
+              stability: development
+            - id: physical
+              value: "physical"
+              brief: "Underlay physical transport traffic."
+              stability: development
+        stability: development
+        brief: Tailscale network flow traffic classification.
+      - id: tailscale.user
+        type: string
+        stability: development
+        brief: Tailscale user login associated with a device or event.
+        examples: ["user@example.invalid"]
+      - id: tailscale.webhook.events
+        type: int
+        stability: development
+        brief: Webhook events decoded from one webhook.receive request.
+        examples: [2]
