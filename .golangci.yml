@@ -13,11 +13,59 @@ linters:
   default: standard
   enable:
     - bodyclose # HTTP response bodies must be closed (we make many API calls)
+    - depguard # enforce package layering and OTLP/collector/testify boundaries
     - errorlint # correct errors.Is/As/%w wrapping
     - gosec # common security mistakes
     - misspell # typos in comments and strings
     - unconvert # redundant type conversions
   settings:
+    depguard:
+      rules:
+        no-testify:
+          files:
+            - "$all"
+          deny:
+            - pkg: "github.com/stretchr/testify"
+              desc: "use standard-library testing only, not testify"
+        otlp-isolation:
+          files:
+            - "!$test"
+            - "!**/internal/telemetry/**"
+            - "!**/internal/telemetrytest/**"
+            - "!**/scripts/otlpackprobe/**"
+          deny:
+            - pkg: "go.opentelemetry.io/otel/exporters"
+              desc: "only internal/telemetry may import OTLP/stdout/Prometheus OTel exporters"
+            - pkg: "go.opentelemetry.io/otel/sdk"
+              desc: "only internal/telemetry may import OTel SDK packages"
+            - pkg: "go.opentelemetry.io/otel/metric"
+              desc: "emit metrics through telemetry.Emitter, not the OTel metric API directly"
+            - pkg: "go.opentelemetry.io/otel/log"
+              desc: "emit logs through telemetry.Emitter, not the OTel log API directly"
+            - pkg: "go.opentelemetry.io/proto/otlp"
+              desc: "only internal/telemetry may import OTLP protobuf definitions"
+        collector-isolation:
+          files:
+            - "**/internal/collector/**"
+            - "!$test"
+          deny:
+            - pkg: "github.com/rknightion/tailscale2otel/v5/internal/app$"
+              desc: "collectors must not import the composition root internal/app"
+            - pkg: "github.com/rknightion/tailscale2otel/v5/internal/app/"
+              desc: "collectors must not import the composition root internal/app"
+            - pkg: "github.com/rknightion/tailscale2otel/v5/internal/catalog$"
+              desc: "collectors must not import the aggregate catalog"
+            - pkg: "github.com/rknightion/tailscale2otel/v5/internal/config$"
+              desc: "collectors depend on narrow options/interfaces, not internal/config"
+        catalog-layering:
+          files:
+            - "**/internal/catalog/**"
+            - "**/internal/appcatalog/**"
+          deny:
+            - pkg: "github.com/rknightion/tailscale2otel/v5/internal/app$"
+              desc: "catalog packages must not import internal/app"
+            - pkg: "github.com/rknightion/tailscale2otel/v5/internal/app/"
+              desc: "catalog packages must not import internal/app"
     misspell:
       locale: US
   exclusions:

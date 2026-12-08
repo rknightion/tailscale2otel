@@ -286,8 +286,8 @@ jobs:
           exit "$status"
 
   docs-catalog:
-    timeout-minutes: 10
-    name: docs/metrics.md is generated from the code catalog
+    timeout-minutes: 15
+    name: docs/metrics.md and Weaver semconv are in sync
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
@@ -321,6 +321,9 @@ jobs:
       # credentials at all.
       - name: generated catalog and documented commands are in sync
         run: just docs-check
+
+      - name: Weaver registry and generated semconv are in sync
+        run: just semconv-check </dev/null
 
   # deploy/grafana/tailscale2otel.json and deploy/alerts/tailscale2otel.grafana-rules.yaml
   # are GENERATED from their stdlib-Python generators, and were the only generated
@@ -612,6 +615,10 @@ jobs:
             target: FuzzClassifySelfDiff
           - package: ./internal/oas
             target: FuzzClassifyAgainstVendored
+          - package: ./internal/ingresswal
+            target: FuzzDecodeRecord
+          - package: ./internal/ingresswal
+            target: FuzzParseNames
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

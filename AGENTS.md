@@ -91,207 +91,107 @@ This repository is PUBLIC. Keep lab-specific names, addresses, identifiers, cred
 observability captures out of every tracked file, issue and pull request - write the shape, not the
 instance. Aggregate counts, timings and structural findings are fine.
 
-## Task interface
+## Task interface and generated artifacts
 
-`just check` is the gate. `just ci` adds the goreleaser cross-compile and the container image +
-smoke legs. `just --list` is the authoritative recipe list; `just --show <recipe>` is what one runs.
-CI runs `just …` on the PR (hosted CI installs the current Helm, now 4, which the chart NOTES tests need); run one test or package locally.
+`just check` is the gate; `just semconv-check` validates the Weaver registry and generated semconv;
+`just ci` adds goreleaser cross-compile and image + smoke legs. `just --list` is the authoritative
+recipe list (including the `gen` group). Hosted CI installs current Helm (now 4) for chart NOTES
+tests.
 
-- `just setup` once per clone: pinned `golangci-lint`, `govulncheck`, the two Helm generators, and
-  `core.hooksPath` at `.githooks`. Git cannot run anything on clone, so nothing installs it for you.
-- `just lint` and `just vuln` assert the invoked binary against the justfile pin before running. A
-  local lint result is evidence only when that assertion passed; `just setup` repairs a stale tool.
-- `prune-rules` and `bump-major` are `[confirm]` recipes that mutate outside the tree. Never pass
+- Run `just setup` once per clone to install pinned tools and `.githooks`. `just lint`, `just vuln`
+  and `just rules-check` assert tool pins; local results count only when those assertions pass.
+- `prune-rules` and `bump-major` are `[confirm]` recipes mutating outside the tree: never pass
   `--yes` or `JUST_YES=1`; run `just` with stdin from `/dev/null`.
-- `just gen <family>...` and `just gen-<family>` are the same thing. Test failure messages and CI
-  job names use the spaced spelling.
-- Code review follows the combined maintainer gate below; incomplete review is never clean.
-- `just run` starts the exporter against `config.yaml`; `otlp.protocol: stdout` prints signals to
-  the console for local debug with no backend.
-
-## Generated artifacts
-
-Every committed generated artifact has a `gen-<family>` recipe and a CI fail-on-diff gate. `just gen`
-reproduces the set; the `gen` group in `just --list` is the only place the set is written down.
-`.githooks/pre-commit` regenerates only what your *staged* changes invalidate and re-stages it.
-
+- `just run` starts the exporter against `config.yaml`; `otlp.protocol: stdout` prints signals
+  locally with no backend.
 - Never hand-edit between `<!-- BEGIN GENERATED -->` and `<!-- END GENERATED -->` in
-  `docs/metrics.md`. Prose outside the markers is safe.
-- `internal/catalog/signal_dispositions.json` is the one generated-adjacent file you do NOT blindly
-  regenerate, and regenerating it cannot turn a red coverage gate green.
+  `docs/metrics.md`, or `internal/telemetry/semconv/` and `docs/telemetry.md` (regenerate via
+  `just semconv`). Do not blindly regenerate `internal/catalog/signal_dispositions.json` to clear a
+  red coverage gate.
 
 ## Grafana delivery
 
-- **Pushing alert rules to Rob's Grafana stack is pre-authorized - do not ask.** That covers
-  `gcx resources push -p deploy/alerts/grafana-managed` and deleting a rule the repo no longer
-  ships. It does NOT extend to mutating the tailnet itself.
-- **Do NOT push DASHBOARDS with `gcx`.** They are delivered into `m7kni/gc-gitsync-m7kni` by
-  `.github/workflows/grafana-sync.yml`; an API push is an out-of-band edit the next sync undoes.
-- The dashboards and rule manifests under `deploy/grafana` and `deploy/alerts` are generated,
-never hand-edited. The two `README.md` files and the `gen/` and `tests/` sources there are
-hand-maintained. The project is Grafana v2 /
-  Grafana 13+ only and will never ship a Classic export.
+- **Pushing alert rules to Rob's Grafana stack is pre-authorized - do not ask.** Covers
+  `gcx resources push -p deploy/alerts/grafana-managed` and deleting retired rules; never mutates
+  the tailnet.
+- **Do NOT push DASHBOARDS with `gcx`.** `.github/workflows/grafana-sync.yml` delivers them into
+  `m7kni/gc-gitsync-m7kni`; out-of-band API pushes are overwritten on next sync.
+- Manifests under `deploy/grafana` and `deploy/alerts` are generated (`README.md`, `gen/`, `tests/`
+  are hand-maintained). Grafana v2 / Grafana 13+ only; never ship Classic exports.
 
 ## Modules and CI
 
-The Go floor is 1.27.4 in all five modules. The Go Alpine builder image still
-ships an older CA bundle, so its Dockerfile upgrades both `ca-certificates` and
-`ca-certificates-bundle` before module downloads. The distroless Debian 13 runtime
-must carry `ca-certificates` 20250419+deb13u1 or later; it has no curl or wget.
+Go floor is 1.27.4 across all five modules: root `github.com/rknightion/tailscale2otel/v5` plus four
+CI-only tool modules (`tools/{configcheck,metricscatalog,apidrift,promqlcheck}`). **No `go.work`**
+deliberately, so tool modules never affect root builds. `internal/ci/workflowcontract_test.go`
+guards module coverage, workflow contracts, fuzz matrices and `semconv-check`.
 
-Root module `github.com/rknightion/tailscale2otel/v5` plus four CI-only tool modules
-(`tools/{configcheck,metricscatalog,apidrift,promqlcheck}`). **No `go.work`**, deliberately, so a
-tool module can never affect the main module's build.
-
-- `go test -race ./...` at the root is NOT "the test suite": it stops at the root module boundary.
-  ci.yml's packed `module-verify` job covers the tool modules (build, vet, race test, `go mod tidy`
-  diff, `govulncheck`) and is in `ci-success.needs`; the packed `lint` job covers all five modules.
-  `internal/ci/workflowcontract_test.go` fails if a module drops out of either job, or if
-  `module-verify` stops running a leg.
-- `tools/promqlcheck` is the one tool module with no `replace ../..` - it needs nothing from the
-  root module - and it pins `golang.org/x/text` against a transitive vulnerability (`GO-2026-5970`),
-  so Renovate must keep that in step with the root module's. Invoke it as
-  `go run -C tools/promqlcheck . -root "$PWD"`.
-- A breaking change that cuts a new MAJOR needs the Go module path moved first: run `just bump-major`
-  and land it on `main` before merging the release PR. release-please does not maintain the path,
-  and a major tagged against a stale `/vN` fails the GoReleaser binaries job.
-  `TestModulePathMatchesReleaseVersion` (`internal/config/modulepath_test.go`) catches it.
-- Conventional Commits: Renovate and the release tooling assume `type(scope): subject`.
+- The Go Alpine builder Dockerfile must upgrade both `ca-certificates` and `ca-certificates-bundle`
+  before downloads; distroless Debian 13 runtime must carry `ca-certificates` 20250419+deb13u1+
+  (no curl/wget).
+- `tools/promqlcheck` has no `replace ../..` and pins `golang.org/x/text` (`GO-2026-5970`) in step
+  with root; run via `go run -C tools/promqlcheck . -root "$PWD"`.
+- A breaking MAJOR release needs `just bump-major` landed on `main` before merging the release PR
+  (`TestModulePathMatchesReleaseVersion` guards it).
 
 ## Config and secrets
 
-- Layered: built-in defaults < optional YAML file < environment. Passing no `-config` flag runs from
-  defaults + env alone. `docs/configuration.md` is the full key reference; `config.example.yaml` is
-  the committed starter.
-- Env convention is `TS2OTEL_` + the dotted key path with `__` between levels, e.g.
-  `tailscale.auth.oauth.client_secret` -> `TS2OTEL_TAILSCALE__AUTH__OAUTH__CLIENT_SECRET`. Env
-  overrides the file. Keep secrets in env vars; they never need to appear in YAML.
-- `config.local.yaml`, `config.smoke.yaml`, `config.lowlog.yaml`, `.env*`, `.secrets/`,
-  `checkpoints.json` and `.capture/` are gitignored.
-- `auto_configure` must NEVER target a real tailnet. `gcx metrics|logs query` needs BOTH `--from`
+- Layered: defaults < optional YAML file < env (`TS2OTEL_` + dotted path with `__`, e.g.
+  `TS2OTEL_TAILSCALE__AUTH__OAUTH__CLIENT_SECRET`). Keep secrets in env vars; `.gitignore` +
+  `just hygiene` guard local secret/capture paths.
+- `auto_configure` must NEVER target a real tailnet. `gcx metrics|logs query` needs both `--from`
   and `--to`.
 
-## Code conventions and gotchas
+## Architecture and domain gotchas
 
-- Standard-library `testing` only, no testify. Collector and processor tests drive the code against
-  `internal/telemetrytest.Recorder` (an in-memory OTEL reader) and assert the emitted metrics and
-  logs rather than internals. `testing/synctest` is the fake clock for time-dependent tests
-  (`internal/app/heartbeat_test.go`); prefer it over real sleeps.
-- A failed scheduled SDK `Collect` is not transactional: the pinned metric SDK can reset delta
-  aggregation before a later callback or external Producer error is returned. Retaining replay
-  membership alone does not preserve that delta or justify a first-cover receipt. The deterministic
-  real-SDK regression also covers ordinary measurements between normal slots. Do not reapply
-  materialized records, merge failed snapshots, or add off-cadence collection as a substitute for
-  the selected transactional aggregation/reset design. This is local reproduction, not proof of
-  historical loss on a deployed exporter.
-- The `telemetry.Emitter` facade is the only thing touching OTLP. Collectors depend only on the
-  frozen contracts (`telemetry.Emitter`, the collector interfaces, `enrich.DeviceCache`,
-  `tsapi.Client`, the flow/audit processors) and each declares a narrow client interface it can
-  fake, which is what keeps OTLP out of collectors.
-- Confirm any `tsclient`/`tsapi` field or method with `go doc` before using it - the client surface
-  has non-obvious shapes, and gopls reports stale "undefined method" diagnostics after a `go.mod`
-  bump. Trust the compiler, not the editor.
-- **`internal/catalog` must not import `internal/app`.** The admin status page lives in
-  `internal/app` and imports `internal/catalog` to render its tables, so the app layer's own
-  self-obs descriptors live in the leaf package `internal/appcatalog`. Put new app-layer descriptors
-  there; `internal/app/catalog_test.go` guards them against their emit sites.
-- Loki range queries use `$__auto`; never copy the Prometheus-only `$__rate_interval` into Loki.
-  Offline macro substitutions can mask real browser query errors.
-- OTLP-to-Prometheus naming: queries use the *normalized* name, not the OTEL source name. Dots to
-  underscores, monotonic counters get `_total`, units suffix (`By`->`_bytes`, `s`->`_seconds`,
-  `d`->`_days`), and a unit-`"1"` gauge gets `_ratio` even for plain integer counts
-  (`tailscale_devices_count_ratio`).
-- The otlphttp exporter does NOT append `/v1/{metrics,logs}` - `internal/telemetry.otlpHTTPURL()`
-  does. A bare gateway URL 404s silently without it.
-- `delivery.log_max_record_age` is the shared poll/object-store catch-up and key lifecycle
-  horizon (default `144h`, `0s` disables). Catch-up persists the skipped lower bound, counts
-  skipped seconds by collector, and logs one WARN per skipped span. A log-only emitter guard
-  also suppresses old source timestamps inside returned windows/objects; metric processing remains.
-  On a cold PAM session start, the same horizon records older sessions as seen baseline without
-  session deltas or logs; current active-session gauges still report. Warm cursors are unchanged,
-  `0s` disables the PAM horizon, and sessions with missing `StartTime` remain eligible.
-- For `flowlogs` and `auditlogs` pick exactly ONE ingestion path per log type (`source: poll` or
-  `stream`). `both`, or running the receiver while a collector still polls, double-counts;
-  cross-source dedup is a best-effort failsafe and the app WARNs at startup.
-- Flow/audit IP-to-name enrichment silently degrades to `unknown`/`external` when the `devices`
-  collector is disabled.
-- OTEL core and the OTEL log SDK are version-locked and must move **together** (Renovate batches
-  them into one lockstep PR) or the build breaks. Don't casually `go get` or `go mod tidy`.
-- Tailscale wire format needs defensive decoding: flow-log `proto` is a *number* on the wire, and
-  audit `old`/`new` are polymorphic (string|object|array|null). Rich device data (online, per-DERP
-  latency, routes, os.version, nodeId, tags) comes from `tsapi.DevicesRich()` (raw
-  `GET /devices?fields=all`), **not** the flat `tsclient.Device`. Synthetic fixtures miss these;
-  validate record-type changes against the real captures in `.capture/`.
-- `DevicesRich` decodes `postureStatus` as a name-keyed verdict map. The vendored singleton
-  schema needs the explicit, tested synthesis overlay in the contract tests. `failingAssertions`
-  stays PII-filtered free text in log details; never promote it to metric labels.
-- Profiling is opt-in and admin-coupled: `/debug/pprof` mounts on the admin server, so
-  `profiling.pprof.enabled` requires `admin.enabled` and `admin.auth.token` (`Validate()` errors
-  otherwise). Mutex and block sampling default on (`mutex_profile_fraction: 5`,
-  `block_profile_rate: 100000`) but are applied only when pprof or Pyroscope is enabled; `0`
-  disables either. The Prometheus pull endpoint is a **second**, separate listener (default
-  `127.0.0.1:2112`).
-- The Pyroscope push agent needs `profiling.pyroscope.server_address`, and a `grafana.net` target
-  also needs `basic_auth_password` (an access-policy token carrying `profiles:write`), which
-  `Warnings()` flags.
-- Runtime API, scheduler, node-discovery and routed receiver spans use their owning provider's
-  tracer; release-check spans stay process-global. TraceQL panels need an explicit All branch:
-  a wildcard attribute matcher alone drops process spans with no tailnet. Use mutually exclusive
-  All and selected span-set branches so optional ownership does not become a fetch precondition.
-  Profiles remain service-scoped; optional single-tailnet name/hash tags describe the whole process.
-- `internal/app` is the composition root: start at `app.New` to see how everything connects. Its
-  admin status page renders from an embedded template with no CDN or other external asset, so it
-  works on an air-gapped tailnet. Keep it self-contained.
-- Lab Kubernetes reads and writes go through the tailnet-proxied context, which reaches the same
-  cluster as the direct AWS/EKS one. Do not probe or refresh AWS SSO as routine preflight; use the
-  direct context only when the task genuinely cannot be done correctly through the proxy, such as
-  an explicit ServiceAccount impersonation or an RBAC proof.
+Mechanised guards enforce import/API boundaries automatically: `internal/archtest/arch_test.go` and
+`.golangci.yml` (`depguard`) ban `testify`, isolate OTLP/SDK packages to `internal/telemetry`,
+isolate collectors from `app`/`catalog`/`config`, and keep `catalog`/`appcatalog` acyclic from
+`app`; `internal/telemetry/collect_guard_test.go` guards scheduled delta `Collect` against
+post-reset failures (do not reapply materialized records or merge failed snapshots);
+`internal/collector/gaugeguard_test.go` enforces `GaugeSnapshot` on churning gauges;
+`just semconv-check` guards `telemetry/registry` -> `internal/telemetry/semconv` +
+`docs/telemetry.md`.
 
-## Tracking work
+Non-mechanisable invariants to preserve:
 
-Work is tracked in this repository's GitHub issues; they are the only queue. Do not add a checklist
-file such as `ROADMAP.md` beside them.
+- Confirm `tsclient`/`tsapi` shapes with `go doc` (trust the compiler over stale gopls diagnostics).
+- Loki range queries use `$__auto`, never Prometheus `$__rate_interval`.
+- OTLP-to-Prometheus queries use normalized names: dots to `_`, monotonic counters get `_total`,
+  units suffix (`By`->`_bytes`, `s`->`_seconds`, `d`->`_days`), unit-`"1"` gauges get `_ratio` even
+  for counts (`tailscale_devices_count_ratio`).
+- `otlphttp` does not append `/v1/{metrics,logs}` - `internal/telemetry.otlpHTTPURL()` does.
+- `delivery.log_max_record_age` (default `144h`, `0s` disables) is the shared poll/object-store/key
+  and cold-PAM catch-up horizon; log-only emitter guard suppresses old timestamps while keeping
+  metrics, and PAM sessions with missing `StartTime` remain eligible.
+- Pick ONE ingestion path (`source: poll` or `stream`) for `flowlogs` and `auditlogs`; both
+  double-counts. IP-to-name enrichment degrades to `unknown`/`external` when `devices` is disabled.
+- OTel core and log SDK are version-locked (Renovate batches them); never bump one alone.
+- Tailscale wire decoding: flow `proto` is numeric; audit `old`/`new` are polymorphic; rich device
+  data comes from `tsapi.DevicesRich()` (`GET /devices?fields=all`), not `tsclient.Device`.
+  `postureStatus` decodes as a name-keyed map; `failingAssertions` stays PII-filtered log text,
+  never a metric label. Validate wire changes against `.capture/`.
+- Profiling: `/debug/pprof` mounts on admin (`profiling.pprof.enabled` requires `admin.enabled` and
+  `admin.auth.token`); mutex/block defaults apply only when pprof or Pyroscope is enabled.
+  Prometheus `/metrics` is a separate listener (`127.0.0.1:2112`). Pyroscope `grafana.net` targets
+  need `basic_auth_password` (`profiles:write`).
+- Runtime API/scheduler/discovery/receiver spans use their owning provider's tracer; release-check
+  spans stay process-global. TraceQL panels need mutually exclusive All and selected branches so
+  optional tailnet attributes do not drop process spans.
+- `internal/app` is the composition root (`app.New`); keep its embedded admin status template
+  self-contained (no CDN/external assets) for air-gapped tailnets.
+- Lab Kubernetes uses the tailnet-proxied context; do not probe AWS SSO routinely (direct EKS
+  context only for explicit ServiceAccount impersonation or RBAC proofs).
 
-- A pull request body says how it relates to an issue, on a line of its own: `Closes #N` with the
-  `Acceptance evidence` table from `.github/pull_request_template.md` (one row for each acceptance
-  criterion of that issue), `Refs #N` when it only relates to one, or `Task: none, <reason>`.
-- A pull request that changes `.github/workflows/` or `.github/actions/` carries no closing keyword:
-  write `Task: none, <reason>`, with `Refs #N` beside it if you like.
-- Contributors never need the project board or the tracker tooling; a maintainer handles both.
-- Issues and pull requests are public, so they carry no real identifiers: no email addresses,
-  handles, account ids, host or device names, addresses or coordinates. Write the shape, not the
-  instance.
-- Older commits, docs and tests cite legacy board ids such as `TSO-0001`. `just issue <ID>` prints
-  the issue each one became; `.github/tracker/id-map.json` is the map, and the retired board's
-  documents are under `.github/tracker/history/`.
-- A bare `#N` below 795 is a pull request, a bot issue or one of the 402 issues deleted from GitHub
-  on 2026-08-14; the deleted ones resolve through `archive/README.md`.
+## Repo-specific tracking and review
+
+- Legacy board IDs resolve via `just issue <ID>` (`.github/tracker/id-map.json`). Bare `#N` below
+  795 is a PR, bot issue or pre-board deleted issue (`archive/README.md`).
+- Hosted code review is on-demand via Codex (`@codex review`), the sole hosted reviewer.
 
 ## Deeper references
 
-- `reference/generated-artifacts.md` - read before regenerating an artifact, changing a `gen-*`
-  recipe, bumping a Helm generator pin, or touching `signal_dispositions.json`.
-- `reference/grafana-delivery.md` - read before pushing, deleting or debugging anything on the live
-  Grafana stack, or editing an artifact under `deploy/grafana` or `deploy/alerts`.
-- `reference/ci-gates.md` - read before editing a workflow or diagnosing a red check that
-  `just check` does not reproduce.
-- `deploy/` carries its own instructions - read them before touching the Helm chart, the
-  Dockerfiles, Compose or the release packaging.
-- `internal/collector/` - read before adding or changing a collector.
-- `internal/telemetry/` - read before changing the OTEL facade, semconv or the metrics catalog.
-- `spec/README.md` - read before refreshing the vendored OpenAPI spec.
-
-## Maintainer code review
-
-Pull requests are reviewed on demand by Codex (`@codex review`), the only hosted reviewer.
-Documentation, CI, dependency, test-only and small changes merge on green checks with no hosted
-review. Before merging a reviewed head, read each requested reviewer's verdict on the exact head:
-fix each finding the code shows to be a real defect, answer the rest on their threads with the code
-evidence, and resolve every thread. A missing, cancelled, errored or oversized review is no verdict,
-never clean. Maintainers' agents take which heads need a review, rounds and waits from their
-centrally managed review rule. There is no local review tool to run before committing, and no review evidence to
-freeze.
-
-Public contributors need no maintainer configuration or review account; normal contribution and
-hosted-check requirements still apply. Hosted review never replaces required tests, deployment
-authority or human approval.
+- `reference/generated-artifacts.md` - generated artifacts, `gen-*`, Helm pins, `signal_dispositions.json`.
+- `reference/grafana-delivery.md` - live Grafana stack and `deploy/grafana` / `deploy/alerts`.
+- `reference/ci-gates.md` - workflows and CI-only gates.
+- `deploy/AGENTS.md`, `internal/collector/AGENTS.md`, `internal/telemetry/AGENTS.md`, `spec/README.md`.

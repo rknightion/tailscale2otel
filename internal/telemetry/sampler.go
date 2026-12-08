@@ -7,6 +7,8 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/trace"
+
+	tsemconv "github.com/rknightion/tailscale2otel/v5/internal/telemetry/semconv"
 )
 
 // Head-sampling policy. Split out of trace.go so sampler composition lives in
@@ -92,7 +94,7 @@ func buildSampler(name string, arg float64) sdktrace.Sampler {
 // Sampler.ShouldSample BEFORE the span exists — an attribute set via
 // span.SetAttributes after Start is invisible to the sampler, which has
 // already run.
-const SpanClassKey attribute.Key = "tailscale2otel.span.class"
+const SpanClassKey attribute.Key = tsemconv.SpanClassKey
 
 // Closed 3-value set of span classes (#372's scope: "stable root classes such
 // as scrape, receiver and background"). Never derive a class from span name or

@@ -3,6 +3,7 @@ package telemetry
 import (
 	"github.com/rknightion/tailscale2otel/v5/internal/metricdoc"
 	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
+	tsemconv "github.com/rknightion/tailscale2otel/v5/internal/telemetry/semconv"
 )
 
 // Catalog declarations are the SINGLE SOURCE OF TRUTH for this package's
@@ -20,11 +21,11 @@ const groupSelfObs = "Self-observability"
 
 var (
 	docBuildInfo = metricdoc.Metric{
-		Name:        "tailscale2otel.build_info",
-		Unit:        "1",
+		Name:        tsemconv.BuildInfoName,
+		Unit:        tsemconv.BuildInfoUnit,
 		Instrument:  metricdoc.Gauge,
 		Description: "Constant `1` build-info gauge carrying the build version as the `version` label and the Go runtime version as `go.version`. This is the metrics-side home of the service version: it is kept off the resource (and so off every series as `service_version`) — join it with `group_left` to attribute other metrics to a build.",
-		Attributes:  []string{"version", "go.version"},
+		Attributes:  []string{string(tsemconv.VersionKey), string(tsemconv.GoVersionKey)},
 		Group:       groupSelfObs,
 	}
 	// A log record is bounded before export (#366) so one oversized HEC, audit
@@ -33,24 +34,24 @@ var (
 	// counters are the only way to notice it is happening. `field` is a closed
 	// set ("body" or "attribute"), never derived from record content.
 	docLogRecordTruncated = metricdoc.Metric{
-		Name:        "tailscale2otel.log.record.truncated",
-		Unit:        "1",
+		Name:        tsemconv.LogRecordTruncatedName,
+		Unit:        tsemconv.LogRecordTruncatedUnit,
 		Instrument:  metricdoc.Counter,
 		Description: "Count of log records whose body or an attribute value was truncated to a bounded length before export, by field.",
-		Attributes:  []string{"field"},
+		Attributes:  []string{string(tsemconv.FieldKey)},
 		Group:       groupSelfObs,
 	}
 	docLogTruncatedBytes = metricdoc.Metric{
-		Name:        "tailscale2otel.log.truncated.bytes",
-		Unit:        "By",
+		Name:        tsemconv.LogTruncatedBytesName,
+		Unit:        tsemconv.LogTruncatedBytesUnit,
 		Instrument:  metricdoc.Counter,
 		Description: "Bytes dropped from log record bodies/attribute values by truncation, by field.",
-		Attributes:  []string{"field"},
+		Attributes:  []string{string(tsemconv.FieldKey)},
 		Group:       groupSelfObs,
 	}
 	docExportFailures = metricdoc.Metric{
-		Name:        "tailscale2otel.export.failures",
-		Unit:        "1",
+		Name:        tsemconv.ExportFailuresName,
+		Unit:        tsemconv.ExportFailuresUnit,
 		Instrument:  metricdoc.Counter,
 		Description: "OTLP export failures, by error class.",
 		Attributes:  []string{semconv.AttrErrorType, semconv.AttrExportSignal},
@@ -61,14 +62,8 @@ var (
 	// observed trace DELIVERY (success/failure) but counted nothing, so there was
 	// no cost-proxy tally for spans handed to the OTLP trace exporter at all.
 	docExportSpans = metricdoc.Metric{
-		Name: "tailscale2otel.export.spans",
-		// No dedicated UCUM/annotation unit constant exists for "spans" in
-		// internal/semconv yet (out of this issue's owned files — see its
-		// WIRING REQUEST to add semconv.UnitSpans = "{span}"); using the literal
-		// directly keeps this metric's own unit internally consistent in the
-		// meantime (the Metric.Unit here and the Counter call in
-		// EmitExportSpanDelta both reference this same field).
-		Unit:        "{span}",
+		Name:        tsemconv.ExportSpansName,
+		Unit:        tsemconv.ExportSpansUnit,
 		Instrument:  metricdoc.Counter,
 		Description: "Spans handed to the OTLP trace exporter (the trace cost proxy). Counts every span per export batch.",
 		Group:       groupSelfObs,
@@ -79,30 +74,30 @@ var (
 	// increments EXACTLY once per suppressed log line, so "how many failures did we
 	// not individually log" is always answerable even though the log itself is not.
 	docExportDiagnosticsSuppressed = metricdoc.Metric{
-		Name:        "tailscale2otel.export.diagnostics.suppressed",
-		Unit:        "1",
+		Name:        tsemconv.ExportDiagnosticsSuppressedName,
+		Unit:        tsemconv.ExportDiagnosticsSuppressedUnit,
 		Instrument:  metricdoc.Counter,
 		Description: "Export-failure diagnostic log lines suppressed during a sustained OTLP outage, by signal and error class. Exact — never itself rate-limited.",
 		Attributes:  []string{semconv.AttrExportSignal, semconv.AttrErrorType},
 		Group:       groupSelfObs,
 	}
 	docExportDatapoints = metricdoc.Metric{
-		Name:        "tailscale2otel.export.datapoints",
-		Unit:        semconv.UnitDataPoints,
+		Name:        tsemconv.ExportDatapointsName,
+		Unit:        tsemconv.ExportDatapointsUnit,
 		Instrument:  metricdoc.Counter,
 		Description: "Metric data points handed to the OTLP metric exporter (the DPM cost proxy). Counts every point across all instruments per export cycle; includes this self-metric (+1/cycle).",
 		Group:       groupSelfObs,
 	}
 	docExportLogRecords = metricdoc.Metric{
-		Name:        "tailscale2otel.export.log_records",
-		Unit:        semconv.UnitRecords,
+		Name:        tsemconv.ExportLogRecordsName,
+		Unit:        tsemconv.ExportLogRecordsUnit,
 		Instrument:  metricdoc.Counter,
 		Description: "Log records handed to the OTLP log exporter (the log-volume cost driver; flow/audit logs dominate). Counts every record per export batch.",
 		Group:       groupSelfObs,
 	}
 	docExportDuration = metricdoc.Metric{
-		Name:        "tailscale2otel.export.duration",
-		Unit:        semconv.UnitSeconds,
+		Name:        tsemconv.ExportDurationName,
+		Unit:        tsemconv.ExportDurationUnit,
 		Instrument:  metricdoc.Histogram,
 		Description: "Wall-clock duration of each OTLP `Export()` call to the backend, by signal and outcome. `signal`=metrics|logs, `outcome`=success|failure. One observation per export cycle per signal; use it for export-latency p50/p99 and to tell a slow backend from a failing one.",
 		Attributes:  []string{semconv.AttrExportSignal, semconv.AttrExportOutcome},

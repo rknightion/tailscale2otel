@@ -18,6 +18,7 @@ import (
 	"github.com/rknightion/tailscale2otel/v5/internal/jsonbudget"
 	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
 	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
+	tsemconv "github.com/rknightion/tailscale2otel/v5/internal/telemetry/semconv"
 )
 
 // noopSchedulerTracer is the shared fallback for a nil Scheduler.tracer, so span
@@ -305,7 +306,7 @@ func (s *Scheduler) runTick(ctx context.Context, e Entry, lastSuccess *time.Time
 	// The span class is declared at Start so the head sampler can see it: the SDK
 	// passes Start-time attributes into ShouldSample, which is what lets scrape
 	// spans carry a different ratio from high-rate receiver traffic (#372).
-	ctx, span := tr.Start(ctx, "scrape "+e.Collector.Name(),
+	ctx, span := tr.Start(ctx, tsemconv.SpanScrapeSpan+" "+e.Collector.Name(),
 		trace.WithSpanKind(trace.SpanKindInternal),
 		trace.WithAttributes(
 			attribute.String(semconv.AttrCollector, e.Collector.Name()),

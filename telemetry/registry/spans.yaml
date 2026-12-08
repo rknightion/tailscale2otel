@@ -1,0 +1,122 @@
+groups:
+  - id: span.scrape
+    type: span
+    span_kind: internal
+    stability: development
+    brief: "One scheduled collector scrape execution; runtime span names append the collector name (`scrape <collector>`)."
+    attributes:
+      - ref: tailscale.collector
+        requirement_level: required
+      - ref: tailscale2otel.span.class
+        requirement_level: required
+      - ref: error.type
+        requirement_level:
+          conditionally_required: "when the scrape fails or panics"
+  - id: span.stream.receive
+    type: span
+    span_kind: server
+    stability: development
+    brief: "Inbound streaming (HEC) receiver HTTP batch handling."
+    attributes:
+      - ref: tailscale2otel.span.class
+        requirement_level: required
+      - ref: tailscale.stream.flows
+        requirement_level: recommended
+      - ref: tailscale.stream.audits
+        requirement_level: recommended
+      - ref: tailscale.stream.skipped
+        requirement_level: recommended
+      - ref: http.request.body.size
+        requirement_level: recommended
+  - id: span.webhook.receive
+    type: span
+    span_kind: server
+    stability: development
+    brief: "Inbound Tailscale webhook HTTP batch handling."
+    attributes:
+      - ref: tailscale2otel.span.class
+        requirement_level: required
+      - ref: tailscale.webhook.events
+        requirement_level: recommended
+      - ref: http.request.body.size
+        requirement_level: recommended
+  - id: span.tailscale.api
+    type: span
+    span_kind: client
+    stability: development
+    brief: "Outbound Tailscale API HTTP call; runtime span names append the logical endpoint (`tailscale.api <endpoint>`)."
+    note: "References standard OpenTelemetry HTTP attributes instead of redefining them."
+    attributes:
+      - ref: tailscale.endpoint
+        requirement_level: required
+      - ref: http.request.method
+        requirement_level: required
+      - ref: server.address
+        requirement_level: required
+      - ref: url.full
+        requirement_level: required
+      - ref: http.request.resend_count
+        requirement_level:
+          conditionally_required: "when the request was retried"
+      - ref: tailscale.rate_limit.wait_ms
+        requirement_level:
+          conditionally_required: "when the request waited on the client-side rate limiter"
+      - ref: http.response.status_code
+        requirement_level:
+          conditionally_required: "when a response arrived"
+  - id: span.headscale.api
+    type: span
+    span_kind: client
+    stability: development
+    brief: "Outbound Headscale API HTTP call; runtime span names append the logical endpoint (`headscale.api <endpoint>`)."
+    note: "References standard OpenTelemetry HTTP attributes instead of redefining them."
+    attributes:
+      - ref: headscale.endpoint
+        requirement_level: required
+      - ref: http.request.method
+        requirement_level: required
+      - ref: server.address
+        requirement_level: required
+      - ref: http.request.resend_count
+        requirement_level:
+          conditionally_required: "when the request was retried"
+      - ref: headscale.rate_limit.wait_ms
+        requirement_level:
+          conditionally_required: "when the request waited on the client-side rate limiter"
+      - ref: http.response.status_code
+        requirement_level:
+          conditionally_required: "when a response arrived"
+  - id: span.nodemetrics.scrape
+    type: span
+    span_kind: client
+    stability: development
+    brief: "Outbound HTTP scrape of a tailscaled node client-metrics endpoint."
+    note: "References standard OpenTelemetry HTTP attributes instead of redefining them."
+    attributes:
+      - ref: instance
+        requirement_level: required
+      - ref: http.request.method
+        requirement_level: required
+      - ref: url.full
+        requirement_level: required
+      - ref: http.response.status_code
+        requirement_level:
+          conditionally_required: "when a response arrived"
+  - id: span.release.check
+    type: span
+    span_kind: client
+    stability: development
+    brief: "Background HTTP check for newer software releases; runtime span names append the feed name (`release.check <source>`)."
+    note: "References standard OpenTelemetry HTTP attributes instead of redefining them."
+    attributes:
+      - ref: tailscale2otel.span.class
+        requirement_level: required
+      - ref: release.source
+        requirement_level: required
+      - ref: http.request.method
+        requirement_level: required
+      - ref: url.full
+        requirement_level: required
+      - ref: http.response.status_code
+        requirement_level:
+          conditionally_required: "when a response arrived"
