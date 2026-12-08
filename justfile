@@ -601,6 +601,24 @@ lint-workflows:
 config-reference-render:
     uv run --locked python scripts/check_config_reference.py
 
+# typecheck, simulate invariants, and run scenario tests for the ingresswal Quint model
+[group('check')]
+[no-exit-message]
+[script('bash')]
+spec-check:
+    set -euo pipefail
+    command -v node >/dev/null 2>&1 || { echo "node is required for spec-check" >&2; exit 1; }
+    expected_version="$(node -e 'console.log(require("./tools/quint/package.json").devDependencies["@informalsystems/quint"])')"
+    quint_bin="tools/quint/node_modules/.bin/quint"
+    if [[ ! -x "$quint_bin" ]] || [[ "$("$quint_bin" --version)" != "$expected_version" ]]; then
+      command -v npm >/dev/null 2>&1 || { echo "npm is required to install pinned quint ${expected_version} from tools/quint/package-lock.json" >&2; exit 1; }
+      npm ci --prefix tools/quint --ignore-scripts --no-audit --no-fund
+    fi
+    spec="internal/ingresswal/wal.qnt"
+    "$quint_bin" typecheck "$spec"
+    "$quint_bin" run "$spec" --backend=typescript --main=ingresswal --invariant=safetyInvariants --max-samples=250 --max-steps=25 --seed=0x20261371 --verbosity=1
+    "$quint_bin" test "$spec" --backend=typescript --main=ingresswal --seed=0x20261371 --verbosity=1
+
 # THE GATE — everything a pull request must pass, minus the container/goreleaser legs (see `ci`)
 [group('check')]
 check: fmt-check lint typecheck vet test test-modules test-python tidy-check vuln gen-check docs-check config-reference-render helm-lint helm-gen-check config-check promql rules-check hygiene compose-check build

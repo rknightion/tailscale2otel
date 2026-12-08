@@ -1784,6 +1784,40 @@ func TestSemconvRegistryIsDriftGated(t *testing.T) {
 	}
 }
 
+func TestIngressWALSpecCheckIsGated(t *testing.T) {
+	doc := readWorkflow(t, "ci.yml")
+	jobs := jobsOf(t, doc, "ci.yml")
+	job, ok := jobs["build-test"].(map[string]any)
+	if !ok {
+		t.Fatal("ci.yml has no build-test job")
+	}
+	steps, _ := job["steps"].([]any)
+	body := recipeBackedWorkflowBody(t, steps, "spec-check")
+	if !strings.Contains(body, "internal/ingresswal/wal.qnt") {
+		t.Error("spec-check recipe does not verify internal/ingresswal/wal.qnt")
+	}
+	success, _ := jobs["ci-success"].(map[string]any)
+	needs, _ := success["needs"].([]any)
+	found := false
+	for _, n := range needs {
+		if s, ok := n.(string); ok && s == "build-test" {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("ci-success does not require build-test")
+	}
+	for _, f := range []string{
+		"internal/ingresswal/wal.qnt",
+		"tools/quint/package.json",
+		"tools/quint/package-lock.json",
+	} {
+		if _, err := os.Stat(filepath.Join(repoDir, f)); err != nil {
+			t.Errorf("%s is missing: %v", f, err)
+		}
+	}
+}
+
 // nonGatingCILanes lists the jobs deliberately absent from ci-success's `needs`.
 // The fuzz matrix explores for new crashes on push to main. Its seed corpora
 // still gate merges through go test -race. Running the exploratory matrix on
