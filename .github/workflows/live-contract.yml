@@ -233,7 +233,7 @@ jobs:
 
       - name: Set up uv for the failure report
         if: steps.live.outputs.code != '0' && steps.live.outputs.code != ''
-        uses: rknightion/.github/.github/actions/setup-uv@8246dbad9f85d21485648e11f4ca691ff2def753 # v1.45.1
+        uses: rknightion/.github/.github/actions/setup-uv@f103ce475506e7b7d9e1be3666fe09477bf5e381 # v1.45.2
 
       - name: Build report
         if: steps.live.outputs.code != '0' && steps.live.outputs.code != ''
