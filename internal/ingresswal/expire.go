@@ -16,15 +16,16 @@ type ExpiredEntry struct {
 	EncodedBytes int64
 }
 
-// ExpireBefore retires, oldest first, the pending entries accepted before
-// cutoff, through the same durable completion path as a delivered entry, so
-// they never replay again. It stops at the first entry accepted at or after
-// cutoff: entries are appended in acceptance order, so everything after it is
-// newer. Entries already registered in this process's prepared window, and
-// entries already completed, are never touched; nor is an entry for which
-// eligible (when non-nil) reports false, so a route the caller cannot account
-// for keeps its existing fail-closed replay behavior. A zero cutoff retires
-// nothing.
+// ExpireBefore retires, in oldest-first sequence order, every durable pending
+// entry accepted before cutoff through the same durable completion path as a
+// delivered entry, so it never replays again. It scans all eligible candidates
+// rather than stopping at the first newer timestamp, so out-of-order
+// caller-supplied Accepted timestamps cannot strand older durable entries.
+// Non-durable in-process entries, entries already registered in this process's
+// prepared window, and entries already completed are never touched; nor is an
+// entry for which eligible (when non-nil) reports false, so a route the caller
+// cannot account for keeps its existing fail-closed replay behavior. A zero
+// cutoff retires nothing.
 //
 // This is deliberate data loss for work too old to be worth replaying (the
 // WAL is a short-horizon buffer ahead of delivery, not a historical store);
@@ -58,7 +59,7 @@ func (s *Store) ExpireBefore(
 	}
 	candidates := make([]candidate, 0, len(s.pending))
 	for id, entry := range s.pending {
-		if _, done := s.completed[id]; done || held[id] {
+		if _, done := s.completed[id]; !entry.durable || done || held[id] {
 			continue
 		}
 		candidates = append(candidates, candidate{id: id, entry: entry})
@@ -76,7 +77,13 @@ func (s *Store) ExpireBefore(
 			s.mu.Unlock()
 			return expired, ErrClosed
 		}
-		meta, _, err := s.readRecordMeta(c.entry.name, nil, false)
+		current, ok := s.pending[c.id]
+		_, done := s.completed[c.id]
+		if !ok || !current.durable || current.sequence != c.entry.sequence || done {
+			s.mu.Unlock()
+			continue
+		}
+		meta, _, err := s.readRecordMeta(current.name, nil, false)
 		s.mu.Unlock()
 		if err != nil {
 			return expired, err
@@ -85,13 +92,17 @@ func (s *Store) ExpireBefore(
 			return expired, newCorruptError("expiry entry identity mismatch")
 		}
 		if !meta.Accepted.Before(cutoff) {
-			break
+			continue
 		}
 		if eligible != nil && !eligible(meta.Tailnet, meta.Source, meta.Signal) {
 			continue
 		}
-		if _, err := s.commitGeneration(ctx, c.id, c.entry.sequence); err != nil {
+		committed, err := s.commitGeneration(ctx, c.id, c.entry.sequence)
+		if err != nil {
 			return expired, err
+		}
+		if !committed {
+			continue
 		}
 		expired = append(expired, ExpiredEntry{
 			Tailnet:      meta.Tailnet,

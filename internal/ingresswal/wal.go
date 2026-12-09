@@ -112,7 +112,11 @@ type Handler func(context.Context, Envelope) error
 // CommitObserver acknowledges one opaque ID after replay has durably committed
 // it. It receives no envelope or transport data. Replay invokes it without the
 // Store state mutex, but while replay serialization is held; an observer must
-// not re-enter Replay or Close.
+// not re-enter Replay or Close. If Append re-admits an ID whose prior ambiguous
+// commit still has a retained completion marker, Append finishes cleaning up
+// that marker directly, so a later Replay does not invoke CommitObserver for
+// the superseded ambiguous commit and observes only the new generation when it
+// commits.
 type CommitObserver func(string)
 
 // WAL is the receiver-facing durability seam.
@@ -450,6 +454,7 @@ func (s *Store) load() error {
 			s.completed[id] = completionMarker{
 				name: name, sequence: sequence, entrySequence: entrySequence,
 			}
+			s.nextEntry = max(s.nextEntry, entrySequence)
 			s.nextMarker = max(s.nextMarker, sequence)
 
 		case inStageNamespace(name):
@@ -480,7 +485,11 @@ func (s *Store) load() error {
 	return nil
 }
 
-// Append durably creates one immutable entry before returning success.
+// Append durably creates one immutable entry before returning success. If a
+// retained completion marker from a prior ambiguous commit exists for the same
+// ID, Append finishes cleaning up that completed generation first (so a later
+// Replay will not replay the old generation or invoke CommitObserver for it)
+// and admits the new envelope at a strictly higher sequence number.
 func (s *Store) Append(ctx context.Context, envelope Envelope) error {
 	if err := ctx.Err(); err != nil {
 		return err

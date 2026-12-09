@@ -329,7 +329,7 @@ func (m *walStateMachine) ExpireBefore(t *rapid.T) {
 			continue
 		}
 		if !entry.env.Accepted.Before(cutoff) {
-			break
+			continue
 		}
 		delete(m.pending, entry.env.ID)
 		m.pendingBytes -= entry.encodedBytes
@@ -354,7 +354,8 @@ func (m *walStateMachine) CrashAndReopen(t *rapid.T) {
 		t.Fatalf("reopen newStore: %v", err)
 	}
 	m.store = store
-	// On reopen, Store.load() reconstructs nextEntry as max sequence among surviving entries.
+	// On reopen, Store.load() reconstructs nextEntry as max sequence among
+	// surviving entries and completion markers (none survive here).
 	m.nextSeq = 0
 	for _, entry := range m.pending {
 		m.nextSeq = max(m.nextSeq, entry.seq)
