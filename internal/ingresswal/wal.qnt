@@ -176,7 +176,7 @@ module ingresswal {
     val recM = keptM.mapBy(id => { ...disk.markers.get(id), synced: true })
     all {
       disk' = { entries: recE, markers: recM, stages: 0 },
-      mem' = { pending: recE, completed: recM, prepared: Map(), orphanStages: 0, orphanBytes: 0, bytes: sumBytes(recE), nextEntry: maxInt(keptE.map(id => recE.get(id).seq)), nextMarker: maxInt(keptM.map(id => recM.get(id).mseq)) },
+      mem' = { pending: recE, completed: recM, prepared: Map(), orphanStages: 0, orphanBytes: 0, bytes: sumBytes(recE), nextEntry: maxInt(keptE.map(id => recE.get(id).seq).union(keptM.map(id => recM.get(id).entrySeq))), nextMarker: maxInt(keptM.map(id => recM.get(id).mseq)) },
       hist' = { ...hist, prevNextEntry: mem.nextEntry, lastWasCrash: true },
     }
   }
@@ -200,7 +200,7 @@ module ingresswal {
   }
   val invUniqueMarkerSequences = {
     val m = mem.completed.keys()
-    m.forall(id => mem.completed.get(id).mseq > 0 and mem.completed.get(id).mseq <= mem.nextMarker and mem.completed.get(id).entrySeq > 0) and
+    m.forall(id => mem.completed.get(id).mseq > 0 and mem.completed.get(id).mseq <= mem.nextMarker and mem.completed.get(id).entrySeq > 0 and mem.completed.get(id).entrySeq <= mem.nextEntry) and
     m.forall(a => m.forall(b => a == b or mem.completed.get(a).mseq != mem.completed.get(b).mseq))
   }
   val invCapacityBounds =
@@ -227,4 +227,9 @@ module ingresswal {
   run stalePreparedGenIsolationTest = init.then(appendClean("a", 1, 1)).then(prepareEntry("a")).then(commitEntry("a", "clean"))
     .then(appendClean("a", 1, 2)).then(commitPrepared("a"))
     .then(all { assert(safetyInvariants and mem.pending.keys() == Set("a") and mem.pending.get("a").seq == 2), replay(2) })
+  run survivingMarkerPreservesNextEntryTest = init.then(appendClean("a", 1, 1)).then(commitEntry("a", "afterUnlink")).then(crashAndRecover(false))
+    .then(all { assert(safetyInvariants and mem.pending.keys() == Set() and mem.nextEntry == 1), appendClean("b", 1, 2) })
+    .then(all { assert(safetyInvariants and mem.pending.get("b").seq == 2), appendClean("a", 1, 1) })
+    .then(all { assert(safetyInvariants and mem.completed.keys() == Set() and mem.pending.get("a").seq == 3), replay(2) })
+    .then(all { assert(safetyInvariants and hist.lastReplayedSeqs == List(2, 3)), crashAndRecover(false) })
 }
