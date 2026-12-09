@@ -67,7 +67,7 @@ jobs:
           cache: true
 
       # The tool-pin test calls `just lint`, which also runs locked Ruff.
-      - uses: rknightion/.github/.github/actions/setup-uv@811bf676f938740426a100c26e336238387dfb0d # v1.47.0
+      - uses: rknightion/.github/.github/actions/setup-uv@0b65bcebb41b30f0588c9cea66b34fd0dfceebd6 # v1.47.1
 
       - name: Sync locked Python tooling
         run: uv sync --locked
@@ -99,7 +99,7 @@ jobs:
           cache: true
 
       # The tool-pin test calls `just lint`, which also runs locked Ruff.
-      - uses: rknightion/.github/.github/actions/setup-uv@811bf676f938740426a100c26e336238387dfb0d # v1.47.0
+      - uses: rknightion/.github/.github/actions/setup-uv@0b65bcebb41b30f0588c9cea66b34fd0dfceebd6 # v1.47.1
 
       - name: Sync locked Python tooling
         run: uv sync --locked
@@ -323,7 +323,7 @@ jobs:
           cache: true
           cache-dependency-path: tools/metricscatalog/go.sum
 
-      - uses: rknightion/.github/.github/actions/setup-uv@811bf676f938740426a100c26e336238387dfb0d # v1.47.0
+      - uses: rknightion/.github/.github/actions/setup-uv@0b65bcebb41b30f0588c9cea66b34fd0dfceebd6 # v1.47.1
 
       # Fail if the generated metric/log tables in docs/metrics.md drift from the
       # in-code telemetry catalog. Regenerate with `go run ./tools/metricscatalog
@@ -368,7 +368,7 @@ jobs:
         with:
           just-version: '1.59.0'
 
-      - uses: rknightion/.github/.github/actions/setup-uv@811bf676f938740426a100c26e336238387dfb0d # v1.47.0
+      - uses: rknightion/.github/.github/actions/setup-uv@0b65bcebb41b30f0588c9cea66b34fd0dfceebd6 # v1.47.1
 
       - name: Sync locked Python tooling
         run: uv sync --locked
