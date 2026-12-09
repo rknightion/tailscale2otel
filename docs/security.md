@@ -42,11 +42,11 @@ Levers to reduce what leaves the tailnet (all under the `cardinality:` block in
 
 !!! warning "Traces export a third, unaggregated stream"
     When `tracing.enabled: true`, spans are also exported to the OTLP backend. Unlike metrics,
-    spans are **unaggregated**: useful identifiers such as the tailnet name and device IDs appear
-    on the `url.full` attribute of `tailscale.api` spans **by design**. Auth headers, tokens, and
-    response bodies are never attached, and per-record source/destination IPs are not placed on
-    receiver spans. Account for this extra stream when scoping data residency or export policies;
-    tracing is off by default.
+    spans are **unaggregated**: with the default privacy settings, identifiers such as the tailnet
+    name and device IDs can appear on the `url.full` attribute of `tailscale.api` spans. Auth
+    headers, tokens, and response bodies are never attached, and per-record source/destination IPs
+    are not placed on receiver spans. Account for this extra stream when scoping data residency or
+    export policies; tracing is off by default.
 
 ## How `pii_filter` decides - the guarantees
 
@@ -88,6 +88,10 @@ span additionally carries a bounded `error.type` attribute (`panic` \| `timeout`
 the failure class. With `free_text_details: true` (the default) descriptions are unchanged, except
 that an identifier from some *other* disabled category is still scrubbed out of them - e.g.
 `endpoint_paths: false` removes the API URL from the description and from error events.
+
+The exporter also removes disabled identifiers found in span attributes from surviving string
+values on the span, its events and links. The configured tailnet name is included when
+`pii_filter.tailnet_name` is disabled, even if the span has no tailnet attribute.
 
 ### Body redaction is deterministic
 

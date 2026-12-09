@@ -248,8 +248,8 @@ resolves **tailnet** addresses, reverse-DNS resolves **external** ones.
     If the `devices` collector is disabled, the enrichment cache is empty and flow/audit records
     fall back to `unknown` (for unresolvable internal IPs) or `external` (for addresses outside the
     tailnet). Device-name labels will be absent or generic until the collector is re-enabled and has
-    run at least once. Reverse-DNS enrichment is unaffected by this - it only depends on
-    `enrichment.reverse_dns.enabled`, not on the `devices` collector.
+    run at least once. Reverse-DNS enrichment does not depend on the `devices` collector; its
+    privacy setting is described in [Configuration](configuration.md#enrichmentreverse_dns).
 
 ## Checkpointing
 

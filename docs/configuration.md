@@ -1778,10 +1778,10 @@ are suppressed entirely. Categories are independent - you can redact external IP
 Tailscale IPs, for example.
 
 > **Traces are covered by the same policy** (since #212). Span attributes whose key maps to a
-> disabled category are dropped before export, and redacted values are additionally scrubbed from the
-> span **status description** and from **span-event** attributes - which is what keeps a full API URL
-> out of `exception.message` when a request fails. Concretely, `endpoint_paths: false` removes
-> `url.full` and `tailscale.endpoint` from API spans, and `hostnames: false` removes `host.name`.
+> disabled category are dropped before export. For how values are scrubbed from spans, events and
+> links, see [Security](security.md#span-status-descriptions-follow-the-free-text-policy).
+> `endpoint_paths: false` removes `url.full` and `tailscale.endpoint` from API spans, and
+> `hostnames: false` removes `host.name`.
 > When no category is disabled the filter is not installed at all, so the default configuration pays
 > nothing and exported spans are byte-identical.
 >
