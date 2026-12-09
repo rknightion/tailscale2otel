@@ -773,6 +773,9 @@ OTLP→Loki ingestion exposes it as **`event_name`**, so you filter on `event_na
 Cloud:* the native `EventName` produces the same `event_name` key the earlier `event.name` attribute
 did, so existing queries and the bundled dashboards are unaffected by the S4-1 migration.
 
+The GeoIP details available on flow logs depend on your privacy settings; see
+[GeoIP configuration](configuration.md#enrichmentgeoip).
+
 <!-- BEGIN GENERATED: logs -->
 | Event name | Severity | Key attributes | Description |
 |---|---|---|---|
