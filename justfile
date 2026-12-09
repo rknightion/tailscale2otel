@@ -18,7 +18,7 @@ chart_dir := "deploy/helm/tailscale2otel"
 # These are the only pins for lint and vulnerability tools; CI reads them here.
 # A local tool of another version reports different findings than the gate.
 # renovate: datasource=github-releases depName=golangci/golangci-lint
-golangci_version := "v2.15.0"
+golangci_version := "v2.16.0"
 # renovate: datasource=go depName=golang.org/x/vuln
 govulncheck_version := "v1.10.0"
 
