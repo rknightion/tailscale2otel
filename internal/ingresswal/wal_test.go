@@ -1810,6 +1810,209 @@ func TestOpenRemovesEveryExactStageImmediatelyAndRejectsStageSymlink(t *testing.
 	}
 }
 
+func TestLoadPreservesNextEntryFromSurvivingCompletionMarkers(t *testing.T) {
+	t.Parallel()
+
+	t.Run("other_ID_after_full_drain", func(t *testing.T) {
+		t.Parallel()
+
+		dir := filepath.Join(t.TempDir(), "wal")
+		opts := Options{Directory: dir, MaxBytes: 1 << 20, MaxEntries: 10}
+		store := mustNew(t, opts)
+		first := testEnvelope(t, time.Unix(1_700_000_000, 0), "tail", "hec", "flow", []byte("first"))
+		second := testEnvelope(t, time.Unix(1_700_000_001, 0), "tail", "hec", "flow", []byte("second"))
+		for _, entry := range []Envelope{first, second} {
+			if err := store.Append(context.Background(), entry); err != nil {
+				t.Fatalf("Append: %v", err)
+			}
+		}
+		if err := store.Commit(context.Background(), first.ID); err != nil {
+			t.Fatalf("Commit first: %v", err)
+		}
+
+		// Allow second's .wal file to unlink while retaining its completion marker
+		// (entrySequence = 2), producing a full drain with one surviving marker.
+		realRemove := store.ops.removeAt
+		keepMarker := errors.New("retain completion marker after entry unlink")
+		store.ops.removeAt = func(directory *os.File, name string) error {
+			if strings.HasPrefix(name, completionPrefix) {
+				return keepMarker
+			}
+			return realRemove(directory, name)
+		}
+		if err := store.Commit(context.Background(), second.ID); !errors.Is(err, keepMarker) {
+			t.Fatalf("Commit second = %v, want %v", err, keepMarker)
+		}
+		store.ops.removeAt = realRemove
+		if err := store.Close(); err != nil {
+			t.Fatalf("Close: %v", err)
+		}
+
+		reopened := mustNew(t, opts)
+		if health := reopened.Health(); health.PendingEntries != 0 || health.CompletionMarkers != 1 {
+			t.Fatalf("Health after reopen = %+v, want 0 pending and 1 marker", health)
+		}
+
+		third := testEnvelope(t, time.Unix(1_700_000_002, 0), "tail", "hec", "flow", []byte("third"))
+		if err := reopened.Append(context.Background(), third); err != nil {
+			t.Fatalf("pre-Replay Append(third): %v", err)
+		}
+		wantPath := filepath.Join(dir, entryName(3, third.ID))
+		if _, err := os.Stat(wantPath); err != nil {
+			t.Fatalf("expected %s (sequence > surviving marker entrySequence=2), got pending=%+v: %v",
+				filepath.Base(wantPath), reopened.pending[third.ID], err)
+		}
+
+		var handled, observed []string
+		if err := reopened.Replay(context.Background(), func(_ context.Context, env Envelope) error {
+			handled = append(handled, env.ID)
+			return nil
+		}, func(id string) {
+			observed = append(observed, id)
+		}); err != nil {
+			t.Fatalf("Replay: %v", err)
+		}
+		if !reflect.DeepEqual(handled, []string{third.ID}) {
+			t.Fatalf("handled = %v, want only %s", handled, third.ID)
+		}
+		if !reflect.DeepEqual(observed, []string{second.ID, third.ID}) {
+			t.Fatalf("observed = %v, want [%s %s]", observed, second.ID, third.ID)
+		}
+		if health := reopened.Health(); health.PendingEntries != 0 || health.CompletionMarkers != 0 {
+			t.Fatalf("Health after Replay = %+v, want clean", health)
+		}
+	})
+
+	t.Run("same_ID_reappend_cleans_marker_without_prior_observer", func(t *testing.T) {
+		t.Parallel()
+
+		dir := filepath.Join(t.TempDir(), "wal")
+		opts := Options{Directory: dir, MaxBytes: 1 << 20, MaxEntries: 10}
+		store := mustNew(t, opts)
+		first := testEnvelope(t, time.Unix(1_700_000_000, 0), "tail", "hec", "flow", []byte("first"))
+		target := testEnvelope(t, time.Unix(1_700_000_001, 0), "tail", "hec", "flow", []byte("target"))
+		for _, entry := range []Envelope{first, target} {
+			if err := store.Append(context.Background(), entry); err != nil {
+				t.Fatalf("Append: %v", err)
+			}
+		}
+		if err := store.Commit(context.Background(), first.ID); err != nil {
+			t.Fatalf("Commit first: %v", err)
+		}
+
+		realRemove := store.ops.removeAt
+		keepMarker := errors.New("retain completion marker after entry unlink")
+		store.ops.removeAt = func(directory *os.File, name string) error {
+			if strings.HasPrefix(name, completionPrefix) {
+				return keepMarker
+			}
+			return realRemove(directory, name)
+		}
+		if err := store.Commit(context.Background(), target.ID); !errors.Is(err, keepMarker) {
+			t.Fatalf("Commit target = %v, want %v", err, keepMarker)
+		}
+		store.ops.removeAt = realRemove
+		if err := store.Close(); err != nil {
+			t.Fatalf("Close: %v", err)
+		}
+
+		reopened := mustNew(t, opts)
+		retry := target
+		retry.Accepted = retry.Accepted.Add(time.Hour)
+		if err := reopened.Append(context.Background(), retry); err != nil {
+			t.Fatalf("same-ID re-append: %v", err)
+		}
+		if health := reopened.Health(); health.PendingEntries != 1 || health.CompletionMarkers != 0 {
+			t.Fatalf("Health after same-ID re-append = %+v, want 1 pending and 0 markers", health)
+		}
+		wantPath := filepath.Join(dir, entryName(3, retry.ID))
+		if _, err := os.Stat(wantPath); err != nil {
+			t.Fatalf("expected %s (sequence > surviving marker entrySequence=2), got pending=%+v: %v",
+				filepath.Base(wantPath), reopened.pending[retry.ID], err)
+		}
+
+		var handled []Envelope
+		var observed []string
+		if err := reopened.Replay(context.Background(), func(_ context.Context, env Envelope) error {
+			handled = append(handled, env)
+			return nil
+		}, func(id string) {
+			observed = append(observed, id)
+		}); err != nil {
+			t.Fatalf("Replay: %v", err)
+		}
+		if len(handled) != 1 || handled[0].ID != retry.ID || !handled[0].Accepted.Equal(retry.Accepted) {
+			t.Fatalf("handled = %+v, want only re-admitted generation %+v", handled, retry)
+		}
+		// Append already retired the prior ambiguous commit's marker directly, so
+		// CommitObserver fires once for the newly admitted generation only.
+		if !reflect.DeepEqual(observed, []string{retry.ID}) {
+			t.Fatalf("observed = %v, want one callback for %s", observed, retry.ID)
+		}
+	})
+
+	t.Run("same_ID_reappend_with_pending_wal_and_marker", func(t *testing.T) {
+		t.Parallel()
+
+		dir := filepath.Join(t.TempDir(), "wal")
+		opts := Options{Directory: dir, MaxBytes: 1 << 20, MaxEntries: 10}
+		store := mustNew(t, opts)
+		target := testEnvelope(t, time.Unix(1_700_000_000, 0), "tail", "hec", "flow", []byte("target"))
+		if err := store.Append(context.Background(), target); err != nil {
+			t.Fatalf("Append target: %v", err)
+		}
+
+		// Retain both the old .wal and its completion marker across restart.
+		realRemove := store.ops.removeAt
+		keepEntry := errors.New("retain entry and completion marker")
+		store.ops.removeAt = func(directory *os.File, name string) error {
+			if strings.HasSuffix(name, entrySuffix) {
+				return keepEntry
+			}
+			return realRemove(directory, name)
+		}
+		if err := store.Commit(context.Background(), target.ID); !errors.Is(err, keepEntry) {
+			t.Fatalf("Commit target = %v, want %v", err, keepEntry)
+		}
+		store.ops.removeAt = realRemove
+		if err := store.Close(); err != nil {
+			t.Fatalf("Close: %v", err)
+		}
+
+		reopened := mustNew(t, opts)
+		retry := target
+		retry.Accepted = retry.Accepted.Add(time.Hour)
+		if err := reopened.Append(context.Background(), retry); err != nil {
+			t.Fatalf("same-ID re-append: %v", err)
+		}
+		if health := reopened.Health(); health.PendingEntries != 1 || health.CompletionMarkers != 0 {
+			t.Fatalf("Health after same-ID re-append = %+v, want 1 pending and 0 markers", health)
+		}
+		wantPath := filepath.Join(dir, entryName(2, retry.ID))
+		if _, err := os.Stat(wantPath); err != nil {
+			t.Fatalf("expected %s, got pending=%+v: %v",
+				filepath.Base(wantPath), reopened.pending[retry.ID], err)
+		}
+
+		var handled []Envelope
+		var observed []string
+		if err := reopened.Replay(context.Background(), func(_ context.Context, env Envelope) error {
+			handled = append(handled, env)
+			return nil
+		}, func(id string) {
+			observed = append(observed, id)
+		}); err != nil {
+			t.Fatalf("Replay: %v", err)
+		}
+		if len(handled) != 1 || handled[0].ID != retry.ID || !handled[0].Accepted.Equal(retry.Accepted) {
+			t.Fatalf("handled = %+v, want only re-admitted generation %+v", handled, retry)
+		}
+		if !reflect.DeepEqual(observed, []string{retry.ID}) {
+			t.Fatalf("observed = %v, want one callback for %s", observed, retry.ID)
+		}
+	})
+}
+
 func mustNew(t *testing.T, opts Options) *Store {
 	t.Helper()
 	store, err := New(opts)

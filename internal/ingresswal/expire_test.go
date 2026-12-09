@@ -2,6 +2,8 @@ package ingresswal
 
 import (
 	"context"
+	"errors"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -122,5 +124,111 @@ func TestExpireBeforeKeepsIneligibleRoutes(t *testing.T) {
 	}
 	if h := store.Health(); h.PendingEntries != 1 {
 		t.Fatalf("pending = %d, want the ineligible entry kept", h.PendingEntries)
+	}
+}
+
+// TestExpireBeforeSkipsNonDurableEntries pins that an in-process entry whose
+// Append directory sync failed (durable=false) is skipped by ExpireBefore just
+// as Replay and PrepareWindow skip it, until durability is established.
+func TestExpireBeforeSkipsNonDurableEntries(t *testing.T) {
+	t.Parallel()
+
+	store := mustNew(t, Options{Directory: filepath.Join(t.TempDir(), "wal"), MaxBytes: 1 << 20, MaxEntries: 10})
+	t0 := time.Date(2026, 10, 11, 0, 0, 0, 0, time.UTC)
+	durableOld := testEnvelope(t, t0, "tail-a", "stream", "network", []byte("durable-old"))
+	if err := store.Append(context.Background(), durableOld); err != nil {
+		t.Fatalf("Append durableOld: %v", err)
+	}
+
+	realSync := store.ops.syncDir
+	boom := errors.New("simulated append directory fsync ambiguity")
+	store.ops.syncDir = func(*os.File) error { return boom }
+	nondurableOld := testEnvelope(t, t0.Add(time.Minute), "tail-a", "stream", "network", []byte("nondurable-old"))
+	if err := store.Append(context.Background(), nondurableOld); !errors.Is(err, boom) {
+		t.Fatalf("Append nondurableOld = %v, want %v", err, boom)
+	}
+	store.ops.syncDir = realSync
+
+	expired, err := store.ExpireBefore(context.Background(), t0.Add(time.Hour), nil)
+	if err != nil {
+		t.Fatalf("ExpireBefore: %v", err)
+	}
+	if len(expired) != 1 || !expired[0].Accepted.Equal(t0) {
+		t.Fatalf("expired = %+v, want only durableOld (accepted %v)", expired, t0)
+	}
+	if h := store.Health(); h.PendingEntries != 1 {
+		t.Fatalf("pending = %d, want non-durable entry retained", h.PendingEntries)
+	}
+	if entry, ok := store.pending[nondurableOld.ID]; !ok || entry.durable {
+		t.Fatalf("nondurable entry state = (%+v, %v), want present with durable=false", entry, ok)
+	}
+
+	// Once an exact Append retry proves durability, ExpireBefore retires it.
+	if err := store.Append(context.Background(), nondurableOld); err != nil {
+		t.Fatalf("Append durability retry: %v", err)
+	}
+	expired, err = store.ExpireBefore(context.Background(), t0.Add(time.Hour), nil)
+	if err != nil {
+		t.Fatalf("ExpireBefore after durability retry: %v", err)
+	}
+	if len(expired) != 1 || !expired[0].Accepted.Equal(nondurableOld.Accepted) {
+		t.Fatalf("expired after retry = %+v, want nondurableOld", expired)
+	}
+	if h := store.Health(); h.PendingEntries != 0 {
+		t.Fatalf("pending after retry expiry = %d, want 0", h.PendingEntries)
+	}
+}
+
+// TestExpireBeforeHandlesOutOfOrderAcceptedTimestamps pins that a newer
+// Accepted timestamp at an earlier sequence number does not stop ExpireBefore
+// from retiring older durable entries appended after it.
+func TestExpireBeforeHandlesOutOfOrderAcceptedTimestamps(t *testing.T) {
+	t.Parallel()
+
+	opts := Options{Directory: filepath.Join(t.TempDir(), "wal"), MaxBytes: 1 << 20, MaxEntries: 10}
+	store := mustNew(t, opts)
+	t0 := time.Date(2026, 10, 11, 8, 0, 0, 0, time.UTC)
+	cutoff := t0.Add(2 * time.Hour)
+
+	newer := testEnvelope(t, t0.Add(5*time.Hour), "tail-a", "stream", "network", []byte("newer-seq1"))
+	olderA := testEnvelope(t, t0, "tail-a", "stream", "network", []byte("older-seq2"))
+	atCutoff := testEnvelope(t, cutoff, "tail-a", "stream", "network", []byte("at-cutoff-seq3"))
+	olderB := testEnvelope(t, t0.Add(time.Hour), "tail-b", "webhook", "events", []byte("older-seq4"))
+	for _, e := range []Envelope{newer, olderA, atCutoff, olderB} {
+		if err := store.Append(context.Background(), e); err != nil {
+			t.Fatalf("Append: %v", err)
+		}
+	}
+
+	expired, err := store.ExpireBefore(context.Background(), cutoff, nil)
+	if err != nil {
+		t.Fatalf("ExpireBefore: %v", err)
+	}
+	if len(expired) != 2 {
+		t.Fatalf("expired = %+v, want 2 out-of-order stale entries", expired)
+	}
+	if !expired[0].Accepted.Equal(olderA.Accepted) || expired[0].Tailnet != "tail-a" {
+		t.Errorf("expired[0] = %+v, want olderA (%v)", expired[0], olderA.Accepted)
+	}
+	if !expired[1].Accepted.Equal(olderB.Accepted) || expired[1].Tailnet != "tail-b" {
+		t.Errorf("expired[1] = %+v, want olderB (%v)", expired[1], olderB.Accepted)
+	}
+	if h := store.Health(); h.PendingEntries != 2 {
+		t.Fatalf("pending after expiry = %d, want 2", h.PendingEntries)
+	}
+	if err := store.Close(); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+
+	reopened := mustNew(t, opts)
+	var replayed []string
+	if err := reopened.Replay(context.Background(), func(_ context.Context, e Envelope) error {
+		replayed = append(replayed, e.ID)
+		return nil
+	}, nil); err != nil {
+		t.Fatalf("Replay: %v", err)
+	}
+	if len(replayed) != 2 || replayed[0] != newer.ID || replayed[1] != atCutoff.ID {
+		t.Fatalf("replayed = %v, want [%s %s]", replayed, newer.ID, atCutoff.ID)
 	}
 }
