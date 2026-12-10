@@ -25,7 +25,7 @@ jobs:
   changes:
     permissions:
       contents: read
-    uses: rknightion/.github/.github/workflows/changes.yml@2598123943ffb06a4cc8943d7d1cb1a9fa2bec0a # v1.48.1
+    uses: rknightion/.github/.github/workflows/changes.yml@4de9217bb119d9ea1d9df2e2eef4254fd1571a29 # v1.48.2
     with:
       version-files: |
         deploy/docker-compose.yaml
@@ -694,20 +694,20 @@ jobs:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
-    uses: rknightion/.github/.github/workflows/privacy-sweep.yml@2598123943ffb06a4cc8943d7d1cb1a9fa2bec0a # v1.48.1
+    uses: rknightion/.github/.github/workflows/privacy-sweep.yml@4de9217bb119d9ea1d9df2e2eef4254fd1571a29 # v1.48.2
 
   actionlint:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
-    uses: rknightion/.github/.github/workflows/actionlint.yml@2598123943ffb06a4cc8943d7d1cb1a9fa2bec0a # v1.48.1
+    uses: rknightion/.github/.github/workflows/actionlint.yml@4de9217bb119d9ea1d9df2e2eef4254fd1571a29 # v1.48.2
 
   dependency-review:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
       pull-requests: write
-    uses: rknightion/.github/.github/workflows/dependency-review.yml@2598123943ffb06a4cc8943d7d1cb1a9fa2bec0a # v1.48.1
+    uses: rknightion/.github/.github/workflows/dependency-review.yml@4de9217bb119d9ea1d9df2e2eef4254fd1571a29 # v1.48.2
 
   # zizmor fails a pull request on any finding (enforce); push runs upload SARIF instead.
   zizmor:
@@ -715,7 +715,7 @@ jobs:
       contents: read
       security-events: write
       actions: read
-    uses: rknightion/.github/.github/workflows/zizmor.yml@2598123943ffb06a4cc8943d7d1cb1a9fa2bec0a # v1.48.1
+    uses: rknightion/.github/.github/workflows/zizmor.yml@4de9217bb119d9ea1d9df2e2eef4254fd1571a29 # v1.48.2
     with:
       enforce: true
 
