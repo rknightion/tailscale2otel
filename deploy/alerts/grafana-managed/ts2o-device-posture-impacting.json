@@ -14,7 +14,7 @@
     "annotations": {
       "__dashboardUid__": "tailscale2otel-tailnet",
       "__panelId__": "78",
-      "description": "One or more devices have failed a server-evaluated impacting posture for 15 minutes. Inspect assertion change logs and repair the failing device posture. The rollup is available with per-device metrics disabled; absent when no posture verdicts are reported. Posture names are capped at 50 per poll.",
+      "description": "One or more devices have failed a server-evaluated impacting posture for 15 minutes. Inspect assertion change logs and repair the failing device posture. The rollup is available with per-device metrics disabled; absent when no posture verdicts are reported. Posture names are capped at 50 per poll. The posture:ts2o-probe-linux probe posture is excluded: it is always-true by design and exists to prove evaluation works, so a device that reports no OS fails it without anything being wrong.",
       "runbook_url": "https://m7kni.io/tailscale2otel/runbooks/#device-posture-coverage",
       "summary": "Devices fail impacting posture {{ $labels.tailscale_posture_name }}"
     },
@@ -28,7 +28,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "max by (tailscale_tailnet, tailscale2otel_provider, tailscale_posture_name) (tailscale_devices_posture_failed_ratio{tailscale_posture_impacting=\"true\"})",
+          "expr": "max by (tailscale_tailnet, tailscale2otel_provider, tailscale_posture_name) (tailscale_devices_posture_failed_ratio{tailscale_posture_impacting=\"true\", tailscale_posture_name!=\"posture:ts2o-probe-linux\"})",
           "instant": false,
           "intervalMs": 1000,
           "maxDataPoints": 43200,
