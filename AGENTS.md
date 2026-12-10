@@ -92,7 +92,7 @@ This repository is PUBLIC. Keep lab-specific names, addresses, identifiers, cred
 observability captures out of every tracked file, issue and pull request - write the shape, not the
 instance. Aggregate counts, timings and structural findings are fine.
 
-## Task interface and generated artifacts
+## Task interface
 
 `just check` is the gate; `just semconv-check` validates the Weaver registry and generated semconv;
 `just ci` adds goreleaser cross-compile and image + smoke legs. `just --list` is the authoritative
