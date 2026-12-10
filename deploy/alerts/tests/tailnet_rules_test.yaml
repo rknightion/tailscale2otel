@@ -326,17 +326,17 @@ tests:
         alertname: PostureAutoUpdateCoverageLow
         exp_alerts: []
 
-  # The scoping must not hide a real shortfall: eligible servers without
-  # auto-update still fire, and a device with no online_ratio series (so no tag
+  # The scoping must not hide a real shortfall: eligible (macOS/Windows) devices
+  # without auto-update still fire (1 of 3 on, Linux k8s pod ignored), and a device with no online_ratio series (so no tag
   # evidence either way) stays counted rather than silently dropped.
   - name: auto-update coverage still fires for eligible devices lacking it
     interval: 1m
     input_series:
-      - series: 'tailscale_device_posture_ratio{host_id="srv0",os="linux",auto_update="true"}'
+      - series: 'tailscale_device_posture_ratio{host_id="srv0",os="macos",auto_update="true"}'
         values: '1x120'
       - series: 'tailscale_device_online_ratio{host_id="srv0",tailscale_tags="tag:servers"}'
         values: '1x120'
-      - series: 'tailscale_device_posture_ratio{host_id="srv1",os="linux",auto_update="false"}'
+      - series: 'tailscale_device_posture_ratio{host_id="srv1",os="windows",auto_update="false"}'
         values: '1x120'
       - series: 'tailscale_device_online_ratio{host_id="srv1",tailscale_tags="tag:servers"}'
         values: '1x120'

@@ -478,7 +478,7 @@ AUTOUPDATE_EXEMPT_TAGS = (
 )
 _AUTOUPDATE_EXEMPT_RE = "(.*,)?tag:(k8s[^,]*|" + "|".join(AUTOUPDATE_EXEMPT_TAGS) + ")(,.*)?"
 _AUTOUPDATE_ELIGIBLE = (
-    'tailscale_device_posture_ratio{{{sel}os!~"ios|android"}} '
+    'tailscale_device_posture_ratio{{{sel}os=~"macos|windows"}} '
     'unless on (host_id) tailscale_device_online_ratio{{tailscale_tags=~"'
     + _AUTOUPDATE_EXEMPT_RE
     + '"}}'
@@ -1512,12 +1512,15 @@ def groups():
             "Config warnings present",
             "max(tailscale2otel_config_warnings_ratio)",
             "gt",
-            0,
+            1,
             "15m",
             "info",
             "tailscale2otel has configuration warnings",
-            "tailscale2otel_config_warnings_ratio > 0 — the loaded config produced advisory warnings "
-            "(e.g. API-key auth, poll+stream overlap). Review startup logs / the Warnings() output.",
+            "tailscale2otel_config_warnings_ratio > 1 — the loaded config produced more than one advisory "
+            "warning (e.g. API-key auth, poll+stream overlap). The metric is a count, and one "
+            "standing warning is tolerated because a known, acknowledged warning (a deliberate "
+            "metrics_mode=both on one deployment) would otherwise fire forever; a second, new "
+            "warning after a config change still fires. Review startup logs / the Warnings() output.",
             domain="observability",
             paused=False,
             policy="core",
@@ -1846,7 +1849,9 @@ def groups():
             "warning",
             "Fleet auto-update coverage below 80%",
             "Fewer than 80% of AUTO-UPDATE-ELIGIBLE devices report Tailscale client auto-update "
-            "enabled. Eligible excludes iOS/Android clients, Kubernetes-operator proxies (any "
+            "enabled. Eligible is limited to desktop/user OS devices (os macos or windows): headless "
+            "linux, FreeBSD and container devices update by image or package, and a device that "
+            "reports no OS is not counted. Within that, it excludes Kubernetes-operator proxies (any "
             "device tagged tag:k8s*) and devices carrying an AUTOUPDATE_EXEMPT_TAGS tag "
             "(containerised sidecars, Arch PiKVMs), where the client auto-update toggle does not apply and which "
             "would otherwise pin the ratio low permanently. A device with no tag evidence "
@@ -1978,7 +1983,7 @@ def groups():
         alert(
             "ts2o-device-posture-impacting",
             "Devices failing impacting postures",
-            'max by (tailscale_tailnet, tailscale2otel_provider, tailscale_posture_name) (tailscale_devices_posture_failed_ratio{tailscale_posture_impacting="true"})',
+            'max by (tailscale_tailnet, tailscale2otel_provider, tailscale_posture_name) (tailscale_devices_posture_failed_ratio{tailscale_posture_impacting="true", tailscale_posture_name!="posture:ts2o-probe-linux"})',
             "gt",
             0,
             "15m",
@@ -1987,7 +1992,9 @@ def groups():
             "One or more devices have failed a server-evaluated impacting posture for 15 minutes. "
             "Inspect assertion change logs and repair the failing device posture. "
             "The rollup is available with per-device metrics disabled; absent when no posture verdicts are reported. "
-            "Posture names are capped at 50 per poll.",
+            "Posture names are capped at 50 per poll. The posture:ts2o-probe-linux probe posture is "
+            "excluded: it is always-true by design and exists to prove evaluation works, so a device "
+            "that reports no OS fails it without anything being wrong.",
             domain="security",
             paused=False,
             policy="optional",

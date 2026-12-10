@@ -14,7 +14,7 @@
     "annotations": {
       "__dashboardUid__": "tailscale2otel-health",
       "__panelId__": "13",
-      "description": "tailscale2otel_config_warnings_ratio > 0 \u2014 the loaded config produced advisory warnings (e.g. API-key auth, poll+stream overlap). Review startup logs / the Warnings() output.",
+      "description": "tailscale2otel_config_warnings_ratio > 1 \u2014 the loaded config produced more than one advisory warning (e.g. API-key auth, poll+stream overlap). The metric is a count, and one standing warning is tolerated because a known, acknowledged warning (a deliberate metrics_mode=both on one deployment) would otherwise fire forever; a second, new warning after a config change still fires. Review startup logs / the Warnings() output.",
       "runbook_url": "https://m7kni.io/tailscale2otel/runbooks/#exporter-config-health",
       "summary": "tailscale2otel has configuration warnings"
     },
@@ -60,7 +60,7 @@
             {
               "evaluator": {
                 "params": [
-                  0
+                  1
                 ],
                 "type": "gt"
               },

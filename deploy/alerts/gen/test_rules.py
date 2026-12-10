@@ -488,6 +488,26 @@ class IngestionCapacityAlertTest(unittest.TestCase):
         self.assertEqual("optional", rules.POLICY_BY_UID[rule["uid"]])
 
 
+class AlertNoiseTuningTest(unittest.TestCase):
+    """Standing-noise exclusions found in live data (2026-12): each rule fired forever
+    on something known and deliberate."""
+
+    def test_probe_posture_is_excluded_from_impacting_posture_alert(self):
+        expr = rules.rule_expr(rules.rules_by_uid()["ts2o-device-posture-impacting"])
+        self.assertIn('tailscale_posture_name!="posture:ts2o-probe-linux"', expr)
+        self.assertIn('tailscale_posture_impacting="true"', expr)
+
+    def test_autoupdate_coverage_counts_only_desktop_os_devices(self):
+        expr = rules.rule_expr(rules.rules_by_uid()["ts2o-posture-autoupdate-low"])
+        self.assertIn('os=~"macos|windows"', expr)
+        self.assertNotIn("ios|android", expr)
+
+    def test_one_standing_config_warning_does_not_fire(self):
+        rule = rules.rules_by_uid()["ts2o-config-warnings"]
+        self.assertEqual("gt", rule["_prom"]["op"])
+        self.assertEqual(1, rule["_prom"]["thr"])
+
+
 class AlertableSignalCoverageTest(unittest.TestCase):
     """Signals that must stay referenced by at least one alert expression.
 
