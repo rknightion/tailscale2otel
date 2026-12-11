@@ -40,7 +40,7 @@ require (
 	go.yaml.in/yaml/v4 v4.0.0
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/sys v0.51.0
-	google.golang.org/grpc v1.85.1
+	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
 	k8s.io/api v0.37.4
 	k8s.io/apimachinery v0.37.4
