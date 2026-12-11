@@ -432,13 +432,15 @@ device names rather than `unknown`, and the rDNS overflow rate returns to zero.
 
 **Rules:** `ts2o-config-warnings`, `ts2o-config-invalid`, `ts2o-exporter-update-available`
 
-**What it means.** The loaded config produced advisory warnings, failed validation at runtime, or a
-newer release exists.
+**What it means.** The loaded config produced more than one advisory warning, failed validation at
+runtime, or a newer release exists. The warnings rule fires when the maximum warning count exceeds
+`1` for `15m`.
 
 **Legitimate causes.** Warnings are advisory by design and several are permanent choices: API-key
 auth instead of OAuth, a Pyroscope target without a `profiles:write` token, poll+stream overlap you
-have decided to accept. A warning you have read and accepted is fine - but leave the rule enabled so
-a *new* warning after a config change is visible.
+have decided to accept. The rule tolerates one warning regardless of its cause. Check the warnings
+after a config change: a single new warning, or a change that replaces one warning with another,
+does not trigger it.
 
 **Not legitimate.** `config_valid_ratio < 1` at runtime. Validation normally fails at startup, so
 seeing an invalid config in a running process is rare and serious.
@@ -448,8 +450,8 @@ seeing an invalid config in a running process is rare and serious.
 logs - the `Warnings()` output names each warning explicitly. `docs/configuration.md` is the
 key-by-key reference.
 
-**Resolved when.** `config_warnings_ratio` is `0` (or the remaining warnings are ones you have
-accepted) and `config_valid_ratio` is `1`. These two are `core`: if they disappear the exporter is
+**Resolved when.** `config_warnings_ratio` is below `2`, any remaining warning is one you have
+accepted, and `config_valid_ratio` is `1`. These two are `core`: if they disappear the exporter is
 gone, which is a `NoData` alert, not silence.
 
 ## Credential expiry {#credential-expiry}
@@ -496,18 +498,24 @@ forever (the rules exclude negative remaining time).
 ## Device posture coverage {#device-posture-coverage}
 
 **Rules:** `ts2o-posture-autoupdate-low`, `ts2o-posture-encryption-low`, `ts2o-posture-match-low`,
-`ts2o-device-multiple-connections`
+`ts2o-device-multiple-connections`, `ts2o-device-posture-impacting`
 
 **What it means.** A fleet-wide posture property has fallen below its coverage threshold: fewer than
-80% of devices report client auto-update enabled, or an encrypted local state store, or an MDM/EDR
-integration is matching fewer than 80% of the devices it could. `ts2o-device-multiple-connections`
+80% of eligible devices report client auto-update enabled, fewer than 80% report an encrypted local
+state store, or an MDM/EDR integration is matching fewer than 80% of the devices it could.
+`ts2o-device-multiple-connections`
 is a per-device fact rather than a fleet coverage ratio: the flag means more than one client has
 connected simultaneously using the same node key - that is, a key is being shared across machines
-rather than one key per device.
+rather than one key per device. `ts2o-device-posture-impacting` reports a server-evaluated
+impacting posture with failing devices for `15m`.
 
 **Legitimate causes.** Platforms differ. Client auto-update is not available on every OS, and state
 encryption depends on the platform keystore, so a mixed fleet has a structural ceiling below 100% -
-tune the threshold to *your* fleet rather than chasing 100%. `ts2o-posture-autoupdate-low` already excludes iOS/Android clients and Kubernetes-operator proxies (any device tagged `tag:k8s*`), so what remains is a real shortfall on devices where auto-update applies. A low integration match rate right after
+tune the threshold to *your* fleet rather than chasing 100%. `ts2o-posture-autoupdate-low` counts
+only macOS and Windows devices, excluding Kubernetes-operator proxies tagged `tag:k8s*` and the
+other exempt tags in the [rule source](https://github.com/rknightion/tailscale2otel/blob/main/deploy/alerts/gen/build_rules.py).
+Devices without tag evidence remain eligible; devices without an OS do not. The impacting posture
+rule excludes the named probe posture in the same source. A low integration match rate right after
 onboarding a new MDM is expected while enrolment catches up.
 
 **Not legitimate.** A coverage ratio that *drops*. A sustained fall means devices are dropping out of
@@ -518,15 +526,18 @@ both.
 
 **First step.** On `tailscale2otel-tailnet`'s **Security & Policy > Security & Audit > Posture &
 Compliance** tab: **Client posture population** and **Posture match rate**,
-plus **Device posture snapshot**, which lists which devices are missing the property. Note the whole
-family is gated on `collect_posture`; with posture collection off the series are absent and nothing
-fires. For the shared-key case, **Multiple simultaneous connections** on the **Fleet & Network >
+plus **Device posture snapshot**, which lists which devices are missing the property. The auto-update
+and encryption rules need `collect_posture`; without it their series are absent and neither fires.
+The impacting posture rule uses server-evaluated verdicts from the devices collector. For the
+shared-key case, **Multiple simultaneous connections** on the **Fleet & Network >
 Devices > Posture & Security** tab identifies the affected `host_id`; re-key one of the clients so
 each machine has its own node key.
+For an impacting posture failure, inspect the assertion change logs and repair the failing posture.
 
 **Resolved when.** The ratio is back above threshold, or you have concluded the threshold was wrong
 for this fleet and adjusted it in the generator. For the shared-key rule: the device no longer shows
-more than one simultaneous connection on the same key.
+more than one simultaneous connection on the same key. For impacting postures: no devices fail the
+affected posture.
 
 ## Fleet version hygiene {#fleet-version-hygiene}
 
