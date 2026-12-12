@@ -152,7 +152,7 @@ jobs:
     # v1.5.0 is the first shared release containing the checksums-locate fix (the attest step was
     # nondeterministically handed the cosign .sigstore.json bundle instead of SHA256SUMS — #176),
     # so this is no longer pinned to a floating @main SHA. Renovate maintains the bump from here.
-    uses: rknightion/.github/.github/workflows/binaries.yml@4de9217bb119d9ea1d9df2e2eef4254fd1571a29 # v1.48.2
+    uses: rknightion/.github/.github/workflows/binaries.yml@f06dc2911dfd57732c804fd5716333e4bacd9331 # v1.48.3
     with:
       release-tag: ${{ needs.release-please.outputs.tag_name }}
       install-cosign: true
