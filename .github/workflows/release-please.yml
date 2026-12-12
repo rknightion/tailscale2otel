@@ -68,7 +68,7 @@ jobs:
       # failure here is infrastructure, not the commit.
       - name: Mint a scoped release token
         id: bao
-        uses: rknightion/.github/.github/actions/broker-token@4de9217bb119d9ea1d9df2e2eef4254fd1571a29 # v1.48.2
+        uses: rknightion/.github/.github/actions/broker-token@f06dc2911dfd57732c804fd5716333e4bacd9331 # v1.48.3
         with:
           permission-set: release-please-tailscale2otel
           tailscale-client-id: ${{ secrets.TS_WIF_BROKER_CLIENT_ID }}
@@ -191,7 +191,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: rknightion/.github/.github/actions/setup-uv@4de9217bb119d9ea1d9df2e2eef4254fd1571a29 # v1.48.2
+      - uses: rknightion/.github/.github/actions/setup-uv@f06dc2911dfd57732c804fd5716333e4bacd9331 # v1.48.3
 
       # Uploads settle asynchronously after their jobs report success, so poll
       # rather than reading once. Bounded: five attempts, ~2.5 minutes total,
