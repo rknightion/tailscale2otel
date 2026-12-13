@@ -23,20 +23,11 @@ func repositoryRoot(t *testing.T) string {
 
 func familyTokenBlock(t *testing.T) string {
 	t.Helper()
-	spec, err := os.ReadFile(filepath.Join(repositoryRoot(t), "design", "console-v2", "implementation-spec.md"))
+	spec, err := os.ReadFile(filepath.Join(repositoryRoot(t), "design", "console-v3", "tokens.css"))
 	if err != nil {
 		t.Fatalf("read family implementation spec: %v", err)
 	}
-	start := strings.Index(string(spec), "```css\n")
-	if start < 0 {
-		t.Fatal("family token block opening fence not found")
-	}
-	start += len("```css\n")
-	end := strings.Index(string(spec[start:]), "\n```")
-	if end < 0 {
-		t.Fatal("family token block closing fence not found")
-	}
-	return string(spec[start : start+end])
+	return string(spec)
 }
 
 func tokenBlockEqual(page, token string) bool {
@@ -49,7 +40,7 @@ func tokenBlockEqual(page, token string) bool {
 }
 
 // TestFamilyTokenBlockMatchesTheSpec pins the family-wide contract byte for
-// byte. A palette change belongs in implementation-spec.md and must then be
+// byte. A palette change belongs in design/console-v3/tokens.css and must then be
 // copied to every sibling console deliberately, never improvised here.
 func TestFamilyTokenBlockMatchesTheSpec(t *testing.T) {
 	token := familyTokenBlock(t)
@@ -64,7 +55,7 @@ func TestFamilyTokenBlockMatchesTheSpec(t *testing.T) {
 			t.Fatalf("read %s: %v", page, err)
 		}
 		if !tokenBlockEqual(string(raw), token) {
-			t.Errorf("%s family token block differs from design/console-v2/implementation-spec.md", page)
+			t.Errorf("%s family token block differs from design/console-v3/tokens.css", page)
 		}
 	}
 }
@@ -73,13 +64,13 @@ func TestFamilyTokenBlockMatchesTheSpec(t *testing.T) {
 // byte-identity guard: a superficially plausible local token edit must fail.
 func TestFamilyTokenBlockGuardRejectsMutation(t *testing.T) {
 	token := familyTokenBlock(t)
-	mutated := strings.Replace(token, "--t2o-accent:#1d6a8a", "--t2o-accent:#000000", 1)
+	mutated := strings.Replace(token, "--t2o-accent:#00645c", "--t2o-accent:#000000", 1)
 	if tokenBlockEqual("<style>\n"+mutated, token) {
 		t.Fatal("family token guard accepted a mutated token block")
 	}
 }
 
-func TestConsoleV2PagesKeepTheOfflineThemeAndFontContract(t *testing.T) {
+func TestConsoleV3PagesKeepTheOfflineThemeAndFontContract(t *testing.T) {
 	root := repositoryRoot(t)
 	for _, page := range []string{
 		"internal/app/statushtml/page.html.tmpl",
@@ -92,15 +83,18 @@ func TestConsoleV2PagesKeepTheOfflineThemeAndFontContract(t *testing.T) {
 		}
 		pageText := string(raw)
 		for _, want := range []string{
-			`href="/_static/fonts/hanken-grotesk-latin.woff2"`,
-			`url("/_static/fonts/hanken-grotesk-latin.woff2")`,
-			`url("/_static/fonts/hanken-grotesk-latin-ext.woff2")`,
-			`url("/_static/fonts/JetBrainsMono-Variable.woff2")`,
+			`href="/_static/fonts/space-grotesk-latin.woff2"`,
+			`url("/_static/fonts/space-grotesk-latin.woff2")`,
+			`url("/_static/fonts/space-grotesk-latin-ext.woff2")`,
+			`url("/_static/fonts/space-grotesk-vietnamese.woff2")`,
+			`--t2o-sans:"Space Grotesk"`,
+			`--t2o-bg:#ffffff;`,
+			`--t2o-bg:#07191c;`,
 			`localStorage.getItem('ts2otel-theme')`,
 			`prefers-color-scheme: dark`,
 		} {
 			if !strings.Contains(pageText, want) {
-				t.Errorf("%s missing console v2 contract %q", page, want)
+				t.Errorf("%s missing console v3 contract %q", page, want)
 			}
 		}
 	}
@@ -164,6 +158,9 @@ func TestConsoleV2PagesKeepTheOfflineThemeAndFontContract(t *testing.T) {
 
 func TestFontAllowsOnlyThePublishedConsoleFiles(t *testing.T) {
 	for _, name := range []string{
+		"space-grotesk-latin.woff2",
+		"space-grotesk-latin-ext.woff2",
+		"space-grotesk-vietnamese.woff2",
 		"hanken-grotesk-latin.woff2",
 		"hanken-grotesk-latin-ext.woff2",
 		"JetBrainsMono-Variable.woff2",

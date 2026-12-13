@@ -14,7 +14,8 @@ var fontFiles embed.FS
 // package owns only the embedded bytes used by all three console pages.
 func Font(name string) ([]byte, bool) {
 	switch name {
-	case "hanken-grotesk-latin.woff2", "hanken-grotesk-latin-ext.woff2", "JetBrainsMono-Variable.woff2":
+	case "space-grotesk-latin.woff2", "space-grotesk-latin-ext.woff2", "space-grotesk-vietnamese.woff2",
+		"hanken-grotesk-latin.woff2", "hanken-grotesk-latin-ext.woff2", "JetBrainsMono-Variable.woff2":
 		data, err := fontFiles.ReadFile("fonts/" + name)
 		return data, err == nil
 	default:

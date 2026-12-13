@@ -3,105 +3,170 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="preload" href="/_static/fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/_static/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
 <title>{{.Service.Name}} — status</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%234493f8'/%3E%3C/svg%3E">
 <style>
-/* ─────────────────────────────────────────────────────────────────────────────
-   m7kni Design System v2 - 2otel console family token block.
-   SHARED VERBATIM across tailscale2otel, opnsense2otel, graph2otel,
-   codexlb2otel. Do not edit in one repo only. Generated from
-   packages/tokens (DTCG) - hex values are the resolved sRGB of the oklch
-   sources noted per line.
-   ───────────────────────────────────────────────────────────────────────── */
+/* Orbit v3 for embedded 2otel consoles. Values from @m7kni/tokens.
+   Keep the same --t2o-* names across products and the page self-contained. */
 :root{
-  /* Type */
-  --t2o-sans:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --t2o-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  --t2o-fs-2xs:10px;   /* uppercase micro labels */
-  --t2o-fs-xs:11px;    /* mono sub-values, notes, badges */
-  --t2o-fs-sm:12.5px;  /* table cells, controls, machine text */
-  --t2o-fs-md:13.5px;  /* body copy */
-  --t2o-fs-lg:15px;    /* page title, card values */
-  --t2o-fs-xl:18px;    /* posture values */
-  --t2o-fs-2xl:24px;   /* rare, one per page at most */
+  --t2o-sans:"Space Grotesk",system-ui,sans-serif;
+  --t2o-mono:"Space Grotesk",ui-monospace,monospace;
+  --t2o-fs-2xs:11px;
+  --t2o-fs-xs:12px;
+  --t2o-fs-sm:13px;
+  --t2o-fs-md:14px;
+  --t2o-fs-lg:15px;
+  --t2o-fs-xl:18px;
+  --t2o-fs-2xl:24px;
   --t2o-fw-regular:400;
   --t2o-fw-medium:500;
   --t2o-fw-semibold:600;
-  --t2o-tracking-label:0.13em;
-
-  /* Space and shape */
-  --t2o-space-1:4px;  --t2o-space-2:8px;  --t2o-space-3:12px;
-  --t2o-space-4:16px; --t2o-space-5:20px; --t2o-space-6:24px;
-  --t2o-radius-control:3px;    /* buttons, inputs, chips, badges */
-  --t2o-radius-container:0px;  /* panels, cards, tables - square */
-  --t2o-radius-overlay:6px;    /* tooltips, popovers */
-  --t2o-row:36px;              /* table row height */
-  --t2o-dur-fast:120ms; --t2o-dur-base:160ms;
-
-  /* Light theme - the default */
-  --t2o-bg:#eef3f6;            /* oklch(0.962 0.007 227) */
-  --t2o-surface:#f6fafb;       /* oklch(0.982 0.004 227) */
-  --t2o-raised:#ffffff;        /* oklch(1 0 0) - table headers, inputs */
-  --t2o-hover:#e7eef1;         /* oklch(0.945 0.009 227) */
-  --t2o-selected:#dee8ec;      /* oklch(0.925 0.012 227) */
-  --t2o-track:#c7cfd3;         /* oklch(0.85 0.01 227) - bar troughs */
-  --t2o-fg:#192124;            /* oklch(0.24 0.012 227) */
-  --t2o-fg-soft:#384146;       /* oklch(0.37 0.015 227) */
-  --t2o-fg-muted:#59666b;      /* oklch(0.5 0.018 227) */
-  --t2o-fg-faint:#869196;      /* oklch(0.65 0.015 227) - placeholder/disabled ONLY */
-  --t2o-accent:#1d6a8a;        /* petrol */
-  --t2o-accent-hover:#175874;
-  --t2o-accent-soft:#e4eef4;   /* banner and selected-row wash */
-  --t2o-on-accent:#ffffff;
-  --t2o-line:#d9dfe2;          /* oklch(0.9 0.008 227) */
-  --t2o-line-strong:#bec5c9;   /* oklch(0.82 0.01 227) */
-  --t2o-ok:#2f7d4f;
-  --t2o-warn:#8f6410;
-  --t2o-fail:#a83a2e;
-
-  /* Direction pair - see section 7 */
+  --t2o-fw-bold:700;
+  --t2o-tracking-label:0.01em;
+  --t2o-space-1:4px;
+  --t2o-space-2:8px;
+  --t2o-space-3:12px;
+  --t2o-space-4:16px;
+  --t2o-space-5:20px;
+  --t2o-space-6:24px;
+  --t2o-radius-status:6px;
+  --t2o-radius-control:8px;
+  --t2o-radius-group:12px;
+  --t2o-radius-container:16px;
+  --t2o-radius-overlay:16px;
+  --t2o-row:36px;
+  --t2o-row-narrow:44px;
+  --t2o-dur-fast:120ms;
+  --t2o-dur-base:160ms;
+  --t2o-ease:cubic-bezier(0.22,0.74,0.3,1);
   --t2o-tx:var(--t2o-accent);
   --t2o-rx:var(--t2o-fg);
+  --t2o-bg:#ffffff;
+  --t2o-surface:#ffffff;
+  --t2o-raised:#ffffff;
+  --t2o-hover:#eef5f5;
+  --t2o-selected:#d3f3ec;
+  --t2o-track:#bbd5d4;
+  --t2o-fg:#102e2e;
+  --t2o-fg-soft:#405860;
+  --t2o-fg-muted:#405d5d;
+  --t2o-fg-faint:#667f79;
+  --t2o-accent:#00645c;
+  --t2o-accent-hover:#004c50;
+  --t2o-accent-soft:#d3f3ec;
+  --t2o-on-accent:#ffffff;
+  --t2o-line:#d0e2e2;
+  --t2o-line-strong:#667f79;
+  --t2o-ok:#155d3a;
+  --t2o-warn:#7c4304;
+  --t2o-fail:#a02b21;
+  --t2o-ok-bg:#e2f6ec;
+  --t2o-warn-bg:#fff0d6;
+  --t2o-fail-bg:#ffebe7;
+  --t2o-nav:#003f40;
+  --t2o-on-nav:#ffffff;
+  --t2o-nav-selected:#8cebd2;
+  --t2o-on-nav-selected:#003532;
+  --t2o-action:#ffbf47;
+  --t2o-on-action:#332100;
 }
 
-/* No stored preference: follow the OS. Explicit data-theme always wins. */
+/* No stored preference follows the OS. The default is light. */
 @media (prefers-color-scheme: dark){
-  :root:not([data-theme]){
-    --t2o-bg:#101618; --t2o-surface:#161d20; --t2o-raised:#1e2529;
-    --t2o-hover:#1b2225; --t2o-selected:#222a2e; --t2o-track:#373f42;
-    --t2o-fg:#e1e5e8; --t2o-fg-soft:#b7bfc3; --t2o-fg-muted:#95a1a6; --t2o-fg-faint:#697478;
-    --t2o-accent:#66aecb; --t2o-accent-hover:#7cbcd6; --t2o-accent-soft:#1f2f38;
-    --t2o-on-accent:#0e161b;
-    --t2o-line:#2a3235; --t2o-line-strong:#40494e;
-    --t2o-ok:#5fae7f; --t2o-warn:#c9a04a; --t2o-fail:#d97b64;
-  }
+:root:not([data-theme]){
+  --t2o-bg:#07191c;
+  --t2o-surface:#10282b;
+  --t2o-raised:#1b3439;
+  --t2o-hover:#163335;
+  --t2o-selected:#143d3d;
+  --t2o-track:#335557;
+  --t2o-fg:#f6fcf3;
+  --t2o-fg-soft:#d6efeb;
+  --t2o-fg-muted:#b4cdc8;
+  --t2o-fg-faint:#7b9993;
+  --t2o-accent:#65e6cb;
+  --t2o-accent-hover:#8cebd2;
+  --t2o-accent-soft:#143d3d;
+  --t2o-on-accent:#07191c;
+  --t2o-line:#25484b;
+  --t2o-line-strong:#7b9993;
+  --t2o-ok:#94e6b4;
+  --t2o-warn:#ffcf8a;
+  --t2o-fail:#ffad9f;
+  --t2o-ok-bg:#103e32;
+  --t2o-warn-bg:#462f16;
+  --t2o-fail-bg:#4f2526;
+  --t2o-nav:#002e32;
+  --t2o-on-nav:#ffffff;
+  --t2o-nav-selected:#8cebd2;
+  --t2o-on-nav-selected:#003532;
+  --t2o-action:#ffbf47;
+  --t2o-on-action:#332100;
+}
 }
 :root[data-theme="light"]{
-  --t2o-bg:#eef3f6; --t2o-surface:#f6fafb; --t2o-raised:#ffffff;
-  --t2o-hover:#e7eef1; --t2o-selected:#dee8ec; --t2o-track:#c7cfd3;
-  --t2o-fg:#192124; --t2o-fg-soft:#384146; --t2o-fg-muted:#59666b; --t2o-fg-faint:#869196;
-  --t2o-accent:#1d6a8a; --t2o-accent-hover:#175874; --t2o-accent-soft:#e4eef4;
+  --t2o-bg:#ffffff;
+  --t2o-surface:#ffffff;
+  --t2o-raised:#ffffff;
+  --t2o-hover:#eef5f5;
+  --t2o-selected:#d3f3ec;
+  --t2o-track:#bbd5d4;
+  --t2o-fg:#102e2e;
+  --t2o-fg-soft:#405860;
+  --t2o-fg-muted:#405d5d;
+  --t2o-fg-faint:#667f79;
+  --t2o-accent:#00645c;
+  --t2o-accent-hover:#004c50;
+  --t2o-accent-soft:#d3f3ec;
   --t2o-on-accent:#ffffff;
-  --t2o-line:#d9dfe2; --t2o-line-strong:#bec5c9;
-  --t2o-ok:#2f7d4f; --t2o-warn:#8f6410; --t2o-fail:#a83a2e;
+  --t2o-line:#d0e2e2;
+  --t2o-line-strong:#667f79;
+  --t2o-ok:#155d3a;
+  --t2o-warn:#7c4304;
+  --t2o-fail:#a02b21;
+  --t2o-ok-bg:#e2f6ec;
+  --t2o-warn-bg:#fff0d6;
+  --t2o-fail-bg:#ffebe7;
+  --t2o-nav:#003f40;
+  --t2o-on-nav:#ffffff;
+  --t2o-nav-selected:#8cebd2;
+  --t2o-on-nav-selected:#003532;
+  --t2o-action:#ffbf47;
+  --t2o-on-action:#332100;
 }
 :root[data-theme="dark"]{
-  --t2o-bg:#101618; --t2o-surface:#161d20; --t2o-raised:#1e2529;
-  --t2o-hover:#1b2225; --t2o-selected:#222a2e; --t2o-track:#373f42;
-  --t2o-fg:#e1e5e8; --t2o-fg-soft:#b7bfc3; --t2o-fg-muted:#95a1a6; --t2o-fg-faint:#697478;
-  --t2o-accent:#66aecb; --t2o-accent-hover:#7cbcd6; --t2o-accent-soft:#1f2f38;
-  --t2o-on-accent:#0e161b;
-  --t2o-line:#2a3235; --t2o-line-strong:#40494e;
-  --t2o-ok:#5fae7f; --t2o-warn:#c9a04a; --t2o-fail:#d97b64;
+  --t2o-bg:#07191c;
+  --t2o-surface:#10282b;
+  --t2o-raised:#1b3439;
+  --t2o-hover:#163335;
+  --t2o-selected:#143d3d;
+  --t2o-track:#335557;
+  --t2o-fg:#f6fcf3;
+  --t2o-fg-soft:#d6efeb;
+  --t2o-fg-muted:#b4cdc8;
+  --t2o-fg-faint:#7b9993;
+  --t2o-accent:#65e6cb;
+  --t2o-accent-hover:#8cebd2;
+  --t2o-accent-soft:#143d3d;
+  --t2o-on-accent:#07191c;
+  --t2o-line:#25484b;
+  --t2o-line-strong:#7b9993;
+  --t2o-ok:#94e6b4;
+  --t2o-warn:#ffcf8a;
+  --t2o-fail:#ffad9f;
+  --t2o-ok-bg:#103e32;
+  --t2o-warn-bg:#462f16;
+  --t2o-fail-bg:#4f2526;
+  --t2o-nav:#002e32;
+  --t2o-on-nav:#ffffff;
+  --t2o-nav-selected:#8cebd2;
+  --t2o-on-nav-selected:#003532;
+  --t2o-action:#ffbf47;
+  --t2o-on-action:#332100;
 }
 
-/* ── Compatibility aliases ───────────────────────────────────────────────────
-   The three templates already reference --bg/--panel/--line/... in hundreds of
-   places, including inside JS that writes `fill:"var(--rx)"` into SVG. Keeping
-   these aliases means the restyle lands as a palette swap plus targeted
-   per-page edits, not a rename sweep. New CSS should use the --t2o-* names.
-   ───────────────────────────────────────────────────────────────────────── */
+/* Compatibility aliases for the embedded chart and table renderers. */
 :root{
   --bg:var(--t2o-bg);
   --panel:var(--t2o-surface);
@@ -119,189 +184,238 @@
   --rx:var(--t2o-rx);
   --mono:var(--t2o-mono);
 }
-@font-face{
-  font-family:"Hanken Grotesk";font-style:normal;font-weight:100 900;font-display:swap;
-  src:url("/_static/fonts/hanken-grotesk-latin.woff2") format("woff2");
-  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+/* space-grotesk-vietnamese-wght-normal */
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url("/_static/fonts/space-grotesk-vietnamese.woff2") format("woff2-variations");
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
 }
-@font-face{
-  font-family:"Hanken Grotesk";font-style:normal;font-weight:100 900;font-display:swap;
-  src:url("/_static/fonts/hanken-grotesk-latin-ext.woff2") format("woff2");
-  unicode-range:U+0100-024F,U+0259,U+1E00-1EFF,U+2020,U+20A0-20AB,U+20AD-20CF,U+2113,U+2C60-2C7F,U+A720-A7FF;
+
+/* space-grotesk-latin-ext-wght-normal */
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url("/_static/fonts/space-grotesk-latin-ext.woff2") format("woff2-variations");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
-@font-face{
-  font-family:"JetBrains Mono";font-style:normal;font-weight:100 800;font-display:swap;
-  src:url("/_static/fonts/JetBrainsMono-Variable.woff2") format("woff2");
+
+/* space-grotesk-latin-wght-normal */
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url("/_static/fonts/space-grotesk-latin.woff2") format("woff2-variations");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--fg);
-    font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-  a{color:var(--accent);text-decoration:none}
-  a:hover{text-decoration:underline}
-  code{font-family:var(--mono);font-size:12px;background:var(--panel2);
-    padding:1px 5px;border-radius:4px}
-  header{padding:20px 24px;border-bottom:1px solid var(--line);
-    display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
-  header h1{margin:0;font-size:20px;font-weight:600}
-  header .ver{color:var(--muted);font-family:var(--mono);font-size:13px}
-  header .spacer{flex:1}
-  main{max-width:1180px;margin:0 auto;padding:20px 24px 60px}
-  section{margin:0 0 26px}
-  section>h2,.sub-h{font-size:13px;text-transform:uppercase;letter-spacing:.06em;
-    color:var(--muted);margin:0 0 12px;font-weight:600}
-  .sub-h{margin:26px 0 12px}
-  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
-  .card .k{color:var(--muted);font-size:12px;margin-bottom:6px}
-  .card .v{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
-  .card .sub{color:var(--muted);font-size:12px;margin-top:4px;font-family:var(--mono);
-    overflow-wrap:anywhere}
-  .card.crit{border-color:var(--err)} .card.warn2{border-color:var(--warn)}
-  .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;
-    font-weight:600;line-height:1.6}
-  .badge.ok{background:rgba(63,185,80,.16);color:var(--ok)}
-  .badge.err,.badge.critical,.badge.degraded{background:rgba(248,81,73,.16);color:var(--err)}
-  .badge.warn,.badge.warning{background:rgba(210,153,34,.16);color:var(--warn)}
-  .badge.pending,.badge.stale,.badge.none{background:rgba(110,118,129,.18);color:var(--muted)}
-  /* .badge.info: a deliberate, healthy, non-default state worth calling out
-     without reading as a fault (err/warn) or as the ambiguous "still waiting"
-     pending badge — e.g. a collector that is intentionally not polling
-     because its data streams in instead. */
-  .badge.info{background:rgba(68,147,248,.16);color:var(--accent)}
-  table{width:100%;border-collapse:collapse;background:var(--panel);
-    border:1px solid var(--line);border-radius:10px;overflow:hidden}
-  th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);
-    font-variant-numeric:tabular-nums;vertical-align:top}
-  th{color:var(--muted);font-size:12px;font-weight:600;position:sticky;top:0;
-    background:var(--panel2)}
-  tr:last-child td{border-bottom:0}
-  td.num{text-align:right;font-family:var(--mono)}
-  tr.bad>td{background:rgba(248,81,73,.07)}
-  .mono{font-family:var(--mono);font-size:12px;overflow-wrap:anywhere}
-  details{background:var(--panel);border:1px solid var(--line);border-radius:10px}
-  details>summary{cursor:pointer;padding:12px 16px;font-weight:600;user-select:none}
-  details[open]>summary{border-bottom:1px solid var(--line)}
-  details table{border:0;border-radius:0}
-  .filter{width:100%;max-width:340px;margin-bottom:10px;padding:7px 11px;
-    background:var(--panel2);border:1px solid var(--line);border-radius:8px;
-    color:var(--fg);font-size:13px}
-  .scroll{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:10px}
-  /* .scroll.tall: for a table with a fixed, small, known-in-advance row count
-     (the capability matrix — one row per configurable capability, ~18 on a
-     real deployment) where the shared 460px cap hides half the rows. Do NOT
-     apply this to the shared .scroll default — that would squeeze every
-     other (variable-length, filterable) scrollable table along with it. */
-  .scroll.tall{max-height:75vh}
-  .scroll table{border:0;border-radius:0}
-  .muted{color:var(--muted)}
-  .note{color:var(--muted);font-size:12px;margin-top:2px}
-  .note.err{color:var(--err)}
-  footer{max-width:1180px;margin:0 auto;padding:0 24px 40px;color:var(--muted);font-size:12px}
-  /* Tabs */
-  nav.tabs{position:sticky;top:0;z-index:5;display:flex;gap:4px;flex-wrap:wrap;
-    padding:8px 24px 0;background:var(--bg);border-bottom:1px solid var(--line)}
-  .tab-btn{background:transparent;color:var(--muted);border:1px solid transparent;
-    border-bottom:none;border-radius:8px 8px 0 0;padding:8px 14px;font-size:13px;
-    font-weight:600;cursor:pointer;font-family:inherit}
-  .tab-btn:hover{color:var(--fg)}
-  .tab-btn.active{color:var(--fg);background:var(--panel);border-color:var(--line)}
-  section[data-tab]{display:none}
-  section[data-tab].active{display:block}
-  .rollup{display:flex;gap:18px;flex-wrap:wrap;align-items:center;padding:12px 16px;
-    background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:18px}
-  .rollup .rc{display:flex;flex-direction:column}
-  .rollup .rc .rv{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
-  .rollup .rc .rk{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
-  .reasons{padding:6px 24px;color:var(--warn);font-size:12px;font-family:var(--mono);
-    border-bottom:1px solid var(--line)}
-  #staleBanner{display:none;padding:8px 24px;background:rgba(210,153,34,.16);
-    color:var(--warn);font-size:13px;border-bottom:1px solid var(--line)}
-  #staleBanner.show{display:block}
-  svg.spark{width:80px;height:22px;vertical-align:middle;display:inline-block}
-  /* Full charts */
-  .chart{width:100%;height:150px;display:block}
-  svg.spark.card{width:100%;height:36px;display:block;margin-top:8px}
-  .chart-wrap{position:relative}
-  .chart-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
-  .chart-legend .lg{display:inline-flex;align-items:center;gap:5px}
-  .chart-legend .sw{width:10px;height:3px;border-radius:2px;display:inline-block}
-  .chart-tip{position:absolute;display:none;pointer-events:none;background:var(--panel2);
-    border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:11px;
-    font-family:var(--mono);white-space:nowrap;z-index:6;box-shadow:0 4px 12px rgba(0,0,0,.3)}
-  .outcome{display:inline-flex;gap:2px;align-items:center}
-  .outcome i{width:5px;height:14px;border-radius:1px;background:var(--ok);display:inline-block}
-  .outcome i.f{background:var(--err)}
-  .controls{display:inline-flex;gap:10px;align-items:center}
-  button.ctl{background:var(--panel2);color:var(--fg);border:1px solid var(--line);
-    border-radius:7px;padding:4px 10px;font-size:12px;cursor:pointer;font-family:inherit}
-  button.ctl:hover{border-color:var(--accent)}
-  /* .cta: the header's one prominent call-to-action (the /flows link — the
-     most useful view on this page). A solid accent button, deliberately
-     heavier than the plain-text .ver/header links beside it, incl. /events,
-     which stays a plain link on purpose. */
-  a.cta{background:var(--accent);color:#fff;border:1px solid var(--accent);
-    border-radius:7px;padding:6px 14px;font-size:13px;font-weight:600}
-  a.cta:hover{text-decoration:none;filter:brightness(1.08)}
-  a.cta:focus-visible{outline-offset:2px}
-  /* Per-collector info affordance (see collectorInfo in JS). */
-  .collector-info{position:relative;display:inline-block;margin-left:6px;
-    color:var(--muted);font-size:12px;line-height:1;cursor:help;user-select:none}
-  .collector-info:hover,.collector-info:focus{color:var(--accent)}
-  /* Focus-visible: keyboard focus always gets a visible ring; a mouse click
-     alone does not (browsers already suppress :focus-visible for pointer
-     interaction on non-form elements), so this never adds a ring a mouse
-     user didn't ask for. */
-  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-  .tab-btn:focus-visible{outline-offset:-2px}
-  .collector-info:focus-visible{outline:2px solid var(--accent);outline-offset:2px;color:var(--accent)}
-  @media (prefers-reduced-motion: reduce){
-    *{scroll-behavior:auto!important}
-  }
-  .cinfo-tip{position:fixed;left:0;top:0;z-index:50;display:none;width:360px;
-    max-height:340px;overflow:auto;background:var(--panel2);
-    border:1px solid var(--line);border-radius:8px;padding:10px 12px;
-    box-shadow:0 8px 24px rgba(0,0,0,.5);
-    font-weight:400;text-transform:none;letter-spacing:normal;white-space:normal;
-    text-align:left;cursor:auto}
-  .collector-info:hover .cinfo-tip,.collector-info:focus .cinfo-tip{display:block}
-  .cinfo-purpose{display:block;color:var(--fg);font-size:12px;line-height:1.5}
-  .cinfo-metrics{display:block;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
-  .cinfo-m{display:block;margin:7px 0}
-  .cinfo-m code{font-size:11px}
-  .cinfo-d{display:block;color:var(--muted);font-size:11px;line-height:1.45;margin-top:2px}
-  .ex{font-family:var(--mono);font-size:11px;color:var(--muted)}
-/* Console v2 application layer. The family token block above remains unchanged. */
-body{background:var(--t2o-bg);color:var(--t2o-fg-soft);font:var(--t2o-fs-md)/1.5 var(--t2o-sans)}
-a{color:var(--t2o-accent)}
-header{padding:12px 20px;background:var(--t2o-surface);border-bottom:1px solid var(--t2o-line)}
-header h1{font:var(--t2o-fw-semibold) var(--t2o-fs-lg)/1.2 var(--t2o-sans)}
-header .ver{font:var(--t2o-fs-xs)/1.3 var(--t2o-mono);color:var(--t2o-fg-muted)}
-main{max-width:1320px;padding:18px 24px 60px}
-section>h2,.sub-h,.card .k{font:var(--t2o-fw-semibold) var(--t2o-fs-2xs)/1.2 var(--t2o-sans);letter-spacing:var(--t2o-tracking-label);text-transform:uppercase;color:var(--t2o-fg-muted)}
-.cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.card,.panel,.controls,.rollup,details{border-radius:var(--t2o-radius-container);background:var(--t2o-surface);border-color:var(--t2o-line)}
-.card{padding:10px 12px}.card .v{font:var(--t2o-fw-medium) var(--t2o-fs-lg)/1.2 var(--t2o-mono);font-variant-numeric:tabular-nums}.card .sub{font:var(--t2o-fs-xs)/1.4 var(--t2o-mono);color:var(--t2o-fg-muted)}
-table{border-radius:var(--t2o-radius-container);border-color:var(--t2o-line);background:var(--t2o-surface)}
-th{position:sticky;top:0;z-index:1;background:var(--t2o-raised);border-bottom-color:var(--t2o-line-strong);font:var(--t2o-fw-semibold) var(--t2o-fs-2xs)/1.2 var(--t2o-sans);letter-spacing:var(--t2o-tracking-label);text-transform:uppercase;color:var(--t2o-fg-muted)}
-td{height:var(--t2o-row);padding:8px 12px;border-bottom-color:var(--t2o-line);font:var(--t2o-fs-sm)/1.4 var(--t2o-mono);font-variant-numeric:tabular-nums}
-tbody tr:hover{background:var(--t2o-raised)}tr.bad>td{background:transparent}tr.bad{box-shadow:inset 2px 0 0 var(--t2o-fail)}
-td.num{text-align:right}.mono,code{font-family:var(--t2o-mono)}
-button.ctl,select.ctl,input.ctl,.filter,.seg{border-radius:var(--t2o-radius-control);background:var(--t2o-raised);border-color:var(--t2o-line-strong);font:var(--t2o-fs-sm)/1.3 var(--t2o-sans)}
-button.ctl:hover,select.ctl:hover,.filter:hover{background:var(--t2o-hover);border-color:var(--t2o-accent)}
-.badge{border:1px solid currentColor;border-radius:var(--t2o-radius-control);background:transparent!important;font:var(--t2o-fw-semibold) var(--t2o-fs-xs)/1.4 var(--t2o-sans);letter-spacing:.06em;text-transform:uppercase}
-.badge.ok{color:var(--t2o-ok)}.badge.err,.badge.critical,.badge.degraded{color:var(--t2o-fail)}.badge.warn,.badge.warning{color:var(--t2o-warn)}.badge.pending,.badge.stale,.badge.none{color:var(--t2o-fg-muted)}
-:focus-visible{outline:2px solid var(--t2o-accent);outline-offset:2px}
-@media (max-width:760px){.cards{grid-template-columns:repeat(2,minmax(0,1fr)}.rollup{grid-template-columns:repeat(2,minmax(0,1fr))}.rollup .rc{border-bottom:1px solid var(--t2o-line)}.rollup .rc:nth-child(2n){border-right:0}}
-:root[data-theme="light"]{color-scheme:light}:root[data-theme="dark"]{color-scheme:dark}@media (prefers-color-scheme: dark){:root:not([data-theme]){color-scheme:dark}}
-nav.tabs{gap:0;padding:0 20px;background:var(--t2o-surface);border-bottom-color:var(--t2o-line)}
-.tab-btn{border:0;border-bottom:2px solid transparent;border-radius:0;padding:9px 12px;color:var(--t2o-fg-muted);font:var(--t2o-fw-medium) var(--t2o-fs-sm)/1.3 var(--t2o-sans)}
-.tab-btn.active{background:transparent;border-color:var(--t2o-accent);color:var(--t2o-fg);font-weight:var(--t2o-fw-semibold)}
-.rollup{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;padding:0}.rollup .rc{padding:10px 12px;border-right:1px solid var(--t2o-line)}.rollup .rc:last-child{border-right:0}.rollup .rc .rv{font:var(--t2o-fw-medium) var(--t2o-fs-xl)/1.2 var(--t2o-mono)}.rollup .rc .rk{font:var(--t2o-fw-semibold) var(--t2o-fs-2xs)/1.2 var(--t2o-sans);letter-spacing:var(--t2o-tracking-label)}
+
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme]){color-scheme:dark}
+}
+*{box-sizing:border-box}
+body{
+  --rail:clamp(204px,16.8vw,244px);
+  --gutter:clamp(20px,3vw,48px);
+  margin:0;padding-left:var(--rail);
+  background:var(--t2o-bg);color:var(--t2o-fg);
+  font:var(--t2o-fw-regular) var(--t2o-fs-md)/1.5 var(--t2o-sans);
+  font-variant-numeric:tabular-nums;
+}
+a{color:var(--t2o-accent);text-underline-offset:3px}
+a:hover{color:var(--t2o-accent-hover)}
+code{font-family:var(--t2o-mono);font-size:var(--t2o-fs-sm);color:var(--t2o-fg)}
+:focus-visible{outline:2px solid var(--t2o-accent);outline-offset:3px}
+/* Navigation remains a single tab list at every width. */
+.console-nav{
+  position:fixed;inset:0 auto 0 0;z-index:5;width:var(--rail);
+  padding:0 16px 16px;overflow:auto;
+  background:var(--t2o-nav);color:var(--t2o-on-nav);
+}
+h1{overflow-wrap:anywhere;display:flex;align-items:center;min-height:60px;margin:0 12px 8px;font-size:clamp(20px,1.68vw,25px);font-weight:700;letter-spacing:-.05em}
+nav.tabs{display:flex;flex-direction:column;gap:5px}
+.tab-btn{
+  display:flex;align-items:center;gap:12px;min-height:var(--t2o-row);
+  padding:6px 12px;border:0;border-radius:var(--t2o-radius-control);
+  background:transparent;color:inherit;text-align:left;
+  font:var(--t2o-fw-medium) var(--t2o-fs-lg)/1.3 var(--t2o-sans);
+  cursor:pointer;transition:background var(--t2o-dur-base) var(--t2o-ease);
+}
+.tab-btn>svg{width:20px;height:20px;flex:none}
+.tab-btn:hover{background:rgb(255 255 255 / 12%)}
+.tab-btn:focus-visible{outline-color:var(--t2o-nav-selected)}
+.tab-btn.active{background:var(--t2o-nav-selected);color:var(--t2o-on-nav-selected);font-weight:var(--t2o-fw-semibold)}
+section[data-tab]{display:none}
+section[data-tab].active{display:block}
+header{
+  min-height:60px;padding:10px var(--gutter);border-bottom:1px solid var(--t2o-line);
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+}
+header .ver{max-width:100%;color:var(--t2o-fg-muted);font-size:var(--t2o-fs-sm);overflow-wrap:anywhere}
+header .spacer{flex:1}
+.controls{display:inline-flex;gap:8px;align-items:center}
+button.ctl,#refreshNow{
+  display:inline-flex;justify-content:center;align-items:center;gap:6px;min-height:36px;
+  background:var(--t2o-hover);color:var(--t2o-fg);border:0;
+  border-radius:var(--t2o-radius-control);padding:6px 14px;cursor:pointer;
+  font:600 var(--t2o-fs-md)/1.3 var(--t2o-sans);text-decoration:none;
+  transition:background var(--t2o-dur-base) var(--t2o-ease);
+}
+button.ctl:hover{background:var(--t2o-selected)}
+#themeToggle{width:36px;padding:0}
+#themeToggle svg{width:20px;height:20px}
+#refreshNow{background:var(--t2o-action);color:var(--t2o-on-action);box-shadow:inset 0 -2px 0 rgb(51 33 0 / 18%)}
+#refreshNow:hover{background:color-mix(in srgb,var(--t2o-action),white 16%)}
+main,footer{width:100%;max-width:1680px;margin:auto;padding:24px var(--gutter)}
+footer{border-top:1px solid var(--t2o-line);font-size:var(--t2o-fs-sm);color:var(--t2o-fg-muted)}
+section{margin:0 0 26px}
+section>h2,.sub-h{color:var(--t2o-fg);font-size:22px;letter-spacing:-.025em;line-height:1.25;margin:24px 0 12px;font-weight:650}
+.sub-h:first-child{margin-top:0}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.cards + .cards{margin-top:12px}
+.card{background:var(--t2o-surface);border:1px solid var(--t2o-line);border-radius:var(--t2o-radius-container);padding:14px 16px;overflow-wrap:anywhere}
+.card .k{font-size:var(--t2o-fs-sm);font-weight:500;color:var(--t2o-fg-muted);margin-bottom:6px}
+.card .v{font-weight:650;font-size:22px;line-height:1.2;letter-spacing:-.03em}
+@media(min-width:1181px){
+  .cards:has(>:last-child:nth-child(9)),.cards:has(>:last-child:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
+  .cards:has(>:last-child:nth-child(10)),.cards:has(>:last-child:nth-child(5)){grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+.card .sub{color:var(--muted);font-size:var(--t2o-fs-xs);margin-top:4px;overflow-wrap:anywhere}
+.card.crit{border-color:var(--err)}
+.card.warn2{border-color:var(--warn)}
+table{width:100%;border-collapse:collapse;background:var(--panel)}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top;font-size:var(--t2o-fs-sm)}
+th{position:sticky;top:0;z-index:1;background:var(--t2o-hover);color:var(--muted);font-size:var(--t2o-fs-xs);font-weight:600}
+td{height:var(--t2o-row)}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right}
+td.num{white-space:nowrap}
+tbody tr:hover{background:var(--t2o-hover)}
+tr.bad{box-shadow:inset 2px 0 0 var(--t2o-fail)}
+.mono,code{font-family:var(--mono);overflow-wrap:anywhere}
+.table-scroll{overflow:auto;max-width:100%;border:1px solid var(--line);border-radius:var(--t2o-radius-container)}
+select.ctl,input.ctl,.filter{
+  border:1px solid var(--t2o-line-strong);border-radius:var(--t2o-radius-control);
+  color:var(--t2o-fg);background:var(--t2o-raised);padding:6px 10px;
+  font:var(--t2o-fs-md)/1.4 var(--t2o-sans);min-height:var(--t2o-row);max-width:100%;
+}
+input::placeholder{color:var(--t2o-fg-muted)}
+select.ctl:hover,input.ctl:hover,.filter:hover{border-color:var(--t2o-accent)}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:var(--t2o-radius-status);font-size:var(--t2o-fs-xs);font-weight:600;background:var(--t2o-hover);color:var(--muted)}
+.badge.ok{color:var(--ok);background:var(--t2o-ok-bg)}
+.badge.warn,.badge.warning{color:var(--warn);background:var(--t2o-warn-bg)}
+.badge.err,.badge.critical,.badge.degraded{color:var(--err);background:var(--t2o-fail-bg)}
+.badge.info{color:var(--accent);background:var(--t2o-accent-soft)}
+a.cta{display:inline-flex;align-items:center;min-height:var(--t2o-row);padding:6px 14px;border-radius:var(--t2o-radius-control);background:var(--accent);color:var(--t2o-on-accent);font-weight:600;text-decoration:none}
+a.cta:hover{background:var(--t2o-accent-hover)}
+.filter{width:100%;max-width:340px;margin-bottom:10px}
+details .table-scroll{border:0;border-radius:0}
+details{background:var(--panel);border:1px solid var(--line);border-radius:var(--t2o-radius-container)}
+details>summary{cursor:pointer;padding:12px 16px;font-weight:600;user-select:none}
+details[open]>summary{border-bottom:1px solid var(--line)}
+.scroll{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:var(--t2o-radius-container)}
+/* .scroll.tall: for a table with a fixed, small, known-in-advance row count
+   (the capability matrix — one row per configurable capability, ~18 on a
+   real deployment) where the shared 460px cap hides half the rows. Do NOT
+   apply this to the shared .scroll default — that would squeeze every
+   other (variable-length, filterable) scrollable table along with it. */
+.scroll.tall{max-height:75vh}
+.muted{color:var(--muted)}
+.note{color:var(--muted);font-size:12px;margin-top:2px}
+.note.err{color:var(--err)}
+/* The health strip is separate from the time series below it. */
+.rollup{
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px 0;
+  background:var(--t2o-surface);border:1px solid var(--t2o-line);
+  border-radius:var(--t2o-radius-container);padding-block:18px;margin-bottom:18px;
+}
+.rollup .rc{display:flex;flex-direction:column;gap:4px;padding-inline:16px;border-left:1px solid var(--t2o-line);min-width:0}
+.rollup .rc:first-child{border-left:0}
+.rollup .rc .rv{font-size:clamp(19px,1.75vw,28px);font-weight:650;letter-spacing:-.035em;color:var(--t2o-fg);overflow-wrap:anywhere;line-height:1.2}
+.rollup .rc .rk{order:-1;color:var(--t2o-fg-muted);font-size:var(--t2o-fs-sm);font-weight:500}
+.reasons{padding:6px 24px;color:var(--warn);font-size:12px;font-family:var(--mono);
+  border-bottom:1px solid var(--line)}
+#staleBanner{display:none;padding:8px 24px;background:var(--t2o-warn-bg);
+  color:var(--warn);font-size:13px;border-bottom:1px solid var(--line)}
+#staleBanner.show{display:block}
+svg.spark{width:80px;height:22px;vertical-align:middle;display:inline-block}
+/* Full charts */
+.chart{width:100%;height:150px;display:block}
+svg.spark.card{width:100%;height:36px;display:block;margin-top:8px}
+.chart-wrap{position:relative}
+.chart-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
+.chart-legend .lg{display:inline-flex;align-items:center;gap:5px}
+.chart-legend .sw{width:10px;height:3px;border-radius:2px;display:inline-block}
+.chart-tip{position:absolute;display:none;pointer-events:none;background:var(--panel2);
+  border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:11px;
+  font-family:var(--mono);white-space:nowrap;z-index:6;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.outcome{display:inline-flex;gap:2px;align-items:center}
+.outcome i{width:5px;height:14px;border-radius:1px;background:var(--ok);display:inline-block}
+.outcome i.f{background:var(--err)}
+/* Per-collector info affordance (see collectorInfo in JS). */
+.collector-info{position:relative;display:inline-block;margin-left:6px;
+  color:var(--muted);font-size:12px;line-height:1;cursor:help;user-select:none}
+.collector-info:hover,.collector-info:focus{color:var(--accent)}
+.collector-info:focus-visible{outline:2px solid var(--accent);outline-offset:2px;color:var(--accent)}
+.cinfo-tip{position:fixed;left:0;top:0;z-index:50;display:none;width:360px;
+  max-height:340px;overflow:auto;background:var(--panel2);
+  border:1px solid var(--line);border-radius:8px;padding:10px 12px;
+  box-shadow:0 8px 24px rgba(0,0,0,.5);
+  font-weight:400;text-transform:none;letter-spacing:normal;white-space:normal;
+  text-align:left;cursor:auto}
+.collector-info:hover .cinfo-tip,.collector-info:focus .cinfo-tip{display:block}
+.cinfo-purpose{display:block;color:var(--fg);font-size:12px;line-height:1.5}
+.cinfo-metrics{display:block;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.cinfo-m{display:block;margin:7px 0}
+.cinfo-m code{font-size:11px}
+.cinfo-d{display:block;color:var(--muted);font-size:11px;line-height:1.45;margin-top:2px}
+.ex{font-family:var(--mono);font-size:11px;color:var(--muted)}
 #healthBadge{display:inline-flex;align-items:center;gap:5px}#healthBadge::before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%;display:inline-block;background:currentColor}#healthBadge.err::before{border-radius:0;transform:rotate(45deg)}#healthBadge.pending::before{background:transparent;border-style:dashed}
-.reasons,#staleBanner{background:var(--t2o-accent-soft);color:var(--t2o-fg-soft)}
-a.cta{background:transparent;color:var(--t2o-accent);border:1px solid var(--t2o-accent);border-radius:var(--t2o-radius-control);padding:6px 12px}
-a.cta:hover{background:var(--t2o-hover);filter:none}
 .diagnostics{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;border:1px solid var(--t2o-line);background:var(--t2o-surface)}.diagnostics span{font-size:var(--t2o-fs-sm);color:var(--t2o-fg-soft)}.support-bundle{padding:7px 11px;border:1px solid var(--t2o-accent);border-radius:var(--t2o-radius-control);background:var(--t2o-accent);color:var(--t2o-on-accent);font:var(--t2o-fw-semibold) var(--t2o-fs-sm)/1.2 var(--t2o-sans)}
+@media(max-width:1180px){
+  .rollup{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rollup .rc:nth-child(4){border-left:0}
+  .cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:959px){
+  body{padding:0;--gutter:16px}
+  .console-nav{position:static;width:auto;padding:8px var(--gutter) 12px}
+  h1{min-height:36px;margin:0 0 6px;font-size:22px}
+  a.cta,select.ctl{min-height:var(--t2o-row-narrow)}
+  nav.tabs{flex-direction:row;flex-wrap:wrap}
+  .tab-btn{min-height:var(--t2o-row-narrow);gap:8px}
+  table td{height:var(--t2o-row-narrow)}
+  header{gap:8px}
+  .controls button.ctl,#themeToggle,#refreshNow,.filter{min-height:var(--t2o-row-narrow)}
+  #themeToggle{width:var(--t2o-row-narrow)}
+  .controls{margin-left:auto}
+  .rollup .rc .rv{font-size:22px}
+}
+@media(max-width:760px){
+  .rollup{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rollup .rc:nth-child(4){border-left:1px solid var(--t2o-line)}
+  .rollup .rc:nth-child(odd){border-left:0}
+  header .spacer{display:none}
+  header .ver:first-child{flex-basis:100%}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .card .v{font-size:19px}
+  main{padding-block:16px}
+}
+@media(max-width:620px){
+  .tab-btn{flex:1 1 calc(50% - 5px);padding-inline:8px;font-size:14px}
+  header .ver{font-size:12px}
+  .controls{flex-wrap:wrap;margin:0}
+}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
 <script>
   // Apply the persisted theme BEFORE first paint to avoid a flash of the wrong
@@ -318,28 +432,32 @@ a.cta:hover{background:var(--t2o-hover);filter:none}
 </style></noscript>
 </head>
 <body>
+<div class="console-nav">
+<h1>{{.Service.Name}}</h1>
+<nav class="tabs" id="tabs" role="tablist" aria-label="Status sections">
+  <button class="tab-btn" id="tab-overview" data-target="overview" role="tab" aria-controls="panel-overview" aria-selected="true" tabindex="0"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M112,56v48a8,8,0,0,1-8,8H56a8,8,0,0,1-8-8V56a8,8,0,0,1,8-8h48A8,8,0,0,1,112,56Zm88-8H152a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V56A8,8,0,0,0,200,48Zm-96,96H56a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V152A8,8,0,0,0,104,144Zm96,0H152a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V152A8,8,0,0,0,200,144Z" opacity="0.34"></path><path d="M200,136H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,200,136Zm0,64H152V152h48v48ZM104,40H56A16,16,0,0,0,40,56v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,104,40Zm0,64H56V56h48v48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,64H152V56h48v48Zm-96,32H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm0,64H56V152h48v48Z"></path></svg>Overview</button>
+  <button class="tab-btn" id="tab-collectors" data-target="collectors" role="tab" aria-controls="panel-collectors" aria-selected="false" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M224,80l-96,56L32,80l96-56Z" opacity="0.34"></path><path d="M230.91,172A8,8,0,0,1,228,182.91l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,36,169.09l92,53.65,92-53.65A8,8,0,0,1,230.91,172ZM220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09ZM24,80a8,8,0,0,1,4-6.91l96-56a8,8,0,0,1,8.06,0l96,56a8,8,0,0,1,0,13.82l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,24,80Zm23.88,0L128,126.74,208.12,80,128,33.26Z"></path></svg>Collectors</button>
+  <button class="tab-btn" id="tab-api" data-target="api" role="tab" aria-controls="panel-api" aria-selected="false" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M76,124l56,56-29,29a24,24,0,0,1-33.94,0L47,186.91A24,24,0,0,1,47,153ZM209,69.09,186.91,47A24,24,0,0,0,153,47L124,76l56,56,29-29A24,24,0,0,0,209,69.09Z" opacity="0.34"></path><path d="M149.66,138.34a8,8,0,0,0-11.32,0L120,156.69,99.31,136l18.35-18.34a8,8,0,0,0-11.32-11.32L88,124.69,69.66,106.34a8,8,0,0,0-11.32,11.32L64.69,124,41.37,147.31a32,32,0,0,0,0,45.26l5.38,5.37-28.41,28.4a8,8,0,0,0,11.32,11.32l28.4-28.41,5.37,5.38a32,32,0,0,0,45.26,0L132,191.31l6.34,6.35a8,8,0,0,0,11.32-11.32L131.31,168l18.35-18.34A8,8,0,0,0,149.66,138.34Zm-52.29,65a16,16,0,0,1-22.62,0L52.69,181.25a16,16,0,0,1,0-22.62L76,135.31,120.69,180Zm140.29-185a8,8,0,0,0-11.32,0l-28.4,28.41-5.37-5.38a32.05,32.05,0,0,0-45.26,0L124,64.69l-6.34-6.35a8,8,0,0,0-11.32,11.32l80,80a8,8,0,0,0,11.32-11.32L191.31,132l23.32-23.31a32,32,0,0,0,0-45.26l-5.38-5.37,28.41-28.4A8,8,0,0,0,237.66,18.34Zm-34.35,79L180,120.69,135.31,76l23.32-23.31a16,16,0,0,1,22.62,0l22.06,22A16,16,0,0,1,203.31,97.37Z"></path></svg>API</button>
+  <button class="tab-btn" id="tab-capabilities" data-target="capabilities" role="tab" aria-controls="panel-capabilities" aria-selected="false" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M216,48V208a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V48a8,8,0,0,1,8-8H208A8,8,0,0,1,216,48Z" opacity="0.34"></path><path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM224,48V208a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32H208A16,16,0,0,1,224,48ZM208,208V48H48V208H208Z"></path></svg>Capabilities</button>
+  <button class="tab-btn" id="tab-cardinality" data-target="cardinality" role="tab" aria-controls="panel-cardinality" aria-selected="false" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M208,40V208H152V40Z" opacity="0.34"></path><path d="M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z"></path></svg>Cardinality</button>
+  <button class="tab-btn" id="tab-inventory" data-target="inventory" role="tab" aria-controls="panel-inventory" aria-selected="false" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M200,64V80H176a16,16,0,0,0-16,16v80H40a16,16,0,0,1-16-16V64A16,16,0,0,1,40,48H184A16,16,0,0,1,200,64Z" opacity="0.34"></path><path d="M224,72H208V64a24,24,0,0,0-24-24H40A24,24,0,0,0,16,64v96a24,24,0,0,0,24,24H152v8a24,24,0,0,0,24,24h48a24,24,0,0,0,24-24V96A24,24,0,0,0,224,72ZM40,168a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H184a8,8,0,0,1,8,8v8H176a24,24,0,0,0-24,24v72Zm192,24a8,8,0,0,1-8,8H176a8,8,0,0,1-8-8V96a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8Zm-96,16a8,8,0,0,1-8,8H88a8,8,0,0,1,0-16h40A8,8,0,0,1,136,208Zm80-96a8,8,0,0,1-8,8H192a8,8,0,0,1,0-16h16A8,8,0,0,1,216,112Z"></path></svg>Inventory &amp; Catalog</button>
+  <button class="tab-btn" id="tab-config" data-target="config" role="tab" aria-controls="panel-config" aria-selected="false" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M128,80a24,24,0,1,1-24-24A24,24,0,0,1,128,80Zm40,72a24,24,0,1,0,24,24A24,24,0,0,0,168,152Z" opacity="0.34"></path><path d="M40,88H73a32,32,0,0,0,62,0h81a8,8,0,0,0,0-16H135a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16Zm64-24A16,16,0,1,1,88,80,16,16,0,0,1,104,64ZM216,168H199a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16h97a32,32,0,0,0,62,0h17a8,8,0,0,0,0-16Zm-48,24a16,16,0,1,1,16-16A16,16,0,0,1,168,192Z"></path></svg>Config</button>
+</nav>
+</div>
 <header>
-  <h1>{{.Service.Name}}</h1>
   <span class="ver">{{.Service.Version}} · {{.Service.GoVersion}}</span>
   <a class="badge warn" id="updateBadge" href="{{.Update.ReleaseURL}}" target="_blank" rel="noopener noreferrer" title="{{if eq .Update.State "available"}}current {{.Update.CurrentVersion}} · latest {{.Update.LatestVersion}}{{end}}"{{if ne .Update.State "available"}} style="display:none"{{end}}>update available{{if .Update.LatestVersion}}: {{.Update.LatestVersion}}{{end}}</a>
   {{if .Service.Tailnet}}<span class="ver">tailnet {{.Service.Tailnet}}</span>{{end}}
   <span class="spacer"></span>
   {{if .Flows.Enabled}}<a class="cta" href="/flows" title="Explore this tailnet's traffic">Flow view &rarr;</a>{{end}}
   {{if .Events.Enabled}}<a href="/events" title="Explore recent audit and webhook events">events &rarr;</a>{{end}}
-  <button class="ctl" id="themeToggle" title="Toggle light/dark theme" aria-label="Toggle theme">◐</button>
   <span class="badge {{healthClass .Health}}" id="healthBadge" title="{{range .HealthReasons}}{{.}}&#10;{{end}}">{{.Health}}</span>
+  <span class="controls">
+    <button class="ctl" id="themeToggle" title="Toggle light/dark theme" aria-label="Toggle theme">◐</button>
+    <button class="ctl" id="pauseBtn">Pause</button> <a href="#" id="refreshNow">refresh now</a></span>
 </header>
 <div class="reasons" id="healthReasons" role="status"{{if not .HealthReasons}} style="display:none"{{end}}>{{range .HealthReasons}}{{.}} · {{end}}</div>
 <div id="staleBanner" role="alert"></div>
-<nav class="tabs" id="tabs" role="tablist" aria-label="Status sections">
-  <button class="tab-btn" id="tab-overview" data-target="overview" role="tab" aria-controls="panel-overview" aria-selected="true" tabindex="0">Overview</button>
-  <button class="tab-btn" id="tab-collectors" data-target="collectors" role="tab" aria-controls="panel-collectors" aria-selected="false" tabindex="-1">Collectors</button>
-  <button class="tab-btn" id="tab-api" data-target="api" role="tab" aria-controls="panel-api" aria-selected="false" tabindex="-1">API</button>
-  <button class="tab-btn" id="tab-capabilities" data-target="capabilities" role="tab" aria-controls="panel-capabilities" aria-selected="false" tabindex="-1">Capabilities</button>
-  <button class="tab-btn" id="tab-cardinality" data-target="cardinality" role="tab" aria-controls="panel-cardinality" aria-selected="false" tabindex="-1">Cardinality</button>
-  <button class="tab-btn" id="tab-inventory" data-target="inventory" role="tab" aria-controls="panel-inventory" aria-selected="false" tabindex="-1">Inventory &amp; Catalog</button>
-  <button class="tab-btn" id="tab-config" data-target="config" role="tab" aria-controls="panel-config" aria-selected="false" tabindex="-1">Config</button>
-</nav>
 {{if gt (len .Tailnets) 1}}
 <div class="controls" id="tailnetSelectorWrap" style="padding:8px 24px 0;background:var(--bg)">
   <label for="tnSel" class="muted" style="font-size:12px">Tailnet</label>
@@ -398,6 +516,7 @@ a.cta:hover{background:var(--t2o-hover);filter:none}
     {{if gt (len .Tailnets) 1}}
     <div id="tailnets">
     <div class="sub-h">Tailnets ({{len .Tailnets}})</div>
+    <div class="table-scroll" tabindex="0">
     <table>
       <thead><tr><th>Tailnet</th><th>Auth</th><th class="num">Devices</th><th class="num">Collectors</th><th class="num">Failing</th></tr></thead>
       <tbody>
@@ -412,6 +531,7 @@ a.cta:hover{background:var(--t2o-hover);filter:none}
       {{end}}
       </tbody>
     </table>
+    </div>
     <p class="note">Per-tailnet detail is in <a href="/api/status.json"><code>/api/status.json</code></a> under <code>tailnets[]</code>. Use the <strong>Tailnet</strong> selector above to filter the Collectors, API, Cardinality and Inventory tabs to a single tailnet, or pick "All" for the combined view shown here.</p>
     </div>
     {{end}}
@@ -419,6 +539,7 @@ a.cta:hover{background:var(--t2o-hover);filter:none}
 
   <!-- ═══ COLLECTORS ═══ -->
   <section data-tab="collectors" id="panel-collectors" role="tabpanel" aria-labelledby="tab-collectors" tabindex="0">
+    <div class="table-scroll" tabindex="0">
     <table>
       <thead><tr><th>Collector</th><th>Status</th><th class="num">Interval</th><th class="num">Success</th><th>Freshness</th><th class="num">Runs</th><th class="num">Failures</th><th class="num">Next run</th><th class="num">Duration</th><th>Recent</th><th>Last error</th></tr></thead>
       <tbody id="collBody">
@@ -441,6 +562,7 @@ a.cta:hover{background:var(--t2o-hover);filter:none}
       {{end}}
       </tbody>
     </table>
+    </div>
 
     <div class="sub-h">Node-metrics discovery</div>
     {{if .NodeDiscovery.Enabled}}
@@ -449,6 +571,7 @@ a.cta:hover{background:var(--t2o-hover);filter:none}
           {{if .NodeDiscovery.LastOK}}<span class="badge ok">last discovery ok</span>{{else}}<span class="badge err">last discovery failed</span>{{end}}
           {{if .NodeDiscovery.LastDiscovery}}<span class="muted" style="font-weight:400"> at {{.NodeDiscovery.LastDiscovery}}</span>{{end}}
         </summary>
+        <div class="table-scroll" tabindex="0">
         <table>
           <thead><tr><th>Instance</th><th>URL</th><th>Source</th></tr></thead>
           <tbody>
@@ -459,6 +582,7 @@ a.cta:hover{background:var(--t2o-hover);filter:none}
           {{end}}
           </tbody>
         </table>
+        </div>
       </details>
     {{else}}
       <p class="muted">Dynamic discovery is disabled. {{if gt .NodeDiscovery.Static 0}}Scraping {{.NodeDiscovery.Static}} static target(s).{{end}}</p>
@@ -478,7 +602,7 @@ a.cta:hover{background:var(--t2o-hover);filter:none}
         <div class="sub">last <span id="rlLast">{{with .API.RateLimit}}{{.LastSeen}}{{end}}</span></div>
       </div>
     </div>
-    <div class="scroll">
+    <div class="scroll" tabindex="0">
     <table>
       <thead><tr><th>Endpoint</th><th class="num">Requests</th><th class="num">Errors</th><th class="num">Retries</th><th class="num">429s</th><th class="num">Last status</th><th class="num">Latency</th><th>Last error</th></tr></thead>
       <tbody id="apiBody">
@@ -549,16 +673,18 @@ a.cta:hover{background:var(--t2o-hover);filter:none}
 
       {{if .Cardinality.Alerts}}
       <div class="sub-h">Active alerts</div>
+      <div class="table-scroll" tabindex="0">
       <table style="margin-bottom:8px"><tbody id="cardAlertsBody">
         {{range .Cardinality.Alerts}}
         <tr><td><span class="badge {{.Level}}">{{.Level}}</span></td><td><code>{{.Metric}}</code></td><td class="num">{{.Count}} series</td></tr>
         {{end}}
       </tbody></table>
+      </div>
       {{end}}
 
       <div class="sub-h">Top metrics by series</div>
-      <input class="filter" type="text" placeholder="Filter metrics…" oninput="filterTable(this,'cardTable')">
-      <div class="scroll">
+      <input class="filter" type="text" aria-label="Filter metrics" placeholder="Filter metrics…" oninput="filterTable(this,'cardTable')">
+      <div class="scroll" tabindex="0">
       <table id="cardTable">
         <thead><tr><th>Metric</th><th>Prometheus name</th><th class="num">Series</th></tr></thead>
         <tbody id="cardSeriesBody">
@@ -571,7 +697,7 @@ a.cta:hover{background:var(--t2o-hover);filter:none}
 
       {{if .Cardinality.Labels}}
       <div class="sub-h">High-cardinality labels</div>
-      <div class="scroll">
+      <div class="scroll" tabindex="0">
       <table id="labelTable">
         <thead><tr><th>Label</th><th class="num">Distinct values</th><th>Top metrics (example values)</th></tr></thead>
         <tbody id="cardLabelsBody">
@@ -590,8 +716,8 @@ a.cta:hover{background:var(--t2o-hover);filter:none}
       {{if .Cardinality.Growth}}
       <div class="sub-h">Growth (change over retained window)</div>
       {{if gt (len .Tailnets) 1}}<p class="note">Combined across all tailnets (global) — the retained-history trend is not tracked per tailnet.</p>{{end}}
-      <input class="filter" type="text" placeholder="Filter metrics…" oninput="filterTable(this,'growthTable')">
-      <div class="scroll">
+      <input class="filter" type="text" aria-label="Filter metrics" placeholder="Filter metrics…" oninput="filterTable(this,'growthTable')">
+      <div class="scroll" tabindex="0">
       <table id="growthTable">
         <thead><tr><th>Metric</th><th class="num">Current</th><th class="num">Change</th></tr></thead>
         <tbody>
@@ -613,8 +739,8 @@ a.cta:hover{background:var(--t2o-hover);filter:none}
   <section data-tab="inventory" id="panel-inventory" role="tabpanel" aria-labelledby="tab-inventory" tabindex="0">
     {{if .Devices}}
     <div class="sub-h">Devices (<span id="devCount">{{len .Devices}}</span>)</div>
-    <input class="filter" type="text" placeholder="Filter devices…" oninput="filterTable(this,'devTable')">
-    <div class="scroll">
+    <input class="filter" type="text" aria-label="Filter devices" placeholder="Filter devices…" oninput="filterTable(this,'devTable')">
+    <div class="scroll" tabindex="0">
     <table id="devTable">
       <thead><tr><th>Name</th><th>OS</th><th>User</th><th>Addresses</th><th>Tags</th><th>External</th></tr></thead>
       <tbody id="devBody">
@@ -638,6 +764,7 @@ a.cta:hover{background:var(--t2o-hover);filter:none}
     <div class="card warn2" id="flowFailures" style="margin-bottom:12px">
       <div class="k">Flow view disabled</div>
       <div class="sub">A persistent flow store is configured but did not open, so flow history is unavailable. This is not the same as switching the flow view off.</div>
+      <div class="table-scroll" tabindex="0">
       <table style="margin-top:8px">
         <thead><tr><th>Tailnet</th><th>Why</th></tr></thead>
         <tbody id="flowFailuresBody">
@@ -646,6 +773,7 @@ a.cta:hover{background:var(--t2o-hover);filter:none}
           {{end}}
         </tbody>
       </table>
+      </div>
     </div>
     {{end}}
     {{if .Flows.Enabled}}
@@ -716,8 +844,8 @@ a.cta:hover{background:var(--t2o-hover);filter:none}
     {{end}}
 
     <div class="sub-h">Metrics catalog ({{len .Metrics}})</div>
-    <input class="filter" type="text" placeholder="Filter metrics…" oninput="filterTable(this,'metricsTable')">
-    <div class="scroll">
+    <input class="filter" type="text" aria-label="Filter metrics" placeholder="Filter metrics…" oninput="filterTable(this,'metricsTable')">
+    <div class="scroll" tabindex="0">
     <table id="metricsTable">
       <thead><tr><th>Name</th><th>Prometheus name</th><th>Type</th><th>Unit</th><th>Group</th>{{if .Service.SelfObs}}<th class="num">Series</th>{{end}}<th>Attributes</th></tr></thead>
       <tbody>
@@ -737,8 +865,8 @@ a.cta:hover{background:var(--t2o-hover);filter:none}
     </div>
 
     <div class="sub-h">Log events ({{len .LogEvents}})</div>
-    <input class="filter" type="text" placeholder="Filter log events…" oninput="filterTable(this,'logsTable')">
-    <div class="scroll">
+    <input class="filter" type="text" aria-label="Filter log events" placeholder="Filter log events…" oninput="filterTable(this,'logsTable')">
+    <div class="scroll" tabindex="0">
     <table id="logsTable">
       <thead><tr><th>Event</th><th>Severity</th><th>Group</th><th>Attributes</th></tr></thead>
       <tbody>
@@ -767,6 +895,7 @@ a.cta:hover{background:var(--t2o-hover);filter:none}
     <h3 id="durableState" style="margin-top:18px">Durable state</h3>
     <div class="sub">The effective stores for poll cursors and restart-stable semantic evidence. A
       configured file store running in memory is degraded and will lose that class of state on restart.</div>
+    <div class="table-scroll" tabindex="0">
     <table style="margin-top:8px">
       <thead><tr><th>State class</th><th>State</th><th>Configured mode</th><th>Effective mode</th><th>Path</th><th>Reason</th></tr></thead>
       <tbody>
@@ -784,10 +913,12 @@ a.cta:hover{background:var(--t2o-hover);filter:none}
         {{end}}
       </tbody>
     </table>
+    </div>
     <h3 style="margin-top:18px">Configuration advisories</h3>
     <div class="sub">Non-fatal warnings from <code>Config.Warnings()</code> — the same set
       <code>tailscale2otel_config_warnings_ratio</code> counts. They never block startup.
       An empty list is the healthy state.</div>
+    <div class="table-scroll" tabindex="0">
     <table style="margin-top:8px">
       <thead><tr><th>Setting</th><th>Advisory</th></tr></thead>
       <tbody id="advisoriesBody">
@@ -801,6 +932,7 @@ a.cta:hover{background:var(--t2o-hover);filter:none}
         {{end}}
       </tbody>
     </table>
+    </div>
 
     <h3 style="margin-top:18px">OTLP delivery{{if gt (len .Tailnets) 1}} <span class="muted" style="font-size:12px;font-weight:400">(global)</span>{{end}}</h3>
     <div class="sub">What the exporters actually <em>shipped</em>, per signal — as opposed to what was
@@ -808,6 +940,7 @@ a.cta:hover{background:var(--t2o-hover);filter:none}
       <em>degraded</em> but deliberately does not affect <code>/readyz</code>: a backend outage is
       not a reason to pull every replica out of rotation.{{if gt (len .Tailnets) 1}} One process-wide
       exporter per signal serves every tailnet, so this is never per-tailnet data.{{end}}</div>
+    <div class="table-scroll" tabindex="0">
     <table style="margin-top:8px">
       <thead><tr><th>Signal</th><th>State</th><th class="num">Exports</th><th class="num">Failures</th><th>Last success</th><th>Last failure</th><th class="num">Last duration</th><th>Error class</th><th>Collection clock / retention</th></tr></thead>
       <tbody id="deliveryBody">
@@ -826,12 +959,14 @@ a.cta:hover{background:var(--t2o-hover);filter:none}
         {{end}}
       </tbody>
     </table>
+    </div>
 
     <h3 style="margin-top:18px">Components{{if gt (len .Tailnets) 1}} <span class="muted" style="font-size:12px;font-weight:400">(global)</span>{{end}}</h3>
     <div class="sub">The long-running subsystems behind <code>/readyz</code>. A failure here is what
       makes the health badge above say <em>degraded</em> and the readiness probe answer 503.{{if gt (len .Tailnets) 1}} These
       are process-wide (admin/metrics listeners, receivers, the ingress WAL) and are never scoped to
       one tailnet.{{end}}</div>
+    <div class="table-scroll" tabindex="0">
     <table style="margin-top:8px">
       <thead><tr><th>Component</th><th>State</th><th>Reason</th></tr></thead>
       <tbody id="componentsBody">
@@ -844,6 +979,8 @@ a.cta:hover{background:var(--t2o-hover);filter:none}
         {{end}}
       </tbody>
     </table>
+    </div>
+    <div class="table-scroll" tabindex="0">
     <table style="margin-top:12px">
       <tbody>
         <tr><td>Enabled collectors</td><td class="mono">{{range .Config.EnabledCollectors}}<code>{{.}}</code> {{end}}</td></tr>
@@ -859,6 +996,7 @@ a.cta:hover{background:var(--t2o-hover);filter:none}
         {{if .Dedup}}<tr><td>Dedup sets</td><td class="mono">{{range .Dedup}}{{.Name}} {{.Len}}/{{.Capacity}} &nbsp;{{end}}</td></tr>{{end}}
       </tbody>
     </table>
+    </div>
     <p class="note" style="margin-top:12px">Download the redacted effective config: <a href="/api/config.json"><code>/api/config.json</code></a></p>
     <div class="sub-h">Diagnostics</div>
     <div class="diagnostics">
@@ -872,7 +1010,6 @@ a.cta:hover{background:var(--t2o-hover);filter:none}
 <footer>
   Generated at <span id="generatedAt">{{.GeneratedAt}}</span> ·
   <a href="/api/status.json">JSON</a> ·
-  <span class="controls"><button class="ctl" id="pauseBtn">Pause</button> <a href="#" id="refreshNow">refresh now</a></span> ·
   updated <span id="updatedAgo">just now</span> ·
   <noscript>static snapshot (enable JavaScript for live updates &amp; charts)</noscript>
 </footer>
@@ -971,12 +1108,21 @@ function handleTabsKeydown(ev){
   }
 }
 function initTabs(){
+  var matrix=document.querySelector('.scroll.tall');
+  if(matrix) matrix.tabIndex=0;
   var btns = document.querySelectorAll('#tabs .tab-btn');
   for (var i=0;i<btns.length;i++){
     (function(b){ b.addEventListener('click', function(){ showTab(b.getAttribute('data-target')); }); })(btns[i]);
   }
   var tabs = document.getElementById('tabs');
-  if(tabs) tabs.addEventListener('keydown', handleTabsKeydown);
+  if(tabs){
+    tabs.addEventListener('keydown', handleTabsKeydown);
+    function syncOrientation(){
+      tabs.setAttribute('aria-orientation',getComputedStyle(tabs).flexDirection==='column'?'vertical':'horizontal');
+    }
+    syncOrientation();
+    window.addEventListener('resize',syncOrientation);
+  }
   var initial = (location.hash||'').replace('#','');
   var valid = document.querySelector('section[data-tab="'+initial+'"]');
   showTab(valid ? initial : 'overview');

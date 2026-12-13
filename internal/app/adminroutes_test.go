@@ -55,6 +55,7 @@ func TestAdminRoutes_AreActuallyRegistered(t *testing.T) {
 		"/api/cardinality.json",
 		"/api/config.json",
 		"/api/support-bundle.zip",
+		"/_static/fonts/space-grotesk-latin.woff2",
 		"/_static/fonts/hanken-grotesk-latin.woff2",
 		"/flows",
 		"/api/flows.json",
@@ -86,6 +87,9 @@ func TestAdminFontRouteServesOnlyTheEmbeddedBundle(t *testing.T) {
 		wantStatus  int
 		contentType string
 	}{
+		{"/_static/fonts/space-grotesk-latin.woff2", http.StatusOK, "font/woff2"},
+		{"/_static/fonts/space-grotesk-latin-ext.woff2", http.StatusOK, "font/woff2"},
+		{"/_static/fonts/space-grotesk-vietnamese.woff2", http.StatusOK, "font/woff2"},
 		{"/_static/fonts/hanken-grotesk-latin.woff2", http.StatusOK, "font/woff2"},
 		{"/_static/fonts/unknown.woff2", http.StatusNotFound, "text/plain; charset=utf-8"},
 	} {

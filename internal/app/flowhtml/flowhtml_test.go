@@ -520,6 +520,8 @@ func TestRender_TimelineAndTopologyChartsAreAccessible(t *testing.T) {
 	for _, want := range []string{
 		`<svg class="chart" id="timeline" preserveAspectRatio="none" role="img" aria-label="Traffic over time">`,
 		`<svg id="topo" role="img" aria-label="Device topology graph">`,
+		// Interactive nodes must stay available to assistive technology.
+		`svg.setAttribute("role", nodeStats.length ? "group" : "img");`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("rendered page missing %q", want)
@@ -557,6 +559,8 @@ func TestRender_TableRowSelectionIsKeyboardOperable(t *testing.T) {
 		`tr.setAttribute("role", "button");`,
 		`tr.setAttribute("aria-pressed", r.selected ? "true" : "false");`,
 		`if (r.label) tr.setAttribute("aria-label", r.label);`,
+		`row.label += " " + row.cells.slice(1).map(function(c){ return c.text; }).join(" ");`,
+		`if (r.pick) tr.append(" ");`,
 		`if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); r.pick(); }`,
 	} {
 		if !strings.Contains(out, want) {
@@ -602,6 +606,10 @@ func TestRender_MatrixCellsAreKeyboardOperable(t *testing.T) {
 	out := render(t, samplePage())
 	for _, want := range []string{
 		`div.tabIndex = 0;`,
+		`div.setAttribute("aria-label", div.textContent + ", " + label(r) + " to " + label(c)`,
+		`var f = Math.sqrt(v / maxV);`,
+		`var intensity = hot ? 84 + 16 * (f - split) / (1 - split) : 6 + 25 * f / split;`,
+		`.cell.hot{color:var(--t2o-on-accent)}`,
 		`div.setAttribute("role", "button");`,
 		`div.setAttribute("aria-pressed", picked ? "true" : "false");`,
 		`if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); pickCell(r, c); }`,
