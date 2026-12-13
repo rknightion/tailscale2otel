@@ -1,0 +1,177 @@
+/* Orbit v3 for embedded 2otel consoles. Values from @m7kni/tokens.
+   Keep the same --t2o-* names across products and the page self-contained. */
+:root{
+  --t2o-sans:"Space Grotesk",system-ui,sans-serif;
+  --t2o-mono:"Space Grotesk",ui-monospace,monospace;
+  --t2o-fs-2xs:11px;
+  --t2o-fs-xs:12px;
+  --t2o-fs-sm:13px;
+  --t2o-fs-md:14px;
+  --t2o-fs-lg:15px;
+  --t2o-fs-xl:18px;
+  --t2o-fs-2xl:24px;
+  --t2o-fw-regular:400;
+  --t2o-fw-medium:500;
+  --t2o-fw-semibold:600;
+  --t2o-fw-bold:700;
+  --t2o-tracking-label:0.01em;
+  --t2o-space-1:4px;
+  --t2o-space-2:8px;
+  --t2o-space-3:12px;
+  --t2o-space-4:16px;
+  --t2o-space-5:20px;
+  --t2o-space-6:24px;
+  --t2o-radius-status:6px;
+  --t2o-radius-control:8px;
+  --t2o-radius-group:12px;
+  --t2o-radius-container:16px;
+  --t2o-radius-overlay:16px;
+  --t2o-row:36px;
+  --t2o-row-narrow:44px;
+  --t2o-dur-fast:120ms;
+  --t2o-dur-base:160ms;
+  --t2o-ease:cubic-bezier(0.22,0.74,0.3,1);
+  --t2o-tx:var(--t2o-accent);
+  --t2o-rx:var(--t2o-fg);
+  --t2o-bg:#ffffff;
+  --t2o-surface:#ffffff;
+  --t2o-raised:#ffffff;
+  --t2o-hover:#eef5f5;
+  --t2o-selected:#d3f3ec;
+  --t2o-track:#bbd5d4;
+  --t2o-fg:#102e2e;
+  --t2o-fg-soft:#405860;
+  --t2o-fg-muted:#405d5d;
+  --t2o-fg-faint:#667f79;
+  --t2o-accent:#00645c;
+  --t2o-accent-hover:#004c50;
+  --t2o-accent-soft:#d3f3ec;
+  --t2o-on-accent:#ffffff;
+  --t2o-line:#d0e2e2;
+  --t2o-line-strong:#667f79;
+  --t2o-ok:#155d3a;
+  --t2o-warn:#7c4304;
+  --t2o-fail:#a02b21;
+  --t2o-ok-bg:#e2f6ec;
+  --t2o-warn-bg:#fff0d6;
+  --t2o-fail-bg:#ffebe7;
+  --t2o-nav:#003f40;
+  --t2o-on-nav:#ffffff;
+  --t2o-nav-selected:#8cebd2;
+  --t2o-on-nav-selected:#003532;
+  --t2o-action:#ffbf47;
+  --t2o-on-action:#332100;
+}
+
+/* No stored preference follows the OS. The default is light. */
+@media (prefers-color-scheme: dark){
+:root:not([data-theme]){
+  --t2o-bg:#07191c;
+  --t2o-surface:#10282b;
+  --t2o-raised:#1b3439;
+  --t2o-hover:#163335;
+  --t2o-selected:#143d3d;
+  --t2o-track:#335557;
+  --t2o-fg:#f6fcf3;
+  --t2o-fg-soft:#d6efeb;
+  --t2o-fg-muted:#b4cdc8;
+  --t2o-fg-faint:#7b9993;
+  --t2o-accent:#65e6cb;
+  --t2o-accent-hover:#8cebd2;
+  --t2o-accent-soft:#143d3d;
+  --t2o-on-accent:#07191c;
+  --t2o-line:#25484b;
+  --t2o-line-strong:#7b9993;
+  --t2o-ok:#94e6b4;
+  --t2o-warn:#ffcf8a;
+  --t2o-fail:#ffad9f;
+  --t2o-ok-bg:#103e32;
+  --t2o-warn-bg:#462f16;
+  --t2o-fail-bg:#4f2526;
+  --t2o-nav:#002e32;
+  --t2o-on-nav:#ffffff;
+  --t2o-nav-selected:#8cebd2;
+  --t2o-on-nav-selected:#003532;
+  --t2o-action:#ffbf47;
+  --t2o-on-action:#332100;
+}
+}
+:root[data-theme="light"]{
+  --t2o-bg:#ffffff;
+  --t2o-surface:#ffffff;
+  --t2o-raised:#ffffff;
+  --t2o-hover:#eef5f5;
+  --t2o-selected:#d3f3ec;
+  --t2o-track:#bbd5d4;
+  --t2o-fg:#102e2e;
+  --t2o-fg-soft:#405860;
+  --t2o-fg-muted:#405d5d;
+  --t2o-fg-faint:#667f79;
+  --t2o-accent:#00645c;
+  --t2o-accent-hover:#004c50;
+  --t2o-accent-soft:#d3f3ec;
+  --t2o-on-accent:#ffffff;
+  --t2o-line:#d0e2e2;
+  --t2o-line-strong:#667f79;
+  --t2o-ok:#155d3a;
+  --t2o-warn:#7c4304;
+  --t2o-fail:#a02b21;
+  --t2o-ok-bg:#e2f6ec;
+  --t2o-warn-bg:#fff0d6;
+  --t2o-fail-bg:#ffebe7;
+  --t2o-nav:#003f40;
+  --t2o-on-nav:#ffffff;
+  --t2o-nav-selected:#8cebd2;
+  --t2o-on-nav-selected:#003532;
+  --t2o-action:#ffbf47;
+  --t2o-on-action:#332100;
+}
+:root[data-theme="dark"]{
+  --t2o-bg:#07191c;
+  --t2o-surface:#10282b;
+  --t2o-raised:#1b3439;
+  --t2o-hover:#163335;
+  --t2o-selected:#143d3d;
+  --t2o-track:#335557;
+  --t2o-fg:#f6fcf3;
+  --t2o-fg-soft:#d6efeb;
+  --t2o-fg-muted:#b4cdc8;
+  --t2o-fg-faint:#7b9993;
+  --t2o-accent:#65e6cb;
+  --t2o-accent-hover:#8cebd2;
+  --t2o-accent-soft:#143d3d;
+  --t2o-on-accent:#07191c;
+  --t2o-line:#25484b;
+  --t2o-line-strong:#7b9993;
+  --t2o-ok:#94e6b4;
+  --t2o-warn:#ffcf8a;
+  --t2o-fail:#ffad9f;
+  --t2o-ok-bg:#103e32;
+  --t2o-warn-bg:#462f16;
+  --t2o-fail-bg:#4f2526;
+  --t2o-nav:#002e32;
+  --t2o-on-nav:#ffffff;
+  --t2o-nav-selected:#8cebd2;
+  --t2o-on-nav-selected:#003532;
+  --t2o-action:#ffbf47;
+  --t2o-on-action:#332100;
+}
+
+/* Compatibility aliases for the embedded chart and table renderers. */
+:root{
+  --bg:var(--t2o-bg);
+  --panel:var(--t2o-surface);
+  --panel2:var(--t2o-raised);
+  --line:var(--t2o-line);
+  --fg:var(--t2o-fg);
+  --muted:var(--t2o-fg-muted);
+  --accent:var(--t2o-accent);
+  --ok:var(--t2o-ok);
+  --warn:var(--t2o-warn);
+  --err:var(--t2o-fail);
+  --pending:var(--t2o-fg-muted);
+  --grid:var(--t2o-line);
+  --tx:var(--t2o-tx);
+  --rx:var(--t2o-rx);
+  --mono:var(--t2o-mono);
+}
