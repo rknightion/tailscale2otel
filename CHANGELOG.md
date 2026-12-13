@@ -1,5 +1,19 @@
 # Changelog
 
+## [5.6.0](https://github.com/rknightion/tailscale2otel/compare/v5.5.0...v5.6.0) (2026-12-13)
+
+
+### Features
+
+* **ui:** adopt Orbit across status, event and flow views ([#1441](https://github.com/rknightion/tailscale2otel/issues/1441)) ([65222ab](https://github.com/rknightion/tailscale2otel/commit/65222ab2274fafb5bec118f2ba6e0efafe7c3d63))
+
+
+### Bug Fixes
+
+* **deps:** update module github.com/oschwald/maxminddb-golang/v2 to v2.10.0 ([#1435](https://github.com/rknightion/tailscale2otel/issues/1435)) ([17c11e2](https://github.com/rknightion/tailscale2otel/commit/17c11e217a0458d6cd91025cef763b4c109d30a9))
+* **deps:** update module github.com/prometheus/prometheus to v0.317.0 ([#1419](https://github.com/rknightion/tailscale2otel/issues/1419)) ([470ec06](https://github.com/rknightion/tailscale2otel/commit/470ec060aa0ce8c771138cbf49b93b1e5abe2ef2))
+* **deps:** update module google.golang.org/grpc to v1.86.0 ([#1421](https://github.com/rknightion/tailscale2otel/issues/1421)) ([5726f09](https://github.com/rknightion/tailscale2otel/commit/5726f09f53a746313f6a7ffc08a0720b160acf0f))
+
 ## [5.5.0](https://github.com/rknightion/tailscale2otel/compare/v5.4.0...v5.5.0) (2026-12-11)
 
 
