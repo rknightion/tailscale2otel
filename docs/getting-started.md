@@ -64,17 +64,17 @@ Every route needs:
 ## Configuration starters
 
 The repository includes small, delivery-specific starters under
-[`examples/config/`](../examples/config/). Use
-[`headscale.yaml`](../examples/config/headscale.yaml) for a self-hosted Headscale control plane;
+[`examples/config/`](https://github.com/rknightion/tailscale2otel/tree/main/examples/config). Use
+[`headscale.yaml`](https://github.com/rknightion/tailscale2otel/blob/main/examples/config/headscale.yaml) for a self-hosted Headscale control plane;
 it keeps the API key empty and documents the environment or mounted-file form. Use
-[`multi-tailnet.yaml`](../examples/config/multi-tailnet.yaml) for MSP mode; the `tailnets:` list is
+[`multi-tailnet.yaml`](https://github.com/rknightion/tailscale2otel/blob/main/examples/config/multi-tailnet.yaml) for MSP mode; the `tailnets:` list is
 file-defined and each entry has its own OAuth identity, with a name-keyed environment overlay for
-the secret. The existing [Grafana Cloud](../examples/config/grafana-cloud-otlp.yaml),
-[Prometheus](../examples/config/prometheus-only.yaml), and
-[stdout](../examples/config/stdout.yaml) starters cover the delivery choices below.
+the secret. The existing [Grafana Cloud](https://github.com/rknightion/tailscale2otel/blob/main/examples/config/grafana-cloud-otlp.yaml),
+[Prometheus](https://github.com/rknightion/tailscale2otel/blob/main/examples/config/prometheus-only.yaml), and
+[stdout](https://github.com/rknightion/tailscale2otel/blob/main/examples/config/stdout.yaml) starters cover the delivery choices below.
 
 All starters are hand-maintained examples, not copies of the exhaustive
-[`config.example.yaml`](../config.example.yaml). Keep their secret fields empty and run
+[`config.example.yaml`](https://github.com/rknightion/tailscale2otel/blob/main/config.example.yaml). Keep their secret fields empty and run
 `-validate` followed by `-preflight` after supplying real credentials.
 
 ## Tailscale authentication
