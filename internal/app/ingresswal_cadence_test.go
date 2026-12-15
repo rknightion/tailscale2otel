@@ -363,15 +363,15 @@ func cadenceLatestTotalWhere(signals []cadenceRuntimeSignal, name string, keep f
 	return total
 }
 
+// cadenceAttrs decodes a point's attribute set. The stdout exporters encode it
+// with the OpenTelemetry representation for non-OTLP protocols: one JSON object
+// keyed by attribute name, not a list of key and typed value.
 func cadenceAttrs(raw json.RawMessage) map[string]string {
-	var kvs []struct {
-		Key   string
-		Value struct{ Value any }
-	}
+	var kvs map[string]any
 	_ = json.Unmarshal(raw, &kvs)
 	out := make(map[string]string, len(kvs))
-	for _, kv := range kvs {
-		out[kv.Key] = fmt.Sprint(kv.Value.Value)
+	for key, value := range kvs {
+		out[key] = fmt.Sprint(value)
 	}
 	return out
 }
@@ -393,9 +393,10 @@ func cadenceLogs(signals []cadenceRuntimeSignal) []cadenceLog {
 		if signal.EventName == "" {
 			continue
 		}
-		var body struct{ Value any }
+		// The body is the bare JSON value (non-OTLP representation).
+		var body any
 		_ = json.Unmarshal(signal.Body, &body)
-		result = append(result, cadenceLog{EventName: signal.EventName, Body: fmt.Sprint(body.Value)})
+		result = append(result, cadenceLog{EventName: signal.EventName, Body: fmt.Sprint(body)})
 	}
 	return result
 }
