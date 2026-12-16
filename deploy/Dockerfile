@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- build ----
-FROM golang:1.27.5-alpine@sha256:cf40e1b34de12ac6ed54971f02603801f1ae6071e4cf469d34af8b5f7ac5be3b AS build
+FROM golang:1.27.5-alpine@sha256:5f45016684b61f62471a0fb44e9f5db16a4583df2cd2897c8e601123415c124d AS build
 # Refresh trust before downloading modules: the upstream Go image predates the
 # eMudhra intermediate distrust in Alpine's 20261020-r0 CA bundle.
 RUN apk upgrade --no-cache ca-certificates ca-certificates-bundle
