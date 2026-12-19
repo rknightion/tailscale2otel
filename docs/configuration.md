@@ -615,6 +615,11 @@ only cadence knob is `otlp.metric_interval`. `0` / `0s` on any field means "leav
 Applies only when `otlp.protocol` is `stdout`, which is a **debugging sink** - no reliability or
 rotation promise.
 
+Log and metric resources and metric point attributes are JSON objects keyed by attribute name. Log
+record attributes are arrays of single-key objects, and log bodies are JSON values. Trace resources
+use a list of key/value entries. If you parse stdout from an older release, update your parser for
+these shapes; otherwise it may fail to read log and metric output.
+
 | Key | Default | Description |
 |-----|---------|-------------|
 | `otlp.stdout.metric_interval` | `5s` | Metric push cadence for the stdout sink - short so a debug run doesn't wait 60s to see a metric. Logs and spans print synchronously regardless. `0` uses the built-in stdout default. |
@@ -2224,6 +2229,12 @@ cannot be overridden here, and `service.version` stays off the metrics Resource 
 `docs/metrics.md`). `tailscale.tailnet` and `tailscale2otel.provider` are per-signal attributes, not
 Resource attributes (see the [`otlp`](#otlp-the-otlp-exporter) telemetry-identity note above), and are
 refused as custom keys for the same reason.
+
+The log Resource does not automatically include OS, telemetry SDK or process attributes. It retains
+service identity, configured enrichment and `host.name` when the hostnames privacy filter permits
+it. Metrics and traces retain the OS, SDK and process detectors. If your log queries or dashboards
+use those automatically detected attributes, update them to use metric `target_info` or trace
+resources where available; otherwise those log fields will be absent.
 
 | Key | Default | Description |
 |-----|---------|-------------|
