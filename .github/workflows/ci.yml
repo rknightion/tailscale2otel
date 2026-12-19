@@ -176,14 +176,14 @@ jobs:
 
       - name: golangci-lint (.)
         if: ${{ !cancelled() && steps.pins.outcome == 'success' }}
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           version: ${{ steps.pins.outputs.golangci }}
           working-directory: .
 
       - name: golangci-lint (tools/configcheck)
         if: ${{ !cancelled() && steps.pins.outcome == 'success' }}
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           version: ${{ steps.pins.outputs.golangci }}
           working-directory: tools/configcheck
@@ -191,7 +191,7 @@ jobs:
 
       - name: golangci-lint (tools/metricscatalog)
         if: ${{ !cancelled() && steps.pins.outcome == 'success' }}
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           version: ${{ steps.pins.outputs.golangci }}
           working-directory: tools/metricscatalog
@@ -199,7 +199,7 @@ jobs:
 
       - name: golangci-lint (tools/apidrift)
         if: ${{ !cancelled() && steps.pins.outcome == 'success' }}
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           version: ${{ steps.pins.outputs.golangci }}
           working-directory: tools/apidrift
@@ -207,7 +207,7 @@ jobs:
 
       - name: golangci-lint (tools/promqlcheck)
         if: ${{ !cancelled() && steps.pins.outcome == 'success' }}
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           version: ${{ steps.pins.outputs.golangci }}
           working-directory: tools/promqlcheck
