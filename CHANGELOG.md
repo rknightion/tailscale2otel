@@ -1,5 +1,16 @@
 # Changelog
 
+## [5.6.1](https://github.com/rknightion/tailscale2otel/compare/v5.6.0...v5.6.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **deps:** update go dependencies ([#1448](https://github.com/rknightion/tailscale2otel/issues/1448)) ([cbd2f9e](https://github.com/rknightion/tailscale2otel/commit/cbd2f9ec20e64e5de0ef592cc2a3e81a866cbdba))
+* **deps:** update go dependencies to v0.38.0 ([#1474](https://github.com/rknightion/tailscale2otel/issues/1474)) ([80e0b6f](https://github.com/rknightion/tailscale2otel/commit/80e0b6fd828e83041dd5e67386af9c474ec1af74))
+* **deps:** update module github.com/klauspost/compress to v1.21.0 ([#1445](https://github.com/rknightion/tailscale2otel/issues/1445)) ([957b9dc](https://github.com/rknightion/tailscale2otel/commit/957b9dc4355ee04072cf481024905e1d55982148))
+* **deps:** update module tailscale.com/client/tailscale/v2 to v2.13.0 ([#1447](https://github.com/rknightion/tailscale2otel/issues/1447)) ([7cd0f8f](https://github.com/rknightion/tailscale2otel/commit/7cd0f8f990607648a3823c2ebfdfb8d3f44fc102))
+* **deps:** update OpenTelemetry Go to 1.48.0 and stdoutlog to v1 ([#1453](https://github.com/rknightion/tailscale2otel/issues/1453)) ([b82fb8c](https://github.com/rknightion/tailscale2otel/commit/b82fb8c33bff3d26475db486419f1c5219a5dcd6))
+
 ## [5.6.0](https://github.com/rknightion/tailscale2otel/compare/v5.5.0...v5.6.0) (2026-12-13)
 
 
