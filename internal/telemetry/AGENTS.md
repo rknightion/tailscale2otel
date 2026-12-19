@@ -24,9 +24,12 @@ Grafana Cloud promotes the entire `service.*` resource namespace to every metric
 **Never put build/deploy-varying values on the metrics Resource** (old and new series transiently
 coexist on redeploy, doubling sums).
 
-- `buildResource(ctx, opts, includeServiceVersion)` passes `false` for metrics and `true` for logs
-  and traces. Traces intentionally keep `service.version` (accepted for Tempo RED canarying; do
-  not remove it from the resource builder).
+- `buildResource(ctx, opts, signal)` builds three signal-specific resources: `resourceMetrics`
+  omits `service.version` (#187) and keeps static OS/SDK/process detectors (for `target_info`);
+  `resourceTraces` keeps `service.version` (accepted for Tempo RED canarying) and those detectors;
+  `resourceLogs` keeps `service.version`, enrichment and `host.name` (subject to the hostnames
+  PII gate) but omits static OS/SDK/process detectors so high-volume flow logs do not repeat
+  boilerplate structured metadata on every record.
 - Version lives on `tailscale2otel.build_info` under key `version` (not `service.version`); join
   with `group_left` **on `job`, not `instance`** because `build_info` is on the process provider.
 - Keep `reservedPromotedLabels` (`resource.go`) aligned with the metrics resource (excluding

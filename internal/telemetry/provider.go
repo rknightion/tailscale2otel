@@ -260,16 +260,18 @@ func NewProvider(ctx context.Context, opts Options) (*Provider, error) {
 		}
 		opts.StdoutWriter = &lockedWriter{w: w}
 	}
-	// Two resources by design: metrics OMIT service.version (see buildResource —
-	// it would become a per-series service_version label on Grafana Cloud and churn
-	// the whole series set every redeploy, #187), logs/traces KEEP it. Everything
-	// else (service.name, service.instance.id, host/os/process detectors) is
-	// identical.
-	metricRes, err := buildResource(ctx, opts, false)
+	// Three resources by design (see buildResource):
+	// - metrics omit service.version (#187) and keep OS/SDK/process detectors
+	//   (land once on target_info).
+	// - logs keep service.version and host.name but omit static OS/SDK/process
+	//   detectors so high-volume flow logs do not repeat boilerplate structured
+	//   metadata on every record.
+	// - traces keep service.version and OS/SDK/process detectors.
+	metricRes, err := buildResource(ctx, opts, resourceMetrics)
 	if err != nil {
 		return nil, fmt.Errorf("build metrics resource: %w", err)
 	}
-	logRes, err := buildResource(ctx, opts, true)
+	logRes, err := buildResource(ctx, opts, resourceLogs)
 	if err != nil {
 		return nil, fmt.Errorf("build logs resource: %w", err)
 	}
@@ -336,6 +338,10 @@ func NewProvider(ctx context.Context, opts Options) (*Provider, error) {
 	var tp *sdktrace.TracerProvider
 	var spanCounter *observingSpanExporter
 	if opts.TracingEnabled {
+		traceRes, err := buildResource(ctx, opts, resourceTraces)
+		if err != nil {
+			return nil, fmt.Errorf("build traces resource: %w", err)
+		}
 		traceExp, err := newTraceExporter(ctx, opts)
 		if err != nil {
 			return nil, fmt.Errorf("trace exporter: %w", err)
@@ -352,7 +358,7 @@ func NewProvider(ctx context.Context, opts Options) (*Provider, error) {
 		spanCounter = spanObserver
 		traceExp = spanObserver
 		tpOpts := []sdktrace.TracerProviderOption{
-			sdktrace.WithResource(logRes),
+			sdktrace.WithResource(traceRes),
 			sdktrace.WithSpanProcessor(newSpanProcessor(traceExp, opts)),
 			sdktrace.WithSampler(newSampler(opts)),
 		}

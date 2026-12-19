@@ -23,47 +23,57 @@ func findAttr(res *resource.Resource, key string) (string, bool) {
 }
 
 // TestResourceEnrichmentZeroValueByteIdentical asserts a zero ResourceOptions
-// produces exactly the pre-#380 Resource, for both the metrics
-// (includeServiceVersion=false) and logs/traces (true) variants. This is the
-// regression backstop for the whole issue: enrichment must be strictly
-// additive-when-configured and inert otherwise.
+// produces the expected Resource for metrics (no service.version, full
+// detectors), traces (service.version, full detectors), and logs
+// (service.version + host.name only, omitting static OS/SDK/process detectors).
 func TestResourceEnrichmentZeroValueByteIdentical(t *testing.T) {
 	ctx := context.Background()
 	opts := Options{ServiceName: "svc", ServiceVersion: "1.2.3", InstanceID: "inst-1"}
 
-	// Reconstruct the exact pre-#380 detector list by hand (no enrichment
-	// concept at all) and compare against today's buildResource output.
-	legacy := func(includeServiceVersion bool) (*resource.Resource, error) {
+	// Reconstruct the exact detector list by hand (no enrichment concept at
+	// all) and compare against buildResource output for each signal profile.
+	expected := func(signal resourceSignal) (*resource.Resource, error) {
 		attrs := []attribute.KeyValue{attribute.String("service.name", opts.ServiceName)}
-		if includeServiceVersion {
+		if signal != resourceMetrics {
 			attrs = append(attrs, attribute.String("service.version", opts.ServiceVersion))
 		}
 		attrs = append(attrs, attribute.String("service.instance.id", opts.InstanceID))
-		res, err := resource.New(ctx,
-			resource.WithAttributes(attrs...),
-			resource.WithTelemetrySDK(),
-			resource.WithOS(),
-			resource.WithProcessPID(),
-			resource.WithProcessExecutableName(),
-			resource.WithProcessRuntimeName(),
-			resource.WithProcessRuntimeVersion(),
-			resource.WithHost(),
-		)
-		return res, err
+		detectors := []resource.Option{resource.WithAttributes(attrs...)}
+		if signal != resourceLogs {
+			detectors = append(detectors,
+				resource.WithTelemetrySDK(),
+				resource.WithOS(),
+				resource.WithProcessPID(),
+				resource.WithProcessExecutableName(),
+				resource.WithProcessRuntimeName(),
+				resource.WithProcessRuntimeVersion(),
+			)
+		}
+		detectors = append(detectors, resource.WithHost())
+		return resource.New(ctx, detectors...)
 	}
 
-	for _, includeVersion := range []bool{false, true} {
-		want, err := legacy(includeVersion)
-		if err != nil && !isPartial(err) {
-			t.Fatalf("legacy build: %v", err)
-		}
-		got, err := buildResource(ctx, opts, includeVersion)
-		if err != nil {
-			t.Fatalf("buildResource: %v", err)
-		}
-		if !got.Equal(want) {
-			t.Errorf("includeServiceVersion=%v: zero-value ResourceOptions changed the Resource\nwant=%v\ngot=%v", includeVersion, want, got)
-		}
+	for _, tc := range []struct {
+		name   string
+		signal resourceSignal
+	}{
+		{"metrics", resourceMetrics},
+		{"logs", resourceLogs},
+		{"traces", resourceTraces},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			want, err := expected(tc.signal)
+			if err != nil && !isPartial(err) {
+				t.Fatalf("expected build: %v", err)
+			}
+			got, err := buildResource(ctx, opts, tc.signal)
+			if err != nil {
+				t.Fatalf("buildResource: %v", err)
+			}
+			if !got.Equal(want) {
+				t.Errorf("signal=%s: zero-value ResourceOptions mismatch\nwant=%v\ngot=%v", tc.name, want, got)
+			}
+		})
 	}
 }
 
@@ -91,13 +101,15 @@ func TestResourceEnrichmentAppIdentityWins(t *testing.T) {
 
 	for _, tc := range []struct {
 		name                  string
+		signal                resourceSignal
 		includeServiceVersion bool
 	}{
-		{"metrics", false},
-		{"logs_traces", true},
+		{"metrics", resourceMetrics, false},
+		{"logs", resourceLogs, true},
+		{"traces", resourceTraces, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			res, err := buildResource(ctx, opts, tc.includeServiceVersion)
+			res, err := buildResource(ctx, opts, tc.signal)
 			if err != nil {
 				t.Fatalf("buildResource: %v", err)
 			}
@@ -131,7 +143,7 @@ func TestResourceEnrichmentMetricsOmitsServiceVersionViaFromEnv(t *testing.T) {
 		ServiceName: "svc",
 		Resource:    ResourceOptions{FromEnv: true},
 	}
-	res, err := buildResource(ctx, opts, false)
+	res, err := buildResource(ctx, opts, resourceMetrics)
 	if err != nil {
 		t.Fatalf("buildResource: %v", err)
 	}
@@ -158,7 +170,7 @@ func TestResourceEnrichmentRejectsSignalScopedKeys(t *testing.T) {
 			},
 		},
 	}
-	res, err := buildResource(ctx, opts, false)
+	res, err := buildResource(ctx, opts, resourceMetrics)
 	if err != nil {
 		t.Fatalf("buildResource: %v", err)
 	}
@@ -177,7 +189,7 @@ func TestResourceEnrichmentFromEnvOptIn(t *testing.T) {
 	t.Setenv("OTEL_RESOURCE_ATTRIBUTES", "custom.attr=should-not-appear")
 	ctx := context.Background()
 	opts := Options{ServiceName: "svc"} // Resource.FromEnv left false (zero value)
-	res, err := buildResource(ctx, opts, false)
+	res, err := buildResource(ctx, opts, resourceMetrics)
 	if err != nil {
 		t.Fatalf("buildResource: %v", err)
 	}
@@ -203,7 +215,7 @@ func TestResourceEnrichmentHostnamesGateHoldsUnderEnrichment(t *testing.T) {
 			},
 		},
 	}
-	res, err := buildResource(ctx, opts, false)
+	res, err := buildResource(ctx, opts, resourceMetrics)
 	if err != nil {
 		t.Fatalf("buildResource: %v", err)
 	}
@@ -225,7 +237,7 @@ func TestResourceEnrichmentServiceNamespaceAndDeploymentEnvironment(t *testing.T
 			DeploymentEnvironment: "production",
 		},
 	}
-	res, err := buildResource(ctx, opts, false)
+	res, err := buildResource(ctx, opts, resourceMetrics)
 	if err != nil {
 		t.Fatalf("buildResource: %v", err)
 	}
@@ -260,7 +272,7 @@ func TestResourceEnrichmentBoundedCount(t *testing.T) {
 		ServiceName: "svc",
 		Resource:    ResourceOptions{Attributes: attrs},
 	}
-	res, err := buildResource(ctx, opts, false)
+	res, err := buildResource(ctx, opts, resourceMetrics)
 	if err != nil {
 		t.Fatalf("buildResource: %v", err)
 	}
@@ -299,7 +311,7 @@ func TestResourceEnrichmentBoundedKeyValueLength(t *testing.T) {
 			},
 		},
 	}
-	res, err := buildResource(ctx, opts, false)
+	res, err := buildResource(ctx, opts, resourceMetrics)
 	if err != nil {
 		t.Fatalf("buildResource: %v", err)
 	}

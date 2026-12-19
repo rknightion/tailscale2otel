@@ -30,31 +30,42 @@ const (
 	maxResourceAttrCount    = 32
 )
 
+// resourceSignal selects which OTEL signal a Resource is built for.
+type resourceSignal uint8
+
+const (
+	resourceMetrics resourceSignal = iota
+	resourceLogs
+	resourceTraces
+)
+
 // OTEL Resource construction and the provider-scoped constant attributes that
 // deliberately are NOT on the Resource. Split out of provider.go so Resource
 // policy lives in one file with one owner.
 
-// buildResource builds the OTEL resource. includeServiceVersion controls whether
-// service.version is attached: it is TRUE for the logs/traces resource and FALSE
-// for the metrics resource.
+// buildResource builds the OTEL resource for the given signal.
 //
-// The split exists because the OTLP->Prometheus convention promotes only
-// service.name (+service.namespace)->job and service.instance.id->instance to
-// labels; every other resource attribute belongs on the target_info info metric.
-// Grafana Cloud's OTLP ingest deviates and promotes the whole service.* namespace,
-// so a service.version on the metrics resource becomes a service_version label on
-// EVERY series. That makes each build mint a fresh series set: after a redeploy the
-// old and new versions' series coexist for the query lookback window (an OTLP push
-// carries no staleness signal, unlike a scrape target going down), so any panel
-// that sums across a bounded dimension transiently doubles — and active-series
-// cardinality grows by the number of versions ever seen (#187; the doubling was
-// diagnosed live in graph2otel#104, which runs a per-commit :main build).
-//
-// Version stays queryable from metrics via the tailscale2otel.build_info gauge
-// (join with group_left). Logs and traces are never summed and have no per-series
-// label surface, so their resource keeps service.version for per-record/-span
-// version attribution.
-func buildResource(ctx context.Context, opts Options, includeServiceVersion bool) (*resource.Resource, error) {
+// Three profiles exist by design:
+//   - resourceMetrics omits service.version (#187) because Grafana Cloud
+//     promotes the whole service.* namespace onto every metric series, which
+//     would mint a new series set on every redeploy and double sums during the
+//     lookback window. Version stays queryable via tailscale2otel.build_info.
+//     Static host/OS/SDK/process detectors stay on metrics (they land once on
+//     target_info).
+//   - resourceTraces keeps service.version (for Tempo RED canarying) and the
+//     static host/OS/SDK/process detectors.
+//   - resourceLogs keeps app identity (service.name, service.version,
+//     service.instance.id), operator enrichment and host.name (subject to the
+//     hostnames PII gate), but omits the static OS, telemetry SDK and process
+//     detectors. OTLP-to-Loki copies every non-indexed Resource attribute into
+//     structured metadata on every log record, so repeating unchanging OS/SDK/
+//     process boilerplate across high-volume flow logs inflates log ingest
+//     volume while target_info and traces already record those attributes once
+//     per instance.
+func buildResource(ctx context.Context, opts Options, signal resourceSignal) (*resource.Resource, error) {
+	includeServiceVersion := signal != resourceMetrics
+	includeRuntimeDetectors := signal != resourceLogs
+
 	attrs := []attribute.KeyValue{attribute.String("service.name", opts.ServiceName)}
 	if includeServiceVersion && opts.ServiceVersion != "" {
 		attrs = append(attrs, attribute.String("service.version", opts.ServiceVersion))
@@ -76,13 +87,15 @@ func buildResource(ctx context.Context, opts Options, includeServiceVersion bool
 		return nil, fmt.Errorf("resource enrichment: %w", err)
 	}
 
-	// The schemaless WithAttributes block carries the service.* identity; the core
-	// detectors add host/os/process attributes so multiple instances are
-	// distinguishable in Grafana. All detectors share one semconv schema URL, so
-	// merging them with the schemaless block cannot raise a schema-URL conflict.
-	// A narrow process subset is used deliberately — WithProcess() would also
-	// emit process.command_args and process.owner, which can leak deploy paths
-	// and usernames to the backend.
+	// The schemaless WithAttributes block carries the service.* identity; on
+	// metrics and traces the core detectors add host/os/process/SDK attributes
+	// so instances are distinguishable in Grafana. Logs carry only host.name
+	// alongside app identity and operator enrichment to avoid repeating static
+	// OS/SDK/process metadata on every log record. All detectors share one
+	// semconv schema URL, so merging them with the schemaless block cannot raise
+	// a schema-URL conflict. A narrow process subset is used deliberately —
+	// WithProcess() would also emit process.command_args and process.owner,
+	// which can leak deploy paths and usernames to the backend.
 	//
 	// Enrichment is applied FIRST, app identity SECOND: resource.New's merge
 	// (auto.go's detect()) makes each later detector win any key collision
@@ -96,15 +109,17 @@ func buildResource(ctx context.Context, opts Options, includeServiceVersion bool
 	if len(enrichment) > 0 {
 		detectors = append(detectors, resource.WithAttributes(enrichment...))
 	}
-	detectors = append(detectors,
-		resource.WithAttributes(attrs...),
-		resource.WithTelemetrySDK(),
-		resource.WithOS(),
-		resource.WithProcessPID(),
-		resource.WithProcessExecutableName(),
-		resource.WithProcessRuntimeName(),
-		resource.WithProcessRuntimeVersion(),
-	)
+	detectors = append(detectors, resource.WithAttributes(attrs...))
+	if includeRuntimeDetectors {
+		detectors = append(detectors,
+			resource.WithTelemetrySDK(),
+			resource.WithOS(),
+			resource.WithProcessPID(),
+			resource.WithProcessExecutableName(),
+			resource.WithProcessRuntimeName(),
+			resource.WithProcessRuntimeVersion(),
+		)
+	}
 	if !hostnamesOff {
 		detectors = append(detectors, resource.WithHost())
 	}
