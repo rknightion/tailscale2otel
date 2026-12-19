@@ -137,6 +137,7 @@ jobs:
           exit 1
 
   rules:
+    environment: grafana-sync
     name: publish alert and recording rules
     runs-on: ubuntu-latest
     timeout-minutes: 10
