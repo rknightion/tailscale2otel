@@ -134,19 +134,18 @@ def load_shipped():
     return out
 
 
-#: The apiVersion this repo emits. A pull returns the same rule under more than
-#: one API version (`alerting.ext.grafana.app/v1alpha1` carries a stub with no
-#: title or paused), and comparing against the stub invents drift on every field.
+#: The apiVersion this repo emits. Ask for it explicitly because gcx's default
+#: can select a newer version that cannot be compared with the shipped rules.
 OUR_API = "rules.alerting.grafana.app/v0alpha1"
 
 
 def pull_deployed(workdir, context):
-    # RecordingRule is a SEPARATE kind — `pull alertrules` does not return them,
-    # so pulling only that made every recording rule look absent-then-drifted.
+    group, version = OUR_API.split("/", 1)
     for kind in ("alertrules", "recordingrules"):
-        p = run(gcx_command(context, "resources", "pull", kind), cwd=workdir)
+        selector = f"{kind}.{version}.{group}"
+        p = run(gcx_command(context, "resources", "pull", selector), cwd=workdir)
         if p.returncode != 0:
-            die(f"gcx resources pull {kind} failed:\n{(p.stderr or p.stdout).strip()}")
+            die(f"gcx resources pull {selector} failed:\n{(p.stderr or p.stdout).strip()}")
     found = {}
     for path in glob.glob(os.path.join(workdir, "resources", "**", "*.json"), recursive=True):
         try:
