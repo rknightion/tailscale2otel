@@ -2,9 +2,11 @@ package logstream
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"testing"
 	"time"
@@ -238,32 +240,55 @@ func TestConfigurationConfiguredEmitsOnlyBoundedDestinationLabels(t *testing.T) 
 }
 
 func TestConfigurationDestinationVocabulary(t *testing.T) {
-	for _, tc := range []struct{ destination, want string }{
-		{"crowdstrike", "crowdstrike"},
-		{"azure", "unknown"}, // No confirmed wire value in the published schema.
-		{"unrecognized-destination", "unknown"},
+	for _, tc := range []struct{ name, destination, want string }{
+		{"supported", "crowdstrike", "crowdstrike"},
+		{"unconfirmed", "azure", "unknown"},
+		{"arbitrary destination", "https://other.example.invalid/private", "unknown"},
 	} {
-		t.Run(tc.destination, func(t *testing.T) {
-			api := &fakeAPI{
-				fn: func(string) (*tsapi.LogStreamStatus, error) {
-					return nil, &tsapi.StatusError{Code: http.StatusNotFound}
-				},
-				configFn: func(logType string) (*tsapi.LogStreamConfiguration, error) {
-					return &tsapi.LogStreamConfiguration{LogType: logType, DestinationType: tc.destination}, nil
-				},
+		t.Run(tc.name, func(t *testing.T) {
+			mux := http.NewServeMux()
+			mux.HandleFunc("GET /api/v2/tailnet/example.com/logging/{logType}/stream", func(w http.ResponseWriter, r *http.Request) {
+				if err := json.NewEncoder(w).Encode(map[string]string{
+					"logType":         r.PathValue("logType"),
+					"destinationType": tc.destination,
+					"url":             "https://sink.example.invalid/collect",
+					"token":           "fixture-token",
+					"gcsCredentials":  "fixture-provider-credentials",
+				}); err != nil {
+					t.Errorf("write stream configuration: %v", err)
+				}
+			})
+			srv := httptest.NewServer(mux)
+			defer srv.Close()
+
+			client, err := tsapi.NewClient(tsapi.Options{
+				Tailnet: "example.com", BaseURL: srv.URL, APIKey: "testkey",
+				MaxAttempts: 1, Timeout: time.Second,
+			})
+			if err != nil {
+				t.Fatal(err)
 			}
 			rec := telemetrytest.New()
-			if err := New(api, 0).Collect(context.Background(), rec.Emitter()); err != nil {
+			if err := New(client, 0).Collect(context.Background(), rec.Emitter()); err != nil {
 				t.Fatalf("Collect: %v", err)
 			}
-			points := rec.MetricPoints(metricDestinationConfigured)
-			if len(points) != len(logTypes) {
-				t.Fatalf("destination points = %d, want %d", len(points), len(logTypes))
+			points := rec.MetricPoints("tailscale.logstream.destination.configured")
+			if len(points) != 2 {
+				t.Fatalf("destination points = %d, want one per log type", len(points))
 			}
+			got := make(map[string]string)
 			for _, p := range points {
-				if got := p.Attrs[attrDestinationType]; got != tc.want {
-					t.Errorf("emitted destination = %q, want %q", got, tc.want)
+				if len(p.Attrs) != 2 || p.Value != 1 {
+					t.Errorf("destination point = %+v, want a configured gauge with two bounded labels", p)
 				}
+				got[p.Attrs["tailscale.logstream.log_type"]] = p.Attrs["tailscale.logstream.destination_type"]
+			}
+			want := map[string]string{"configuration": tc.want, "network": tc.want}
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("destination labels = %v, want %v", got, want)
+			}
+			if logs := rec.LogRecords(); len(logs) != 0 {
+				t.Errorf("configuration lookup emitted logs: %+v", logs)
 			}
 		})
 	}

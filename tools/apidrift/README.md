@@ -24,3 +24,20 @@ references within its depth and cycle limits. Request bodies, enum changes and
 new operations fall outside this comparison. The regular compatibility check still
 reports changes on consumed operations, including breaking removals. The separate
 operation inventory covers new endpoints.
+
+## Reviewing log-stream destinations
+
+The regular compatibility report checks the published
+`getLogStreamingConfiguration` response's `destinationType` enum against the
+collector's supported values. Each unsupported published value raises an
+`unsupported_destination_type` warning (exit 3), even when it already appears
+in the vendored baseline. Review the wire value before adding it to the
+collector's allowlist.
+
+Tailscale documents Google SecOps for configuration audit and network flow
+logs. The published schema checked when adding destination enum drift detection
+does not list a Google SecOps wire value. A dedicated label depends on a
+published enum value or a sanitised configuration response confirming it.
+[Tailscale log streaming documentation](https://tailscale.com/docs/features/logging/log-streaming?tab=google+secops)
+· [Published OpenAPI schema](https://api.tailscale.com/api/v2?outputOpenapiSchema=true)
+· [Destination enum drift issue](https://github.com/rknightion/tailscale2otel/issues/1515)

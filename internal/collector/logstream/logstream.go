@@ -360,11 +360,20 @@ func boundedLogType(value, fallback string) string {
 }
 
 func boundedDestinationType(value string) string {
+	if SupportsDestinationType(value) {
+		return value
+	}
+	return destinationUnknown
+}
+
+// SupportsDestinationType reports whether a wire value has a dedicated metric
+// label. The API drift check uses the same allowlist as the collector.
+func SupportsDestinationType(value string) bool {
 	switch value {
 	case "splunk", "elastic", "panther", "cribl", "datadog", "axiom", "s3", "crowdstrike":
-		return value
+		return true
 	default:
-		return destinationUnknown
+		return false
 	}
 }
 
