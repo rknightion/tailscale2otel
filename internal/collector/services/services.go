@@ -1,8 +1,9 @@
 // Package services is a snapshot collector for the tailnet's Tailscale Services
 // (VIP services). It emits the service count plus, per service, the number of
 // exposed port rules and (optionally) the backing-host count bucketed by
-// approval and configuration state. Service addresses, comments and annotations
-// are never fetched (see internal/tsapi) and so cannot be emitted.
+// approval and configuration state. Distinct host counts use the authoritative
+// devices snapshot for online status. Service addresses stay in the enrichment
+// cache and never appear in telemetry.
 package services
 
 import (
@@ -86,6 +87,8 @@ type Collector struct {
 	interval              time.Duration
 	perEntity             bool
 	collectHosts          bool
+	deviceInterval        time.Duration
+	health                *telemetry.GaugeSnapshotBuilder
 	collectTags           bool
 	tagLimit              int
 	subrequestConcurrency int
@@ -109,6 +112,15 @@ func WithPerEntity(enabled bool) Option { return func(c *Collector) { c.perEntit
 // WithCollectHosts enables per-service backing-host detail, which makes one
 // extra API call per service (N+1). Off by default.
 func WithCollectHosts(enabled bool) Option { return func(c *Collector) { c.collectHosts = enabled } }
+
+// WithDeviceInterval sets the expected cadence of device inventory refreshes.
+func WithDeviceInterval(interval time.Duration) Option {
+	return func(c *Collector) {
+		if interval > 0 {
+			c.deviceInterval = interval
+		}
+	}
+}
 
 // WithSubrequestConcurrency bounds the number of backing-host requests that
 // may be in flight at once. One is deliberately the default to preserve the
@@ -163,6 +175,8 @@ func WithClock(now func() time.Time) Option {
 func New(a api, interval time.Duration, opts ...Option) *Collector {
 	c := &Collector{
 		api:                   a,
+		deviceInterval:        time.Minute,
+		health:                telemetry.NewGaugeSnapshotBuilder(),
 		listGauges:            telemetry.NewGaugeSnapshotBuilder(),
 		interval:              interval,
 		perEntity:             true,
@@ -255,6 +269,9 @@ func (c *Collector) fetchHosts(ctx context.Context, svcs []tsapi.VIPService) ([]
 // EXACTLY ONCE per tick — immediately once every call that actually runs this
 // tick has returned, using the first non-nil error among them (#524).
 func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
+	if c.collectHosts && c.perEntity {
+		defer c.health.Flush(e)
+	}
 	svcs, err := c.api.Services(ctx)
 	if err != nil {
 		// ServiceAddrs is never attempted this tick (we return below), so it
@@ -296,6 +313,7 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 	var hostResults []hostResult
 	if c.collectHosts {
 		hostResults, hostsComplete = c.fetchHosts(ctx, svcs)
+		c.recordHealth(svcs, hostResults)
 	}
 	for i := range svcs {
 		s := &svcs[i]
@@ -479,4 +497,55 @@ func serviceAttrs(s tsapi.VIPService) telemetry.Attrs {
 		attrs[attrDisplayName] = s.DisplayName
 	}
 	return attrs
+}
+
+// recordHealth is independent of the last complete host detail snapshot.
+// Invalidate failed lookups immediately even when other services succeeded.
+func (c *Collector) recordHealth(svcs []tsapi.VIPService, results []hostResult) {
+	var online map[string]bool
+	if c.cache != nil && len(svcs) > 0 {
+		online = c.cache.OnlineSnapshot(2 * c.deviceInterval)
+	}
+	expires := float64(c.now().Add(2 * c.DefaultInterval()).Unix())
+	for i, s := range svcs {
+		attrs := telemetry.Attrs{attrName: s.Name}
+		result := results[i]
+		until := float64(0)
+		if result.attempted && result.err == nil && result.hosts != nil {
+			total, eligible := hostCounts(result.hosts, online)
+			if total >= 0 {
+				until = expires
+				c.health.Add(docHostCount.Name, docHostCount.Unit, docHostCount.Description, float64(total), attrs)
+				c.health.Add(docEligible.Name, docEligible.Unit, docEligible.Description, float64(eligible), attrs)
+			}
+		}
+		c.health.Add(docValidUntil.Name, docValidUntil.Unit, docValidUntil.Description, until, attrs)
+	}
+}
+
+// hostCounts returns -1 for unknown so an earlier zero cannot carry forward
+// across an incomplete device join in a backend with a lookback window.
+func hostCounts(hosts []tsapi.ServiceHost, online map[string]bool) (int, int) {
+	seen := make(map[string]tsapi.ServiceHost, len(hosts))
+	eligible := 0
+	for _, h := range hosts {
+		if h.NodeID == "" {
+			return -1, -1
+		}
+		if prev, ok := seen[h.NodeID]; ok {
+			if prev != h {
+				eligible = -1
+			}
+			continue
+		}
+		seen[h.NodeID] = h
+		up, known := online[h.NodeID]
+		switch {
+		case !known || h.Configured == "" || (h.ApprovalLevel != "approved:auto" && h.ApprovalLevel != "approved:manual" && h.ApprovalLevel != "not-approved"):
+			eligible = -1
+		case eligible >= 0 && up && h.Configured == "ready" && h.ApprovalLevel != "not-approved":
+			eligible++
+		}
+	}
+	return len(seen), eligible
 }

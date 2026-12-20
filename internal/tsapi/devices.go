@@ -29,6 +29,7 @@ type RichDevice struct {
 	UpdateAvailable           bool
 	KeyExpiryDisabled         bool
 	ConnectedToControl        bool
+	connectionUnknown         bool
 	BlocksIncomingConnections bool
 	SSHEnabled                bool
 	IsEphemeral               bool
@@ -138,14 +139,14 @@ type richDevice struct {
 	Addresses []string `json:"addresses"`
 	Tags      []string `json:"tags"`
 
-	Authorized                bool `json:"authorized"`
-	IsExternal                bool `json:"isExternal"`
-	UpdateAvailable           bool `json:"updateAvailable"`
-	KeyExpiryDisabled         bool `json:"keyExpiryDisabled"`
-	ConnectedToControl        bool `json:"connectedToControl"`
-	BlocksIncomingConnections bool `json:"blocksIncomingConnections"`
-	SSHEnabled                bool `json:"sshEnabled"`
-	IsEphemeral               bool `json:"isEphemeral"`
+	Authorized                bool  `json:"authorized"`
+	IsExternal                bool  `json:"isExternal"`
+	UpdateAvailable           bool  `json:"updateAvailable"`
+	KeyExpiryDisabled         bool  `json:"keyExpiryDisabled"`
+	ConnectedToControl        *bool `json:"connectedToControl"`
+	BlocksIncomingConnections bool  `json:"blocksIncomingConnections"`
+	SSHEnabled                bool  `json:"sshEnabled"`
+	IsEphemeral               bool  `json:"isEphemeral"`
 
 	MultipleConnections bool                     `json:"multipleConnections"`
 	PostureStatus       map[string]PostureStatus `json:"postureStatus"`
@@ -195,6 +196,9 @@ type richDevice struct {
 	} `json:"clientConnectivity"`
 }
 
+// ConnectionUnknown reports whether the response omitted the online state.
+func (d RichDevice) ConnectionUnknown() bool { return d.connectionUnknown }
+
 // DevicesRich lists all devices in the tailnet with the full field set
 // (fields=all), including DERP latency, distro details and connectivity flags.
 func (c *Client) DevicesRich(ctx context.Context) ([]RichDevice, error) {
@@ -219,7 +223,8 @@ func (c *Client) DevicesRich(ctx context.Context) ([]RichDevice, error) {
 			IsExternal:                d.IsExternal,
 			UpdateAvailable:           d.UpdateAvailable,
 			KeyExpiryDisabled:         d.KeyExpiryDisabled,
-			ConnectedToControl:        d.ConnectedToControl,
+			ConnectedToControl:        d.ConnectedToControl != nil && *d.ConnectedToControl,
+			connectionUnknown:         d.ConnectedToControl == nil,
 			BlocksIncomingConnections: d.BlocksIncomingConnections,
 			SSHEnabled:                d.SSHEnabled,
 			IsEphemeral:               d.IsEphemeral,

@@ -985,6 +985,7 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 	devs, err := c.api.DevicesRich(ctx)
 	apistate.Observe(e, c.tracker, c.Name(), opListTailnetDevices, apistate.Disposition{}, err, c.now())
 	if err != nil {
+		c.cache.MarkPollFailed()
 		return err
 	}
 
@@ -2218,17 +2219,18 @@ func toMetas(devs []tsapi.RichDevice) []enrich.DeviceMeta {
 			addrs = append(addrs, a)
 		}
 		metas = append(metas, enrich.DeviceMeta{
-			ID:        d.ID,
-			NodeID:    d.NodeID,
-			Name:      d.Name,
-			Hostname:  d.Hostname,
-			OS:        d.OS,
-			OSVersion: d.Distro.Version,
-			User:      d.User,
-			Tags:      d.Tags,
-			Addrs:     addrs,
-			External:  d.IsExternal,
-			Online:    d.ConnectedToControl,
+			ID:            d.ID,
+			NodeID:        d.NodeID,
+			Name:          d.Name,
+			Hostname:      d.Hostname,
+			OS:            d.OS,
+			OSVersion:     d.Distro.Version,
+			User:          d.User,
+			Tags:          d.Tags,
+			Addrs:         addrs,
+			External:      d.IsExternal,
+			Online:        d.ConnectedToControl,
+			OnlineUnknown: d.ConnectionUnknown(),
 		})
 	}
 	return metas

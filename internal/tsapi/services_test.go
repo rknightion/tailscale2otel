@@ -104,3 +104,25 @@ func TestServiceHosts_Decodes(t *testing.T) {
 		t.Errorf("host[0] = %+v", hosts[0])
 	}
 }
+
+func TestHostInventoryPresence(t *testing.T) {
+	for _, body := range []string{`{}`, `{"hosts":null}`, `{"hosts":[]}`} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(body)) }))
+		defer srv.Close()
+		hosts, err := newClient(t, srv.URL).ServiceHosts(t.Context(), "svc:fixture")
+		if err != nil || (hosts != nil) != (body == `{"hosts":[]}`) {
+			t.Errorf("hosts response %s: error %v", body, err)
+		}
+	}
+}
+
+func TestDeviceOnlinePresence(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"devices":[{},{"connectedToControl":false}]}`))
+	}))
+	defer srv.Close()
+	devs, err := newClient(t, srv.URL).DevicesRich(t.Context())
+	if err != nil || len(devs) != 2 || !devs[0].ConnectionUnknown() || devs[1].ConnectionUnknown() {
+		t.Fatalf("missing and offline device states must differ: %v, %v", devs, err)
+	}
+}

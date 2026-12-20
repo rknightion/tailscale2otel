@@ -42,6 +42,30 @@ var (
 		Attributes:  []string{attrName, attrDisplayName, attrApproval, attrConfigured},
 		Group:       groupServices,
 	}
+	docHostCount = metricdoc.Metric{
+		Name:        "tailscale.service.host_count",
+		Unit:        semconv.UnitDimensionless,
+		Instrument:  metricdoc.Gauge,
+		Description: "Distinct backing nodes per Service, including offline and unapproved hosts. Requires host collection and per-service metrics. Use only before host_valid_until.",
+		Attributes:  []string{attrName},
+		Group:       groupServices,
+	}
+	docEligible = metricdoc.Metric{
+		Name:        "tailscale.service.eligible_hosts",
+		Unit:        semconv.UnitDimensionless,
+		Instrument:  metricdoc.Gauge,
+		Description: "Distinct approved, ready hosts online in fresh device inventory. A count of zero includes an explicitly empty host list. A value of -1 means unknown. Use only before host_valid_until.",
+		Attributes:  []string{attrName},
+		Group:       groupServices,
+	}
+	docValidUntil = metricdoc.Metric{
+		Name:        "tailscale.service.host_valid_until",
+		Unit:        semconv.UnitSeconds,
+		Instrument:  metricdoc.Gauge,
+		Description: "Unix time when this Service host snapshot expires (two service intervals). Zero invalidates a failed lookup.",
+		Attributes:  []string{attrName},
+		Group:       groupServices,
+	}
 	docHostInfo = metricdoc.Metric{
 		Name:        metricHostInfo,
 		Unit:        semconv.UnitDimensionless,
@@ -58,7 +82,7 @@ var (
 
 // Catalog returns the metrics this package emits, for the doc generator.
 func Catalog() []metricdoc.Metric {
-	return []metricdoc.Metric{docCount, docByTag, docPorts, docHosts, docHostInfo}
+	return []metricdoc.Metric{docCount, docByTag, docPorts, docHosts, docHostInfo, docHostCount, docEligible, docValidUntil}
 }
 
 // LogCatalog returns the log events this package emits (none).

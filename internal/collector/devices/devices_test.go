@@ -342,11 +342,18 @@ func TestNameAndDefaultInterval(t *testing.T) {
 
 func TestCollect_ReturnsAPIError(t *testing.T) {
 	cache := enrich.NewDeviceCache()
+	cache.Replace([]enrich.DeviceMeta{{NodeID: "fixture", Online: true}})
+	if !cache.OnlineSnapshot(time.Minute)["fixture"] {
+		t.Fatal("expected fresh device before failure")
+	}
 	api := &fakeAPI{err: context.DeadlineExceeded}
 	c := devices.New(api, cache, 0, false, false)
 	rec := telemetrytest.New()
 	if err := c.Collect(context.Background(), rec.Emitter()); err == nil {
 		t.Fatal("Collect() error = nil, want non-nil")
+	}
+	if _, ok := cache.OnlineSnapshot(time.Minute)["fixture"]; ok {
+		t.Error("failed device poll left status usable for eligibility")
 	}
 }
 

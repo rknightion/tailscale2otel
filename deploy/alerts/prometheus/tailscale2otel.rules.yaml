@@ -1192,8 +1192,19 @@ groups:
         annotations:
           summary: "Nodes are dropping outbound packets (sustained)"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#derp-and-connectivity"
+      - alert: "VIPServiceHasNoEligibleHosts"
+        expr: "(max by (tailscale_tailnet, tailscale2otel_provider, tailscale_service_name) ((tailscale_service_eligible_hosts_ratio >= 0) and (tailscale_service_host_valid_until_seconds > time()))) < 1"
+        for: "15m"
+        labels:
+          severity: "warning"
+          service: "tailscale2otel"
+          domain: "infra"
+          skipinvestigation: "true"
+        annotations:
+          summary: "VIP service has no eligible hosts"
+          runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#subnet-routing-and-services"
       - alert: "VIPServiceHasNoHostRedundancy"
-        expr: "(count(sum by (tailscale_service_name) (tailscale_service_hosts_ratio) == 1)) > 0"
+        expr: "(max by (tailscale_tailnet, tailscale2otel_provider, tailscale_service_name) ((tailscale_service_eligible_hosts_ratio >= 0) and (tailscale_service_host_valid_until_seconds > time())) == bool 1) > 0"
         for: "30m"
         labels:
           severity: "info"
@@ -1201,7 +1212,7 @@ groups:
           domain: "infra"
           skipinvestigation: "true"
         annotations:
-          summary: "One or more VIP services are backed by a single host (no HA)"
+          summary: "VIP service has one eligible host"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#subnet-routing-and-services"
       - alert: "NodeClientHealthWarnings"
         expr: "(max by (tailscale_node, tailscale_health_type) (tailscale_node_health_messages_ratio)) > 0"

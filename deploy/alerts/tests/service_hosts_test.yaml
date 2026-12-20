@@ -1,0 +1,99 @@
+rule_files:
+  - ../prometheus/tailscale2otel.rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: VIP service isolation and recovery
+    interval: 1m
+    input_series:
+      # Two nodes, then an ineligible backup, both offline, an empty list and recovery.
+      - series: 'tailscale_service_host_count_ratio{tailscale_service_name="fixture",tailscale_tailnet="a",tailscale2otel_provider="tailscale"}'
+        values: '2x54 0x4 2x5'
+      - series: 'tailscale_service_eligible_hosts_ratio{tailscale_service_name="fixture",tailscale_tailnet="a",tailscale2otel_provider="tailscale"}'
+        values: '2x4 1x34 0x19 2x5'
+      - series: 'tailscale_service_host_valid_until_seconds{tailscale_service_name="fixture",tailscale_tailnet="a",tailscale2otel_provider="tailscale"}'
+        values: '1200+60x65'
+      - series: 'tailscale_service_eligible_hosts_ratio{tailscale_service_name="fixture",tailscale_tailnet="b",tailscale2otel_provider="tailscale"}'
+        values: '2x65'
+      - series: 'tailscale_service_host_valid_until_seconds{tailscale_service_name="fixture",tailscale_tailnet="b",tailscale2otel_provider="tailscale"}'
+        values: '1200+60x65'
+      - series: 'tailscale_service_eligible_hosts_ratio{tailscale_service_name="fixture",tailscale_tailnet="a",tailscale2otel_provider="headscale"}'
+        values: '2x65'
+      - series: 'tailscale_service_host_valid_until_seconds{tailscale_service_name="fixture",tailscale_tailnet="a",tailscale2otel_provider="headscale"}'
+        values: '1200+60x65'
+      # Missing device state, failed host lookup and an expired zero replayed by the exporter.
+      - series: 'tailscale_service_eligible_hosts_ratio{tailscale_service_name="unknown"}'
+        values: '-1x65'
+      - series: 'tailscale_service_host_valid_until_seconds{tailscale_service_name="unknown"}'
+        values: '1200+60x65'
+      - series: 'tailscale_service_eligible_hosts_ratio{tailscale_service_name="failed"}'
+        values: '0x65'
+      - series: 'tailscale_service_host_valid_until_seconds{tailscale_service_name="failed"}'
+        values: '0x65'
+      - series: 'tailscale_service_eligible_hosts_ratio{tailscale_service_name="stale"}'
+        values: '0x65'
+      - series: 'tailscale_service_host_valid_until_seconds{tailscale_service_name="stale"}'
+        values: '600x65'
+    alert_rule_test:
+      - eval_time: 36m
+        alertname: VIPServiceHasNoHostRedundancy
+        exp_alerts:
+          - exp_labels:
+              tailscale_service_name: fixture
+              tailscale_tailnet: a
+              tailscale2otel_provider: tailscale
+              severity: info
+              service: tailscale2otel
+              domain: infra
+              skipinvestigation: "true"
+            exp_annotations:
+              summary: VIP service has one eligible host
+              runbook_url: https://m7kni.io/tailscale2otel/runbooks/#subnet-routing-and-services
+      - eval_time: 36m
+        alertname: VIPServiceHasNoEligibleHosts
+        exp_alerts: []
+      - eval_time: 56m
+        alertname: VIPServiceHasNoEligibleHosts
+        exp_alerts:
+          - exp_labels:
+              tailscale_service_name: fixture
+              tailscale_tailnet: a
+              tailscale2otel_provider: tailscale
+              severity: warning
+              service: tailscale2otel
+              domain: infra
+              skipinvestigation: "true"
+            exp_annotations:
+              summary: VIP service has no eligible hosts
+              runbook_url: https://m7kni.io/tailscale2otel/runbooks/#subnet-routing-and-services
+      - eval_time: 56m
+        alertname: VIPServiceHasNoHostRedundancy
+        exp_alerts: []
+      - eval_time: 61m
+        alertname: VIPServiceHasNoEligibleHosts
+        exp_alerts: []
+    promql_expr_test:
+      - expr: &total 'max by (tailscale_service_name, tailscale_tailnet, tailscale2otel_provider) (tailscale_service_host_count_ratio{tailscale_tailnet=~"a", tailscale2otel_provider=~"tailscale"} and (tailscale_service_host_valid_until_seconds{tailscale_tailnet=~"a", tailscale2otel_provider=~"tailscale"} > time()))'
+        eval_time: 36m
+        exp_samples:
+          - labels: &labels '{tailscale_service_name="fixture",tailscale_tailnet="a",tailscale2otel_provider="tailscale"}'
+            value: 2
+      - expr: &eligible 'max by (tailscale_service_name, tailscale_tailnet, tailscale2otel_provider) ((tailscale_service_eligible_hosts_ratio{tailscale_tailnet=~"a", tailscale2otel_provider=~"tailscale"} >= 0) and (tailscale_service_host_valid_until_seconds{tailscale_tailnet=~"a", tailscale2otel_provider=~"tailscale"} > time()))'
+        eval_time: 36m
+        exp_samples:
+          - labels: *labels
+            value: 1
+      - expr: *eligible
+        eval_time: 54m
+        exp_samples:
+          - labels: *labels
+            value: 0
+      - expr: *total
+        eval_time: 56m
+        exp_samples:
+          - labels: *labels
+            value: 0
+      - expr: *eligible
+        eval_time: 61m
+        exp_samples:
+          - labels: *labels
+            value: 2

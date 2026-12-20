@@ -203,7 +203,41 @@ def tab_policy_integrations(scope):
     # per-service gauge cardinality.per_entity.service switches off. The rest of
     # the Services row survives that toggle, so gating the whole row on it would
     # hide working panels.
+    fresh = f"({sel('tailscale_service_host_valid_until_seconds')} > time())"
+    host_legend = "{{tailscale_tailnet}} / {{tailscale2otel_provider}} / {{tailscale_service_name}}"
     services_detail = [
+        (
+            panel(
+                "VIP service host availability",
+                "timeseries",
+                [
+                    prom_t(
+                        joined(
+                            f"{sel('tailscale_service_host_count_ratio')} and {fresh}",
+                            ["tailscale_service_name"],
+                        ),
+                        legend="Total " + host_legend,
+                    ),
+                    prom_t(
+                        joined(
+                            f"({sel('tailscale_service_eligible_hosts_ratio')} >= 0) and {fresh}",
+                            ["tailscale_service_name"],
+                        ),
+                        legend="Eligible " + host_legend,
+                        refid="B",
+                    ),
+                ],
+                unit="short",
+                custom={**ts_custom(), "lineInterpolation": "stepAfter", "spanNulls": False},
+                options=ts_opts(),
+                desc="Distinct backing nodes and the approved, ready subset online at the last poll. "
+                "Zero means none eligible, one has no backup, two or more have redundancy. "
+                "Gaps mean unknown inventory. Control-plane state cannot prove application reachability.",
+                novalue="Check collectors.services.collect_hosts, cardinality.per_entity.service and fresh device inventory.",
+            ),
+            24,
+            8,
+        ),
         (
             panel(
                 "Port rules per service",
@@ -273,7 +307,7 @@ def tab_policy_integrations(scope):
                     ),
                 ],
                 desc="Merged view: hosts + port-rule count per VIP service. "
-                "Services with 1 host have no HA. Requires collect_hosts + per_entity.service.",
+                "These historical buckets can overlap after changes. Use VIP service host availability for redundancy.",
             ),
             24,
             7,
