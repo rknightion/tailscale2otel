@@ -1,4 +1,4 @@
-# tailscale2otel - Tailscale → OpenTelemetry & Prometheus exporter
+# tailscale2otel - Tailscale OpenTelemetry and Prometheus exporter
 
 [![Release](https://img.shields.io/github/v/release/rknightion/tailscale2otel?logo=github&label=release)](https://github.com/rknightion/tailscale2otel/releases/latest)
 [![CI](https://github.com/rknightion/tailscale2otel/actions/workflows/ci.yml/badge.svg)](https://github.com/rknightion/tailscale2otel/actions/workflows/ci.yml)
@@ -9,9 +9,10 @@
 [![License](https://img.shields.io/github/license/rknightion/tailscale2otel)](./LICENSE)
 
 tailscale2otel exports Tailscale fleet state, network flows and configuration changes as
-OpenTelemetry metrics and logs over OTLP, through a Prometheus `/metrics` endpoint, or both.
-It runs as one static Go binary and supports a reduced collector set for
-[Headscale](https://headscale.net/). Optional traces describe the exporter’s own work.
+OpenTelemetry metrics and logs over OTLP (Grafana Cloud or any OpenTelemetry backend), through a
+Prometheus `/metrics` endpoint, or both. It runs as one static Go binary and supports a reduced
+collector set for [Headscale](https://headscale.net/). Optional traces describe the exporter's
+own work.
 
 [Documentation](https://m7kni.io/tailscale2otel/) ·
 [Getting started](https://m7kni.io/tailscale2otel/getting-started/) ·
@@ -26,6 +27,86 @@ It runs as one static Go binary and supports a reduced collector set for
 | **141** shipped rules | **118** alert + **23** recording, Grafana-managed |
 | **2** Grafana dashboards | tailnet + exporter health, v2 dynamic (Grafana 13+) |
 | **OTLP** push (gRPC/HTTP) | **and/or** a Prometheus pull endpoint |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Sources ["Control planes and log sources"]
+        TS["Tailscale API"]
+        HS["Headscale API (provider: headscale)"]
+        HEC["Log stream (Splunk HEC)"]
+        S3["S3 object store"]
+        WH["HMAC webhooks"]
+        NODE["tailscaled :5252 node metrics"]
+    end
+
+    subgraph Pipeline ["tailscale2otel (single Go binary)"]
+        COL["17 collectors + device, GeoIP and rDNS enrichment"]
+        PROC["Top-N flow rollup, audit/webhook processors, PII controls"]
+        PROV["telemetry.ProviderSet"]
+    end
+
+    subgraph Outputs ["Destinations and local UI"]
+        OTLP[("OTLP push (Grafana Cloud / Collector)")]
+        PROM[("Prometheus /metrics pull")]
+        UI["Admin UI, Flow View and Event Explorer"]
+    end
+
+    TS --> COL
+    HS -.-> COL
+    NODE -.-> COL
+    HEC --> PROC
+    S3 --> PROC
+    WH --> PROC
+    COL --> PROC
+    COL --> PROV
+    PROC --> PROV
+    PROV --> OTLP
+    PROV -.-> PROM
+    PROC -.-> UI
+    COL -.-> UI
+```
+
+See [Architecture](https://m7kni.io/tailscale2otel/architecture/) for the per-tailnet runtime
+layout, Headscale collector scope and provider boundaries.
+
+## Quick start
+
+Run with environment variables alone (no config file required) using Docker and a Tailscale
+[OAuth client](https://tailscale.com/kb/1215/oauth-clients) (`all:read`):
+
+```sh
+docker run --rm --stop-timeout 55 \
+  -e TS2OTEL_TAILSCALE__TAILNET=example.com \
+  -e TS2OTEL_TAILSCALE__AUTH__OAUTH__CLIENT_ID=<client-id> \
+  -e TS2OTEL_TAILSCALE__AUTH__OAUTH__CLIENT_SECRET=<client-secret> \
+  -e TS2OTEL_OTLP__GRAFANA_CLOUD__INSTANCE_ID=<stack-id> \
+  -e TS2OTEL_OTLP__GRAFANA_CLOUD__TOKEN=<token> \
+  ghcr.io/rknightion/tailscale2otel:latest
+```
+
+Or pick a destination guide directly:
+
+- **[Grafana Cloud over OTLP](https://m7kni.io/tailscale2otel/getting-started/#grafana-cloud-over-otlp)**
+  pushes OpenTelemetry data to Grafana Cloud (or any OTLP receiver).
+- **[Prometheus pull](https://m7kni.io/tailscale2otel/getting-started/#prometheus-pull)** exposes
+  `/metrics` for a scraper you already operate.
+- **[stdout](https://m7kni.io/tailscale2otel/getting-started/#stdout)** prints one local cycle with
+  no backend (`tailscale2otel -once -config examples/config/stdout.yaml`).
+
+Ready-made configuration starters live under [`examples/config/`](./examples/config/):
+[Grafana Cloud OTLP](./examples/config/grafana-cloud-otlp.yaml),
+[Prometheus pull](./examples/config/prometheus-only.yaml), [stdout](./examples/config/stdout.yaml),
+[Headscale](./examples/config/headscale.yaml), and
+[multi-tailnet/MSP](./examples/config/multi-tailnet.yaml). They keep credentials empty and
+document the environment or mounted-file forms to fill in.
+
+The canonical runnable Docker, Compose, Helm, and binary commands live in
+[Getting Started](https://m7kni.io/tailscale2otel/getting-started/). It explains the terms, how to
+supply Tailscale authentication, and what result proves each path works. For installation details
+such as release binaries, persistence, and secret mounts, see
+[Installation](https://m7kni.io/tailscale2otel/installation/).
 
 ## Why this exists
 
@@ -71,28 +152,6 @@ the number of flow metric series.
 - **API drift CI.** Tailscale's API "may change or break without notice", so a decode-fuzz lane
   gates every PR and three scheduled lanes diff the live OpenAPI spec, track the upstream client
   library, and hit the real API read-only. See [API drift CI](#api-drift-ci).
-
-## Start with a destination
-
-- **[Grafana Cloud over OTLP](https://m7kni.io/tailscale2otel/getting-started/#grafana-cloud-over-otlp)**
-  pushes OpenTelemetry data to Grafana Cloud.
-- **[Prometheus pull](https://m7kni.io/tailscale2otel/getting-started/#prometheus-pull)** exposes
-  `/metrics` for a scraper you already operate.
-- **[stdout](https://m7kni.io/tailscale2otel/getting-started/#stdout)** prints telemetry locally,
-  with no observability backend.
-
-Ready-made configuration starters live under [`examples/config/`](./examples/config/):
-[Grafana Cloud OTLP](./examples/config/grafana-cloud-otlp.yaml),
-[Prometheus pull](./examples/config/prometheus-only.yaml), [stdout](./examples/config/stdout.yaml),
-[Headscale](./examples/config/headscale.yaml), and
-[multi-tailnet/MSP](./examples/config/multi-tailnet.yaml). They keep credentials empty and
-document the environment or mounted-file forms to fill in.
-
-The canonical runnable Docker, Compose, Helm, and binary commands live in
-[Getting Started](https://m7kni.io/tailscale2otel/getting-started/). It explains the terms, how to
-supply Tailscale authentication, and what result proves each path works. For installation details
-such as release binaries, persistence, and secret mounts, see
-[Installation](https://m7kni.io/tailscale2otel/installation/).
 
 ## Where the telemetry goes
 
