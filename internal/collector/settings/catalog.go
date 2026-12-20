@@ -22,6 +22,13 @@ var (
 		Attributes:  []string{attrSettingName},
 		Group:       groupSettings,
 	}
+	docAdminTimeout = metricdoc.Metric{
+		Name:        metricAdminTimeout,
+		Unit:        semconv.UnitSeconds,
+		Instrument:  metricdoc.Gauge,
+		Description: "Admin console inactivity timeout in seconds. Zero disables the timeout. An absent or null setting emits no point.",
+		Group:       groupSettings,
+	}
 	docSettingKeyDuration = metricdoc.Metric{
 		Name:        metricKeyDuration,
 		Unit:        semconv.UnitDays,
@@ -65,7 +72,7 @@ var (
 
 // Catalog returns the metrics this package emits, for the doc generator.
 func Catalog() []metricdoc.Metric {
-	return []metricdoc.Metric{docSettingEnabled, docSettingKeyDuration, docSettingRole, docRouteSelection}
+	return []metricdoc.Metric{docSettingEnabled, docAdminTimeout, docSettingKeyDuration, docSettingRole, docRouteSelection}
 }
 
 // LogCatalog returns the log events this package emits.

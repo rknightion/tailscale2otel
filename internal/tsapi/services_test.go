@@ -10,7 +10,7 @@ import (
 // servicesFixture mirrors a real /services response, including the
 // addrs/comment/annotations the collector must NOT surface.
 const servicesFixture = `{"vipServices":[
-  {"name":"svc:argocd","displayName":"Argo CD","addrs":["100.124.43.64","fd7a:115c:a1e0::7501:2b54"],
+  {"id":"vExampleCNTRL","name":"svc:argocd","displayName":"Argo CD","addrs":["100.124.43.64","fd7a:115c:a1e0::7501:2b54"],
    "comment":"managed by the operator","annotations":{"tailscale.com/owner-references":"{...}"},
    "ports":["tcp:443"],"tags":["tag:k8s"]},
   {"name":"svc:grpc","addrs":["100.69.161.118"],"ports":["tcp:443","tcp:80"],"tags":["tag:k8s"]}
@@ -32,6 +32,9 @@ func TestServices_DecodesNameDisplayNamePortsTags(t *testing.T) {
 	}
 	if len(svcs) != 2 {
 		t.Fatalf("len = %d, want 2", len(svcs))
+	}
+	if svcs[0].ID != "vExampleCNTRL" || svcs[1].ID != "" {
+		t.Errorf("service IDs = %q, %q", svcs[0].ID, svcs[1].ID)
 	}
 	if svcs[0].Name != "svc:argocd" {
 		t.Errorf("name = %q", svcs[0].Name)
@@ -102,5 +105,27 @@ func TestServiceHosts_Decodes(t *testing.T) {
 	}
 	if hosts[0].NodeID != "n72PkCQgkF11CNTRL" || hosts[0].ApprovalLevel != "approved:auto" || hosts[0].Configured != "ready" {
 		t.Errorf("host[0] = %+v", hosts[0])
+	}
+}
+
+func TestHostInventoryPresence(t *testing.T) {
+	for _, body := range []string{`{}`, `{"hosts":null}`, `{"hosts":[]}`} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(body)) }))
+		defer srv.Close()
+		hosts, err := newClient(t, srv.URL).ServiceHosts(t.Context(), "svc:fixture")
+		if err != nil || (hosts != nil) != (body == `{"hosts":[]}`) {
+			t.Errorf("hosts response %s: error %v", body, err)
+		}
+	}
+}
+
+func TestDeviceOnlinePresence(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"devices":[{},{"connectedToControl":false}]}`))
+	}))
+	defer srv.Close()
+	devs, err := newClient(t, srv.URL).DevicesRich(t.Context())
+	if err != nil || len(devs) != 2 || devs[0].ConnectionKnown() || !devs[1].ConnectionKnown() {
+		t.Fatalf("missing and offline device states must differ: %v, %v", devs, err)
 	}
 }

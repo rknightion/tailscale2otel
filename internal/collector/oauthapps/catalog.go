@@ -47,8 +47,8 @@ var (
 	docAppInfo = metricdoc.LogEvent{
 		Name:        EventAppInfo,
 		Severity:    "INFO",
-		Description: "Emitted for each OAuth application on the tailnet on first sight, on change and daily. `tailscale.oauth_app.scope_values` is a comma-separated list of the granted scope strings; `tailscale.oauth_app.node_attribute_count` is the number of custom node attributes it may set.",
-		Attributes:  []string{attrID, attrName, attrScopeValues, attrNodeAttrCount},
+		Description: "`tailscale.oauth_app.change` reports `first_seen`, a daily `reminder`, `timestamp_only` when only the last known update time changes or becomes available, or a comma-separated list of changed fields (`name`, `scopes`, `redirect_uris`, `allowed_node_attributes`). Lists compare as sets. The optional `tailscale.oauth_app.updated` is the API modification time in UTC (RFC 3339). The event includes comma-separated scopes and the allowed node attribute count. URI and node attribute values stay private.",
+		Attributes:  []string{attrID, attrName, attrScopeValues, attrNodeAttrCount, attrChange, attrUpdated},
 		Group:       groupOAuthApps,
 	}
 

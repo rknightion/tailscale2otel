@@ -29,6 +29,7 @@ type RichDevice struct {
 	UpdateAvailable           bool
 	KeyExpiryDisabled         bool
 	ConnectedToControl        bool
+	connectionMissing         bool
 	BlocksIncomingConnections bool
 	SSHEnabled                bool
 	IsEphemeral               bool
@@ -80,6 +81,9 @@ type RichDevice struct {
 	// ClientSupports is clientConnectivity.clientSupports (capability tri-states).
 	ClientSupports ClientSupports
 }
+
+// ConnectionKnown reports whether the device response included a control connection flag.
+func (d *RichDevice) ConnectionKnown() bool { return !d.connectionMissing }
 
 // PostureIdentity is the subset of the wire postureIdentity object this
 // package decodes: only whether device-identity posture checks are disabled.
@@ -138,14 +142,14 @@ type richDevice struct {
 	Addresses []string `json:"addresses"`
 	Tags      []string `json:"tags"`
 
-	Authorized                bool `json:"authorized"`
-	IsExternal                bool `json:"isExternal"`
-	UpdateAvailable           bool `json:"updateAvailable"`
-	KeyExpiryDisabled         bool `json:"keyExpiryDisabled"`
-	ConnectedToControl        bool `json:"connectedToControl"`
-	BlocksIncomingConnections bool `json:"blocksIncomingConnections"`
-	SSHEnabled                bool `json:"sshEnabled"`
-	IsEphemeral               bool `json:"isEphemeral"`
+	Authorized                bool  `json:"authorized"`
+	IsExternal                bool  `json:"isExternal"`
+	UpdateAvailable           bool  `json:"updateAvailable"`
+	KeyExpiryDisabled         bool  `json:"keyExpiryDisabled"`
+	ConnectedToControl        *bool `json:"connectedToControl"`
+	BlocksIncomingConnections bool  `json:"blocksIncomingConnections"`
+	SSHEnabled                bool  `json:"sshEnabled"`
+	IsEphemeral               bool  `json:"isEphemeral"`
 
 	MultipleConnections bool                     `json:"multipleConnections"`
 	PostureStatus       map[string]PostureStatus `json:"postureStatus"`
@@ -219,7 +223,8 @@ func (c *Client) DevicesRich(ctx context.Context) ([]RichDevice, error) {
 			IsExternal:                d.IsExternal,
 			UpdateAvailable:           d.UpdateAvailable,
 			KeyExpiryDisabled:         d.KeyExpiryDisabled,
-			ConnectedToControl:        d.ConnectedToControl,
+			ConnectedToControl:        d.ConnectedToControl != nil && *d.ConnectedToControl,
+			connectionMissing:         d.ConnectedToControl == nil,
 			BlocksIncomingConnections: d.BlocksIncomingConnections,
 			SSHEnabled:                d.SSHEnabled,
 			IsEphemeral:               d.IsEphemeral,

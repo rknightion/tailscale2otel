@@ -179,7 +179,7 @@ A `TS2OTEL_*` variable that matches no known key is logged as a startup `WARN`.
 | `TS2OTEL_ENRICHMENT__GEOIP__DOWNLOAD__ENDPOINT` | `https://download.maxmind.com/geoip/databases` | `restart` | download API base; override only for a local mirror |
 | `TS2OTEL_CARDINALITY__METRIC_LIMIT` | `10000` | `restart` | hard per-metric series cap; beyond it the SDK collapses extras into otel_metric_overflow (0/negative = unlimited) |
 | `TS2OTEL_CARDINALITY__DERP_REGION_ROLLUP` | `true` | `restart` | emit tailnet-wide per-DERP-region rollup gauges (tailscale.derp.region.*) |
-| `TS2OTEL_CARDINALITY__SUBNET_ROUTE_ROLLUP` | `true` | `restart` | emit per-CIDR tailscale.subnet_routes.routers redundancy gauge (one series per subnet CIDR); fleet exit/subnet counts emit regardless |
+| `TS2OTEL_CARDINALITY__SUBNET_ROUTE_ROLLUP` | `true` | `restart` | emit per-CIDR advertised and effective router counts (two series per subnet CIDR); fleet exit/subnet counts emit regardless |
 | `TS2OTEL_CARDINALITY__WARNING_THRESHOLD` | `2000` | `restart` | status-page cardinality view flags a metric at/above this active-series count (self-obs only; 0 disables) |
 | `TS2OTEL_CARDINALITY__CRITICAL_THRESHOLD` | `8000` | `restart` | status-page cardinality view flags a metric critically at/above this count (must be >= warning_threshold; <= metric_limit when set; 0 disables) |
 | `TS2OTEL_CARDINALITY__LABEL_VALUE_SAMPLE_CAP` | `100` | `restart` | distinct values retained per (metric,label) for the label-cardinality views; beyond it the label is capped and examples truncated (0 disables label capture) |
@@ -196,6 +196,7 @@ A `TS2OTEL_*` variable that matches no known key is logged as a startup `WARN`.
 | `TS2OTEL_CARDINALITY__PER_ENTITY__DEVICE_DERP_LATENCY` | `true` | `restart` | per-device DERP latency: devices reporting latency times regions probed |
 | `TS2OTEL_CARDINALITY__PER_ENTITY__USER` | `true` | `restart` | per-user gauges (devices/connected/last_seen) |
 | `TS2OTEL_CARDINALITY__PER_ENTITY__KEY` | `true` | `restart` | per-key expiry gauge (the expiry WARN log fires regardless) |
+| `TS2OTEL_CARDINALITY__PER_ENTITY__OAUTH_APP` | `true` | `restart` | per-app gauges and OAuth app info events. Fleet count and age remain available when false. |
 | `TS2OTEL_CARDINALITY__PER_ENTITY__WEBHOOK` | `true` | `restart` | per-endpoint webhook-subscriptions gauge |
 | `TS2OTEL_CARDINALITY__PER_ENTITY__SERVICE` | `true` | `restart` | per-service ports/hosts gauges |
 | `TS2OTEL_COLLECTORS__DEVICES__ENABLED` | `true` | `restart` | device inventory — REQUIRED for flow/audit IP->name enrichment (disabling it degrades names to unknown/external) |

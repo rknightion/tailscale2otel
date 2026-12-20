@@ -313,3 +313,136 @@ tests:
             exp_annotations:
               summary: "Forwarded node metrics are being dropped by the metric-name budget"
               runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#nodemetrics-scrape-targets"
+
+  - name: required webhook goes from two subscribers to one to zero and recovers
+    interval: 1m
+    input_series:
+      - series: 'tailscale2otel_scrape_success_ratio{tailscale_tailnet="alpha",tailscale2otel_provider="primary",tailscale_collector="webhooks"}'
+        values: '1+0x30'
+      - series: 'tailscale_webhook_endpoints_event_subscriptions_ratio{tailscale_tailnet="alpha",tailscale2otel_provider="primary",tailscale_webhook_event="nodeCreated"}'
+        values: '2 1+0x12 0+0x12 2+0x3'
+      - series: 'tailscale_webhook_endpoints_event_desired_covered_ratio{tailscale_tailnet="alpha",tailscale2otel_provider="primary",tailscale_webhook_event="nodeCreated"}'
+        values: '1+0x13 0+0x12 1+0x3'
+      - series: 'tailscale_webhook_endpoints_desired_unrecognized_ratio{tailscale_tailnet="alpha",tailscale2otel_provider="primary"}'
+        values: '0+0x30'
+      # The same event on other scopes never had a second subscription.
+      - series: 'tailscale2otel_scrape_success_ratio{tailscale_tailnet="beta",tailscale2otel_provider="primary",tailscale_collector="webhooks"}'
+        values: '1+0x30'
+      - series: 'tailscale_webhook_endpoints_event_subscriptions_ratio{tailscale_tailnet="beta",tailscale2otel_provider="primary",tailscale_webhook_event="nodeCreated"}'
+        values: '1+0x30'
+      - series: 'tailscale_webhook_endpoints_event_desired_covered_ratio{tailscale_tailnet="beta",tailscale2otel_provider="primary",tailscale_webhook_event="nodeCreated"}'
+        values: '1+0x30'
+      - series: 'tailscale2otel_scrape_success_ratio{tailscale_tailnet="alpha",tailscale2otel_provider="secondary",tailscale_collector="webhooks"}'
+        values: '1+0x30'
+      - series: 'tailscale_webhook_endpoints_event_subscriptions_ratio{tailscale_tailnet="alpha",tailscale2otel_provider="secondary",tailscale_webhook_event="nodeCreated"}'
+        values: '1+0x30'
+      - series: 'tailscale_webhook_endpoints_event_desired_covered_ratio{tailscale_tailnet="alpha",tailscale2otel_provider="secondary",tailscale_webhook_event="nodeCreated"}'
+        values: '1+0x30'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: WebhookBackupLost
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: WebhookBackupLost
+        exp_alerts:
+          - exp_labels: &required
+              severity: warning
+              service: tailscale2otel
+              domain: observability
+              skipinvestigation: "true"
+              tailscale_tailnet: alpha
+              tailscale2otel_provider: primary
+              tailscale_webhook_event: nodeCreated
+            exp_annotations:
+              summary: "Required webhook event nodeCreated lost redundancy"
+              runbook_url: &webhook_book "https://m7kni.io/tailscale2otel/runbooks/#webhook-subscriptions"
+      - eval_time: 12m
+        alertname: WebhookSubscriptionMissing
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: WebhookBackupLost
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: WebhookSubscriptionMissing
+        exp_alerts:
+          - exp_labels: *required
+            exp_annotations:
+              summary: "Required webhook event nodeCreated has no subscriber"
+              runbook_url: *webhook_book
+      - eval_time: 25m
+        alertname: WebhookDesiredEventsInvalid
+        exp_alerts: []
+      - eval_time: 29m
+        alertname: WebhookSubscriptionMissing
+        exp_alerts: []
+      - eval_time: 29m
+        alertname: WebhookBackupLost
+        exp_alerts: []
+
+  - name: invalid desired entries report only the scope and clear on correction
+    interval: 1m
+    input_series:
+      - series: 'tailscale2otel_scrape_success_ratio{tailscale_tailnet="alpha",tailscale2otel_provider="primary",tailscale_collector="webhooks"}'
+        values: '1+0x15'
+      - series: 'tailscale_webhook_endpoints_desired_unrecognized_ratio{tailscale_tailnet="alpha",tailscale2otel_provider="primary",instance="synthetic"}'
+        values: '2+0x12 0+0x2'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: WebhookDesiredEventsInvalid
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              service: tailscale2otel
+              domain: observability
+              skipinvestigation: "true"
+              tailscale_tailnet: alpha
+              tailscale2otel_provider: primary
+            exp_annotations:
+              summary: "Unrecognised webhook categories in desired_events"
+              runbook_url: *webhook_book
+      - eval_time: 12m
+        alertname: WebhookSubscriptionMissing
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: WebhookBackupLost
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: WebhookDesiredEventsInvalid
+        exp_alerts: []
+
+  - name: empty desired list, failed collection and expired observations stay quiet
+    interval: 1m
+    input_series:
+      - series: 'tailscale2otel_scrape_success_ratio{tailscale_tailnet="empty",tailscale_collector="webhooks"}'
+        values: '1+0x15'
+      - series: 'tailscale_webhook_endpoints_event_subscriptions_ratio{tailscale_tailnet="empty",tailscale_webhook_event="nodeCreated"}'
+        values: '2 1+0x14'
+      - series: 'tailscale_webhook_endpoints_event_subscriptions_ratio{tailscale_tailnet="empty",tailscale_webhook_event="nodeDeleted"}'
+        values: '0+0x15'
+      - series: 'tailscale2otel_scrape_success_ratio{tailscale_tailnet="failed",tailscale_collector="webhooks"}'
+        values: '0+0x15'
+      - series: 'tailscale_webhook_endpoints_event_desired_covered_ratio{tailscale_tailnet="failed",tailscale_webhook_event="nodeCreated"}'
+        values: '0+0x15'
+      - series: 'tailscale_webhook_endpoints_desired_unrecognized_ratio{tailscale_tailnet="failed"}'
+        values: '1+0x15'
+      - series: 'tailscale2otel_scrape_success_ratio{tailscale_tailnet="disabled",tailscale_collector="webhooks"}'
+        values: '1 stale'
+      - series: 'tailscale_webhook_endpoints_desired_unrecognized_ratio{tailscale_tailnet="disabled"}'
+        values: '1 stale'
+      - series: 'tailscale_webhook_endpoints_event_desired_covered_ratio{tailscale_tailnet="disabled",tailscale_webhook_event="nodeCreated"}'
+        values: '0 stale'
+    alert_rule_test: &quiet_webhooks
+      - eval_time: 15m
+        alertname: WebhookDesiredEventsInvalid
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: WebhookSubscriptionMissing
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: WebhookBackupLost
+        exp_alerts: []
+
+  - name: no webhook data
+    interval: 1m
+    input_series: []
+    alert_rule_test: *quiet_webhooks

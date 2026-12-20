@@ -199,29 +199,34 @@ def tab_policy_integrations(scope):
         ),
     ]
 
-    # has_svc wired (#495): both panels below read tailscale_service_ports, the
-    # per-service gauge cardinality.per_entity.service switches off. The rest of
-    # the Services row survives that toggle, so gating the whole row on it would
-    # hide working panels.
+    # The health table already shows ports even for services without host rows.
+    # Tag the two populations before union so equal counts stay distinguishable.
+    host_sets = (
+        f"""(label_replace({sel("tailscale_service_host_count_ratio")}, "host_set", "Total", "", "") """
+        f"""or label_replace({sel("tailscale_service_eligible_hosts_ratio")} >= 0, "host_set", "Eligible", "", "")) """
+        f"and ignoring(host_set) ({sel('tailscale_service_host_valid_until_seconds')} > time())"
+    )
     services_detail = [
         (
             panel(
-                "Port rules per service",
-                "bargauge",
+                "VIP service host availability",
+                "timeseries",
                 [
                     prom_t(
-                        "max by (tailscale_service_name, tailscale_service_display_name) ({})".format(
-                            lot(sel("tailscale_service_ports"), WIN_SLOW)
-                        ),
-                        legend="{{tailscale_service_display_name}} ({{tailscale_service_name}})",
-                    )
+                        joined(host_sets, ["tailscale_service_name", "host_set"]),
+                        legend="{{host_set}} {{tailscale_tailnet}} / {{tailscale2otel_provider}} / {{tailscale_service_name}}",
+                    ),
                 ],
                 unit="short",
-                options=bargauge_opts(),
-                desc="Port rules exposed by each Service. Gated by cardinality.per_entity.service.",
+                custom={**ts_custom(), "lineInterpolation": "stepAfter", "spanNulls": False},
+                options=ts_opts(),
+                desc="Distinct backing nodes and the approved, ready subset online at the last poll. "
+                "Zero means none eligible, one has no backup, two or more have redundancy. "
+                "Gaps mean unknown inventory. Control-plane state cannot prove application reachability.",
+                novalue="Check collectors.services.collect_hosts, cardinality.per_entity.service and fresh device inventory.",
             ),
             24,
-            6,
+            8,
         ),
         # Task 1H.8 — VIP service health (merged hosts + port-rules)
         (
@@ -273,7 +278,8 @@ def tab_policy_integrations(scope):
                     ),
                 ],
                 desc="Merged view: hosts + port-rule count per VIP service. "
-                "Services with 1 host have no HA. Requires collect_hosts + per_entity.service.",
+                "These historical buckets can overlap after changes. Use VIP service host availability for redundancy. "
+                "To trace renames, select service renamed in Audit Trail and filter by service ID.",
             ),
             24,
             7,

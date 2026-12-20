@@ -291,12 +291,14 @@ func registerCollectors(rt *tailnetRuntime, d runtimeDeps) {
 	}
 	if c.OAuthApps.Enabled && cp.Supports("oauth_apps") {
 		rt.registry.Register(oauthapps.New(rt.client, c.OAuthApps.Interval.D(),
+			oauthapps.WithPerEntity(cfg.Cardinality.PerEntity.OAuthApp),
 			oauthapps.WithAPIState(rt.apiState)), c.OAuthApps.Interval.D())
 	}
 	if c.Services.Enabled && cp.Supports("services") {
 		rt.registry.Register(services.New(rt.client, c.Services.Interval.D(),
 			services.WithPerEntity(cfg.Cardinality.PerEntity.Service),
 			services.WithCollectHosts(c.Services.CollectHosts),
+			services.WithDeviceInterval(c.Devices.Interval.D()),
 			services.WithSubrequestConcurrency(c.Services.SubrequestConcurrency),
 			services.WithTagRollup(c.Services.CollectTagRollup, c.Services.TagRollupLimit),
 			// Feed the service-VIP -> name map so flow logs resolve a service

@@ -536,6 +536,14 @@ var (
 		Description: "Number of distinct subnet CIDRs advertised by some device but enabled on none — pending approval (exit-node default routes excluded).",
 		Group:       groupDevices,
 	}
+	docSubnetRoutesEffective = metricdoc.Metric{
+		Name:        metricSubnetRoutesEffective,
+		Unit:        semconv.UnitDimensionless,
+		Instrument:  metricdoc.Gauge,
+		Description: "Distinct advertisers online and enabled for this exact subnet CIDR. Zero means none qualify, -1 means incomplete observations. Exit defaults excluded. **Gated** by `cardinality.subnet_route_rollup`.",
+		Attributes:  []string{attrRouteCIDR},
+		Group:       groupDevices,
+	}
 	docSubnetRoutesRouters = metricdoc.Metric{
 		Name:        metricSubnetRoutesRouters,
 		Unit:        semconv.UnitDimensionless,
@@ -580,7 +588,7 @@ func Catalog() []metricdoc.Metric {
 		docConnHardNAT, docConnEndpoints, docConnDirectCapable, docConnUDP, docConnIPv6,
 		docDevicesHardNAT, docDevicesDirectCapable, docDevicesClientSupports,
 		docExitNodesCount, docSubnetRoutesAdv, docSubnetRoutesEnabled, docSubnetRoutesUnapproved,
-		docSubnetRoutesRouters, docDeviceExitNode,
+		docSubnetRoutesRouters, docSubnetRoutesEffective, docDeviceExitNode,
 		DocCacheAge, docCacheSize,
 	}
 }

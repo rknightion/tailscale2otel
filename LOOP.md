@@ -2,6 +2,7 @@
 tier: guarded
 gate: just check
 ci-required: ci-success, helm-success
+ci-budget: 12m
 ci-status: just ci-status {sha}
   0 green, 1 red, 2 pending or unread.
 release-on-push: yes

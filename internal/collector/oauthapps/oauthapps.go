@@ -13,8 +13,10 @@ package oauthapps
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -52,6 +54,8 @@ const (
 
 // Attribute keys emitted by this collector.
 const (
+	attrChange        = "tailscale.oauth_app.change"
+	attrUpdated       = "tailscale.oauth_app.updated"
 	attrID            = "tailscale.oauth_app.id"
 	attrName          = "tailscale.oauth_app.name"
 	attrScopeValues   = "tailscale.oauth_app.scope_values"
@@ -78,18 +82,25 @@ type lister interface {
 
 // Collector reports Tailscale OAuth-application inventory on each tick.
 type Collector struct {
-	api      lister
-	interval time.Duration
-	now      func() time.Time
+	api       lister
+	interval  time.Duration
+	now       func() time.Time
+	perEntity bool
 	// tracker records this collector's per-operation availability for the admin
 	// status page and the capability matrix (#430/#524). A nil tracker is a no-op.
 	tracker  *apistate.Tracker
 	gauges   *telemetry.GaugeSnapshotBuilder
-	infoLogs *collector.StateLogGate[string]
+	infoLogs map[string]appState
 }
 
 // Option configures optional Collector behavior.
 type Option func(*Collector)
+
+// WithPerEntity controls the per-app gauges and info events (default true).
+// The tailnet-wide count and age histogram are available in both modes.
+func WithPerEntity(enabled bool) Option {
+	return func(c *Collector) { c.perEntity = enabled }
+}
 
 // WithClock overrides the collector's clock (for deterministic age-histogram
 // tests); the default is time.Now.
@@ -106,9 +117,12 @@ func WithAPIState(t *apistate.Tracker) Option { return func(c *Collector) { c.tr
 // the package DefaultInterval (300s) via (*Collector).DefaultInterval,
 // mirroring webhooks.New/logstream.New.
 func New(api lister, interval time.Duration, opts ...Option) *Collector {
-	c := &Collector{api: api, interval: interval, now: time.Now, gauges: telemetry.NewGaugeSnapshotBuilder(), infoLogs: collector.NewStateLogGate[string]()}
+	c := &Collector{api: api, interval: interval, now: time.Now, perEntity: true}
 	for _, o := range opts {
 		o(c)
+	}
+	if c.perEntity {
+		c.gauges = telemetry.NewGaugeSnapshotBuilder()
 	}
 	return c
 }
@@ -125,8 +139,8 @@ func (c *Collector) DefaultInterval() time.Duration {
 	return DefaultInterval
 }
 
-// Collect fetches the tailnet's OAuth applications and emits the inventory
-// metrics and one info log event per app.
+// Collect fetches the tailnet's OAuth applications and emits fleet metrics.
+// With per-app telemetry enabled it also emits app gauges and info events.
 //
 // A 403/404 (the alpha endpoint disabled, or the credential lacking scope) is
 // treated as the feature being off: Collect returns nil and emits nothing, so
@@ -159,7 +173,22 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 	e.Gauge(docAppsCount.Name, docAppsCount.Unit, docAppsCount.Description, float64(len(apps)), nil)
 
 	now := c.now()
-	current := make(map[string]struct{}, len(apps))
+	if c.perEntity {
+		c.emitPerApp(e, apps, now)
+	}
+	// Include every app with a known creation time in the fleet age histogram.
+	for i := range apps {
+		if secs, ok := entityage.Seconds(apps[i].Created, now); ok {
+			e.Histogram(docAppsAge.Name, docAppsAge.Unit, docAppsAge.Description,
+				secs, entityage.BucketsSeconds(), nil)
+		}
+	}
+
+	return nil
+}
+
+func (c *Collector) emitPerApp(e telemetry.Emitter, apps []tsapi.OAuthApp, now time.Time) {
+	current := make(map[string]appState, len(apps))
 	for i := range apps {
 		a := &apps[i]
 		attrs := telemetry.Attrs{attrID: a.ID, attrName: a.Name}
@@ -185,36 +214,79 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 		// tailscale.oauth_app.scopes gauge above).
 		emitScopeClass(c.gauges, a)
 
-		current[a.ID] = struct{}{}
-		signature := fmt.Sprintf("%q|%q|%d", a.Name, strings.Join(a.Scopes, ","), len(a.AllowedNodeAttributes))
-		if c.infoLogs.Due(a.ID, signature, now) {
+		previous, seen := c.infoLogs[a.ID]
+		state, change := observeApp(a, previous, seen, now)
+		current[a.ID] = state
+		if change != "" {
+			eventAttrs := telemetry.Attrs{
+				attrID: a.ID, attrName: a.Name, attrScopeValues: strings.Join(a.Scopes, ","),
+				attrNodeAttrCount: strconv.Itoa(len(a.AllowedNodeAttributes)), attrChange: change,
+			}
+			if !a.Updated.IsZero() {
+				eventAttrs[attrUpdated] = a.Updated.UTC().Format(time.RFC3339Nano)
+			}
 			e.LogEvent(telemetry.Event{
 				Name:     docAppInfo.Name,
 				Severity: telemetry.SeverityInfo,
 				Body:     fmt.Sprintf("Tailscale OAuth app %q has %d scope(s) and %d allowed node attribute(s)", a.Name, len(a.Scopes), len(a.AllowedNodeAttributes)),
-				Attrs: telemetry.Attrs{
-					attrID:            a.ID,
-					attrName:          a.Name,
-					attrScopeValues:   strings.Join(a.Scopes, ","),
-					attrNodeAttrCount: strconv.Itoa(len(a.AllowedNodeAttributes)),
-				},
+				Attrs:    eventAttrs,
 			})
 		}
 	}
 
-	c.infoLogs.Retain(current)
+	c.infoLogs = current
 	c.gauges.Flush(e)
-	// tailscale.oauth_apps.age (#426): a single bounded fleet age-distribution
-	// histogram, not a per-entity series. Apps with no Created timestamp are
-	// skipped (entityage.Seconds ok=false) rather than reported as age 0.
-	for i := range apps {
-		if secs, ok := entityage.Seconds(apps[i].Created, now); ok {
-			e.Histogram(docAppsAge.Name, docAppsAge.Unit, docAppsAge.Description,
-				secs, entityage.BucketsSeconds(), nil)
-		}
-	}
+}
 
-	return nil
+// Keep only fixed-size comparisons for each app in the last successful list.
+type appState struct {
+	name, scopes, redirects, attributes [sha256.Size]byte
+	updated, emitted                    time.Time
+}
+
+func setDigest(values []string) [sha256.Size]byte {
+	sorted := slices.Clone(values)
+	slices.Sort(sorted)
+	// Quoting preserves element boundaries even when a URI contains commas.
+	return sha256.Sum256([]byte(fmt.Sprintf("%q", slices.Compact(sorted))))
+}
+
+func observeApp(a *tsapi.OAuthApp, prev appState, seen bool, now time.Time) (appState, string) {
+	next := appState{
+		name: sha256.Sum256([]byte(a.Name)), scopes: setDigest(a.Scopes),
+		redirects: setDigest(a.RedirectURIs), attributes: setDigest(a.AllowedNodeAttributes),
+		updated: a.Updated, emitted: now,
+	}
+	// Missing metadata is not evidence of a modification.
+	if next.updated.IsZero() {
+		next.updated = prev.updated
+	}
+	if !seen {
+		return next, "first_seen"
+	}
+	var fields []string
+	if next.name != prev.name {
+		fields = append(fields, "name")
+	}
+	if next.scopes != prev.scopes {
+		fields = append(fields, "scopes")
+	}
+	if next.redirects != prev.redirects {
+		fields = append(fields, "redirect_uris")
+	}
+	if next.attributes != prev.attributes {
+		fields = append(fields, "allowed_node_attributes")
+	}
+	switch {
+	case len(fields) > 0:
+		return next, strings.Join(fields, ",")
+	case !next.updated.Equal(prev.updated):
+		return next, "timestamp_only"
+	case now.Sub(prev.emitted) >= 24*time.Hour:
+		return next, "reminder"
+	default:
+		return prev, ""
+	}
 }
 
 // emitScopeClass zero-seeds a's privilege class across every tsscope.Class

@@ -649,6 +649,10 @@ def _burn(sli, short, long, thr):
 
 
 def groups():
+    vip_eligible = (
+        "max by (tailscale_tailnet, tailscale2otel_provider, tailscale_service_name) "
+        "((tailscale_service_eligible_hosts_ratio >= 0) and (tailscale_service_host_valid_until_seconds > time()))"
+    )
     health = [
         alert(
             "ts2o-exporter-down",
@@ -2146,6 +2150,7 @@ def groups():
             domain="security",
             hygiene=True,
             paused=True,
+            instant=True,
             policy="optional",
             runbook="acl-policy-hygiene",
             panel="ACL rules by section",
@@ -2253,6 +2258,27 @@ def groups():
             policy="optional",
             runbook="tailnet-settings-drift",
             panel="Flow logging",
+        ),
+        alert(
+            "ts2o-admin-console-timeout",
+            "Admin console timeout outside policy",
+            "(tailscale_setting_admin_console_session_timeout_seconds == bool 0) + "
+            "(tailscale_setting_admin_console_session_timeout_seconds > bool 10800)",
+            "gt",
+            0,
+            "10m",
+            "warning",
+            "Admin console inactivity timeout disabled or above policy for {{ $labels.tailscale_tailnet }}",
+            "Set the maximum in query A to your organisation's limit in seconds before enabling. "
+            "The example allows up to three hours. Zero disables the timeout. Missing settings "
+            "produce no alert.",
+            domain="security",
+            hygiene=True,
+            paused=True,
+            instant=True,
+            policy="optional",
+            runbook="tailnet-settings-drift",
+            panel="Admin console inactivity timeout",
         ),
         alert(
             "ts2o-device-approval-disabled",
@@ -2398,7 +2424,71 @@ def groups():
         ),
     ]
 
+    # Only recognised desired categories get a coverage flag. Never infer a
+    # requirement from the zero-seeded counts for the entire vocabulary.
+    webhook_scope = "tailscale_tailnet, tailscale2otel_provider"
+    webhook_event = f"{webhook_scope}, tailscale_webhook_event"
+    webhook_ok = (
+        f" and on ({webhook_scope}) "
+        '(tailscale2otel_scrape_success_ratio{tailscale_collector="webhooks"} == 1)'
+    )
+    covered = f"max by ({webhook_event}) (tailscale_webhook_endpoints_event_desired_covered_ratio)"
+    subscriptions = "tailscale_webhook_endpoints_event_subscriptions_ratio"
     integrations = [
+        alert(
+            "ts2o-webhook-uncovered",
+            "Webhook subscription missing",
+            covered + webhook_ok,
+            "lt",
+            1,
+            "10m",
+            "warning",
+            "Required webhook event {{ $labels.tailscale_webhook_event }} has no subscriber",
+            "Subscribe an endpoint to this required category and verify delivery.",
+            domain="observability",
+            paused=False,
+            policy="optional",
+            instant=True,
+            runbook="webhook-subscriptions",
+            panel="Desired-event coverage",
+        ),
+        alert(
+            "ts2o-webhook-invalid",
+            "Webhook desired events invalid",
+            f"max by ({webhook_scope}) (tailscale_webhook_endpoints_desired_unrecognized_ratio)"
+            + webhook_ok,
+            "gt",
+            0,
+            "10m",
+            "warning",
+            "Unrecognised webhook categories in desired_events",
+            "Check the event_mismatch log and correct collectors.webhooks.desired_events.",
+            domain="observability",
+            paused=False,
+            policy="optional",
+            instant=True,
+            runbook="webhook-subscriptions",
+            panel="Unrecognized desired events",
+        ),
+        alert(
+            "ts2o-webhook-backup-lost",
+            "Webhook backup lost",
+            f"max by ({webhook_event}) ({subscriptions}) == 1 "
+            f"and {covered} == 1 "
+            f"and max by ({webhook_event}) (max_over_time({subscriptions}[24h])) >= 2" + webhook_ok,
+            "gt",
+            0,
+            "10m",
+            "warning",
+            "Required webhook event {{ $labels.tailscale_webhook_event }} lost redundancy",
+            "One subscriber remains after at least two in the last day. Check endpoint changes.",
+            domain="observability",
+            paused=False,
+            policy="optional",
+            instant=True,
+            runbook="webhook-subscriptions",
+            panel="Subscribers per event category",
+        ),
         alert(
             "ts2o-posture-integration-stale",
             "Posture integration sync stale",
@@ -3014,6 +3104,29 @@ def groups():
             runbook="subnet-routing-and-services",
             panel="Subnet-route redundancy by CIDR",
         ),
+        alert(
+            "ts2o-subnet-backup-lost",
+            "Subnet backup lost",
+            "max by (tailscale_tailnet, tailscale2otel_provider, tailscale_route_cidr) "
+            '(tailscale_subnet_routes_effective_routers_ratio{tailscale_route_cidr!=""}) >= 0 '
+            "and max by (tailscale_tailnet, tailscale2otel_provider, tailscale_route_cidr) "
+            '(max_over_time(tailscale_subnet_routes_effective_routers_ratio{tailscale_route_cidr!=""}[24h])) >= 2 '
+            "unless on (tailscale_tailnet, tailscale2otel_provider) "
+            '(tailscale2otel_scrape_success_ratio{tailscale_collector="devices"} == 0)',
+            "lt",
+            2,
+            "10m",
+            "warning",
+            "Subnet lost its backup router",
+            "Fewer than two online, approved advertisers remain for a prefix that had at least two "
+            "in the last day. Check device connectivity and route approvals.",
+            domain="infra",
+            paused=False,
+            policy="optional",
+            instant=True,
+            runbook="subnet-routing-and-services",
+            panel="Subnet-route redundancy by CIDR",
+        ),
         # --- WU12b: NAT / dropped-packets / HA ---
         alert(
             "ts2o-hard-nat-high",
@@ -3048,20 +3161,38 @@ def groups():
             panel="Outbound dropped packets/s by node",
         ),
         alert(
+            "ts2o-vip-service-no-hosts",
+            "VIP service has no eligible hosts",
+            vip_eligible,
+            "lt",
+            1,
+            "15m",
+            "warning",
+            "VIP service has no eligible hosts",
+            "No distinct approved, ready host is online. Check host approval, configuration and connectivity.",
+            domain="infra",
+            paused=True,
+            instant=True,
+            policy="advisory",
+            runbook="subnet-routing-and-services",
+            panel="VIP service host availability",
+        ),
+        alert(
             "ts2o-vip-service-no-ha",
             "VIP service has no host redundancy",
-            "count(sum by (tailscale_service_name) (tailscale_service_hosts_ratio) == 1)",
+            f"{vip_eligible} == bool 1",
             "gt",
             0,
             "30m",
             "info",
-            "One or more VIP services are backed by a single host (no HA)",
-            "one or more Tailscale (VIP) services are backed by a single host (no HA).",
+            "VIP service has one eligible host",
+            "Only one distinct approved, ready host is online. Check the backup hosts.",
             domain="infra",
             paused=True,
             policy="advisory",
             runbook="subnet-routing-and-services",
-            panel="Backing hosts by service",
+            instant=True,
+            panel="VIP service host availability",
         ),
         # --- #172: curated client health (tailscale_node_* family) ---
         alert(
@@ -3600,6 +3731,9 @@ def _baseline_decide(rule):
 # SMALL, and each reason a real justification — test_rules.py asserts a `why`
 # length, and add others here only with one.
 STRICT_EXCEPTIONS = {
+    "ts2o-admin-console-timeout": (
+        "The maximum inactivity period depends on local policy. Set it before enabling this rule."
+    ),
     "ts2o-api-rate-limit-wait-high": (
         "the rule's own description says its 5s threshold IS A PLACEHOLDER pending a real "
         "per-site baseline; enabling it blind pages on a busy tailnet's normal "

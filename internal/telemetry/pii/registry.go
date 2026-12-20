@@ -16,6 +16,8 @@ var keyCategory = map[string]Category{
 	"tailscale.node.hostname":            CatHostnames,
 	"host.id":                            CatNodeIDs,
 	"tailscale.node.id":                  CatNodeIDs,
+	"tailscale.service.id":               CatServiceAddrs,
+	"tailscale.service.previous_name":    CatServiceAddrs,
 	"tailscale.service.name":             CatServiceAddrs,
 	"tailscale.service.display_name":     CatServiceAddrs,
 	"endpoint":                           CatEndpointPaths,
@@ -238,6 +240,8 @@ var nonIdentifier = map[string]bool{
 	"category":                                   true, // self-obs tailscale2otel.pii_filter.category attr
 	"tailscale.key.scope_values":                 true, // J-A1: OAuth capability strings (not PII)
 	"tailscale.key.tags":                         true, // #165: auto-applied ACL tags (same class as tailscale.tags)
+	"tailscale.oauth_app.change":                 true, // fixed categories and field names
+	"tailscale.oauth_app.updated":                true, // UTC timestamp
 	"tailscale.oauth_app.id":                     true, // #167: opaque app ID (like tailscale.key.id)
 	"tailscale.oauth_app.scope_values":           true, // #167: OAuth capability strings (like key.scope_values)
 	"tailscale.oauth_app.node_attribute_count":   true, // #167: numeric count

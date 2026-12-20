@@ -802,6 +802,17 @@ groups:
         annotations:
           summary: "Tailnet network flow logging is disabled"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#tailnet-settings-drift"
+      - alert: "AdminConsoleTimeoutOutsidePolicy"
+        expr: "((tailscale_setting_admin_console_session_timeout_seconds == bool 0) + (tailscale_setting_admin_console_session_timeout_seconds > bool 10800)) > 0"
+        for: "10m"
+        labels:
+          severity: "warning"
+          service: "tailscale2otel"
+          domain: "security"
+          skipinvestigation: "true"
+        annotations:
+          summary: "Admin console inactivity timeout disabled or above policy for {{ $labels.tailscale_tailnet }}"
+          runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#tailnet-settings-drift"
       - alert: "DeviceApprovalDisabled"
         expr: "(min(tailscale_setting_enabled_ratio{tailscale_setting_name=\"devices_approval\"})) < 1"
         for: "30m"
@@ -868,6 +879,39 @@ groups:
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#device-and-user-approval"
   - name: "tailscale2otel-integrations"
     rules:
+      - alert: "WebhookSubscriptionMissing"
+        expr: "(max by (tailscale_tailnet, tailscale2otel_provider, tailscale_webhook_event) (tailscale_webhook_endpoints_event_desired_covered_ratio) and on (tailscale_tailnet, tailscale2otel_provider) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"webhooks\"} == 1)) < 1"
+        for: "10m"
+        labels:
+          severity: "warning"
+          service: "tailscale2otel"
+          domain: "observability"
+          skipinvestigation: "true"
+        annotations:
+          summary: "Required webhook event {{ $labels.tailscale_webhook_event }} has no subscriber"
+          runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#webhook-subscriptions"
+      - alert: "WebhookDesiredEventsInvalid"
+        expr: "(max by (tailscale_tailnet, tailscale2otel_provider) (tailscale_webhook_endpoints_desired_unrecognized_ratio) and on (tailscale_tailnet, tailscale2otel_provider) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"webhooks\"} == 1)) > 0"
+        for: "10m"
+        labels:
+          severity: "warning"
+          service: "tailscale2otel"
+          domain: "observability"
+          skipinvestigation: "true"
+        annotations:
+          summary: "Unrecognised webhook categories in desired_events"
+          runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#webhook-subscriptions"
+      - alert: "WebhookBackupLost"
+        expr: "(max by (tailscale_tailnet, tailscale2otel_provider, tailscale_webhook_event) (tailscale_webhook_endpoints_event_subscriptions_ratio) == 1 and max by (tailscale_tailnet, tailscale2otel_provider, tailscale_webhook_event) (tailscale_webhook_endpoints_event_desired_covered_ratio) == 1 and max by (tailscale_tailnet, tailscale2otel_provider, tailscale_webhook_event) (max_over_time(tailscale_webhook_endpoints_event_subscriptions_ratio[24h])) >= 2 and on (tailscale_tailnet, tailscale2otel_provider) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"webhooks\"} == 1)) > 0"
+        for: "10m"
+        labels:
+          severity: "warning"
+          service: "tailscale2otel"
+          domain: "observability"
+          skipinvestigation: "true"
+        annotations:
+          summary: "Required webhook event {{ $labels.tailscale_webhook_event }} lost redundancy"
+          runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#webhook-subscriptions"
       - alert: "PostureIntegrationSyncStale"
         expr: "(max by (tailscale_posture_provider, tailscale_posture_integration) (time() - tailscale_posture_integration_last_sync_seconds)) > 86400"
         for: "1h"
@@ -1181,6 +1225,17 @@ groups:
         annotations:
           summary: "A subnet/CIDR is served by a single router (no failover)"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#subnet-routing-and-services"
+      - alert: "SubnetBackupLost"
+        expr: "(max by (tailscale_tailnet, tailscale2otel_provider, tailscale_route_cidr) (tailscale_subnet_routes_effective_routers_ratio{tailscale_route_cidr!=\"\"}) >= 0 and max by (tailscale_tailnet, tailscale2otel_provider, tailscale_route_cidr) (max_over_time(tailscale_subnet_routes_effective_routers_ratio{tailscale_route_cidr!=\"\"}[24h])) >= 2 unless on (tailscale_tailnet, tailscale2otel_provider) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"devices\"} == 0)) < 2"
+        for: "10m"
+        labels:
+          severity: "warning"
+          service: "tailscale2otel"
+          domain: "infra"
+          skipinvestigation: "true"
+        annotations:
+          summary: "Subnet lost its backup router"
+          runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#subnet-routing-and-services"
       - alert: "FleetHardNATFractionHigh"
         expr: "(sum(tailscale_devices_hard_nat_ratio) / sum(tailscale_devices_count_ratio)) > 0.5"
         for: "30m"
@@ -1203,8 +1258,19 @@ groups:
         annotations:
           summary: "Nodes are dropping outbound packets (sustained)"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#derp-and-connectivity"
+      - alert: "VIPServiceHasNoEligibleHosts"
+        expr: "(max by (tailscale_tailnet, tailscale2otel_provider, tailscale_service_name) ((tailscale_service_eligible_hosts_ratio >= 0) and (tailscale_service_host_valid_until_seconds > time()))) < 1"
+        for: "15m"
+        labels:
+          severity: "warning"
+          service: "tailscale2otel"
+          domain: "infra"
+          skipinvestigation: "true"
+        annotations:
+          summary: "VIP service has no eligible hosts"
+          runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#subnet-routing-and-services"
       - alert: "VIPServiceHasNoHostRedundancy"
-        expr: "(count(sum by (tailscale_service_name) (tailscale_service_hosts_ratio) == 1)) > 0"
+        expr: "(max by (tailscale_tailnet, tailscale2otel_provider, tailscale_service_name) ((tailscale_service_eligible_hosts_ratio >= 0) and (tailscale_service_host_valid_until_seconds > time())) == bool 1) > 0"
         for: "30m"
         labels:
           severity: "info"
@@ -1212,7 +1278,7 @@ groups:
           domain: "infra"
           skipinvestigation: "true"
         annotations:
-          summary: "One or more VIP services are backed by a single host (no HA)"
+          summary: "VIP service has one eligible host"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#subnet-routing-and-services"
       - alert: "NodeClientHealthWarnings"
         expr: "(max by (tailscale_node, tailscale_health_type) (tailscale_node_health_messages_ratio)) > 0"

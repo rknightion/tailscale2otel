@@ -307,7 +307,7 @@ enrichment:
 cardinality:
   metric_limit: 10000                 # hard per-metric series cap; beyond it the SDK collapses extras into otel_metric_overflow (0/negative = unlimited)
   derp_region_rollup: true            # emit tailnet-wide per-DERP-region rollup gauges (tailscale.derp.region.*)
-  subnet_route_rollup: true           # emit per-CIDR tailscale.subnet_routes.routers redundancy gauge (one series per subnet CIDR); fleet exit/subnet counts emit regardless
+  subnet_route_rollup: true           # emit per-CIDR advertised and effective router counts (two series per subnet CIDR); fleet exit/subnet counts emit regardless
   warning_threshold: 2000             # status-page cardinality view flags a metric at/above this active-series count (self-obs only; 0 disables)
   critical_threshold: 8000            # status-page cardinality view flags a metric critically at/above this count (must be >= warning_threshold; <= metric_limit when set; 0 disables)
   label_value_sample_cap: 100         # distinct values retained per (metric,label) for the label-cardinality views; beyond it the label is capped and examples truncated (0 disables label capture)
@@ -321,11 +321,12 @@ cardinality:
     collapse_external: true           # bucket unresolved IPs as external/unknown (keeps cardinality bounded)
     exit_node_attribution: true       # emit bounded tailscale.exit_node.io/packets attributing exit traffic to the relaying node (bounded by exit-node count)
     geo_dims: false                   # add source/destination geo.country.iso_code + geo.continent.code to flow METRICS (needs enrichment.geoip). Nearly free under metrics_mode: rollup (top-N bounded); on the RAW families it splits the single "external" series ~250 ways. ASN/city NEVER reach a metric; flow LOGS carry everything regardless
-  per_entity:                         # emit one gauge series per entity (true) or only the aggregate *.count (false)
+  per_entity:                         # control per-entity telemetry while keeping fleet aggregates
     device: true                      # per-device gauges (online/last_seen/key_expiry/derp/routes)
     device_derp_latency: true         # per-device DERP latency: devices reporting latency times regions probed
     user: true                        # per-user gauges (devices/connected/last_seen)
     key: true                         # per-key expiry gauge (the expiry WARN log fires regardless)
+    oauth_app: true                   # per-app gauges and OAuth app info events. Fleet count and age remain available when false.
     webhook: true                     # per-endpoint webhook-subscriptions gauge
     service: true                     # per-service ports/hosts gauges
 

@@ -261,6 +261,12 @@
     },
     {
       "op": "getTailnetSettings",
+      "path": "AdminConsoleSessionTimeoutMinutes",
+      "type": "tsapi.TailnetSettings",
+      "disposition": "emitted"
+    },
+    {
+      "op": "getTailnetSettings",
       "path": "DevicesApprovalOn",
       "type": "tsapi.TailnetSettings",
       "disposition": "emitted"
@@ -818,8 +824,7 @@
       "op": "listOAuthApps",
       "path": "Updated",
       "type": "tsapi.OAuthApp",
-      "disposition": "unhandled",
-      "note": "last-modified timestamp has no defined change classification; per-app freshness needs a new signal and dashboard panel"
+      "disposition": "emitted"
     },
     {
       "op": "listOrganizationTailnets",
@@ -849,6 +854,12 @@
     {
       "op": "listServices",
       "path": "DisplayName",
+      "type": "tsapi.VIPService",
+      "disposition": "emitted"
+    },
+    {
+      "op": "listServices",
+      "path": "ID",
       "type": "tsapi.VIPService",
       "disposition": "emitted"
     },

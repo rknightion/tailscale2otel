@@ -178,6 +178,7 @@ func Default() *Config {
 				DeviceDERPLatency: true,
 				User:              true,
 				Key:               true,
+				OAuthApp:          true,
 				Webhook:           true,
 				Service:           true,
 			},

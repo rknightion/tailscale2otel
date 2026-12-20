@@ -17,6 +17,7 @@ import (
 // the derived service name may be. This VIPService type and the Services()
 // decode path are unaffected and still never see addrs.
 type VIPService struct {
+	ID          string // Stable within a tailnet across renames. Older responses may omit it.
 	Name        string
 	DisplayName string
 	Ports       []string
@@ -36,6 +37,7 @@ type vipServicesResponse struct {
 }
 
 type vipService struct {
+	ID          string   `json:"id"`
 	Name        string   `json:"name"`
 	DisplayName string   `json:"displayName"`
 	Ports       []string `json:"ports"`
@@ -69,10 +71,15 @@ func (c *Client) Services(ctx context.Context) ([]VIPService, error) {
 }
 
 // ServiceHosts lists the devices backing the named VIP service (e.g. "svc:argocd").
+// A nil slice means the response omitted the host array or returned null.
+// Only a non-nil empty slice confirms that the service has no hosts.
 func (c *Client) ServiceHosts(ctx context.Context, name string) ([]ServiceHost, error) {
 	var wire serviceHostsResponse
 	if err := c.getJSON(ctx, c.serviceHostsURL(name), &wire); err != nil {
 		return nil, err
+	}
+	if wire.Hosts == nil {
+		return nil, nil
 	}
 	out := make([]ServiceHost, 0, len(wire.Hosts))
 	for _, h := range wire.Hosts {

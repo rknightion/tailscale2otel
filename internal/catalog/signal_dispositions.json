@@ -238,6 +238,15 @@
     },
     {
       "kind": "log_event",
+      "name": "tailscale.service.renamed",
+      "surface": "operational",
+      "dispositions": [
+        "visualized",
+        "drives_a_variable"
+      ]
+    },
+    {
+      "kind": "log_event",
       "name": "tailscale.settings.snapshot",
       "surface": "operational",
       "dispositions": [
@@ -2020,6 +2029,16 @@
     },
     {
       "kind": "metric",
+      "name": "tailscale.service.eligible_hosts",
+      "prom_name": "tailscale_service_eligible_hosts_ratio",
+      "surface": "operational",
+      "dispositions": [
+        "visualized",
+        "alertable"
+      ]
+    },
+    {
+      "kind": "metric",
       "name": "tailscale.service.host.info",
       "prom_name": "tailscale_service_host_info_ratio",
       "surface": "operational",
@@ -2029,12 +2048,30 @@
     },
     {
       "kind": "metric",
-      "name": "tailscale.service.hosts",
-      "prom_name": "tailscale_service_hosts_ratio",
+      "name": "tailscale.service.host_count",
+      "prom_name": "tailscale_service_host_count_ratio",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.service.host_valid_until",
+      "prom_name": "tailscale_service_host_valid_until_seconds",
       "surface": "operational",
       "dispositions": [
         "visualized",
         "alertable"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.service.hosts",
+      "prom_name": "tailscale_service_hosts_ratio",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
       ]
     },
     {
@@ -2064,6 +2101,16 @@
       "dispositions": [
         "visualized",
         "drives_a_variable"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.setting.admin_console_session_timeout",
+      "prom_name": "tailscale_setting_admin_console_session_timeout_seconds",
+      "surface": "operational",
+      "dispositions": [
+        "visualized",
+        "alertable"
       ]
     },
     {
@@ -2174,6 +2221,16 @@
     },
     {
       "kind": "metric",
+      "name": "tailscale.subnet_routes.effective_routers",
+      "prom_name": "tailscale_subnet_routes_effective_routers_ratio",
+      "surface": "operational",
+      "dispositions": [
+        "visualized",
+        "alertable"
+      ]
+    },
+    {
+      "kind": "metric",
       "name": "tailscale.subnet_routes.enabled",
       "prom_name": "tailscale_subnet_routes_enabled",
       "surface": "operational",
@@ -2188,7 +2245,8 @@
       "surface": "operational",
       "dispositions": [
         "visualized",
-        "alertable"
+        "alertable",
+        "drives_a_variable"
       ]
     },
     {
@@ -2369,7 +2427,8 @@
       "prom_name": "tailscale_webhook_endpoints_desired_unrecognized_ratio",
       "surface": "operational",
       "dispositions": [
-        "visualized"
+        "visualized",
+        "alertable"
       ]
     },
     {
@@ -2378,7 +2437,8 @@
       "prom_name": "tailscale_webhook_endpoints_event_desired_covered_ratio",
       "surface": "operational",
       "dispositions": [
-        "visualized"
+        "visualized",
+        "alertable"
       ]
     },
     {
@@ -2387,7 +2447,8 @@
       "prom_name": "tailscale_webhook_endpoints_event_subscriptions_ratio",
       "surface": "operational",
       "dispositions": [
-        "visualized"
+        "visualized",
+        "alertable"
       ]
     },
     {

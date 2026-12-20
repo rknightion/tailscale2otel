@@ -1137,7 +1137,7 @@ config: # @schema additionalProperties:false
     metric_limit: 10000
     # -- Emit per-DERP-region rollup gauges (tailscale.derp.region.*) on the devices collector.
     derp_region_rollup: true
-    # -- Emit the per-CIDR tailscale.subnet_routes.routers redundancy gauge (one series per subnet CIDR);
+    # -- Emit the per-CIDR advertised and effective router counts (two series per subnet CIDR);
     # the fleet exit/subnet count aggregates emit regardless.
     subnet_route_rollup: true
     # -- Status-page cardinality view flags a metric at/above this active-series count (self-obs only; 0 disables).
@@ -1197,6 +1197,8 @@ config: # @schema additionalProperties:false
       user: true
       # -- Emit the per-key expiry gauge; false emits only tailscale.keys.count (the key-expiry warning log still fires).
       key: true
+      # -- Emit per-app OAuth gauges and info events. Fleet count and age remain available when false.
+      oauth_app: true
       # -- Emit the per-endpoint webhook subscriptions gauge; false emits only tailscale.webhook_endpoints.count.
       webhook: true
       # -- Emit the per-service ports/hosts gauges; false emits only tailscale.services.count.
@@ -1643,8 +1645,8 @@ config: # @schema additionalProperties:false
       # -- Independent network-log probe cadence; 0 inherits interval.
       network_interval: 0s
     oauth_apps: # @schema additionalProperties:false
-      # -- Enable the OAuth-application inventory collector (count, per-app scope/node-attribute
-      # gauges). Alpha API — idles silently, with no error, on tailnets that do not have it.
+      # -- Enable OAuth-application inventory polling. Alpha API - idles silently on tailnets
+      # without the feature.
       enabled: true
       # -- Poll interval.
       interval: 300s

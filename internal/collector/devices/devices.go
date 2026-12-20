@@ -113,12 +113,13 @@ const (
 	metricDevicesDirectCapable  = "tailscale.devices.direct_capable"
 	metricDevicesClientSupports = "tailscale.devices.client_supports"
 
-	metricExitNodesCount       = "tailscale.exit_nodes.count"
-	metricSubnetRoutesAdv      = "tailscale.subnet_routes.advertised"
-	metricSubnetRoutesEnabled  = "tailscale.subnet_routes.enabled"
-	metricSubnetRoutesUnapprvd = "tailscale.subnet_routes.unapproved"
-	metricSubnetRoutesRouters  = "tailscale.subnet_routes.routers"
-	metricDeviceExitNode       = "tailscale.device.exit_node"
+	metricExitNodesCount        = "tailscale.exit_nodes.count"
+	metricSubnetRoutesAdv       = "tailscale.subnet_routes.advertised"
+	metricSubnetRoutesEnabled   = "tailscale.subnet_routes.enabled"
+	metricSubnetRoutesUnapprvd  = "tailscale.subnet_routes.unapproved"
+	metricSubnetRoutesEffective = "tailscale.subnet_routes.effective_routers"
+	metricSubnetRoutesRouters   = "tailscale.subnet_routes.routers"
+	metricDeviceExitNode        = "tailscale.device.exit_node"
 )
 
 // Attribute keys specific to this collector.
@@ -544,8 +545,8 @@ func WithGeo(g geoip.Lookup) Option {
 	return func(c *Collector) { c.geo = g }
 }
 
-// WithSubnetRouteRollup gates the per-CIDR tailscale.subnet_routes.routers
-// redundancy gauge (cardinality.subnet_route_rollup, default true). The fleet
+// WithSubnetRouteRollup gates the per-CIDR advertised and effective
+// router gauges (cardinality.subnet_route_rollup, default true). The fleet
 // exit/subnet count aggregates are emitted regardless.
 func WithSubnetRouteRollup(enabled bool) Option {
 	return func(c *Collector) { c.subnetRouteRollup = enabled }
@@ -985,6 +986,7 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 	devs, err := c.api.DevicesRich(ctx)
 	apistate.Observe(e, c.tracker, c.Name(), opListTailnetDevices, apistate.Disposition{}, err, c.now())
 	if err != nil {
+		c.cache.MarkPollFailed()
 		return err
 	}
 
@@ -1067,7 +1069,7 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 	exitEnabled := 0
 	subnetAdvertised := map[string]struct{}{}
 	subnetEnabled := map[string]struct{}{}
-	routersByCIDR := map[string]int{}
+	routersByCIDR := map[string]map[string]int{}
 	currentDeviceKeyExpiries := make(map[string]struct{})
 	currentAttributeExpiries := make(map[attributeExpiryKey]struct{})
 	postureResults := make([]postureResult, 0, len(devs))
@@ -1350,28 +1352,36 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 		// Routing analytics (B4) — derived from the inline route slices.
 		advertisesExit := false
 		enabledExit := false
-		// seenCIDR de-dupes a device's own advertised routes so a device that
-		// lists the same subnet twice contributes only one router to that CIDR's
-		// redundancy count (AdvertisedRoutes is a raw []string with no uniqueness
-		// guarantee).
-		seenCIDR := map[string]struct{}{}
-		for _, r := range d.AdvertisedRoutes {
-			if isExitRoute(r) {
-				advertisesExit = true
-			} else {
-				subnetAdvertised[r] = struct{}{}
-				if _, dup := seenCIDR[r]; !dup {
-					seenCIDR[r] = struct{}{}
-					routersByCIDR[r]++
-				}
-			}
-		}
+		approved := map[string]bool{}
 		for _, r := range d.EnabledRoutes {
 			if isExitRoute(r) {
 				enabledExit = true
 			} else {
 				subnetEnabled[r] = struct{}{}
+				if c.subnetRouteRollup {
+					approved[r] = true
+				}
 			}
+		}
+		for _, r := range d.AdvertisedRoutes {
+			if isExitRoute(r) {
+				advertisesExit = true
+				continue
+			}
+			subnetAdvertised[r] = struct{}{}
+			if !c.subnetRouteRollup {
+				continue
+			}
+			// Key both counts by the same device identity, even if a route
+			// or device is repeated. Conflicting observations are inconclusive.
+			if routersByCIDR[r] == nil {
+				routersByCIDR[r] = map[string]int{}
+			}
+			state := routerEligibility(d, approved[r])
+			if prior, ok := routersByCIDR[r][d.ID]; ok && prior != state {
+				state = -1
+			}
+			routersByCIDR[r][d.ID] = state
 		}
 		if advertisesExit {
 			exitAdvertised++
@@ -1561,9 +1571,19 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 	e.Gauge(docSubnetRoutesUnapproved.Name, docSubnetRoutesUnapproved.Unit, docSubnetRoutesUnapproved.Description,
 		float64(unapproved), nil)
 	if c.subnetRouteRollup {
-		for cidr, n := range routersByCIDR {
+		for cidr, routers := range routersByCIDR {
+			effective := 0
+			for _, state := range routers {
+				if state < 0 {
+					effective = -1
+					break
+				}
+				effective += state
+			}
+			c.gsb.Add(docSubnetRoutesEffective.Name, docSubnetRoutesEffective.Unit, docSubnetRoutesEffective.Description,
+				float64(effective), telemetry.Attrs{attrRouteCIDR: cidr})
 			c.gsb.Add(docSubnetRoutesRouters.Name, docSubnetRoutesRouters.Unit, docSubnetRoutesRouters.Description,
-				float64(n), telemetry.Attrs{attrRouteCIDR: cidr})
+				float64(len(routers)), telemetry.Attrs{attrRouteCIDR: cidr})
 		}
 	}
 
@@ -2218,17 +2238,18 @@ func toMetas(devs []tsapi.RichDevice) []enrich.DeviceMeta {
 			addrs = append(addrs, a)
 		}
 		metas = append(metas, enrich.DeviceMeta{
-			ID:        d.ID,
-			NodeID:    d.NodeID,
-			Name:      d.Name,
-			Hostname:  d.Hostname,
-			OS:        d.OS,
-			OSVersion: d.Distro.Version,
-			User:      d.User,
-			Tags:      d.Tags,
-			Addrs:     addrs,
-			External:  d.IsExternal,
-			Online:    d.ConnectedToControl,
+			ID:            d.ID,
+			NodeID:        d.NodeID,
+			Name:          d.Name,
+			Hostname:      d.Hostname,
+			OS:            d.OS,
+			OSVersion:     d.Distro.Version,
+			User:          d.User,
+			Tags:          d.Tags,
+			Addrs:         addrs,
+			External:      d.IsExternal,
+			Online:        d.ConnectedToControl,
+			OnlineUnknown: !d.ConnectionKnown(),
 		})
 	}
 	return metas
@@ -2239,6 +2260,19 @@ func boolToFloat(b bool) float64 {
 		return 1
 	}
 	return 0
+}
+
+// routerEligibility returns -1 when the response cannot settle eligibility.
+// A known offline or unapproved router cannot contribute even if the other
+// field is missing. An explicit empty enabled list means no approvals.
+func routerEligibility(d *tsapi.RichDevice, approved bool) int {
+	if (d.ConnectionKnown() && !d.ConnectedToControl) || (d.EnabledRoutes != nil && !approved) {
+		return 0
+	}
+	if d.ID == "" || !d.ConnectionKnown() || d.EnabledRoutes == nil {
+		return -1
+	}
+	return 1
 }
 
 // isExitRoute reports whether a CIDR is an exit-node default route.

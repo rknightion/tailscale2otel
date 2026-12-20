@@ -29,10 +29,10 @@
           },
           "editorMode": "code",
           "expr": "max by (tailscale_tailnet, tailscale2otel_provider) (tailscale_acl_sharing_ratio{tailscale_acl_sharing_kind=\"peers_added\"})",
-          "instant": false,
+          "instant": true,
           "intervalMs": 1000,
           "maxDataPoints": 43200,
-          "range": true,
+          "range": false,
           "refId": "A"
         },
         "relativeTimeRange": {

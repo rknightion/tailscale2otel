@@ -268,6 +268,7 @@ def _log_event():
         [
             ("All", ".+"),
             ("audit", "tailscale.config.audit"),
+            ("service renamed", "tailscale.service.renamed"),
             ("flow", "tailscale.network.flow"),
             ("posture", "tailscale.device.posture"),
             ("key expiring", "tailscale.key.expiring"),

@@ -210,6 +210,11 @@
               "description": "per-key expiry gauge (the expiry WARN log fires regardless)",
               "type": "boolean"
             },
+            "oauth_app": {
+              "default": true,
+              "description": "per-app gauges and OAuth app info events. Fleet count and age remain available when false.",
+              "type": "boolean"
+            },
             "service": {
               "default": true,
               "description": "per-service ports/hosts gauges",
@@ -230,7 +235,7 @@
         },
         "subnet_route_rollup": {
           "default": true,
-          "description": "emit per-CIDR tailscale.subnet_routes.routers redundancy gauge (one series per subnet CIDR); fleet exit/subnet counts emit regardless",
+          "description": "emit per-CIDR advertised and effective router counts (two series per subnet CIDR); fleet exit/subnet counts emit regardless",
           "type": "boolean"
         },
         "warning_threshold": {

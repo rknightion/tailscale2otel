@@ -14,6 +14,8 @@ func TestRegistryCoversKnownKeys(t *testing.T) {
 		"user.id":                            CatUserIDs,
 		"host.name":                          CatHostnames,
 		"host.id":                            CatNodeIDs,
+		"tailscale.service.id":               CatServiceAddrs,
+		"tailscale.service.previous_name":    CatServiceAddrs,
 		"tailscale.service.name":             CatServiceAddrs,
 		"tailscale.service.display_name":     CatServiceAddrs,
 		"endpoint":                           CatEndpointPaths,

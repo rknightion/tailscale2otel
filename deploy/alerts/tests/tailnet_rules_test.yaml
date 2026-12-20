@@ -398,6 +398,46 @@ tests:
         alertname: PostureStateEncryptionCoverageLow
         exp_alerts: []
 
+  - name: admin inactivity timeout respects the inclusive maximum and clears on removal
+    interval: 1m
+    input_series:
+      - series: 'tailscale_setting_admin_console_session_timeout_seconds{tailscale_tailnet="disabled"}'
+        values: '0x15 stale'
+      - series: 'tailscale_setting_admin_console_session_timeout_seconds{tailscale_tailnet="below"}'
+        values: '10740x30'
+      - series: 'tailscale_setting_admin_console_session_timeout_seconds{tailscale_tailnet="limit"}'
+        values: '10800x30'
+      - series: 'tailscale_setting_admin_console_session_timeout_seconds{tailscale_tailnet="above"}'
+        values: '10860x15 10800x14'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: AdminConsoleTimeoutOutsidePolicy
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: AdminConsoleTimeoutOutsidePolicy
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              service: tailscale2otel
+              domain: security
+              skipinvestigation: "true"
+              tailscale_tailnet: disabled
+            exp_annotations:
+              summary: "Admin console inactivity timeout disabled or above policy for disabled"
+              runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#tailnet-settings-drift"
+          - exp_labels:
+              severity: warning
+              service: tailscale2otel
+              domain: security
+              skipinvestigation: "true"
+              tailscale_tailnet: above
+            exp_annotations:
+              summary: "Admin console inactivity timeout disabled or above policy for above"
+              runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#tailnet-settings-drift"
+      - eval_time: 25m
+        alertname: AdminConsoleTimeoutOutsidePolicy
+        exp_alerts: []
+
   - name: only a peer addition fires and a replacement still fires
     interval: 1m
     input_series:
@@ -407,6 +447,8 @@ tests:
         values: '0 1 1'
       - series: 'tailscale_acl_sharing_ratio{tailscale_tailnet="other",tailscale2otel_provider="tailscale",tailscale_acl_sharing_kind="external_grants"}'
         values: '1 1 1'
+      - series: 'tailscale_acl_sharing_ratio{tailscale_tailnet="example",tailscale2otel_provider="headscale",tailscale_acl_sharing_kind="peers_added"}'
+        values: '0 0 0'
     alert_rule_test:
       - eval_time: 0m
         alertname: ExternalTailnetAdded

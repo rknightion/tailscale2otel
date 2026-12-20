@@ -890,7 +890,7 @@ effect no matter whether logs arrive by poll or by stream.
 |-----|---------|-------------|
 | `cardinality.metric_limit` | `10000` | Hard per-instrument series cap. Beyond this the OTLP SDK collapses extra series into `otel_metric_overflow` (silent loss of detail). Size it above your busiest flow-metric cardinality. `0` or negative = unlimited. |
 | `cardinality.derp_region_rollup` | `true` | Emit tailnet-wide per-DERP-region rollup gauges (`tailscale.derp.region.*`) from the devices collector. |
-| `cardinality.subnet_route_rollup` | `true` | Emit the per-CIDR `tailscale.subnet_routes.routers` redundancy gauge (one series per subnet CIDR) from the devices collector. The fleet exit/subnet count aggregates emit regardless. |
+| `cardinality.subnet_route_rollup` | `true` | Emit the per-CIDR advertised and effective router counts (two series per subnet CIDR) from the devices collector. The fleet exit/subnet count aggregates emit regardless. |
 | `cardinality.warning_threshold` | `2000` | The admin status page's cardinality view flags a source metric at/above this active-series count (self-observability only). `0` disables the warning level. |
 | `cardinality.critical_threshold` | `8000` | The status page flags a source metric critically at/above this active-series count. Must be `>=` `warning_threshold` when both are set. A value above `metric_limit` can never fire (a metric's count pins at `metric_limit`) and triggers a startup advisory. `0` disables the critical level. |
 | `cardinality.label_value_sample_cap` | `100` | Distinct values retained per `(metric, label)` by the self-observability cardinality tracker to power the status page's label-cardinality views. Beyond the cap the label is marked capped and its example values truncated (a memory guard for high-cardinality labels such as per-flow IPs). `0` disables label-value capture. |
@@ -933,8 +933,8 @@ each has a fixed, small value space:
 
 ### `cardinality.per_entity` - per-entity gauge gates
 
-When a toggle is `false`, only the low-cardinality aggregate `*.count` rollup is emitted; the
-per-entity gauge series (one per device/user/key/…) are dropped. All default `true`.
+Set a toggle to `false` to limit per-entity telemetry while retaining fleet aggregates. All default
+to `true`.
 
 | Key | Default | Description |
 |-----|---------|-------------|
@@ -942,8 +942,13 @@ per-entity gauge series (one per device/user/key/…) are dropped. All default `
 | `cardinality.per_entity.device_derp_latency` | `true` | Emit per-device DERP latency, with series scaling as devices reporting latency times regions probed. Region rollups are independent. |
 | `cardinality.per_entity.user` | `true` | Emit per-user gauges (devices, connected, last-seen). `false` leaves only `tailscale.users.count`. |
 | `cardinality.per_entity.key` | `true` | Emit the per-key gauges (`tailscale.key.expiry`, `tailscale.key.scopes`, `tailscale.key.preauthorized`). `false` leaves only `tailscale.keys.count` (the "expiring soon" WARN log still fires). |
+| `cardinality.per_entity.oauth_app` | `true` | Emit per-app scope count, scope class, allowed node attribute count and redirect URI count gauges, plus `tailscale.oauth_app.info` events. Set to `false` to keep only the app inventory count and age histogram. |
 | `cardinality.per_entity.webhook` | `true` | Emit per-webhook gauges. `false` leaves only the aggregate count. |
 | `cardinality.per_entity.service` | `true` | Emit per-service gauges. `false` leaves only the aggregate count. |
+
+`collectors.oauth_apps.enabled` controls whether the exporter polls the app inventory.
+`cardinality.per_entity.key` controls per-key telemetry from the separate keys inventory, which
+includes OAuth client trust credentials.
 
 ---
 
@@ -1305,7 +1310,7 @@ Object storage is the only source, so there is no `source` key. See
 | `collectors.posture_integrations.snapshot_enabled` | `false` | Emit the complete posture-integration response to logs on change plus a heartbeat. |
 | `collectors.log_stream.enabled` / `.interval` | `true` / `600s` | Log-streaming configuration gauges. |
 | `collectors.log_stream.configuration_interval` / `.network_interval` | `0s` / `0s` | Independent probe cadences. `0` inherits the shared `interval`. |
-| `collectors.oauth_apps.enabled` / `.interval` | `true` / `300s` | OAuth-application inventory (count, per-app scope/node-attribute gauges). Alpha API - idles silently (no error) on tailnets without it enabled. |
+| `collectors.oauth_apps.enabled` / `.interval` | `true` / `300s` | Polls OAuth-application inventory. Per-app telemetry requires `cardinality.per_entity.oauth_app`. The collector idles silently on tailnets without this alpha API. |
 
 ### `collectors.services`
 
@@ -1317,6 +1322,17 @@ Object storage is the only source, so there is no `source` key. See
 | `collectors.services.subrequest_concurrency` | `1` | Maximum concurrent backing-host subrequests. `1` preserves sequential behaviour. |
 | `collectors.services.collect_tag_rollup` | `true` | Emit the `tailscale.services.by_tag` distribution gauge (one series per ACL tag). `false` disables this rollup while service count and other enabled signals continue. |
 | `collectors.services.tag_rollup_limit` | `50` | Cap on distinct tag series for `tailscale.services.by_tag`: the busiest N tags by service count keep their own series; the rest fold into a single `tailscale.tag="__other__"` series. `0` or negative = unlimited. |
+
+With `cardinality.per_entity.service` enabled, the collector compares service names by
+[stable service ID](https://api.tailscale.com/api/v2?outputOpenapiSchema=true) within each tailnet.
+The first successful list after restart sets the baseline. Failed reads preserve it.
+A service without an ID still contributes metrics. It can retain a known name but cannot
+confirm a rename. Reusing a name with a different ID starts a new history.
+
+In Grafana **Audit Trail**, select one tailnet and **service renamed** under **Log event**.
+Enter either name in **Log filter**, then use the ID from that row to find other renames.
+The ID stays in logs. Existing metric series use the current name.
+Set `pii_filter.service_addrs: false` to hide the ID and both names.
 
 ### `collectors.node_metrics`
 
@@ -1816,7 +1832,7 @@ Tailscale IPs, for example.
 | `pii_filter.tailscale_ips` | `true` | Tailscale overlay addresses: `100.64.0.0/10` (IPv4) and `fd7a:115c:a1e0::/48` (IPv6). |
 | `pii_filter.internal_ips` | `true` | RFC 1918 / ULA / link-local addresses (non-Tailscale private ranges). |
 | `pii_filter.external_ips` | `true` | Public/routable (non-private) IP addresses. When `false`, flow reverse-DNS names and fine GeoIP details (city, region, coordinates, AS number and organisation) are also withheld, including reverse-DNS names in the admin flow view and store. Country and continent remain. |
-| `pii_filter.service_addrs` | `true` | VIP service names and optional display names from the Tailscale Services collector. |
+| `pii_filter.service_addrs` | `true` | VIP service names, display names and the ID and previous name on rename logs. |
 | `pii_filter.endpoint_paths` | `true` | Tailscale API endpoint paths carried on self-observability metrics and spans. The path embeds the tailnet name and device IDs, so `false` drops `url.full` and `tailscale.endpoint` from exported spans and scrubs the URL out of span status descriptions and error events. |
 | `pii_filter.network_topology` | `true` | Route CIDRs, split-DNS domains, and search paths from the DNS/ACL collectors. |
 | `pii_filter.tailnet_name` | `true` | The tailnet identifier (e.g. `example.com` or the numeric tailnet ID). Disabling it also omits the universal `tailscale.tailnet` attribute from every metric, log, and span. The configured name is also scrubbed out of surviving span attribute values. **On the OTLP push path** each tailnet stays distinct (its own `service.instance.id` target). **On the Prometheus `/metrics` pull path** `tailscale_tailnet` is the only per-tailnet distinguisher, so disabling it in multi-tailnet mode makes the per-tailnet series identical - they collapse to one (the scrape still returns 200; a startup warning flags the lost breakdown). |
