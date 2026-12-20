@@ -818,8 +818,7 @@
       "op": "listOAuthApps",
       "path": "Updated",
       "type": "tsapi.OAuthApp",
-      "disposition": "unhandled",
-      "note": "last-modified timestamp has no defined change classification; per-app freshness needs a new signal and dashboard panel"
+      "disposition": "emitted"
     },
     {
       "op": "listOrganizationTailnets",

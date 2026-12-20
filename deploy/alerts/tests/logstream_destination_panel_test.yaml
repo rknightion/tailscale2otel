@@ -1,0 +1,44 @@
+{
+  "rule_files": [],
+  "evaluation_interval": "1m",
+  "tests": [
+    {
+      "name": "Configured destinations by log type",
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "tailscale_logstream_destination_configured_ratio{tailscale_tailnet=\"fixture\",tailscale_logstream_log_type=\"configuration\",tailscale_logstream_destination_type=\"unknown\",instance=\"replica-a\"}",
+          "values": "1"
+        },
+        {
+          "series": "tailscale_logstream_destination_configured_ratio{tailscale_tailnet=\"fixture\",tailscale_logstream_log_type=\"configuration\",tailscale_logstream_destination_type=\"unknown\",instance=\"replica-b\"}",
+          "values": "1"
+        },
+        {
+          "series": "tailscale_logstream_destination_configured_ratio{tailscale_tailnet=\"fixture\",tailscale_logstream_log_type=\"network\",tailscale_logstream_destination_type=\"unknown\"}",
+          "values": "1"
+        },
+        {
+          "series": "tailscale_logstream_destination_configured_ratio{tailscale_tailnet=\"other-fixture\",tailscale_logstream_log_type=\"network\",tailscale_logstream_destination_type=\"crowdstrike\"}",
+          "values": "1"
+        }
+      ],
+      "promql_expr_test": [
+        {
+          "expr": "max by (tailscale_logstream_log_type, tailscale_logstream_destination_type) (last_over_time(tailscale_logstream_destination_configured_ratio{tailscale_tailnet=~\"fixture\"}[2h]))",
+          "eval_time": "0m",
+          "exp_samples": [
+            {
+              "labels": "{tailscale_logstream_log_type=\"configuration\",tailscale_logstream_destination_type=\"unknown\"}",
+              "value": 1
+            },
+            {
+              "labels": "{tailscale_logstream_log_type=\"network\",tailscale_logstream_destination_type=\"unknown\"}",
+              "value": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

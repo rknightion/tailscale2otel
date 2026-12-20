@@ -49,17 +49,15 @@ func (s *Store) ExpireBefore(
 		s.mu.Unlock()
 		return nil, ErrClosed
 	}
-	held := make(map[string]bool, len(s.prepared))
-	for g := range s.prepared {
-		held[g.id] = true
-	}
 	type candidate struct {
 		id    string
 		entry pendingEntry
 	}
 	candidates := make([]candidate, 0, len(s.pending))
 	for id, entry := range s.pending {
-		if _, done := s.completed[id]; !entry.durable || done || held[id] {
+		// A registered token can outlive Commit and a same-ID reappend.
+		_, held := s.prepared[Generation{owner: s, id: id, sequence: entry.sequence}]
+		if _, done := s.completed[id]; !entry.durable || done || held {
 			continue
 		}
 		candidates = append(candidates, candidate{id: id, entry: entry})

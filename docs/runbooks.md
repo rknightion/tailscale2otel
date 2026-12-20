@@ -809,6 +809,30 @@ credentials are the usual cause.
 **Resolved when.** `posture_integration_error_ratio` is `0` and the sync age is back inside the
 integration's normal cadence.
 
+## Webhook subscriptions {#webhook-subscriptions}
+
+**Rules** `ts2o-webhook-uncovered`, `ts2o-webhook-invalid`, `ts2o-webhook-backup-lost`
+
+Open **Security & Policy > Policy & Config > Integrations** on the
+[tailnet dashboard](dashboards.md) and select the affected tailnet and provider.
+Each warning requires ten minutes of the condition and a successful webhook scrape.
+
+- **Desired-event coverage** shows a recognised required category with zero subscribers.
+  Subscribe an endpoint to that category.
+- **Unrecognized desired events** counts invalid entries. Find the spelling in the
+  `tailscale.webhook_endpoints.event_mismatch` log and correct
+  `collectors.webhooks.desired_events` against the
+  [Tailscale webhook categories](https://tailscale.com/docs/features/webhooks).
+- **Subscribers per event category** shows one endpoint for a required category that
+  had at least two in the past 24 hours. Check for a planned removal and restore the
+  second subscription if needed. At zero the missing subscription warning takes over.
+  The backup warning also clears when the last redundant observation leaves the window.
+
+Disabled collection, an empty desired list and missing observations give no coverage
+assurance. Check [collector health](#collector-scrape-health) before treating silence as
+recovery. Confirm the invalid count is zero and each required category has the intended
+number of subscribers. Counts cannot prove successful delivery. Verify receipt at each endpoint.
+
 ## Log streaming {#log-streaming}
 
 **Rules:** `ts2o-logstream-delivery-failing`, `ts2o-logstream-stalled`,
@@ -833,6 +857,12 @@ error**, all on the **Delivery** tab of `tailscale2otel-health`. The last delive
 endpoint, the credential or the sink rejecting the payload. Pair with `ts2o-logstream-config-changed`
 in [Tailnet settings drift](#tailnet-settings-drift) - a stream that stopped delivering right after a
 config change was probably reconfigured.
+
+**Configured destinations by log type** on the same tab shows the destination
+category for configuration audit and network flow logs. An `unknown` row means
+the configuration lookup succeeded and its destination type is outside the
+exporter's supported values. Check the destination in the Tailscale admin
+console. The table shows only the bounded category.
 
 **Resolved when.** The failure rate is zero and delivery activity resumes inside the stream's normal
 cadence.

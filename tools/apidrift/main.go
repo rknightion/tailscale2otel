@@ -75,6 +75,7 @@ func main() {
 		return
 	}
 	changes := oas.Classify(oldSpec, newSpec, contract.ConsumedOpIDs())
+	changes = oas.SortChanges(append(changes, logStreamDestinationDrift(newSpec)...))
 	render(*format, changes)
 
 	if oas.HasActionable(changes) {
