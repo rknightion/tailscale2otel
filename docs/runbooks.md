@@ -834,6 +834,12 @@ endpoint, the credential or the sink rejecting the payload. Pair with `ts2o-logs
 in [Tailnet settings drift](#tailnet-settings-drift) - a stream that stopped delivering right after a
 config change was probably reconfigured.
 
+**Configured destinations by log type** on the same tab shows the destination
+category for configuration audit and network flow logs. An `unknown` row means
+the configuration lookup succeeded and its destination type is outside the
+exporter's supported values. Check the destination in the Tailscale admin
+console. The table shows only the bounded category.
+
 **Resolved when.** The failure rate is zero and delivery activity resumes inside the stream's normal
 cadence.
 
