@@ -1,7 +1,7 @@
 // Package settings is a snapshot collector for tailnet feature settings. It
 // fetches TailnetSettings each tick and emits one gauge per boolean feature
 // (tailscale.setting.enabled, 0/1, keyed by tailscale.setting.name) plus the
-// device key-expiry duration in days.
+// device key duration in days and optional admin session timeout in seconds.
 package settings
 
 import (
@@ -27,6 +27,7 @@ const (
 // Metric names emitted by this collector.
 const (
 	metricEnabled        = "tailscale.setting.enabled"
+	metricAdminTimeout   = "tailscale.setting.admin_console_session_timeout"
 	metricKeyDuration    = "tailscale.setting.devices_key_duration"
 	metricSettingRole    = "tailscale.setting.users_external_tailnets_role"
 	metricRouteSelection = "tailscale.setting.route_selection"
@@ -141,11 +142,15 @@ func (c *Collector) DefaultInterval() time.Duration {
 }
 
 // Collect fetches the current tailnet settings and emits a gauge per boolean
-// feature plus the device key-duration gauge.
+// feature and gauges for configured durations.
 func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 	s, err := c.api.TailnetSettings(ctx)
-	apistate.Observe(e, c.tracker, c.Name(), opGetTailnetSettings, settingsDisposition, err, c.now())
+	state := apistate.Observe(e, c.tracker, c.Name(), opGetTailnetSettings, settingsDisposition, err, c.now())
 	if err != nil {
+		// A revoked credential makes even a previously observed zero unknown.
+		if state == apistate.StateScopeDenied || state == apistate.StateCredentialRejected {
+			e.GaugeSnapshot(docAdminTimeout.Name, docAdminTimeout.Unit, docAdminTimeout.Description, nil)
+		}
 		return err
 	}
 
@@ -197,6 +202,11 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 			boolValue(*s.ACLsExternalLink != ""), telemetry.Attrs{attrSettingName: "acls_external_link_set"})
 	}
 
+	if minutes := s.AdminConsoleSessionTimeoutMinutes; minutes != nil {
+		c.gauges.Add(docAdminTimeout.Name, docAdminTimeout.Unit, docAdminTimeout.Description,
+			float64(*minutes)*time.Minute.Seconds(), nil)
+	}
+
 	e.Gauge(docSettingKeyDuration.Name, docSettingKeyDuration.Unit, docSettingKeyDuration.Description,
 		float64(s.DevicesKeyDurationDays), nil)
 
@@ -225,6 +235,7 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 type snapshotSettings struct {
 	DevicesApprovalOn                      bool    `json:"devicesApprovalOn"`
 	DevicesAutoUpdatesOn                   bool    `json:"devicesAutoUpdatesOn"`
+	AdminConsoleSessionTimeoutMinutes      *int    `json:"adminConsoleSessionTimeoutMinutes,omitempty"`
 	DevicesKeyDurationDays                 int     `json:"devicesKeyDurationDays"`
 	UsersApprovalOn                        bool    `json:"usersApprovalOn"`
 	UsersRoleAllowedToJoinExternalTailnets string  `json:"usersRoleAllowedToJoinExternalTailnets"`
@@ -246,6 +257,7 @@ func marshalSnapshot(settings *tsapi.TailnetSettings) (string, error) {
 	body, err := json.Marshal(snapshotSettings{
 		DevicesApprovalOn:                      settings.DevicesApprovalOn,
 		DevicesAutoUpdatesOn:                   settings.DevicesAutoUpdatesOn,
+		AdminConsoleSessionTimeoutMinutes:      settings.AdminConsoleSessionTimeoutMinutes,
 		DevicesKeyDurationDays:                 settings.DevicesKeyDurationDays,
 		UsersApprovalOn:                        settings.UsersApprovalOn,
 		UsersRoleAllowedToJoinExternalTailnets: settings.UsersRoleAllowedToJoinExternalTailnets,

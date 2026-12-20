@@ -48,7 +48,7 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 
 | surface | signals | visualized | alertable | recorded | drives a variable |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| operational | 271 | 270 | 67 | 11 | 47 |
+| operational | 272 | 271 | 68 | 11 | 47 |
 | self_obs | 106 | 106 | 44 | 9 | 10 |
 
 ## Operational signals
@@ -270,6 +270,7 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale.service.ports` | metric | `tailscale_service_ports` | visualized, drives_a_variable |  |
 | `tailscale.services.by_tag` | metric | `tailscale_services_by_tag_ratio` | visualized |  |
 | `tailscale.services.count` | metric | `tailscale_services_count_ratio` | visualized, drives_a_variable |  |
+| `tailscale.setting.admin_console_session_timeout` | metric | `tailscale_setting_admin_console_session_timeout_seconds` | visualized, alertable |  |
 | `tailscale.setting.devices_key_duration` | metric | `tailscale_setting_devices_key_duration_days` | visualized |  |
 | `tailscale.setting.enabled` | metric | `tailscale_setting_enabled_ratio` | visualized, alertable |  |
 | `tailscale.setting.route_selection` | metric | `tailscale_setting_route_selection_ratio` | visualized |  |
