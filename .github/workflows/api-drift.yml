@@ -33,7 +33,7 @@ jobs:
           set -euo pipefail
           scripts/ci-retry.sh curl -fsSL --max-time 60 \
             "https://api.tailscale.com/api/v2?outputOpenapiSchema=true" -o /tmp/live.raw
-          if head -c1 /tmp/live.raw | grep -q '{'; then
+          if [ "$(head -c1 /tmp/live.raw)" = '{' ]; then
             cp /tmp/live.raw /tmp/live.json
           else
             yq -o=json '.' /tmp/live.raw > /tmp/live.json # yq is preinstalled on ubuntu-latest
@@ -111,6 +111,10 @@ jobs:
         uses: ./.github/actions/resolve-drift
         with:
           lane-label: api-operation-drift
+
+      - name: Summarise new GET response fields for telemetry review
+        run: |
+          "$RUNNER_TEMP/apidrift" -additions -old "$PWD/spec/tailscale-api.json" -new /tmp/live.json >> "$GITHUB_STEP_SUMMARY"
 
       - name: Fail when drift was detected
         if: steps.drift.outputs.code == '3' || steps.operation_drift.outputs.code == '3'
