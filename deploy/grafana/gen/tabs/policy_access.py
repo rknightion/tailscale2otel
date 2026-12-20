@@ -28,6 +28,7 @@ from builder import (
     row,
     stat_opts,
     thr,
+    ts_opts,
 )
 from maps import BOOL_HEALTHY_ON
 
@@ -93,19 +94,22 @@ def tab_policy_access(scope):
         (
             panel(
                 "ACL rules by section",
-                "bargauge",
+                "timeseries",
                 [
                     prom_t(
-                        "max by (tailscale_acl_section) ({})".format(
-                            lot(sel("tailscale_acl_rules_ratio"), WIN_SLOW)
+                        'max by (tailscale_acl_section) ({} or label_replace({}, "tailscale_acl_section", "$1", "tailscale_acl_sharing_kind", "(.+)"))'.format(
+                            lot(sel("tailscale_acl_rules_ratio"), WIN_SLOW),
+                            lot(sel("tailscale_acl_sharing_ratio"), WIN_SLOW),
                         ),
                         legend="{{tailscale_acl_section}}",
                     )
                 ],
                 unit="short",
-                options=bargauge_opts(),
-                desc="Rule count per top-level policy section (acls, grants, ssh, nodeAttrs, "
-                "tagOwners, ...). Structure of the policy, not a verdict on it.",
+                options=ts_opts(),
+                desc="Maximum count per section across selected tailnets. externalTailnets counts definitions. "
+                "external_grants counts grants with an external source. peers_added and peers_removed "
+                "compare consecutive successful polls. A replacement moves both. Select one tailnet "
+                "to investigate. These local declarations cannot confirm effective access.",
             ),
             12,
             5,

@@ -62,6 +62,7 @@ var recognizedSections = []string{
 	"hosts",
 	"groups",
 	"nodeAttrs",
+	"externalTailnets",
 }
 
 // api is the narrow slice of the Tailscale client this collector needs. It is
@@ -78,10 +79,11 @@ type Collector struct {
 	interval time.Duration
 	now      func() time.Time
 
-	lastETag    string
-	haveETag    bool
-	lastChanged time.Time
-	checkpoints collector.CheckpointStore
+	previousPeers peers
+	lastETag      string
+	haveETag      bool
+	lastChanged   time.Time
+	checkpoints   collector.CheckpointStore
 
 	// policy, when set, receives the raw document so the flow view can
 	// reconcile observed traffic against it.
@@ -230,6 +232,7 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 		return nil
 	}
 	c.emitRuleCounts(top)
+	c.emitSharing(top)
 	c.emitRiskScores(e, top, changed)
 	c.gauges.Flush(e)
 

@@ -397,3 +397,33 @@ tests:
       - eval_time: 90m
         alertname: PostureStateEncryptionCoverageLow
         exp_alerts: []
+
+  - name: only a peer addition fires and a replacement still fires
+    interval: 1m
+    input_series:
+      - series: 'tailscale_acl_sharing_ratio{tailscale_tailnet="example",tailscale2otel_provider="tailscale",tailscale_acl_sharing_kind="peers_added"}'
+        values: '0 1 0'
+      - series: 'tailscale_acl_sharing_ratio{tailscale_tailnet="example",tailscale2otel_provider="tailscale",tailscale_acl_sharing_kind="peers_removed"}'
+        values: '0 1 1'
+      - series: 'tailscale_acl_sharing_ratio{tailscale_tailnet="other",tailscale2otel_provider="tailscale",tailscale_acl_sharing_kind="external_grants"}'
+        values: '1 1 1'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: ExternalTailnetAdded
+        exp_alerts: []
+      - eval_time: 1m
+        alertname: ExternalTailnetAdded
+        exp_alerts:
+          - exp_labels:
+              tailscale_tailnet: example
+              tailscale2otel_provider: tailscale
+              severity: info
+              service: tailscale2otel
+              domain: security
+              skipinvestigation: "true"
+            exp_annotations:
+              summary: "A new external tailnet appeared in the local policy"
+              runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#acl-policy-hygiene"
+      - eval_time: 2m
+        alertname: ExternalTailnetAdded
+        exp_alerts: []

@@ -48,7 +48,7 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 
 | surface | signals | visualized | alertable | recorded | drives a variable |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| operational | 267 | 266 | 62 | 11 | 46 |
+| operational | 268 | 267 | 63 | 11 | 46 |
 | self_obs | 106 | 106 | 44 | 9 | 10 |
 
 ## Operational signals
@@ -91,6 +91,7 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale.acl.last_changed` | metric | `tailscale_acl_last_changed_seconds` | visualized |  |
 | `tailscale.acl.posture_gated_rules` | metric | `tailscale_acl_posture_gated_rules_ratio` | visualized |  |
 | `tailscale.acl.rules` | metric | `tailscale_acl_rules_ratio` | visualized |  |
+| `tailscale.acl.sharing` | metric | `tailscale_acl_sharing_ratio` | visualized, alertable |  |
 | `tailscale.acl.size` | metric | `tailscale_acl_size_bytes` | visualized |  |
 | `tailscale.acl.ssh_wildcard` | metric | `tailscale_acl_ssh_wildcard_ratio` | visualized |  |
 | `tailscale.acl.unrestricted_rules` | metric | `tailscale_acl_unrestricted_rules_ratio` | visualized, alertable, drives_a_variable |  |

@@ -589,7 +589,12 @@ authorized, or tailnet lock is re-enabled and nodes re-signed.
 
 ## ACL policy hygiene {#acl-policy-hygiene}
 
-**Rules:** `ts2o-acl-unrestricted`, `ts2o-acl-autoapprove-exit`, `ts2o-acl-changed`
+**Rules:** `ts2o-acl-unrestricted`, `ts2o-acl-autoapprove-exit`, `ts2o-acl-changed`, `ts2o-acl-peer-added`
+
+The optional `ts2o-acl-peer-added` alert reports a newly observed external tailnet ID.
+Check **ACL rules by section** for concurrent removals, then compare the last two local
+policies. Confirm the peer and the scope of its grants with both administrators.
+An addition can replace a previous relationship without changing the total.
 
 **What it means.** The tailnet policy file contains wide-open grants (`*` to `*`), auto-approves exit
 nodes without manual review, or has simply been modified.

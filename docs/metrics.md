@@ -465,6 +465,22 @@ health, and the API does not expose grant-layer denials as session rows.
 
 ### Settings / ACL / DNS (`tailscale.setting.*`, `tailscale.acl.*`, `tailscale.dns.*`)
 
+[Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing)
+requires both tailnets to opt in. The `externalTailnets` section count covers local
+definitions on either side. The receiving tailnet lists local groups and tags in
+`allowExternalReferencesTo`. The sharing tailnet enables `allowIncomingConnections` and
+grants access to local resources. The `external_grants` count includes each grant once
+if a `src` entry uses `group://alias/name` or `tag://alias/name` with a defined alias.
+The local policy cannot establish remote consent or effective access. Link invitations
+are separate.
+
+In **ACL rules by section**, `peers_added` and `peers_removed` compare distinct external
+IDs between successful polls. Replacing an ID moves both counts, even under the same
+alias. A rename or reorder leaves them unchanged. The first read after startup sets
+both to zero. A failed read keeps the previous baseline. The gauges describe the last
+successful comparison, so check collection health if a change persists. Only counts
+leave the collector through these metrics. Raw policy snapshots remain opt-in.
+
 <!-- BEGIN GENERATED: metrics groups="Settings,ACL,DNS" -->
 | OTEL name | Unit | Instrument | Prometheus (normalized) name | Key attributes | Description |
 |---|---|---|---|---|---|
@@ -473,6 +489,7 @@ health, and the API does not expose grant-layer denials as session rows.
 | `tailscale.acl.last_changed` | `s` | gauge | `tailscale_acl_last_changed_seconds` | — | Unix timestamp when this exporter first observed the current ACL policy ETag. This is an approximate revision-observation time, not the policy modification time: the API exposes no last-modified field and polling can observe a revision late. It survives restarts when the checkpoint store is file-backed; an in-memory or failed checkpoint store resets it on restart. |
 | `tailscale.acl.posture_gated_rules` | `1` | gauge | `tailscale_acl_posture_gated_rules_ratio` | `tailscale_acl_section` | Number of rules gated by a device-posture condition (`srcPosture`), per section (a **count**, despite `_ratio`). |
 | `tailscale.acl.rules` | `1` | gauge | `tailscale_acl_rules_ratio` | `tailscale_acl_section` | Number of rules per ACL section (a **count**, despite `_ratio`). |
+| `tailscale.acl.sharing` | `1` | gauge | `tailscale_acl_sharing_ratio` | `tailscale_acl_sharing_kind` | Counts of grants referencing configured external tailnets and distinct peers added or removed since the previous successful policy read (a **count**, despite `_ratio`). |
 | `tailscale.acl.size` | `By` | gauge | `tailscale_acl_size_bytes` | — | Size of the current ACL policy document, in bytes. |
 | `tailscale.acl.ssh_wildcard` | `1` | gauge | `tailscale_acl_ssh_wildcard_ratio` | — | Number of Tailscale SSH rules with a wildcard (`*`) source or destination (a **count**, despite `_ratio`). |
 | `tailscale.acl.unrestricted_rules` | `1` | gauge | `tailscale_acl_unrestricted_rules_ratio` | `tailscale_acl_section` | Number of non-deny rules matching any source to any destination (wildcard `src` and `dst`), per section (a **count**, despite `_ratio`). |

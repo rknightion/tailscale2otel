@@ -737,6 +737,17 @@ groups:
         annotations:
           summary: "A user role was changed"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#audit-events"
+      - alert: "ExternalTailnetAdded"
+        expr: "(max by (tailscale_tailnet, tailscale2otel_provider) (tailscale_acl_sharing_ratio{tailscale_acl_sharing_kind=\"peers_added\"})) > 0"
+        for: "0s"
+        labels:
+          severity: "info"
+          service: "tailscale2otel"
+          domain: "security"
+          skipinvestigation: "true"
+        annotations:
+          summary: "A new external tailnet appeared in the local policy"
+          runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#acl-policy-hygiene"
       - alert: "ACLChanged"
         expr: "(sum(rate(tailscale_config_audit_changes_total{tailscale_audit_change=\"acl\"}[15m]))) > 0"
         for: "5m"

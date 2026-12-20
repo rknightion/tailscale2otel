@@ -359,6 +359,16 @@
     },
     {
       "kind": "metric",
+      "name": "tailscale.acl.sharing",
+      "prom_name": "tailscale_acl_sharing_ratio",
+      "surface": "operational",
+      "dispositions": [
+        "visualized",
+        "alertable"
+      ]
+    },
+    {
+      "kind": "metric",
       "name": "tailscale.acl.size",
       "prom_name": "tailscale_acl_size_bytes",
       "surface": "operational",
