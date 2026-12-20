@@ -269,3 +269,43 @@ tests:
             exp_annotations:
               summary: "A peer-relay endpoint has been connecting for over an hour"
               runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#node-client-health"
+
+  - name: sustained backup loss survives a drop to zero and clears on recovery
+    interval: 1m
+    input_series:
+      - series: 'tailscale_subnet_routes_effective_routers_ratio{tailscale_tailnet="alpha",tailscale_route_cidr="192.0.2.0/24"}'
+        values: '2 1+0x12 0+0x5 2+0x5'
+      # No history on this tailnet, despite the identical prefix.
+      - series: 'tailscale_subnet_routes_effective_routers_ratio{tailscale_tailnet="beta",tailscale_route_cidr="192.0.2.0/24"}'
+        values: '1+0x25'
+      - series: 'tailscale_subnet_routes_effective_routers_ratio{tailscale_tailnet="unknown",tailscale_route_cidr="192.0.2.0/24"}'
+        values: '2 1 -1+0x23'
+      - series: 'tailscale_subnet_routes_effective_routers_ratio{tailscale_tailnet="removed",tailscale_route_cidr="192.0.2.0/24"}'
+        values: '2 1 stale'
+      - series: 'tailscale_subnet_routes_effective_routers_ratio{tailscale_tailnet="failed",tailscale_route_cidr="192.0.2.0/24"}'
+        values: '2 0+0x24'
+      - series: 'tailscale2otel_scrape_success_ratio{tailscale_tailnet="failed",tailscale_collector="devices"}'
+        values: '1 0+0x24'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: SubnetBackupLost
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: SubnetBackupLost
+        exp_alerts: &lost
+          - exp_labels:
+              tailscale_tailnet: alpha
+              tailscale_route_cidr: "192.0.2.0/24"
+              severity: warning
+              service: tailscale2otel
+              domain: infra
+              skipinvestigation: "true"
+            exp_annotations:
+              summary: "Subnet lost its backup router"
+              runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#subnet-routing-and-services"
+      - eval_time: 17m
+        alertname: SubnetBackupLost
+        exp_alerts: *lost
+      - eval_time: 22m
+        alertname: SubnetBackupLost
+        exp_alerts: []

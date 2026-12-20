@@ -820,6 +820,30 @@ credentials are the usual cause.
 **Resolved when.** `posture_integration_error_ratio` is `0` and the sync age is back inside the
 integration's normal cadence.
 
+## Webhook subscriptions {#webhook-subscriptions}
+
+**Rules** `ts2o-webhook-uncovered`, `ts2o-webhook-invalid`, `ts2o-webhook-backup-lost`
+
+Open **Security & Policy > Policy & Config > Integrations** on the
+[tailnet dashboard](dashboards.md) and select the affected tailnet and provider.
+Each warning requires ten minutes of the condition and a successful webhook scrape.
+
+- **Desired-event coverage** shows a recognised required category with zero subscribers.
+  Subscribe an endpoint to that category.
+- **Unrecognized desired events** counts invalid entries. Find the spelling in the
+  `tailscale.webhook_endpoints.event_mismatch` log and correct
+  `collectors.webhooks.desired_events` against the
+  [Tailscale webhook categories](https://tailscale.com/docs/features/webhooks).
+- **Subscribers per event category** shows one endpoint for a required category that
+  had at least two in the past 24 hours. Check for a planned removal and restore the
+  second subscription if needed. At zero the missing subscription warning takes over.
+  The backup warning also clears when the last redundant observation leaves the window.
+
+Disabled collection, an empty desired list and missing observations give no coverage
+assurance. Check [collector health](#collector-scrape-health) before treating silence as
+recovery. Confirm the invalid count is zero and each required category has the intended
+number of subscribers. Counts cannot prove successful delivery. Verify receipt at each endpoint.
+
 ## Log streaming {#log-streaming}
 
 **Rules:** `ts2o-logstream-delivery-failing`, `ts2o-logstream-stalled`,
@@ -844,6 +868,12 @@ error**, all on the **Delivery** tab of `tailscale2otel-health`. The last delive
 endpoint, the credential or the sink rejecting the payload. Pair with `ts2o-logstream-config-changed`
 in [Tailnet settings drift](#tailnet-settings-drift) - a stream that stopped delivering right after a
 config change was probably reconfigured.
+
+**Configured destinations by log type** on the same tab shows the destination
+category for configuration audit and network flow logs. An `unknown` row means
+the configuration lookup succeeded and its destination type is outside the
+exporter's supported values. Check the destination in the Tailscale admin
+console. The table shows only the bounded category.
 
 **Resolved when.** The failure rate is zero and delivery activity resumes inside the stream's normal
 cadence.
@@ -1064,7 +1094,7 @@ and the threshold tuned. For dropping: the dropped rate is back to zero, either 
 
 ## Subnet routing and services {#subnet-routing-and-services}
 
-**Rules:** `ts2o-subnet-routes-unapproved`, `ts2o-exit-node-no-failover`, `ts2o-vip-service-no-ha`,
+**Rules:** `ts2o-subnet-backup-lost`, `ts2o-subnet-routes-unapproved`, `ts2o-exit-node-no-failover`, `ts2o-vip-service-no-ha`,
 `ts2o-node-ip-forwarding`
 
 **What it means.** A device is advertising subnet routes an admin has not approved (so those subnets
@@ -1072,6 +1102,19 @@ are **not reachable** - the advertisement is inert until approved), a CIDR is se
 router (no failover), a Tailscale VIP service is backed by a single host (no HA), or a node that is
 supposed to route traffic has **IP forwarding disabled on the host OS**, so its routing is broken
 even though the tailnet side of the configuration is correct.
+
+**Lost backup.** In Connectivity & Routing, compare the advertised and effective lines for
+the same tailnet and [exact prefix](https://tailscale.com/docs/reference/troubleshooting/network-configuration/overlapping-subnet-route-failover).
+An effective router advertises that prefix, has it enabled and is connected to control.
+One means no spare, zero means none qualify and -1 means incomplete or inconsistent observations.
+Check connectivity and approval on each router. This measures capacity only. It cannot tell
+which path MagicRoute selected or whether packets arrived.
+
+The alert needs a peak of at least two effective routers in the last 24 hours and
+[fewer than two for 10 minutes](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/).
+It clears on recovery or when that history expires. Unknown counts and failed device polls
+suppress it. A withdrawn prefix stops emitting both series. If both lines disappear, check
+device polling and `cardinality.subnet_route_rollup` before assuming withdrawal.
 
 **The IP-forwarding case is webhook-only.** Tailscale reports
 `exitNodeIPForwardingNotEnabled` / `subnetIPForwardingNotEnabled` as node-health *events*, delivered
