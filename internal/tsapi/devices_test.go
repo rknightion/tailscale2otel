@@ -431,3 +431,18 @@ func TestDevicePostureAttributes_Empty(t *testing.T) {
 		t.Fatalf("Expiries = %v, want empty", got.Expiries)
 	}
 }
+
+func TestDevicesRich_RouteObservationPresence(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"devices":[{},{"connectedToControl":false,"enabledRoutes":[]}]}`))
+	}))
+	defer srv.Close()
+	devs, err := newClient(t, srv.URL).DevicesRich(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(devs) != 2 || devs[0].ConnectionKnown() || devs[0].EnabledRoutes != nil ||
+		!devs[1].ConnectionKnown() || devs[1].ConnectedToControl || devs[1].EnabledRoutes == nil {
+		t.Fatal("missing route observations must differ from explicit offline and empty approvals")
+	}
+}

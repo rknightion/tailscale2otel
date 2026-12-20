@@ -1053,7 +1053,7 @@ and the threshold tuned. For dropping: the dropped rate is back to zero, either 
 
 ## Subnet routing and services {#subnet-routing-and-services}
 
-**Rules:** `ts2o-subnet-routes-unapproved`, `ts2o-exit-node-no-failover`, `ts2o-vip-service-no-ha`,
+**Rules:** `ts2o-subnet-backup-lost`, `ts2o-subnet-routes-unapproved`, `ts2o-exit-node-no-failover`, `ts2o-vip-service-no-ha`,
 `ts2o-node-ip-forwarding`
 
 **What it means.** A device is advertising subnet routes an admin has not approved (so those subnets
@@ -1061,6 +1061,19 @@ are **not reachable** - the advertisement is inert until approved), a CIDR is se
 router (no failover), a Tailscale VIP service is backed by a single host (no HA), or a node that is
 supposed to route traffic has **IP forwarding disabled on the host OS**, so its routing is broken
 even though the tailnet side of the configuration is correct.
+
+**Lost backup.** In Connectivity & Routing, compare the advertised and effective lines for
+the same tailnet and [exact prefix](https://tailscale.com/docs/reference/troubleshooting/network-configuration/overlapping-subnet-route-failover).
+An effective router advertises that prefix, has it enabled and is connected to control.
+One means no spare, zero means none qualify and -1 means incomplete or inconsistent observations.
+Check connectivity and approval on each router. This measures capacity only. It cannot tell
+which path MagicRoute selected or whether packets arrived.
+
+The alert needs a peak of at least two effective routers in the last 24 hours and
+[fewer than two for 10 minutes](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/).
+It clears on recovery or when that history expires. Unknown counts and failed device polls
+suppress it. A withdrawn prefix stops emitting both series. If both lines disappear, check
+device polling and `cardinality.subnet_route_rollup` before assuming withdrawal.
 
 **The IP-forwarding case is webhook-only.** Tailscale reports
 `exitNodeIPForwardingNotEnabled` / `subnetIPForwardingNotEnabled` as node-health *events*, delivered

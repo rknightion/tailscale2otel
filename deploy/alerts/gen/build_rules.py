@@ -2996,6 +2996,29 @@ def groups():
             runbook="subnet-routing-and-services",
             panel="Subnet-route redundancy by CIDR",
         ),
+        alert(
+            "ts2o-subnet-backup-lost",
+            "Subnet backup lost",
+            "max by (tailscale_tailnet, tailscale2otel_provider, tailscale_route_cidr) "
+            '(tailscale_subnet_routes_effective_routers_ratio{tailscale_route_cidr!=""}) >= 0 '
+            "and max by (tailscale_tailnet, tailscale2otel_provider, tailscale_route_cidr) "
+            '(max_over_time(tailscale_subnet_routes_effective_routers_ratio{tailscale_route_cidr!=""}[24h])) >= 2 '
+            "unless on (tailscale_tailnet, tailscale2otel_provider) "
+            '(tailscale2otel_scrape_success_ratio{tailscale_collector="devices"} == 0)',
+            "lt",
+            2,
+            "10m",
+            "warning",
+            "Subnet lost its backup router",
+            "Fewer than two online, approved advertisers remain for a prefix that had at least two "
+            "in the last day. Check device connectivity and route approvals.",
+            domain="infra",
+            paused=False,
+            policy="optional",
+            instant=True,
+            runbook="subnet-routing-and-services",
+            panel="Subnet-route redundancy by CIDR",
+        ),
         # --- WU12b: NAT / dropped-packets / HA ---
         alert(
             "ts2o-hard-nat-high",
