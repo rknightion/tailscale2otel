@@ -1470,6 +1470,71 @@
       "title": "Tailscale v1.102.4",
       "verdict": "not-relevant",
       "note": "Client bugfix release. The exit-node items fix client UI visibility with custom coordination servers; no new control-plane field, client metric or API surface."
+    },
+    "changelog:2026-10-28-terraform-provider": {
+      "title": "Tailscale Terraform Provider v0.29.3",
+      "verdict": "not-relevant",
+      "note": "Provider reconciliation and plan validation change how Terraform applies configuration. They add no exporter signal."
+    },
+    "changelog:2026-10-27-oauth-apps-ga": {
+      "title": "Device Provisioning with OAuth Apps",
+      "verdict": "adopted",
+      "note": "The OAuth Apps collector already reads listOAuthApps (8f2c3ca). Provisioning writes are outside the collector."
+    },
+    "changelog:2026-10-19-magicroute-beta": {
+      "title": "MagicRoute",
+      "verdict": "adopted",
+      "note": "The settings collector already exports magicroute through tailscale.setting.route_selection (84ab7ca)."
+    },
+    "changelog:2026-10-08-device-posture-failures": {
+      "title": "Device Posture Monitoring and Alerts",
+      "verdict": "adopted",
+      "note": "The devices collector exports per-device posture verdicts (0326885). Console badges and client messages add no separate signal."
+    },
+    "changelog:2026-10-07-client": {
+      "title": "Tailscale v1.104.1",
+      "verdict": "not-relevant",
+      "note": "Client buffering, caching and exit node fixes add no reported control plane signal."
+    },
+    "changelog:2026-12-16-google-secops-logstreaming": {
+      "title": "Log streaming integration with Google SecOps",
+      "verdict": "not-relevant",
+      "note": "An additional destination for existing flow and audit logs adds no new event fields for this receiver."
+    },
+    "changelog:2026-12-11-client": {
+      "title": "Tailscale v1.106.5",
+      "verdict": "parked",
+      "note": "LastProtocol is peer state from local client status. The exporter does not poll that interface."
+    },
+    "changelog:2026-12-02-client": {
+      "title": "Tailscale v1.106.3",
+      "verdict": "not-relevant",
+      "note": "Client authentication retries, posture notifications and exit node changes add no new input for the existing collectors."
+    },
+    "changelog:2026-12-02-kubernetes-operator": {
+      "title": "Tailscale Kubernetes Operator v1.106.3",
+      "verdict": "parked",
+      "note": "PeerRelay metrics can be scraped through the operator ServiceMonitor. Defer dedicated discovery until there is a need beyond existing Prometheus scraping."
+    },
+    "changelog:2026-11-25-derp-24-honolulu-decomission": {
+      "title": "DERP server decommission for Honolulu",
+      "verdict": "not-relevant",
+      "note": "The region retirement changes the DERP inventory without adding a new signal."
+    },
+    "changelog:2026-11-19-crowdstrike-ng-siem-logstreaming": {
+      "title": "Log streaming integration with CrowdStrike Falcon Next-Gen SIEM",
+      "verdict": "not-relevant",
+      "note": "An additional destination for existing flow and audit logs adds no new event fields for this receiver."
+    },
+    "changelog:2026-11-05-ip-attribute-ga": {
+      "title": "Public IP address device posture attribute",
+      "verdict": "rejected",
+      "note": "Do not add a dedicated public address label. It would disclose device addresses and increase cardinality."
+    },
+    "changelog:2026-11-05-mumbai": {
+      "title": "DERP server location and IP address changes for India",
+      "verdict": "not-relevant",
+      "note": "The location and addresses changed within the same DERP region. No new metric or attribute is needed."
     }
   }
 }

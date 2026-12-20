@@ -438,7 +438,9 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 			// list (attrScopeValues, non-identifier) are preserved in Attrs so
 			// nothing is lost and operators can gate them independently.
 			currentScopes[k.ID] = struct{}{}
-			if c.scopeLogs.Due(k.ID, strings.Join(k.Scopes, ","), now) {
+			scopes := strings.Join(k.Scopes, ",")
+			signature := fmt.Sprintf("%q:%q", scopes, k.Description)
+			if c.scopeLogs.Due(k.ID, signature, now) {
 				e.LogEvent(telemetry.Event{
 					Name:     docKeyScopesLog.Name,
 					Severity: telemetry.SeverityInfo,
@@ -446,7 +448,7 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 					Attrs: telemetry.Attrs{
 						attrID:          k.ID,
 						attrDescription: k.Description,
-						attrScopeValues: strings.Join(k.Scopes, ","),
+						attrScopeValues: scopes,
 					},
 				})
 			}

@@ -1839,9 +1839,10 @@ def groups():
         alert(
             "ts2o-posture-autoupdate-low",
             "Posture: auto-update coverage low",
-            "count(max by (host_id) ("
+            # Default only the numerator so an absent eligible fleet stays absent.
+            "(count(max by (host_id) ("
             + _AUTOUPDATE_ELIGIBLE.format(sel='auto_update="true", ')
-            + ")) / "
+            + ")) or vector(0)) / "
             "clamp_min(count(max by (host_id) (" + _AUTOUPDATE_ELIGIBLE.format(sel="") + ")), 1)",
             "lt",
             0.8,
@@ -1867,7 +1868,7 @@ def groups():
         alert(
             "ts2o-posture-encryption-low",
             "Posture: state-encryption coverage low",
-            'count(max by (host_id) (tailscale_device_posture_ratio{encrypted="true"})) / '
+            '(count(max by (host_id) (tailscale_device_posture_ratio{encrypted="true"})) or vector(0)) / '
             "clamp_min(count(max by (host_id) (tailscale_device_posture_ratio)), 1)",
             "lt",
             0.8,

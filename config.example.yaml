@@ -782,7 +782,7 @@ tracing:
 resource:
   service_namespace: ""                # service.namespace — promoted to a job-adjacent LABEL on every series. Keep it low-cardinality and stable across deploys. TS2OTEL_RESOURCE__SERVICE_NAMESPACE
   deployment_environment: ""           # deployment.environment.name — outside service.*, so it lands in target_info only and may vary per environment. TS2OTEL_RESOURCE__DEPLOYMENT_ENVIRONMENT
-  attributes: {}                       # custom Resource attributes, e.g. { deploy.team: platform }. Max 32 entries, 256-byte keys/values; reserved keys are refused. FILE-ONLY (maps aren't settable via env)
+  attributes: {}                       # custom Resource attributes, e.g. { deploy.team: platform }. Max 32 entries, 128-byte keys and 256-byte values. Keys starting with service. and signal identity keys are reserved. FILE-ONLY (maps aren't settable via env)
   from_env: false                      # also read OTEL_RESOURCE_ATTRIBUTES / OTEL_SERVICE_NAME, filtered by the same rules. Off by default: it hands the ambient environment a channel onto a per-series label surface. TS2OTEL_RESOURCE__FROM_ENV
 
 # ── Version checks (OPTIONAL: outbound "is a newer release available?" checks) ──
