@@ -1,6 +1,8 @@
 """Tests for the changelog review lane (#446)."""
 
+import json
 import unittest
+from unittest.mock import patch
 
 import review_changelog as rc
 
@@ -45,6 +47,39 @@ class FeedTest(unittest.TestCase):
         items = rc.load_feed(write(self.tmp, "f.xml", FEED))
         self.assertEqual(len(items), 2)
         self.assertEqual(items[0]["guid"], "changelog:2026-01-01-a")
+
+    def test_report_and_follow_up_review(self):
+        feed = write(self.tmp, "feed.xml", FEED)
+        report = self.tmp / "report.md"
+        baseline = self.tmp / "reviewed.json"
+        argv = ["review_changelog.py", "--feed", feed, "--report", str(report)]
+        with patch.object(rc, "BASELINE", str(baseline)), patch("sys.argv", argv):
+            self.assertEqual(rc.main(), 3)
+            text = report.read_text(encoding="utf-8")
+            self.assertIn("changelog:2026-01-01-a", text)
+            self.assertIn("even for an adopted feature", text)
+            self.assertIn("follow_up_issues", text)
+
+            entry = {"verdict": "adopted", "note": "Delivery metrics exist."}
+            for links, valid in (
+                (None, True),
+                ([123, 456], True),
+                ("123", False),
+                (["bad"], False),
+                ([True], False),
+                ([0], False),
+            ):
+                with self.subTest(links=links):
+                    if links is not None:
+                        entry["follow_up_issues"] = links
+                    doc = {"reviewed": {"changelog:2026-01-01-a": entry}}
+                    baseline.write_text(json.dumps(doc), encoding="utf-8")
+                    if valid:
+                        self.assertEqual(rc.main(), 0)
+                    else:
+                        with self.assertRaises(SystemExit) as ctx:
+                            rc.main()
+                        self.assertEqual(ctx.exception.code, 2)
 
     def test_an_empty_feed_is_an_error_not_a_clean_run(self):
         """'No entries' and 'nothing new' must not be the same outcome.

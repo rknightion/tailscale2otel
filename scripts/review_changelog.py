@@ -179,6 +179,9 @@ def load_baseline():
                     BASELINE, guid, verdict, ", ".join(VERDICTS)
                 )
             )
+        issues = entry.get("follow_up_issues", [])
+        if not isinstance(issues, list) or any(type(n) is not int or n <= 0 for n in issues):
+            die(f"{BASELINE}: {guid} follow_up_issues must be a list of positive issue numbers")
     return reviewed
 
 
@@ -214,6 +217,7 @@ def write_baseline(items, reviewed, verdict, note):
             "Reviewed Tailscale changelog entries (#446).",
             "An entry listed here is NOT re-proposed. Recording the negative verdicts is the",
             "point: without them every run re-raises a surface already considered and declined.",
+            "Use the note for coverage and gaps. Optional follow_up_issues lists repository issue numbers.",
             "verdict: adopted | parked | rejected | not-relevant | pre-baseline",
             "  adopted      - a signal was or will be built; the note names the issue",
             "  parked       - plausible, deferred; no plan, no objection",
@@ -264,12 +268,18 @@ def main():
     lines = [
         "## New Tailscale changelog entries that may be observability surfaces",
         "",
-        (
-            f"{len(candidates):d} entry(ies) match a term this exporter collects and carry no recorded verdict."
-        ),
+        f"Entries awaiting review: {len(candidates)}",
         "",
-        "**Reviewing one means recording a verdict**, including a negative one. Add it to",
-        "`spec/changelog-reviewed.json` — an entry left out is re-proposed on the next run.",
+        "For each entry, record a verdict and note in `spec/changelog-reviewed.json`.",
+        "Include negative decisions so the next run skips reviewed entries.",
+        "",
+        "1. What do the collectors, dashboards and alerts already cover?",
+        "2. What question could an operator still need answered, even for an adopted feature?",
+        "   Can existing signals answer it, or is another data source needed?",
+        "3. Search for an existing issue before filing work. List relevant issue numbers in",
+        "   `follow_up_issues` alongside the verdict. If no work is warranted, explain why in the note.",
+        "",
+        "For example, reporting a routing mode leaves open whether a backup router is online.",
         "",
     ]
     for item, hits in candidates:

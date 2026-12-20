@@ -3,6 +3,7 @@
     "Reviewed Tailscale changelog entries (#446).",
     "An entry listed here is NOT re-proposed. Recording the negative verdicts is the",
     "point: without them every run re-raises a surface already considered and declined.",
+    "Use the note for coverage and gaps. Optional follow_up_issues lists repository issue numbers.",
     "verdict: adopted | parked | rejected | not-relevant | pre-baseline",
     "  adopted      - a signal was or will be built; the note names the issue",
     "  parked       - plausible, deferred; no plan, no objection",
@@ -1484,12 +1485,18 @@
     "changelog:2026-10-19-magicroute-beta": {
       "title": "MagicRoute",
       "verdict": "adopted",
-      "note": "The settings collector already exports magicroute through tailscale.setting.route_selection (84ab7ca)."
+      "note": "The settings collector already exports magicroute through tailscale.setting.route_selection (84ab7ca). Check whether approved backup routers are online.",
+      "follow_up_issues": [
+        1512
+      ]
     },
     "changelog:2026-10-08-device-posture-failures": {
       "title": "Device Posture Monitoring and Alerts",
       "verdict": "adopted",
-      "note": "The devices collector exports per-device posture verdicts (0326885). Console badges and client messages add no separate signal."
+      "note": "The devices collector exports per-device posture verdicts (0326885). Console badges and client messages add no separate signal. Assess compliance trends and recovery time from existing verdicts.",
+      "follow_up_issues": [
+        1516
+      ]
     },
     "changelog:2026-10-07-client": {
       "title": "Tailscale v1.104.1",
@@ -1499,12 +1506,18 @@
     "changelog:2026-12-16-google-secops-logstreaming": {
       "title": "Log streaming integration with Google SecOps",
       "verdict": "not-relevant",
-      "note": "An additional destination for existing flow and audit logs adds no new event fields for this receiver."
+      "note": "An additional destination for existing flow and audit logs adds no new event fields for this receiver. Check destination type coverage separately from event fields.",
+      "follow_up_issues": [
+        1515
+      ]
     },
     "changelog:2026-12-11-client": {
       "title": "Tailscale v1.106.5",
       "verdict": "parked",
-      "note": "LastProtocol is peer state from local client status. The exporter does not poll that interface."
+      "note": "LastProtocol is peer state from local client status. The exporter does not poll that interface. Assess coverage from one observer.",
+      "follow_up_issues": [
+        1513
+      ]
     },
     "changelog:2026-12-02-client": {
       "title": "Tailscale v1.106.3",
@@ -1514,27 +1527,42 @@
     "changelog:2026-12-02-kubernetes-operator": {
       "title": "Tailscale Kubernetes Operator v1.106.3",
       "verdict": "parked",
-      "note": "PeerRelay metrics can be scraped through the operator ServiceMonitor. Defer dedicated discovery until there is a need beyond existing Prometheus scraping."
+      "note": "PeerRelay metrics can be scraped through the operator ServiceMonitor. Defer dedicated discovery until there is a need beyond existing Prometheus scraping. Check whether the existing scrape path can show missing relays.",
+      "follow_up_issues": [
+        1514
+      ]
     },
     "changelog:2026-11-25-derp-24-honolulu-decomission": {
       "title": "DERP server decommission for Honolulu",
       "verdict": "not-relevant",
-      "note": "The region retirement changes the DERP inventory without adding a new signal."
+      "note": "The region retirement changes the DERP inventory without adding a new signal. Assess how map changes affect connectivity.",
+      "follow_up_issues": [
+        1518
+      ]
     },
     "changelog:2026-11-19-crowdstrike-ng-siem-logstreaming": {
       "title": "Log streaming integration with CrowdStrike Falcon Next-Gen SIEM",
       "verdict": "not-relevant",
-      "note": "An additional destination for existing flow and audit logs adds no new event fields for this receiver."
+      "note": "An additional destination for existing flow and audit logs adds no new event fields for this receiver. Check destination type coverage separately from event fields.",
+      "follow_up_issues": [
+        1515
+      ]
     },
     "changelog:2026-11-05-ip-attribute-ga": {
       "title": "Public IP address device posture attribute",
       "verdict": "rejected",
-      "note": "Do not add a dedicated public address label. It would disclose device addresses and increase cardinality."
+      "note": "Do not add a dedicated public address label. It would disclose device addresses and increase cardinality. Assess aggregate changes without exposing addresses.",
+      "follow_up_issues": [
+        1517
+      ]
     },
     "changelog:2026-11-05-mumbai": {
       "title": "DERP server location and IP address changes for India",
       "verdict": "not-relevant",
-      "note": "The location and addresses changed within the same DERP region. No new metric or attribute is needed."
+      "note": "The location and addresses changed within the same DERP region. No new metric or attribute is needed. Assess how map changes affect connectivity.",
+      "follow_up_issues": [
+        1518
+      ]
     }
   }
 }
