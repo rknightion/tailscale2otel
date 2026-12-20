@@ -48,7 +48,7 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 
 | surface | signals | visualized | alertable | recorded | drives a variable |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| operational | 269 | 268 | 67 | 11 | 47 |
+| operational | 272 | 271 | 68 | 11 | 47 |
 | self_obs | 106 | 106 | 44 | 9 | 10 |
 
 ## Operational signals
@@ -262,8 +262,11 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale.rdns.cache.overflows` | metric | `tailscale_rdns_cache_overflows_total` | visualized, alertable |  |
 | `tailscale.rdns.queries` | metric | `tailscale_rdns_queries_total` | visualized |  |
 | `tailscale.rdns.refreshes` | metric | `tailscale_rdns_refreshes_total` | visualized |  |
+| `tailscale.service.eligible_hosts` | metric | `tailscale_service_eligible_hosts_ratio` | visualized, alertable |  |
 | `tailscale.service.host.info` | metric | `tailscale_service_host_info_ratio` | visualized |  |
-| `tailscale.service.hosts` | metric | `tailscale_service_hosts_ratio` | visualized, alertable |  |
+| `tailscale.service.host_count` | metric | `tailscale_service_host_count_ratio` | visualized |  |
+| `tailscale.service.host_valid_until` | metric | `tailscale_service_host_valid_until_seconds` | visualized, alertable |  |
+| `tailscale.service.hosts` | metric | `tailscale_service_hosts_ratio` | visualized |  |
 | `tailscale.service.ports` | metric | `tailscale_service_ports` | visualized, drives_a_variable |  |
 | `tailscale.services.by_tag` | metric | `tailscale_services_by_tag_ratio` | visualized |  |
 | `tailscale.services.count` | metric | `tailscale_services_count_ratio` | visualized, drives_a_variable |  |

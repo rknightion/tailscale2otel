@@ -46,12 +46,22 @@ Guides = [
     { "Event explorer" = "events.md" },
     { "Flow View" = "flow-view.md" },
     { "Node Metrics" = "node-metrics.md" },
+    { "Kubernetes PeerRelay monitoring" = "peer-relays.md" },
     { "Streaming & Webhooks" = "streaming-webhooks.md" },
     { "Kubernetes Audit" = "kubernetes-audit.md" },
     { "Collector Gateway" = "gateway.md" },
     { Dashboards = "dashboards.md" },
     { Alerts = "alerts.md" },
     { "Alert Profiles" = "alert-profiles.md" },
+]
+
+[[site.nav]]
+"Telemetry assessments" = [
+    { "Peer protocol coverage" = "peer-protocols.md" },
+    { "DERP region changes" = "derp-inventory.md" },
+    { "Public address changes" = "public-address-changes.md" },
+    { "Auth key posture assignments" = "key-assignments.md" },
+    { "Federated identity coverage" = "federated-identity-coverage.md" },
 ]
 
 [[site.nav]]

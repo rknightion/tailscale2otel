@@ -649,6 +649,10 @@ def _burn(sli, short, long, thr):
 
 
 def groups():
+    vip_eligible = (
+        "max by (tailscale_tailnet, tailscale2otel_provider, tailscale_service_name) "
+        "((tailscale_service_eligible_hosts_ratio >= 0) and (tailscale_service_host_valid_until_seconds > time()))"
+    )
     health = [
         alert(
             "ts2o-exporter-down",
@@ -3138,20 +3142,38 @@ def groups():
             panel="Outbound dropped packets/s by node",
         ),
         alert(
+            "ts2o-vip-service-no-hosts",
+            "VIP service has no eligible hosts",
+            vip_eligible,
+            "lt",
+            1,
+            "15m",
+            "warning",
+            "VIP service has no eligible hosts",
+            "No distinct approved, ready host is online. Check host approval, configuration and connectivity.",
+            domain="infra",
+            paused=True,
+            instant=True,
+            policy="advisory",
+            runbook="subnet-routing-and-services",
+            panel="VIP service host availability",
+        ),
+        alert(
             "ts2o-vip-service-no-ha",
             "VIP service has no host redundancy",
-            "count(sum by (tailscale_service_name) (tailscale_service_hosts_ratio) == 1)",
+            f"{vip_eligible} == bool 1",
             "gt",
             0,
             "30m",
             "info",
-            "One or more VIP services are backed by a single host (no HA)",
-            "one or more Tailscale (VIP) services are backed by a single host (no HA).",
+            "VIP service has one eligible host",
+            "Only one distinct approved, ready host is online. Check the backup hosts.",
             domain="infra",
             paused=True,
             policy="advisory",
             runbook="subnet-routing-and-services",
-            panel="Backing hosts by service",
+            instant=True,
+            panel="VIP service host availability",
         ),
         # --- #172: curated client health (tailscale_node_* family) ---
         alert(

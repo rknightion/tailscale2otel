@@ -169,6 +169,11 @@ func TestCollectEmitsCountAndPorts(t *testing.T) {
 		}
 	}
 	// collect_hosts is off by default → no hosts series.
+	for _, metric := range []string{"tailscale.service.host_count", "tailscale.service.eligible_hosts", "tailscale.service.host_valid_until"} {
+		if len(rec.MetricPoints(metric)) != 0 {
+			t.Errorf("disabled host collection emitted %s", metric)
+		}
+	}
 	if h := rec.MetricPoints("tailscale.service.hosts"); len(h) != 0 {
 		t.Fatalf("hosts points = %d, want 0 (collect_hosts off)", len(h))
 	}
@@ -781,4 +786,78 @@ func TestServiceGaugesDropWhenServiceOrBucketRemoved(t *testing.T) {
 			t.Errorf("%s retains departed service: %v", name, got)
 		}
 	}
+}
+
+func TestHostAvailability(t *testing.T) {
+	const name = "svc:fixture"
+	now := time.Unix(1000, 0)
+	clock := func() time.Time { return now }
+	cache := enrich.NewDeviceCache(enrich.WithClock(clock))
+	api := &fakeAPI{svcs: []tsapi.VIPService{{Name: name}}, hosts: map[string][]tsapi.ServiceHost{}, hostErr: map[string]error{}}
+	c := New(api, 10*time.Minute, WithCollectHosts(true), WithEnrichCache(cache), WithClock(clock))
+	primary := tsapi.ServiceHost{NodeID: "primary", ApprovalLevel: "approved:auto", Configured: "ready"}
+	backup := tsapi.ServiceHost{NodeID: "backup", ApprovalLevel: "approved:manual", Configured: "ready"}
+	devices := []enrich.DeviceMeta{{NodeID: "primary", Online: true}, {NodeID: "backup", Online: true}}
+	rec := telemetrytest.New()
+	check := func(total, eligible float64) {
+		t.Helper()
+		if err := c.Collect(t.Context(), rec.Emitter()); err != nil {
+			t.Fatal(err)
+		}
+		deadline := float64(now.Unix() + 1200)
+		if total < 0 {
+			deadline = 0
+		}
+		for metric, want := range map[string]float64{"tailscale.service.host_count": total, "tailscale.service.eligible_hosts": eligible, "tailscale.service.host_valid_until": deadline} {
+			pts := rec.MetricPoints(metric)
+			if total < 0 && metric != "tailscale.service.host_valid_until" {
+				if len(pts) != 0 {
+					t.Fatalf("failed lookup emitted %s: %+v", metric, pts)
+				}
+				continue
+			}
+			if len(pts) != 1 || pts[0].Value != want || pts[0].Attrs[attrName] != name || len(pts[0].Attrs) != 1 {
+				t.Fatalf("%s = %+v, want %v for service alone", metric, pts, want)
+			}
+		}
+	}
+	api.hosts[name] = []tsapi.ServiceHost{primary, primary, backup}
+	check(2, -1)
+	cache.Replace(devices)
+	check(2, 2)
+	api.hosts[name][2].ApprovalLevel = "not-approved"
+	check(2, 1)
+	api.hosts[name][2] = backup
+	api.hosts[name][2].Configured = "pending"
+	check(2, 1)
+	api.hosts[name][2] = backup
+	devices[1].Online = false
+	cache.Replace(devices)
+	check(2, 1)
+	devices[0].Online = false
+	cache.Replace(devices)
+	check(2, 0)
+	cache.MarkPollFailed()
+	check(2, -1)
+	cache.Replace(devices[:1])
+	check(2, -1)
+	devices[0].OnlineUnknown = true
+	cache.Replace(devices)
+	check(2, -1)
+	devices[0].OnlineUnknown = false
+	cache.Replace(devices)
+	now = now.Add(3 * time.Minute)
+	check(2, -1)
+	api.hosts[name] = []tsapi.ServiceHost{}
+	check(0, 0)
+	api.hostErr[name] = context.DeadlineExceeded
+	check(-1, -1)
+	delete(api.hostErr, name)
+	api.hosts[name] = nil
+	check(-1, -1)
+	devices[0].Online = true
+	devices[1].Online = true
+	cache.Replace(devices)
+	api.hosts[name] = []tsapi.ServiceHost{primary, backup}
+	check(2, 2)
 }

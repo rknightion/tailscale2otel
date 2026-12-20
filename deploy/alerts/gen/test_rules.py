@@ -390,7 +390,7 @@ class RuleShapeTest(unittest.TestCase):
                 seen.add(uid)
 
     def test_rule_counts_are_as_documented(self):
-        self.assertEqual(123, len(alert_rules()))
+        self.assertEqual(124, len(alert_rules()))
         self.assertEqual(23, len(recording_rules()))
 
     def test_readme_policy_counts_match_the_catalogue(self):
@@ -644,6 +644,15 @@ class CoordinationNoStandbyAlertTest(unittest.TestCase):
 
 
 class MemoryLimitCurrentQueryTest(unittest.TestCase):
+    def test_admin_timeout_uses_current_value_and_inclusive_maximum(self):
+        query = rules.rules_by_uid()["ts2o-admin-console-timeout"]["expressions"]["A"]
+        self.assertEqual("0s", query["relativeTimeRange"]["to"])
+        self.assertEqual(
+            "(tailscale_setting_admin_console_session_timeout_seconds == bool 0) + "
+            "(tailscale_setting_admin_console_session_timeout_seconds > bool 10800)",
+            query["model"]["expr"],
+        )
+
     def test_memory_limit_queries_current_state_without_changing_other_rules(self):
         by_uid = rules.rules_by_uid()
         memory = by_uid["ts2o-heap-near-memory-limit"]
@@ -653,32 +662,29 @@ class MemoryLimitCurrentQueryTest(unittest.TestCase):
         self.assertEqual("0s", memory["expressions"]["A"]["relativeTimeRange"]["to"])
         self.assertEqual("last", memory["expressions"]["B"]["model"]["reducer"])
         self.assertEqual("Ok", memory["noDataState"])
+        paused = {
+            "ts2o-vip-service-no-hosts",
+            "ts2o-vip-service-no-ha",
+            "ts2o-admin-console-timeout",
+        }
+        enabled = {
+            "ts2o-subnet-backup-lost",
+            "ts2o-webhook-uncovered",
+            "ts2o-webhook-invalid",
+            "ts2o-webhook-backup-lost",
+        }
+        self.assertEqual(
+            paused | enabled | {memory["uid"]},
+            {uid for uid, rule in by_uid.items() if rule["expressions"]["A"]["model"]["instant"]},
+        )
         for uid, rule in by_uid.items():
-            if uid == "ts2o-admin-console-timeout":
-                # A range reducer could keep firing on a removed setting.
-                query = rule["expressions"]["A"]
-                self.assertTrue(query["model"]["instant"])
-                self.assertFalse(query["model"]["range"])
-                self.assertEqual("0s", query["relativeTimeRange"]["to"])
-                self.assertEqual("Ok", rule["noDataState"])
-                self.assertTrue(rule["paused"])
-                self.assertEqual(
-                    "(tailscale_setting_admin_console_session_timeout_seconds == bool 0) + "
-                    "(tailscale_setting_admin_console_session_timeout_seconds > bool 10800)",
-                    query["model"]["expr"],
-                )
-            elif uid in {
-                "ts2o-subnet-backup-lost",
-                "ts2o-webhook-uncovered",
-                "ts2o-webhook-invalid",
-                "ts2o-webhook-backup-lost",
-            }:
-                self.assertTrue(rule["expressions"]["A"]["model"]["instant"])
-                self.assertFalse(rule["expressions"]["A"]["model"]["range"])
-                self.assertFalse(rule["paused"])
-                self.assertEqual("Ok", rule["noDataState"])
-            elif uid != memory["uid"]:
-                with self.subTest(uid=uid):
+            with self.subTest(uid=uid):
+                if uid in paused or uid in enabled:
+                    self.assertTrue(rule["expressions"]["A"]["model"]["instant"])
+                    self.assertFalse(rule["expressions"]["A"]["model"]["range"])
+                    self.assertEqual(uid in paused, rule["paused"])
+                    self.assertEqual("Ok", rule["noDataState"])
+                elif uid != memory["uid"]:
                     self.assertFalse(rule["expressions"]["A"]["model"]["instant"])
                     self.assertTrue(rule["expressions"]["A"]["model"]["range"])
 

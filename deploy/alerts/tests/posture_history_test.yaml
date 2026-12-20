@@ -1,0 +1,165 @@
+{
+  "rule_files": [],
+  "evaluation_interval": "10m",
+  "tests": [
+    {
+      "name": "Posture history with an offline device, missing verdict and departing device",
+      "interval": "10m",
+      "input_series": [
+        {
+          "series": "tailscale_device_online_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",host_id=\"a\",host_name=\"device-a\",os_type=\"linux\"}",
+          "values": "1 1 1 1"
+        },
+        {
+          "series": "tailscale_device_online_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",host_id=\"b\",host_name=\"device-b\",os_type=\"linux\"}",
+          "values": "0 0 0 0"
+        },
+        {
+          "series": "tailscale_device_online_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",host_id=\"c\",host_name=\"device-c\",os_type=\"linux\"}",
+          "values": "1 1 1 1"
+        },
+        {
+          "series": "tailscale_device_online_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",host_id=\"d\",host_name=\"device-d\",os_type=\"linux\"}",
+          "values": "1 1 1 1"
+        },
+        {
+          "series": "tailscale_device_online_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",host_id=\"e\",host_name=\"device-e\",os_type=\"linux\"}",
+          "values": "1 1 _ _"
+        },
+        {
+          "series": "tailscale_device_posture_passing_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",host_id=\"a\",host_name=\"device-a\",tailscale_posture_name=\"alpha\"}",
+          "values": "1 0 0 1"
+        },
+        {
+          "series": "tailscale_device_posture_passing_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",host_id=\"b\",host_name=\"device-b\",tailscale_posture_name=\"alpha\"}",
+          "values": "0 0 0 0"
+        },
+        {
+          "series": "tailscale_device_posture_passing_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",host_id=\"c\",host_name=\"device-c\",tailscale_posture_name=\"alpha\"}",
+          "values": "0 _ 1 _"
+        },
+        {
+          "series": "tailscale_device_posture_passing_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",host_id=\"e\",host_name=\"device-e\",tailscale_posture_name=\"alpha\"}",
+          "values": "1 1 0 0"
+        },
+        {
+          "series": "tailscale_device_posture_passing_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",host_id=\"a\",host_name=\"device-a\",tailscale_posture_name=\"beta\"}",
+          "values": "1 0 1 0"
+        },
+        {
+          "series": "tailscale_devices_age_seconds_bucket{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",le=\"10\"}",
+          "values": "0 600 1200 1800"
+        },
+        {
+          "series": "tailscale_devices_age_seconds_bucket{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",le=\"20\"}",
+          "values": "0 1200 2400 3600"
+        },
+        {
+          "series": "tailscale_devices_age_seconds_bucket{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",le=\"+Inf\"}",
+          "values": "0 1200 2400 3600"
+        },
+        {
+          "series": "tailscale_device_online_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",host_id=\"f\",host_name=\"device-f\",os_type=\"other\"}",
+          "values": "1 1 1 1"
+        },
+        {
+          "series": "tailscale_device_posture_passing_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",host_id=\"f\",host_name=\"device-f\",tailscale_posture_name=\"alpha\"}",
+          "values": "1 0 0 1"
+        }
+      ],
+      "promql_expr_test": [
+        {
+          "expr": "label_replace(count by (tailscale_tailnet, tailscale2otel_provider, tailscale_posture_name) (min by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name, tailscale_posture_name) (last_over_time(tailscale_device_posture_passing_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", host_name=~\".*\"}[10m])) and on (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) count by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) (last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", host_name=~\".*\", os_type=~\"linux\"}[10m]))) / on (tailscale_tailnet, tailscale2otel_provider) group_left count by (tailscale_tailnet, tailscale2otel_provider) (count by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) (last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", host_name=~\".*\", os_type=~\"linux\"}[10m]))), \"measure\", \"coverage\", \"\", \"\") or label_replace(avg by (tailscale_tailnet, tailscale2otel_provider, tailscale_posture_name) (min by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name, tailscale_posture_name) (last_over_time(tailscale_device_posture_passing_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", host_name=~\".*\"}[10m])) and on (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) count by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) (last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", host_name=~\".*\", os_type=~\"linux\"}[10m]))), \"measure\", \"compliance\", \"\", \"\")",
+          "eval_time": "30m",
+          "exp_samples": [
+            {
+              "labels": "{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",tailscale_posture_name=\"alpha\",measure=\"coverage\"}",
+              "value": 0.5
+            },
+            {
+              "labels": "{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",tailscale_posture_name=\"alpha\",measure=\"compliance\"}",
+              "value": 0.5
+            },
+            {
+              "labels": "{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",tailscale_posture_name=\"beta\",measure=\"coverage\"}",
+              "value": 0.25
+            },
+            {
+              "labels": "{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",tailscale_posture_name=\"beta\",measure=\"compliance\"}",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "expr": "sort_desc(sum_over_time((sum by (tailscale_tailnet, tailscale2otel_provider, tailscale_posture_name) ((min by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name, tailscale_posture_name) (last_over_time(tailscale_device_posture_passing_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", host_name=~\".*\"}[10m])) and on (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) count by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) (last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", host_name=~\".*\", os_type=~\"linux\"}[10m]))) - (min by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name, tailscale_posture_name) (last_over_time(tailscale_device_posture_passing_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", host_name=~\".*\"}[10m] offset 10m)) and on (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) count by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) (last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", host_name=~\".*\", os_type=~\"linux\"}[10m] offset 10m))) == bool -1))[7d:10m]) > 0)",
+          "eval_time": "30m",
+          "exp_samples": [
+            {
+              "labels": "{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",tailscale_posture_name=\"beta\"}",
+              "value": 2
+            },
+            {
+              "labels": "{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",tailscale_posture_name=\"alpha\"}",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "expr": "sort_desc(sum_over_time((sum by (tailscale_tailnet, tailscale2otel_provider, tailscale_posture_name) ((min by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name, tailscale_posture_name) (last_over_time(tailscale_device_posture_passing_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", host_name=~\".*\"}[10m])) and on (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) count by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) (last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", host_name=~\".*\", os_type=~\"linux\"}[10m]))) - (min by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name, tailscale_posture_name) (last_over_time(tailscale_device_posture_passing_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", host_name=~\".*\"}[10m] offset 10m)) and on (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) count by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) (last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", host_name=~\".*\", os_type=~\"linux\"}[10m] offset 10m))) == bool 1))[7d:10m]) > 0)",
+          "eval_time": "30m",
+          "exp_samples": [
+            {
+              "labels": "{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",tailscale_posture_name=\"alpha\"}",
+              "value": 1
+            },
+            {
+              "labels": "{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",tailscale_posture_name=\"beta\"}",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "expr": "sort_desc(sum_over_time((1 - (min by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name, tailscale_posture_name) (last_over_time(tailscale_device_posture_passing_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", host_name=~\".*\"}[10m])) and on (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) count by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) (last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", host_name=~\".*\", os_type=~\"linux\"}[10m]))))[7d:10m]) * 600 > 0)",
+          "eval_time": "30m",
+          "exp_samples": [
+            {
+              "labels": "{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",tailscale_posture_name=\"alpha\",host_id=\"b\",host_name=\"device-b\"}",
+              "value": 2400
+            },
+            {
+              "labels": "{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",tailscale_posture_name=\"alpha\",host_id=\"a\",host_name=\"device-a\"}",
+              "value": 1200
+            },
+            {
+              "labels": "{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",tailscale_posture_name=\"beta\",host_id=\"a\",host_name=\"device-a\"}",
+              "value": 1200
+            },
+            {
+              "labels": "{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",tailscale_posture_name=\"alpha\",host_id=\"c\",host_name=\"device-c\"}",
+              "value": 600
+            }
+          ]
+        },
+        {
+          "expr": "label_replace(count by (tailscale_tailnet, tailscale2otel_provider, tailscale_posture_name) (min by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name, tailscale_posture_name) (last_over_time(tailscale_device_posture_passing_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", host_name=~\".*\"}[10m])) and on (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) count by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) (last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", host_name=~\".*\", os_type=~\"linux\"}[10m]))) / on (tailscale_tailnet, tailscale2otel_provider) group_left count by (tailscale_tailnet, tailscale2otel_provider) (count by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) (last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", host_name=~\".*\", os_type=~\"linux\"}[10m]))), \"measure\", \"coverage\", \"\", \"\") or label_replace(avg by (tailscale_tailnet, tailscale2otel_provider, tailscale_posture_name) (min by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name, tailscale_posture_name) (last_over_time(tailscale_device_posture_passing_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", host_name=~\".*\"}[10m])) and on (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) count by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) (last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", host_name=~\".*\", os_type=~\"linux\"}[10m]))), \"measure\", \"compliance\", \"\", \"\")",
+          "eval_time": "40m",
+          "exp_samples": []
+        },
+        {
+          "expr": "label_replace(histogram_quantile(0.5, sum by (le) (rate(tailscale_devices_age_seconds_bucket{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[30m]))), \"percentile\", \"p50\", \"\", \"\") or label_replace(histogram_quantile(0.9, sum by (le) (rate(tailscale_devices_age_seconds_bucket{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[30m]))), \"percentile\", \"p90\", \"\", \"\")",
+          "eval_time": "30m",
+          "exp_samples": [
+            {
+              "labels": "{percentile=\"p50\"}",
+              "value": 10
+            },
+            {
+              "labels": "{percentile=\"p90\"}",
+              "value": 18
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

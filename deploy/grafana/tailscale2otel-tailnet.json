@@ -5188,32 +5188,10 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "histogram_quantile(0.5, sum by (le) (rate(tailscale_devices_age_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
+                        "expr": "label_replace(histogram_quantile(0.5, sum by (le) (rate(tailscale_devices_age_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))), \"percentile\", \"p50\", \"\", \"\") or label_replace(histogram_quantile(0.9, sum by (le) (rate(tailscale_devices_age_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))), \"percentile\", \"p90\", \"\", \"\")",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "p50",
-                        "format": "time_series"
-                      }
-                    }
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "B",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "version": "v0",
-                      "group": "",
-                      "datasource": {
-                        "name": "${ds_prometheus}"
-                      },
-                      "spec": {
-                        "expr": "histogram_quantile(0.9, sum by (le) (rate(tailscale_devices_age_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "p90",
+                        "legendFormat": "{{percentile}}",
                         "format": "time_series"
                       }
                     }
@@ -7881,6 +7859,474 @@
               "fieldConfig": {
                 "defaults": {},
                 "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-10001": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10001,
+          "title": "Posture coverage and compliance (7d)",
+          "description": "For each check, coverage is devices with a verdict divided by all selected devices reporting online or offline in the last ten minutes. This inventory is the eligible population because policy applicability is unknown. Compliance is passes divided by evaluated devices only. No evaluations leave a gap. An absolute dashboard range overrides this trend window. Requires cardinality.per_entity.device and server verdicts. Retention, collection gaps and the 50-name cap can hide observations.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(count by (tailscale_tailnet, tailscale2otel_provider, tailscale_posture_name) (min by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name, tailscale_posture_name) (last_over_time(tailscale_device_posture_passing_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", host_name=~\"$host_name\"}[10m])) and on (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) count by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) (last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", host_name=~\"$host_name\", os_type=~\"$os_type\"}[10m]))) / on (tailscale_tailnet, tailscale2otel_provider) group_left count by (tailscale_tailnet, tailscale2otel_provider) (count by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) (last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", host_name=~\"$host_name\", os_type=~\"$os_type\"}[10m]))), \"measure\", \"coverage\", \"\", \"\") or label_replace(avg by (tailscale_tailnet, tailscale2otel_provider, tailscale_posture_name) (min by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name, tailscale_posture_name) (last_over_time(tailscale_device_posture_passing_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", host_name=~\"$host_name\"}[10m])) and on (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) count by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) (last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", host_name=~\"$host_name\", os_type=~\"$os_type\"}[10m]))), \"measure\", \"compliance\", \"\", \"\")",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "{{tailscale_tailnet}} {{tailscale2otel_provider}} {{tailscale_posture_name}} {{measure}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {
+                "timeFrom": "7d"
+              },
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true,
+                  "calcs": []
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                },
+                "annotations": {
+                  "lines": {
+                    "width": 0
+                  },
+                  "regions": {
+                    "opacity": 0
+                  }
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percentunit",
+                  "min": 0,
+                  "max": 1,
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 1,
+                    "fillOpacity": 0,
+                    "showPoints": "never",
+                    "gradientMode": "opacity",
+                    "axisPlacement": "auto"
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-10002": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10002,
+          "title": "Posture coverage and compliance (30d)",
+          "description": "For each check, coverage is devices with a verdict divided by all selected devices reporting online or offline in the last ten minutes. This inventory is the eligible population because policy applicability is unknown. Compliance is passes divided by evaluated devices only. No evaluations leave a gap. An absolute dashboard range overrides this trend window. Requires cardinality.per_entity.device and server verdicts. Retention, collection gaps and the 50-name cap can hide observations.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(count by (tailscale_tailnet, tailscale2otel_provider, tailscale_posture_name) (min by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name, tailscale_posture_name) (last_over_time(tailscale_device_posture_passing_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", host_name=~\"$host_name\"}[10m])) and on (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) count by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) (last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", host_name=~\"$host_name\", os_type=~\"$os_type\"}[10m]))) / on (tailscale_tailnet, tailscale2otel_provider) group_left count by (tailscale_tailnet, tailscale2otel_provider) (count by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) (last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", host_name=~\"$host_name\", os_type=~\"$os_type\"}[10m]))), \"measure\", \"coverage\", \"\", \"\") or label_replace(avg by (tailscale_tailnet, tailscale2otel_provider, tailscale_posture_name) (min by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name, tailscale_posture_name) (last_over_time(tailscale_device_posture_passing_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", host_name=~\"$host_name\"}[10m])) and on (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) count by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) (last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", host_name=~\"$host_name\", os_type=~\"$os_type\"}[10m]))), \"measure\", \"compliance\", \"\", \"\")",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "{{tailscale_tailnet}} {{tailscale2otel_provider}} {{tailscale_posture_name}} {{measure}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {
+                "timeFrom": "30d"
+              },
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true,
+                  "calcs": []
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                },
+                "annotations": {
+                  "lines": {
+                    "width": 0
+                  },
+                  "regions": {
+                    "opacity": 0
+                  }
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percentunit",
+                  "min": 0,
+                  "max": 1,
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 1,
+                    "fillOpacity": 0,
+                    "showPoints": "never",
+                    "gradientMode": "opacity",
+                    "axisPlacement": "auto"
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-10003": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10003,
+          "title": "New failures by posture (7d)",
+          "description": "Checks ranked by observed transitions in the seven days ending at the dashboard end. Compares each device's last verdict in adjacent ten-minute buckets. First sightings, steady verdicts and gaps do not count. Changes inside a bucket can be missed. Only positive counts appear. Requires cardinality.per_entity.device and server verdicts. Retention, collection gaps and the 50-name cap can hide observations.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "sort_desc(sum_over_time((sum by (tailscale_tailnet, tailscale2otel_provider, tailscale_posture_name) ((min by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name, tailscale_posture_name) (last_over_time(tailscale_device_posture_passing_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", host_name=~\"$host_name\"}[10m])) and on (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) count by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) (last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", host_name=~\"$host_name\", os_type=~\"$os_type\"}[10m]))) - (min by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name, tailscale_posture_name) (last_over_time(tailscale_device_posture_passing_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", host_name=~\"$host_name\"}[10m] offset 10m)) and on (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) count by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) (last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", host_name=~\"$host_name\", os_type=~\"$os_type\"}[10m] offset 10m))) == bool -1))[7d:10m]) > 0)",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "",
+                        "format": "table"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "organize",
+                  "spec": {
+                    "options": {
+                      "excludeByName": {
+                        "Time": true,
+                        "__name__": true,
+                        "job": true,
+                        "instance": true,
+                        "host_id": true,
+                        "service_instance_id": true,
+                        "service_name": true,
+                        "service_namespace": true
+                      },
+                      "renameByName": {
+                        "Value": "New failures",
+                        "tailscale_posture_name": "Posture"
+                      },
+                      "indexByName": {
+                        "Value": 0,
+                        "tailscale_posture_name": 1
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "table",
+            "version": "12.1.0",
+            "spec": {
+              "options": {},
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "New failures"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "short"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-10004": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10004,
+          "title": "Recoveries by posture (7d)",
+          "description": "Checks ranked by observed transitions in the seven days ending at the dashboard end. Compares each device's last verdict in adjacent ten-minute buckets. First sightings, steady verdicts and gaps do not count. Changes inside a bucket can be missed. Only positive counts appear. Requires cardinality.per_entity.device and server verdicts. Retention, collection gaps and the 50-name cap can hide observations.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "sort_desc(sum_over_time((sum by (tailscale_tailnet, tailscale2otel_provider, tailscale_posture_name) ((min by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name, tailscale_posture_name) (last_over_time(tailscale_device_posture_passing_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", host_name=~\"$host_name\"}[10m])) and on (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) count by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) (last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", host_name=~\"$host_name\", os_type=~\"$os_type\"}[10m]))) - (min by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name, tailscale_posture_name) (last_over_time(tailscale_device_posture_passing_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", host_name=~\"$host_name\"}[10m] offset 10m)) and on (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) count by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) (last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", host_name=~\"$host_name\", os_type=~\"$os_type\"}[10m] offset 10m))) == bool 1))[7d:10m]) > 0)",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "",
+                        "format": "table"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "organize",
+                  "spec": {
+                    "options": {
+                      "excludeByName": {
+                        "Time": true,
+                        "__name__": true,
+                        "job": true,
+                        "instance": true,
+                        "host_id": true,
+                        "service_instance_id": true,
+                        "service_name": true,
+                        "service_namespace": true
+                      },
+                      "renameByName": {
+                        "Value": "Recoveries",
+                        "tailscale_posture_name": "Posture"
+                      },
+                      "indexByName": {
+                        "Value": 0,
+                        "tailscale_posture_name": 1
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "table",
+            "version": "12.1.0",
+            "spec": {
+              "options": {},
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Recoveries"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "short"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-10005": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10005,
+          "title": "Time failing by device and posture (7d)",
+          "description": "Estimated total time failing in the seven days ending at the dashboard end. Each ten-minute bucket ending in an observed failure contributes ten minutes, including separate episodes. Missing buckets contribute nothing. Only devices with observed failures appear. Requires cardinality.per_entity.device and server verdicts. Retention, collection gaps and the 50-name cap can hide observations.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "sort_desc(sum_over_time((1 - (min by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name, tailscale_posture_name) (last_over_time(tailscale_device_posture_passing_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", host_name=~\"$host_name\"}[10m])) and on (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) count by (tailscale_tailnet, tailscale2otel_provider, host_id, host_name) (last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", host_name=~\"$host_name\", os_type=~\"$os_type\"}[10m]))))[7d:10m]) * 600 > 0)",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "",
+                        "format": "table"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "organize",
+                  "spec": {
+                    "options": {
+                      "excludeByName": {
+                        "Time": true,
+                        "__name__": true,
+                        "job": true,
+                        "instance": true,
+                        "host_id": true,
+                        "service_instance_id": true,
+                        "service_name": true,
+                        "service_namespace": true
+                      },
+                      "renameByName": {
+                        "host_name": "Host",
+                        "tailscale_posture_name": "Posture",
+                        "Value": "Time failing"
+                      },
+                      "indexByName": {
+                        "host_name": 0,
+                        "tailscale_posture_name": 1,
+                        "Value": 2
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "table",
+            "version": "12.1.0",
+            "spec": {
+              "options": {},
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Host"
+                    },
+                    "properties": [
+                      {
+                        "id": "links",
+                        "value": [
+                          {
+                            "title": "Scope this dashboard to ${__value.text}",
+                            "url": "?var-host_name=${__value.text}&${__url_time_range}",
+                            "targetBlank": false
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Time failing"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "s"
+                      }
+                    ]
+                  }
+                ]
               }
             }
           }
@@ -19807,32 +20253,10 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "histogram_quantile(0.5, sum by (le) (rate(tailscale_keys_age_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
+                        "expr": "label_replace(histogram_quantile(0.5, sum by (le) (rate(tailscale_keys_age_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))), \"percentile\", \"p50\", \"\", \"\") or label_replace(histogram_quantile(0.9, sum by (le) (rate(tailscale_keys_age_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))), \"percentile\", \"p90\", \"\", \"\")",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "p50",
-                        "format": "time_series"
-                      }
-                    }
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "B",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "version": "v0",
-                      "group": "",
-                      "datasource": {
-                        "name": "${ds_prometheus}"
-                      },
-                      "spec": {
-                        "expr": "histogram_quantile(0.9, sum by (le) (rate(tailscale_keys_age_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "p90",
+                        "legendFormat": "{{percentile}}",
                         "format": "time_series"
                       }
                     }
@@ -20369,32 +20793,10 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "histogram_quantile(0.5, sum by (le) (rate(tailscale_users_age_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
+                        "expr": "label_replace(histogram_quantile(0.5, sum by (le) (rate(tailscale_users_age_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))), \"percentile\", \"p50\", \"\", \"\") or label_replace(histogram_quantile(0.9, sum by (le) (rate(tailscale_users_age_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))), \"percentile\", \"p90\", \"\", \"\")",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "p50",
-                        "format": "time_series"
-                      }
-                    }
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "B",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "version": "v0",
-                      "group": "",
-                      "datasource": {
-                        "name": "${ds_prometheus}"
-                      },
-                      "spec": {
-                        "expr": "histogram_quantile(0.9, sum by (le) (rate(tailscale_users_age_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "p90",
+                        "legendFormat": "{{percentile}}",
                         "format": "time_series"
                       }
                     }
@@ -20474,32 +20876,10 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "histogram_quantile(0.5, sum by (le) (rate(tailscale_user_invites_pending_age_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
+                        "expr": "label_replace(histogram_quantile(0.5, sum by (le) (rate(tailscale_user_invites_pending_age_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))), \"percentile\", \"p50\", \"\", \"\") or label_replace(histogram_quantile(0.9, sum by (le) (rate(tailscale_user_invites_pending_age_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))), \"percentile\", \"p90\", \"\", \"\")",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "p50",
-                        "format": "time_series"
-                      }
-                    }
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "B",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "version": "v0",
-                      "group": "",
-                      "datasource": {
-                        "name": "${ds_prometheus}"
-                      },
-                      "spec": {
-                        "expr": "histogram_quantile(0.9, sum by (le) (rate(tailscale_user_invites_pending_age_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "p90",
+                        "legendFormat": "{{percentile}}",
                         "format": "time_series"
                       }
                     }
@@ -20579,32 +20959,10 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "histogram_quantile(0.5, sum by (le) (rate(tailscale_device_invites_pending_age_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
+                        "expr": "label_replace(histogram_quantile(0.5, sum by (le) (rate(tailscale_device_invites_pending_age_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))), \"percentile\", \"p50\", \"\", \"\") or label_replace(histogram_quantile(0.9, sum by (le) (rate(tailscale_device_invites_pending_age_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))), \"percentile\", \"p90\", \"\", \"\")",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "p50",
-                        "format": "time_series"
-                      }
-                    }
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "B",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "version": "v0",
-                      "group": "",
-                      "datasource": {
-                        "name": "${ds_prometheus}"
-                      },
-                      "spec": {
-                        "expr": "histogram_quantile(0.9, sum by (le) (rate(tailscale_device_invites_pending_age_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "p90",
+                        "legendFormat": "{{percentile}}",
                         "format": "time_series"
                       }
                     }
@@ -27192,8 +27550,8 @@
         "kind": "Panel",
         "spec": {
           "id": 310,
-          "title": "Port rules per service",
-          "description": "Port rules exposed by each Service. Gated by cardinality.per_entity.service.",
+          "title": "VIP service host availability",
+          "description": "Distinct backing nodes and the approved, ready subset online at the last poll. Zero means none eligible, one has no backup, two or more have redundancy. Gaps mean unknown inventory. Control-plane state cannot prove application reachability.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -27212,10 +27570,10 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "max by (tailscale_service_name, tailscale_service_display_name) (last_over_time(tailscale_service_ports{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]))",
+                        "expr": "max by (tailscale_service_name, host_set, tailscale_tailnet, tailscale2otel_provider) ((label_replace(tailscale_service_host_count_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}, \"host_set\", \"Total\", \"\", \"\") or label_replace(tailscale_service_eligible_hosts_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"} >= 0, \"host_set\", \"Eligible\", \"\", \"\")) and ignoring(host_set) (tailscale_service_host_valid_until_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"} > time()))",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "{{tailscale_service_display_name}} ({{tailscale_service_name}})",
+                        "legendFormat": "{{host_set}} {{tailscale_tailnet}} / {{tailscale2otel_provider}} / {{tailscale_service_name}}",
                         "format": "time_series"
                       }
                     }
@@ -27228,24 +27586,43 @@
           },
           "vizConfig": {
             "kind": "VizConfig",
-            "group": "bargauge",
+            "group": "timeseries",
             "version": "12.1.0",
             "spec": {
               "options": {
-                "reduceOptions": {
-                  "calcs": [
-                    "lastNotNull"
-                  ],
-                  "fields": "",
-                  "values": false
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true,
+                  "calcs": []
                 },
-                "orientation": "horizontal",
-                "displayMode": "gradient",
-                "showUnfilled": true
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                },
+                "annotations": {
+                  "lines": {
+                    "width": 0
+                  },
+                  "regions": {
+                    "opacity": 0
+                  }
+                }
               },
               "fieldConfig": {
                 "defaults": {
-                  "unit": "short"
+                  "unit": "short",
+                  "noValue": "Check collectors.services.collect_hosts, cardinality.per_entity.service and fresh device inventory.",
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineInterpolation": "stepAfter",
+                    "lineWidth": 1,
+                    "fillOpacity": 15,
+                    "showPoints": "never",
+                    "gradientMode": "opacity",
+                    "axisPlacement": "auto",
+                    "spanNulls": false
+                  }
                 },
                 "overrides": []
               }
@@ -27258,7 +27635,7 @@
         "spec": {
           "id": 311,
           "title": "VIP service health",
-          "description": "Merged view: hosts + port-rule count per VIP service. Services with 1 host have no HA. Requires collect_hosts + per_entity.service.",
+          "description": "Merged view: hosts + port-rule count per VIP service. These historical buckets can overlap after changes. Use VIP service host availability for redundancy.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -31828,6 +32205,102 @@
                                               "kind": "ElementReference",
                                               "name": "panel-79"
                                             }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "RowsLayoutRow",
+                                "spec": {
+                                  "title": "Posture history",
+                                  "collapse": false,
+                                  "layout": {
+                                    "kind": "GridLayout",
+                                    "spec": {
+                                      "items": [
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 0,
+                                            "y": 0,
+                                            "width": 12,
+                                            "height": 8,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-10001"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 12,
+                                            "y": 0,
+                                            "width": 12,
+                                            "height": 8,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-10002"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 0,
+                                            "y": 8,
+                                            "width": 12,
+                                            "height": 7,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-10003"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 12,
+                                            "y": 8,
+                                            "width": 12,
+                                            "height": 7,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-10004"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 0,
+                                            "y": 15,
+                                            "width": 24,
+                                            "height": 8,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-10005"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "conditionalRendering": {
+                                    "kind": "ConditionalRenderingGroup",
+                                    "spec": {
+                                      "visibility": "show",
+                                      "condition": "and",
+                                      "items": [
+                                        {
+                                          "kind": "ConditionalRenderingVariable",
+                                          "spec": {
+                                            "variable": "pii_perdevice",
+                                            "operator": "notMatches",
+                                            "value": ".+"
                                           }
                                         }
                                       ]
@@ -39488,7 +39961,7 @@
                                             "x": 0,
                                             "y": 0,
                                             "width": 24,
-                                            "height": 6,
+                                            "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
                                               "name": "panel-310"
@@ -39499,7 +39972,7 @@
                                           "kind": "GridLayoutItem",
                                           "spec": {
                                             "x": 0,
-                                            "y": 6,
+                                            "y": 8,
                                             "width": 24,
                                             "height": 7,
                                             "element": {

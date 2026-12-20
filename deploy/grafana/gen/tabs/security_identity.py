@@ -47,9 +47,9 @@ indistinguishable on screen from a correctly-gated empty row.
 from builder import (
     PII,
     WIN_SLOW,
+    age_percentiles,
     autogrid_row,
     bargauge_opts,
-    hq,
     logs_opts,
     loki_t,
     lot,
@@ -262,10 +262,7 @@ def tab_security_identity(scope):
         panel(
             "Key age (p50 / p90)",
             "timeseries",
-            [
-                prom_t(hq("0.5", "tailscale_keys_age_seconds"), legend="p50"),
-                prom_t(hq("0.9", "tailscale_keys_age_seconds"), legend="p90"),
-            ],
+            [age_percentiles("tailscale_keys_age_seconds")],
             unit="s",
             custom=ts_custom(fill=10),
             options=ts_opts(),
@@ -436,10 +433,7 @@ def tab_security_identity(scope):
             panel(
                 "User account age (p50 / p90)",
                 "timeseries",
-                [
-                    prom_t(hq("0.5", "tailscale_users_age_seconds"), legend="p50"),
-                    prom_t(hq("0.9", "tailscale_users_age_seconds"), legend="p90"),
-                ],
+                [age_percentiles("tailscale_users_age_seconds")],
                 unit="s",
                 custom=ts_custom(fill=10),
                 options=ts_opts(),
@@ -455,10 +449,7 @@ def tab_security_identity(scope):
             panel(
                 "Pending user-invite age (p50 / p90)",
                 "timeseries",
-                [
-                    prom_t(hq("0.5", "tailscale_user_invites_pending_age_seconds"), legend="p50"),
-                    prom_t(hq("0.9", "tailscale_user_invites_pending_age_seconds"), legend="p90"),
-                ],
+                [age_percentiles("tailscale_user_invites_pending_age_seconds")],
                 unit="s",
                 custom=ts_custom(fill=10),
                 options=ts_opts(),
@@ -474,10 +465,7 @@ def tab_security_identity(scope):
             panel(
                 "Pending device-invite age (p50 / p90)",
                 "timeseries",
-                [
-                    prom_t(hq("0.5", "tailscale_device_invites_pending_age_seconds"), legend="p50"),
-                    prom_t(hq("0.9", "tailscale_device_invites_pending_age_seconds"), legend="p90"),
-                ],
+                [age_percentiles("tailscale_device_invites_pending_age_seconds")],
                 unit="s",
                 custom=ts_custom(fill=10),
                 options=ts_opts(),
