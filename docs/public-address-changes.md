@@ -1,7 +1,7 @@
 # Public address changes in device posture
 
 An opt-in fleet counter is feasible if the collector removes the address before processing
-posture details. This is a [synthetic prototype](../internal/collector/devices/public_address_test.go).
+posture details. This is a [synthetic prototype](https://github.com/rknightion/tailscale2otel/blob/main/internal/collector/devices/public_address_test.go).
 The exporter has no public address change counter or setting today.
 
 ## What you can observe
@@ -15,8 +15,8 @@ intermediate changes and cannot establish when a device moved.
 The [Tailscale API schema](https://api.tailscale.com/api/v2?outputOpenapiSchema=true) specifies
 `devices:core:read` for listing devices and `devices:posture_attributes:read` for
 `GET /device/{deviceId}/attributes`. The latter returns an open map of posture attributes.
-The [API client](../internal/tsapi/devices.go) passes it through to the
-[devices collector](../internal/collector/devices/devices.go). With
+The [API client](https://github.com/rknightion/tailscale2otel/blob/main/internal/tsapi/devices.go) passes it through to the
+[devices collector](https://github.com/rknightion/tailscale2otel/blob/main/internal/collector/devices/devices.go). With
 `collectors.devices.collect_posture` enabled, the collector already requests this map once
 per attempted device. Reusing successful reads adds no requests. The schema permits a
 string value but does not guarantee this key for every visible device. The prototype uses
