@@ -21,6 +21,8 @@ tests:
       - series: 'tailscale_service_host_valid_until_seconds{tailscale_service_name="fixture",tailscale_tailnet="a",tailscale2otel_provider="headscale"}'
         values: '1200+60x65'
       # Missing device state, failed host lookup and an expired zero replayed by the exporter.
+      - series: 'tailscale_service_host_count_ratio{tailscale_service_name="unknown",tailscale_tailnet="a",tailscale2otel_provider="tailscale"}'
+        values: '2x65'
       - series: 'tailscale_service_eligible_hosts_ratio{tailscale_service_name="unknown",tailscale_tailnet="a",tailscale2otel_provider="tailscale"}'
         values: '-1x65'
       - series: 'tailscale_service_host_valid_until_seconds{tailscale_service_name="unknown",tailscale_tailnet="a",tailscale2otel_provider="tailscale"}'
@@ -75,6 +77,9 @@ tests:
       - expr: &hosts 'max by (tailscale_service_name, host_set, tailscale_tailnet, tailscale2otel_provider) ((label_replace(tailscale_service_host_count_ratio{tailscale_tailnet=~"a", tailscale2otel_provider=~"tailscale"}, "host_set", "Total", "", "") or label_replace(tailscale_service_eligible_hosts_ratio{tailscale_tailnet=~"a", tailscale2otel_provider=~"tailscale"} >= 0, "host_set", "Eligible", "", "")) and ignoring(host_set) (tailscale_service_host_valid_until_seconds{tailscale_tailnet=~"a", tailscale2otel_provider=~"tailscale"} > time()))'
         eval_time: 36m
         exp_samples:
+          - &known_total
+            labels: '{host_set="Total",tailscale_service_name="unknown",tailscale_tailnet="a",tailscale2otel_provider="tailscale"}'
+            value: 2
           - labels: &total '{host_set="Total",tailscale_service_name="fixture",tailscale_tailnet="a",tailscale2otel_provider="tailscale"}'
             value: 2
           - labels: &eligible '{host_set="Eligible",tailscale_service_name="fixture",tailscale_tailnet="a",tailscale2otel_provider="tailscale"}'
@@ -82,6 +87,7 @@ tests:
       - expr: *hosts
         eval_time: 54m
         exp_samples:
+          - *known_total
           - labels: *total
             value: 2
           - labels: *eligible
@@ -89,6 +95,7 @@ tests:
       - expr: *hosts
         eval_time: 56m
         exp_samples:
+          - *known_total
           - labels: *total
             value: 0
           - labels: *eligible
@@ -96,6 +103,7 @@ tests:
       - expr: *hosts
         eval_time: 61m
         exp_samples:
+          - *known_total
           - labels: *total
             value: 2
           - labels: *eligible
