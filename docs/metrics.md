@@ -776,6 +776,9 @@ did, so existing queries and the bundled dashboards are unaffected by the S4-1 m
 The GeoIP details available on flow logs depend on your privacy settings; see
 [GeoIP configuration](configuration.md#enrichmentgeoip).
 
+For scoped OAuth-client/API credentials with per-key collection enabled, a change to either the scope
+list or the key description emits a `tailscale.key.scopes` record on the next collection.
+
 <!-- BEGIN GENERATED: logs -->
 | Event name | Severity | Key attributes | Description |
 |---|---|---|---|
@@ -826,8 +829,9 @@ The GeoIP details available on flow logs depend on your privacy settings; see
 > (`posture_log_mode: changes`), is emitted only when a device's posture **changes** - a full
 > baseline dump on the first scrape after start, then per-device deltas - so it reads as an audit
 > trail rather than a per-minute snapshot. Note that the device's own OS is `node_os` / `node_osVersion`
-> (and the metric's `os` / `os_version` labels); the resource-level `os_type` / `os_description` on
-> any signal describe the **collector** host, not the device.
+> (and the metric's `os` / `os_version` labels). The resource-level `os_type` / `os_description` on
+> metrics and traces describe the **collector** host, not the device. See
+> [Resource enrichment](configuration.md#resource-otel-resource-enrichment) for log resources.
 
 > **Device posture attributes as metrics (MDM/identity integrations).** Beyond the curated
 > `tailscale.device.posture` gauge above, the allow-listed posture-attribute namespaces (default:

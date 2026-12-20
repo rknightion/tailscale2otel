@@ -2243,6 +2243,10 @@ resources where available; otherwise those log fields will be absent.
 | `resource.attributes` | `{}` | Custom Resource attributes, e.g. `{ deploy.team: platform }`. Max 32 entries, 128-byte keys and 256-byte values. Startup fails for keys beginning with `service.` and for `tailscale.tailnet` or `tailscale2otel.provider`. Use `resource.service_namespace` to set `service.namespace`. FILE-ONLY (maps aren't settable via env). |
 | `resource.from_env` | `false` | Also read `OTEL_RESOURCE_ATTRIBUTES` / `OTEL_SERVICE_NAME`, filtered by the same reserved-key and size rules. Off by default: it hands the ambient process environment a channel onto a per-series label surface, which should be a deliberate opt-in rather than something inherited from whatever set those variables. Set via `TS2OTEL_RESOURCE__FROM_ENV`. |
 
+Before upgrading, remove custom `resource.attributes` keys longer than 128 bytes or beginning with
+`service.`. Move `service.namespace` to `resource.service_namespace`. Otherwise validation fails and
+the exporter cannot start.
+
 > **Why `tailscale.tailnet` / `tailscale2otel.provider` are refused here.** They are emitted as
 > per-signal (metric/log/span) attributes rather than Resource attributes, so they are real joinless
 > labels on every backend with no `target_info` join needed. Accepting them as custom Resource
