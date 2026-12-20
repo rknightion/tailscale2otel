@@ -232,3 +232,55 @@ func TestExpireBeforeHandlesOutOfOrderAcceptedTimestamps(t *testing.T) {
 		t.Fatalf("replayed = %v, want [%s %s]", replayed, newer.ID, atCutoff.ID)
 	}
 }
+
+// A pending duplicate keeps the original preparation. After Commit, the
+// same content gets a new generation even while the old token is registered.
+func TestExpireBeforePreparedSameID(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name        string
+		commit      bool
+		wantExpired int
+	}{
+		{"pending_duplicate", false, 0},
+		{"reappend_after_commit", true, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			ctx := t.Context()
+			store := mustNew(t, Options{Directory: filepath.Join(t.TempDir(), "wal"), MaxBytes: 1024, MaxEntries: 2})
+			first := testEnvelope(t, time.Date(2026, 4, 10, 0, 0, 1, 0, time.UTC), "tailnet-beta", "webhook", "audit", nil)
+			if err := store.Append(ctx, first); err != nil {
+				t.Fatalf("Append: %v", err)
+			}
+			prepared, err := store.PrepareWindow(ctx, WindowLimits{MaxEntries: 1, MaxBytes: 1024}, nil, nil)
+			if err != nil || len(prepared) != 1 {
+				t.Fatalf("PrepareWindow = %d, %v, want one entry", len(prepared), err)
+			}
+			if tc.commit {
+				if err := store.Commit(ctx, first.ID); err != nil {
+					t.Fatalf("Commit: %v", err)
+				}
+			}
+			second := first
+			second.Accepted = first.Accepted.Add(time.Second)
+			if err := store.Append(ctx, second); err != nil {
+				t.Fatalf("second Append: %v", err)
+			}
+			expired, err := store.ExpireBefore(ctx, second.Accepted.Add(time.Nanosecond), nil)
+			if err != nil {
+				t.Fatalf("ExpireBefore: %v", err)
+			}
+			if len(expired) != tc.wantExpired {
+				t.Fatalf("ExpireBefore retired %d entries, want %d", len(expired), tc.wantExpired)
+			}
+			if tc.commit && !expired[0].Accepted.Equal(second.Accepted) {
+				t.Fatalf("expired acceptance = %v, want %v", expired[0].Accepted, second.Accepted)
+			}
+			if got := store.Health().PendingEntries; got != 1-tc.wantExpired {
+				t.Fatalf("pending = %d, want %d", got, 1-tc.wantExpired)
+			}
+		})
+	}
+}
