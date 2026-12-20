@@ -13,12 +13,8 @@ FOR the gate (its own comments say so: "separate row so the PII gate only hides 
   * "Connectivity detail (per device)" + "Needs relay (hard-NAT devices)" -> one row. Both
     carried present="has_connectivity" + hide_when=["pii_perdevice"], so the merged row is
     byte-identical in gating.
-  * "Subnet redundancy" -> "Subnet routes". Its present= moves from has_subnet
-    (tailscale_subnet_routes_advertised) to has_routes (tailscale_device_routes_advertised)
-    and the merged row hides on EITHER pii_perdevice or pii_topology. Both metrics come from
-    the devices collector and are emitted together, and hiding on either redaction is
-    strictly stricter than before — no panel becomes visible in a state where it was hidden.
-    has_subnet consequently gates nothing any more and is deliberately NOT declared.
+  * CIDR capacity has its own row because it is emitted even when per-device
+    route detail is off. It depends only on topology visibility.
   * "Exit-node inventory" is NOT merged into "Exit nodes", which the brief asked for. That
     merge would have to put hide_when=["pii_perdevice"] on the row, and the four exit/subnet
     aggregates there are plain counts carrying no device identity — a redacting deployment
@@ -76,6 +72,7 @@ def tab_devices_connectivity(scope):
     # Every sentinel this sub-tab's rows reference, declared at THIS tab's scope.
     sentinel("has_connectivity", "tailscale_device_connectivity_hard_nat_ratio", scope)
     sentinel("has_exit", "tailscale_device_exit_node_ratio", scope)
+    sentinel("has_subnet", "tailscale_subnet_routes_routers_ratio", scope)
     sentinel("has_routes", "tailscale_device_routes_advertised", scope)
     sentinel("has_derp", "tailscale_device_derp_latency_seconds", scope)
     pii_sentinel(
@@ -516,9 +513,6 @@ def tab_devices_connectivity(scope):
         ),
     ]
 
-    # E (subnet routing), #526 decision 7: fleet.py's "Subnet routes" and the single-panel
-    # "Subnet redundancy" row are one row here. Deliberate asymmetry in height, so explicit
-    # widths rather than AutoGrid.
     routes = [
         (
             panel(
@@ -563,22 +557,34 @@ def tab_devices_connectivity(scope):
             24,
             8,
         ),
+    ]
+
+    capacity = [
         (
             panel(
                 "Subnet-route redundancy by CIDR",
-                "barchart",
+                "timeseries",
                 [
                     prom_t(
-                        "max by (tailscale_route_cidr) ({})".format(
-                            lot("tailscale_subnet_routes_routers_ratio", WIN_SLOW)
-                        ),
-                        instant=True,
-                        fmt="table",
-                    )
+                        "max by (tailscale_tailnet, tailscale2otel_provider, tailscale_route_cidr) "
+                        '(tailscale_subnet_routes_routers_ratio{tailscale_route_cidr!=""})',
+                        legend="{{tailscale_tailnet}} {{tailscale_route_cidr}} advertised",
+                    ),
+                    prom_t(
+                        "max by (tailscale_tailnet, tailscale2otel_provider, tailscale_route_cidr) "
+                        '(tailscale_subnet_routes_effective_routers_ratio{tailscale_route_cidr!=""})',
+                        legend="{{tailscale_tailnet}} {{tailscale_route_cidr}} effective",
+                        refid="B",
+                    ),
                 ],
-                options=barchart_opts(),
-                transformations=[organize(exclude=["Time"])],
-                desc="Number of routers advertising each subnet CIDR (redundancy indicator).",
+                options=ts_opts(),
+                custom={**ts_custom(fill=0), "lineInterpolation": "stepAfter", "spanNulls": False},
+                decimals=0,
+                mappings=[{"type": "value", "options": {"-1": {"text": "Unknown"}}}],
+                desc="Effective counts online advertisers approved for this exact CIDR. "
+                "One has no backup, zero has no eligible router, -1 means incomplete data. "
+                "Both lines stop on withdrawal or loss of observations. Check device polling. "
+                "Counts do not show which MagicRoute path carries traffic.",
             ),
             24,
             7,
@@ -665,6 +671,7 @@ def tab_devices_connectivity(scope):
             hide_when=["pii_perdevice", "pii_topology"],
             collapse=True,
         ),
+        row("Subnet capacity", capacity, present="has_subnet", hide_when=["pii_topology"]),
         # Collapsed: relay-region investigation follows a connectivity symptom.
         row(
             "Connectivity / DERP",

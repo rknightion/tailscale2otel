@@ -2971,3 +2971,57 @@ func TestCollect_AttributeExpiryLogModeAlwaysAndOff(t *testing.T) {
 		})
 	}
 }
+
+func TestCollect_SubnetCapacity(t *testing.T) {
+	const cidr = "192.0.2.0/24"
+	const effective = "tailscale.subnet_routes.effective_routers"
+	const advertised = "tailscale.subnet_routes.routers"
+	attrs := map[string]string{"tailscale.route.cidr": cidr}
+	a := tsapi.RichDevice{ID: "a", ConnectedToControl: true, AdvertisedRoutes: []string{cidr, cidr, "0.0.0.0/0", "::/0"}, EnabledRoutes: []string{cidr, cidr, "::/0", "0.0.0.0/0"}}
+	b := a
+	b.ID = "b"
+	offlineA, offlineB, unapproved, missing, other := a, b, b, b, b
+	offlineA.ConnectedToControl = false
+	offlineB.ConnectedToControl = false
+	unapproved.EnabledRoutes = []string{}
+	missing.EnabledRoutes = nil
+	other.EnabledRoutes = []string{"192.0.2.0/25"}
+	c, _, api := newCollector(t, nil)
+	rec := telemetrytest.New()
+	for _, step := range []struct {
+		name string
+		devs []tsapi.RichDevice
+		want float64
+	}{
+		{"healthy", []tsapi.RichDevice{a, b, b}, 2},
+		{"offline", []tsapi.RichDevice{a, offlineB}, 1},
+		{"unapproved", []tsapi.RichDevice{a, unapproved}, 1},
+		{"different prefix", []tsapi.RichDevice{a, other}, 1},
+		{"lost", []tsapi.RichDevice{offlineA, offlineB}, 0},
+		{"missing approvals", []tsapi.RichDevice{a, missing}, -1},
+		{"conflicting observations", []tsapi.RichDevice{a, b, offlineB}, -1},
+		{"recovered", []tsapi.RichDevice{a, b}, 2},
+		{"withdrawn", nil, 0},
+	} {
+		t.Run(step.name, func(t *testing.T) {
+			api.devices = step.devs
+			if err := c.Collect(t.Context(), rec.Emitter()); err != nil {
+				t.Fatal(err)
+			}
+			if step.devs == nil {
+				assertNoGauge(t, rec, advertised, attrs)
+				assertNoGauge(t, rec, effective, attrs)
+				return
+			}
+			assertGauge(t, rec, advertised, attrs, 2)
+			assertGauge(t, rec, effective, attrs, step.want)
+			for _, name := range []string{advertised, effective} {
+				if n := len(rec.MetricPoints(name)); n != 1 {
+					t.Errorf("%s: got %d points, want only one non-exit CIDR", name, n)
+				}
+			}
+		})
+	}
+	assertNoGauge(t, collectWithOpts(t, []tsapi.RichDevice{a}, false, false, false), effective, attrs)
+	assertGauge(t, collectWithOpts(t, []tsapi.RichDevice{a}, false, false, true), effective, attrs, 1)
+}
