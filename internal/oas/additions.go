@@ -47,6 +47,13 @@ func collectAdditions(groups map[string][]string, old, next Schema, wire, field 
 		}
 		collectAdditions(groups, before, child, read, key)
 	}
+	if next.AdditionalProperties != nil {
+		var before Schema
+		if old.AdditionalProperties != nil {
+			before = *old.AdditionalProperties
+		}
+		collectAdditions(groups, before, *next.AdditionalProperties, wire+"{}", field+"{}")
+	}
 	if next.Items != nil {
 		var before Schema
 		if old.Items != nil {

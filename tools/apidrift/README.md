@@ -4,7 +4,9 @@ Open the **API drift** job summary to see which existing GET operations gained J
 properties in the [published schema](https://api.tailscale.com/api/v2?outputOpenapiSchema=true).
 The summary groups a shared field once and lists each operation and full response path.
 For example, `VIPServiceInfo.id` can appear at both `getService.id` and
-`listServices.vipServices[].id`. The brackets mark array elements.
+`listServices.vipServices[].id`. The marker `[]` means an array element and `{}` means a
+typed map value. For example, `splitDNS{}[].address` describes a resolver address
+without naming any domain.
 
 To replay a comparison, give the built classifier two JSON documents.
 
