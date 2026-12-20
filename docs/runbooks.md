@@ -503,6 +503,8 @@ forever (the rules exclude negative remaining time).
 **What it means.** A fleet-wide posture property has fallen below its coverage threshold: fewer than
 80% of eligible devices report client auto-update enabled, fewer than 80% report an encrypted local
 state store, or an MDM/EDR integration is matching fewer than 80% of the devices it could.
+The auto-update and encryption rules also fire at zero coverage when eligible posture data is present
+for `1h`. If the eligible population is absent, they do not fire.
 `ts2o-device-multiple-connections`
 is a per-device fact rather than a fleet coverage ratio: the flag means more than one client has
 connected simultaneously using the same node key - that is, a key is being shared across machines
