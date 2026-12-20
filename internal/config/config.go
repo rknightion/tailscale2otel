@@ -1073,7 +1073,7 @@ type CardinalityConfig struct {
 	// rollup gauges (tailscale.derp.region.*) emitted by the devices collector.
 	DerpRegionRollup bool `yaml:"derp_region_rollup" reload:"restart"`
 	// SubnetRouteRollup (default true) gates the per-CIDR
-	// tailscale.subnet_routes.routers redundancy gauge (one series per subnet
+	// advertised and effective router counts (two series per subnet
 	// CIDR). The fleet exit/subnet count aggregates are emitted regardless.
 	SubnetRouteRollup bool `yaml:"subnet_route_rollup" reload:"restart"`
 	// Flow shapes the flow-metric families and their attributes.

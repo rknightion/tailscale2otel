@@ -2164,6 +2164,16 @@
     },
     {
       "kind": "metric",
+      "name": "tailscale.subnet_routes.effective_routers",
+      "prom_name": "tailscale_subnet_routes_effective_routers_ratio",
+      "surface": "operational",
+      "dispositions": [
+        "visualized",
+        "alertable"
+      ]
+    },
+    {
+      "kind": "metric",
       "name": "tailscale.subnet_routes.enabled",
       "prom_name": "tailscale_subnet_routes_enabled",
       "surface": "operational",
@@ -2178,7 +2188,8 @@
       "surface": "operational",
       "dispositions": [
         "visualized",
-        "alertable"
+        "alertable",
+        "drives_a_variable"
       ]
     },
     {

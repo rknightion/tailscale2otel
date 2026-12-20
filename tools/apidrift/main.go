@@ -1,14 +1,14 @@
-// Command apidrift reports either response-schema drift on operations
-// tailscale2otel consumes or operation-set drift against the committed upstream
-// classification baseline.
+// Command apidrift checks consumed operations for compatibility, inventories
+// upstream operations and reports new GET response properties for review.
 //
 //	apidrift -old vendored.json -new live.json [-format md|json]
 //	apidrift -operations -new live.json [-format md|json]
+//	apidrift -additions -old vendored.json -new live.json [-format md|json]
 //
 // Exit codes: 0 = no actionable drift (clean or info-only); 3 = Breaking/Warning
 // changes present; 2 = usage/IO error.
 //
-// Response-schema classification always uses contract.ConsumedOpIDs(), so the
+// Compatibility classification always uses contract.ConsumedOpIDs(), so the
 // tool and runtime cannot diverge on what "consumed" means. Operation discovery
 // separately inventories every verb in the candidate spec.
 package main
@@ -29,7 +29,12 @@ func main() {
 	newPath := flag.String("new", "", "path to candidate OpenAPI JSON")
 	format := flag.String("format", "md", "output format: md|json")
 	operations := flag.Bool("operations", false, "classify the candidate's operation set against the committed baseline")
+	additions := flag.Bool("additions", false, "group new GET response fields for telemetry review")
 	flag.Parse()
+
+	if *additions && *operations {
+		check(fmt.Errorf("-operations and -additions are mutually exclusive"))
+	}
 
 	if *newPath == "" || (!*operations && *oldPath == "") {
 		fmt.Fprintln(os.Stderr, "-new is always required; -old is also required unless -operations is set")
@@ -61,6 +66,13 @@ func main() {
 	oldSpec, err := loadSpec(*oldPath)
 	if err != nil {
 		check(fmt.Errorf("loading -old: %w", err))
+	}
+	if *additions {
+		if len(oldSpec.Ops) == 0 || len(newSpec.Ops) == 0 {
+			check(fmt.Errorf("response review requires GET operations in both documents"))
+		}
+		renderAdditions(*format, oas.ResponseAdditions(oldSpec, newSpec))
+		return
 	}
 	changes := oas.Classify(oldSpec, newSpec, contract.ConsumedOpIDs())
 	render(*format, changes)
@@ -196,4 +208,26 @@ func renderJSONString(changes []oas.Change) string {
 		os.Exit(2)
 	}
 	return string(out)
+}
+
+// renderAdditions uses indented code for upstream names in the job summary.
+// Quote control characters so names cannot start a new Markdown block.
+func renderAdditions(format string, additions []oas.ResponseAddition) {
+	if format == "json" {
+		check(json.NewEncoder(os.Stdout).Encode(additions))
+		return
+	}
+	fmt.Println("## New GET response properties for telemetry review")
+	if len(additions) == 0 {
+		fmt.Println("No new response properties on existing reads.")
+		return
+	}
+	fmt.Println("Informational only. Review privacy and cardinality before collecting these fields.")
+	fmt.Println()
+	for _, addition := range additions {
+		fmt.Printf("    %q\n", addition.Field)
+		for _, read := range addition.Reads {
+			fmt.Printf("      %q\n", read)
+		}
+	}
 }

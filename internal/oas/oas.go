@@ -112,6 +112,7 @@ type Schema struct {
 	// (`additionalProperties: true|false`) carry no value type and leave this nil;
 	// neither appears in the vendored spec.
 	AdditionalProperties *Schema
+	component            string // nearest named schema for grouping shared response fields
 }
 
 // rawSchema is the raw JSON representation of an OpenAPI schema node,
@@ -404,7 +405,11 @@ func resolveSchema(rs rawSchema, components map[string]rawSchema, visited map[st
 		// Mark visited for cycle detection, then descend.
 		newVisited := cloneVisited(visited)
 		newVisited[name] = true
-		return resolveSchema(target, components, newVisited, depth+1)
+		resolved := resolveSchema(target, components, newVisited, depth+1)
+		if resolved.component == "" {
+			resolved.component = name
+		}
+		return resolved
 	}
 
 	var s Schema

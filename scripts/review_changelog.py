@@ -2,38 +2,16 @@
 # /// script
 # requires-python = ">=3.15"
 # ///
-"""Watch the Tailscale changelog for new observability surfaces (#446).
+"""Watch the Tailscale changelog for observability changes ahead of API drift.
 
-WHAT WAS ALREADY COVERED, AND IS NOT REDONE HERE. The OpenAPI half of #446 is
-done. `internal/tsapi/contract/operation_dispositions.json` (#423) classifies all
-90 published operations across every verb — not just the 18 consumed — into
-consumed / implement / redundant / privacy-rejected / unstable / parked / write,
-each with a mandatory note, and `TestOperationDispositionsInSync` fails on an
-empty or unknown disposition. `api-drift.yml` runs the operation-set classifier
-daily. A new API operation therefore cannot appear without forcing a recorded
-decision, which is exactly what the issue asks for.
-
-WHAT WAS NOT. The changelog is where Tailscale announces a capability BEFORE, or
-without, an OpenAPI change — a new log destination, a new client metric, a
-behaviour change in something already collected. Nothing watched it, so the only
-way a new observability surface got noticed was somebody happening to read a blog
-post.
-
-THE DESIGN CONSTRAINT IS NOISE, NOT DETECTION. Fetching a changelog is trivial;
-the hard part is that 287 entries about billing, the admin console and client UI
-are not observability surfaces, and a lane that reports all of them gets muted
-within two months. So two filters apply, and both must pass: an entry must match
-a term drawn from what this exporter actually collects, and it must not already
-carry a recorded verdict.
-
-RECORDING NEGATIVE VERDICTS IS THE POINT. `spec/changelog-reviewed.json` stores a
-verdict for every entry that has been looked at, INCLUDING the ones judged
-irrelevant. Without that, every run re-proposes the same surface forever and the
-lane becomes a monthly reminder to re-reach a conclusion already reached.
+The monthly report prioritises keyword matches and includes a small catch-up
+batch so that capabilities described with unfamiliar terms can reach review.
+Record decisions, including negative verdicts, in spec/changelog-reviewed.json.
 
 Usage:
     scripts/review_changelog.py --report /tmp/r.md     # fetch and review
     scripts/review_changelog.py --feed FILE            # offline, from a saved feed
+    scripts/review_changelog.py --sample-pre-baseline 3  # review three archived entries
     scripts/review_changelog.py --seed                 # record current entries as reviewed
 
 Exit codes:
@@ -49,16 +27,17 @@ import re
 import sys
 import urllib.request
 import xml.etree.ElementTree as ET
+from datetime import UTC
+from email.utils import parsedate_to_datetime
 from typing import NoReturn
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASELINE = os.path.join(REPO, "spec", "changelog-reviewed.json")
 FEED_URL = "https://tailscale.com/changelog/index.xml"
+DEFAULT_CATCH_UP_LIMIT = 5
 
-# Terms drawn from what this exporter COLLECTS, not from general interest. An
-# entry has to plausibly imply a signal we could emit or one we already emit
-# changing shape. Deliberately narrow: the failure mode of a watch lane is being
-# ignored, and breadth is what gets it ignored.
+# Prefer specific capability names that could change an existing signal or
+# expose a new one. General product releases can surface through catch-up.
 RELEVANT = (
     # Log and metric surfaces — the things that become signals directly.
     "audit log",
@@ -81,6 +60,9 @@ RELEVANT = (
     "oauth",
     "api key",
     "device approval",
+    "declarative node sharing",
+    "tailscale services",
+    "workload identity federation",
 )
 # Bare "api" is deliberately NOT a term, despite being the most frequent match in
 # the archive (26 of 287). Every published API operation is already classified
@@ -115,8 +97,11 @@ def die(msg) -> NoReturn:
 
 def load_feed(source):
     if source and os.path.exists(source):
-        with open(source, "rb") as f:
-            raw = f.read(MAX_FEED_BYTES + 1)
+        try:
+            with open(source, "rb") as f:
+                raw = f.read(MAX_FEED_BYTES + 1)
+        except OSError as exc:
+            die(f"cannot read {source}: {exc}")
     else:
         url = source or FEED_URL
         if not url.startswith("https://"):
@@ -190,16 +175,32 @@ def is_relevant(item):
     return sorted({term for term in RELEVANT if term in hay})
 
 
-def review(items, reviewed):
-    out = []
+def review(items, reviewed, *, sample_pre_baseline=False):
+    out = {}
     for item in items:
-        if item["guid"] in reviewed:
+        guid = item["guid"]
+        entry = reviewed.get(guid)
+        if sample_pre_baseline:
+            if entry is None or entry["verdict"] != "pre-baseline":
+                continue
+        elif entry is not None:
             continue
         hits = is_relevant(item)
-        if not hits:
-            continue
-        out.append((item, hits))
-    return out
+        # A later copy can add a keyword to an otherwise unmatched entry.
+        if guid not in out or (hits and not out[guid][1]):
+            out[guid] = (item, hits)
+    return list(out.values())
+
+
+def oldest_first(candidate):
+    item, _ = candidate
+    try:
+        date = parsedate_to_datetime(item["date"])
+    except ValueError:
+        return float("inf"), item["guid"]
+    if date.tzinfo is None:
+        date = date.replace(tzinfo=UTC)
+    return date.timestamp(), item["guid"]
 
 
 def write_baseline(items, reviewed, verdict, note):
@@ -241,9 +242,26 @@ def main():
     ap.add_argument("--feed", help="feed URL or a local file (default: the live feed)")
     ap.add_argument("--report", help="write a markdown report here when candidates are found")
     ap.add_argument(
+        "--catch-up-limit",
+        type=int,
+        default=DEFAULT_CATCH_UP_LIMIT,
+        help="maximum unmatched entries in the regular report (default: %(default)s, 0 disables)",
+    )
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--sample-pre-baseline",
+        type=int,
+        metavar="COUNT",
+        help="show only this many entries marked pre-baseline, oldest first",
+    )
+    mode.add_argument(
         "--seed", action="store_true", help="record every current entry as reviewed and exit"
     )
     args = ap.parse_args()
+    if args.catch_up_limit < 0:
+        ap.error("--catch-up-limit must be non-negative")
+    if args.sample_pre_baseline is not None and args.sample_pre_baseline < 1:
+        ap.error("--sample-pre-baseline must be positive")
 
     items = load_feed(args.feed)
     reviewed = load_baseline()
@@ -258,17 +276,35 @@ def main():
         print(f"baseline now records {total:d} entries")
         return 0
 
-    candidates = review(items, reviewed)
-    print(
-        f"feed: {len(items):d} entries, {len(reviewed):d} already reviewed, {len(candidates):d} new candidate(s)"
-    )
+    sampling = args.sample_pre_baseline is not None
+    pending = review(items, reviewed, sample_pre_baseline=sampling)
+    if sampling:
+        keyword = []
+        additional = pending
+        limit = args.sample_pre_baseline
+        batch_label = "Pre-baseline sample"
+        heading = "Pre-baseline Tailscale changelog sample"
+    else:
+        keyword = [candidate for candidate in pending if candidate[1]]
+        additional = [candidate for candidate in pending if not candidate[1]]
+        limit = args.catch_up_limit
+        batch_label = "Unmatched catch-up"
+        heading = "New Tailscale changelog entries that may be observability surfaces"
+    batch = sorted(additional, key=oldest_first)[:limit]
+    candidates = keyword + batch
+    summary = [f"{batch_label}: {len(batch)} of {len(additional)}"]
+    if not sampling:
+        summary.insert(0, f"Keyword matches: {len(keyword)}")
+    print(f"feed: {len(items)} entries, {len(reviewed)} in ledger. {'. '.join(summary)}.")
     if not candidates:
         return 0
 
     lines = [
-        "## New Tailscale changelog entries that may be observability surfaces",
+        f"## {heading}",
         "",
         f"Entries awaiting review: {len(candidates)}",
+        "",
+        *(f"- {line}" for line in summary),
         "",
         "For each entry, record a verdict and note in `spec/changelog-reviewed.json`.",
         "Include negative decisions so the next run skips reviewed entries.",
@@ -276,20 +312,26 @@ def main():
         "1. What do the collectors, dashboards and alerts already cover?",
         "2. What question could an operator still need answered, even for an adopted feature?",
         "   Can existing signals answer it, or is another data source needed?",
-        "3. Search for an existing issue before filing work. List relevant issue numbers in",
-        "   `follow_up_issues` alongside the verdict. If no work is warranted, explain why in the note.",
+        "3. [Search the repository issues](https://github.com/rknightion/tailscale2otel/issues?q=is%3Aissue)",
+        "   before filing work. List relevant issue numbers in `follow_up_issues` alongside",
+        "   the verdict. If no work is warranted, explain why in the note.",
         "",
         "For example, reporting a routing mode leaves open whether a backup router is online.",
         "",
     ]
     for item, hits in candidates:
+        reason = (
+            "- matched: {}".format(", ".join(f"`{h}`" for h in hits))
+            if hits
+            else f"- review: {batch_label}"
+        )
         lines += [
             "### {}".format(item["title"]),
             "",
             "- guid: `{}`".format(item["guid"]),
             "- date: {}".format(item["date"]),
             "- link: {}".format(item["link"]),
-            "- matched: {}".format(", ".join(f"`{h}`" for h in hits)),
+            reason,
             "",
             "> {}".format(" ".join(item["text"].split())[:600]),
             "",

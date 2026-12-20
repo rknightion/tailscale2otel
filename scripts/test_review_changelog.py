@@ -2,6 +2,8 @@
 
 import json
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import review_changelog as rc
@@ -32,16 +34,19 @@ def write(tmp, name, body):
     return str(path)
 
 
+def release(guid, title, day):
+    return f"""<item>
+    <title>{title}</title>
+    <guid>{guid}</guid>
+    <pubDate>{day} Jan 2026 00:00:00 GMT</pubDate>
+    </item>"""
+
+
 class FeedTest(unittest.TestCase):
     def setUp(self):
-        import pathlib
-        import tempfile
-
-        self._dir = tempfile.TemporaryDirectory()
-        self.tmp = pathlib.Path(self._dir.name)
-
-    def tearDown(self):
-        self._dir.cleanup()
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.tmp = Path(directory.name)
 
     def test_it_parses_items(self):
         items = rc.load_feed(write(self.tmp, "f.xml", FEED))
@@ -52,13 +57,23 @@ class FeedTest(unittest.TestCase):
         feed = write(self.tmp, "feed.xml", FEED)
         report = self.tmp / "report.md"
         baseline = self.tmp / "reviewed.json"
-        argv = ["review_changelog.py", "--feed", feed, "--report", str(report)]
+        argv = [
+            "review_changelog.py",
+            "--feed",
+            feed,
+            "--report",
+            str(report),
+            "--catch-up-limit",
+            "0",
+        ]
         with patch.object(rc, "BASELINE", str(baseline)), patch("sys.argv", argv):
             self.assertEqual(rc.main(), 3)
             text = report.read_text(encoding="utf-8")
             self.assertIn("changelog:2026-01-01-a", text)
             self.assertIn("even for an adopted feature", text)
             self.assertIn("follow_up_issues", text)
+            self.assertIn("https://github.com/rknightion/tailscale2otel/issues?q=is%3Aissue", text)
+            self.assertNotIn("changelog:2026-01-02-b", text)
 
             entry = {"verdict": "adopted", "note": "Delivery metrics exist."}
             for links, valid in (
@@ -76,10 +91,80 @@ class FeedTest(unittest.TestCase):
                     baseline.write_text(json.dumps(doc), encoding="utf-8")
                     if valid:
                         self.assertEqual(rc.main(), 0)
+                        self.assertEqual(json.loads(baseline.read_text(encoding="utf-8")), doc)
                     else:
                         with self.assertRaises(SystemExit) as ctx:
                             rc.main()
                         self.assertEqual(ctx.exception.code, 2)
+
+    def test_catch_up_advances_after_a_verdict(self):
+        oldest = release("branding", "Branding update", "02")
+        entries = [
+            release("sharing", "Policy update", "03"),
+            release("sharing", "Declarative node sharing", "03"),
+            release("services", "Tailscale Services", "04"),
+            release("federation", "Workload identity federation", "05"),
+            release("colour", "Admin console colour", "06"),
+            oldest,
+            oldest,
+            release("archive", "Tailscale Services preview", "01"),
+            release("archive-later", "Manual update", "03"),
+        ]
+        feed = write(self.tmp, "feed.xml", f"<rss><channel>{''.join(entries)}</channel></rss>")
+        report = self.tmp / "report.md"
+        archive = {
+            guid: {"verdict": "pre-baseline", "note": "Archive placeholder."}
+            for guid in ("archive", "archive-later")
+        }
+        baseline = write(self.tmp, "reviewed.json", json.dumps({"reviewed": archive}))
+        argv = ["review_changelog.py", "--feed", feed, "--report", str(report)]
+
+        with patch.object(rc, "BASELINE", baseline), patch("sys.argv", argv):
+            self.assertEqual(rc.main(), 3)
+            text = report.read_text(encoding="utf-8")
+            self.assertIn("- guid: `colour`", text)
+            self.assertIn("- review: Unmatched catch-up", text)
+            self.assertNotIn("- guid: `archive`", text)
+
+            with patch("sys.argv", [*argv, "--catch-up-limit", "1"]):
+                self.assertEqual(rc.main(), 3)
+                text = report.read_text(encoding="utf-8")
+                self.assertIn("- matched: `declarative node sharing`", text)
+                self.assertIn("- matched: `tailscale services`", text)
+                self.assertIn("- matched: `workload identity federation`", text)
+                self.assertEqual(text.count("- guid: `sharing`"), 1)
+                self.assertEqual(text.count("- guid: `branding`"), 1)
+                self.assertIn("Unmatched catch-up: 1 of 2", text)
+                self.assertNotIn("- guid: `colour`", text)
+                self.assertNotIn("- guid: `archive`", text)
+
+                verdict = {
+                    "verdict": "rejected",
+                    "note": "No new telemetry input.",
+                    "follow_up_issues": [123],
+                }
+                reviewed = {"reviewed": archive | {"branding": verdict, "sharing": verdict}}
+                write(self.tmp, "reviewed.json", json.dumps(reviewed))
+                self.assertEqual(rc.main(), 3)
+                text = report.read_text(encoding="utf-8")
+                self.assertIn("- guid: `colour`", text)
+                self.assertNotIn("- guid: `branding`", text)
+                self.assertNotIn("- guid: `sharing`", text)
+                self.assertEqual(json.loads(Path(baseline).read_text(encoding="utf-8")), reviewed)
+
+            with patch("sys.argv", [*argv, "--sample-pre-baseline", "1"]):
+                self.assertEqual(rc.main(), 3)
+                text = report.read_text(encoding="utf-8")
+                self.assertIn("- guid: `archive`", text)
+                self.assertNotIn("- guid: `archive-later`", text)
+                self.assertNotIn("- guid: `colour`", text)
+                self.assertNotIn("- guid: `services`", text)
+
+    def test_unreadable_local_feed_does_not_report_success(self):
+        argv = ["review_changelog.py", "--feed", str(self.tmp)]
+        with patch("sys.argv", argv), self.assertRaises(SystemExit) as ctx:
+            rc.main()
+        self.assertEqual(ctx.exception.code, 2)
 
     def test_an_empty_feed_is_an_error_not_a_clean_run(self):
         """'No entries' and 'nothing new' must not be the same outcome.

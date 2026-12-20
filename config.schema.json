@@ -230,7 +230,7 @@
         },
         "subnet_route_rollup": {
           "default": true,
-          "description": "emit per-CIDR tailscale.subnet_routes.routers redundancy gauge (one series per subnet CIDR); fleet exit/subnet counts emit regardless",
+          "description": "emit per-CIDR advertised and effective router counts (two series per subnet CIDR); fleet exit/subnet counts emit regardless",
           "type": "boolean"
         },
         "warning_threshold": {
