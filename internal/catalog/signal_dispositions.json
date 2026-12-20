@@ -2370,7 +2370,8 @@
       "prom_name": "tailscale_webhook_endpoints_desired_unrecognized_ratio",
       "surface": "operational",
       "dispositions": [
-        "visualized"
+        "visualized",
+        "alertable"
       ]
     },
     {
@@ -2379,7 +2380,8 @@
       "prom_name": "tailscale_webhook_endpoints_event_desired_covered_ratio",
       "surface": "operational",
       "dispositions": [
-        "visualized"
+        "visualized",
+        "alertable"
       ]
     },
     {
@@ -2388,7 +2390,8 @@
       "prom_name": "tailscale_webhook_endpoints_event_subscriptions_ratio",
       "surface": "operational",
       "dispositions": [
-        "visualized"
+        "visualized",
+        "alertable"
       ]
     },
     {

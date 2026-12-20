@@ -809,6 +809,30 @@ credentials are the usual cause.
 **Resolved when.** `posture_integration_error_ratio` is `0` and the sync age is back inside the
 integration's normal cadence.
 
+## Webhook subscriptions {#webhook-subscriptions}
+
+**Rules** `ts2o-webhook-uncovered`, `ts2o-webhook-invalid`, `ts2o-webhook-backup-lost`
+
+Open **Security & Policy > Policy & Config > Integrations** on the
+[tailnet dashboard](dashboards.md) and select the affected tailnet and provider.
+Each warning requires ten minutes of the condition and a successful webhook scrape.
+
+- **Desired-event coverage** shows a recognised required category with zero subscribers.
+  Subscribe an endpoint to that category.
+- **Unrecognized desired events** counts invalid entries. Find the spelling in the
+  `tailscale.webhook_endpoints.event_mismatch` log and correct
+  `collectors.webhooks.desired_events` against the
+  [Tailscale webhook categories](https://tailscale.com/docs/features/webhooks).
+- **Subscribers per event category** shows one endpoint for a required category that
+  had at least two in the past 24 hours. Check for a planned removal and restore the
+  second subscription if needed. At zero the missing subscription warning takes over.
+  The backup warning also clears when the last redundant observation leaves the window.
+
+Disabled collection, an empty desired list and missing observations give no coverage
+assurance. Check [collector health](#collector-scrape-health) before treating silence as
+recovery. Confirm the invalid count is zero and each required category has the intended
+number of subscribers. Counts cannot prove successful delivery. Verify receipt at each endpoint.
+
 ## Log streaming {#log-streaming}
 
 **Rules:** `ts2o-logstream-delivery-failing`, `ts2o-logstream-stalled`,

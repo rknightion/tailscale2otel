@@ -95,7 +95,7 @@ Datasource UIDs are the portable Grafana Cloud defaults (`grafanacloud-prom` /
 `infra` / `observability`); rules not worthy of automatic investigation
 (non-critical, non-paging, non-security) also carry `skipinvestigation: "true"`
 so IRM routing / auto-investigation stays focused. The generated set currently
-has **119 alert rules + 23 recording rules** across five groups (`-health`,
+has **122 alert rules + 23 recording rules** across five groups (`-health`,
 `-security`, `-integrations`, `-network`, `-recording`); the tables below are an
 illustrative guide - `gen/build_rules.py` is the source of truth.
 
@@ -138,7 +138,7 @@ semantics:
 |---|---|---|---|---|
 | `coverage_critical` | `Alerting` | `Alerting` | absence **is** the fault | 1 |
 | `core` | `NoData` | `Error` | always emitted while the exporter runs | 10 |
-| `optional` | `Ok` | `Error` | legitimately absent (gated collector, optional source, a counter that has not incremented) | 83 |
+| `optional` | `Ok` | `Error` | legitimately absent (gated collector, optional source, a counter that has not incremented) | 86 |
 | `advisory` | `Ok` | `Ok` | hygiene; neither absence nor a transient error is actionable | 25 |
 
 Before this, *every* rule was fail-open on error, so a broken datasource read
@@ -146,7 +146,7 @@ as "healthy" across the whole pack. Only the `advisory` class still is, and that
 is a per-rule decision.
 
 **Every alert also carries a `runbook_url` annotation** pointing at a section of
-[`docs/runbooks.md`](../../docs/runbooks.md), and 112 of the 119 carry the
+[`docs/runbooks.md`](../../docs/runbooks.md), and 115 of the 122 carry the
 `__dashboardUid__`/`__panelId__` annotation pair for their canonical panel in the
 generated flagship dashboard. Both are resolved and validated **at generation
 time**: an unknown runbook slug, an unreferenced runbook section, a missing panel
@@ -272,6 +272,9 @@ uv run --locked python -m unittest discover -s deploy/alerts/gen -t deploy/alert
 | `ObjectStoreBacklogStuck` | warning | ⏸ off | backlog never reached zero across a full hour (`min_over_time`) |
 | `RDNSCacheOverflowing` | warning | ⏸ off | non-zero rDNS cache overflow rate - the cache is too small for `enrichment.reverse_dns.max_entries` |
 | `StreamRecordsSkipped` | warning | ⏸ off | non-zero rate of stream records skipped (`unclassified` or `unwrap_drop`) |
+| `WebhookSubscriptionMissing` | warning | ✅ on | a recognised required event has no subscriber |
+| `WebhookDesiredEventsInvalid` | warning | ✅ on | [check the desired categories](../../docs/runbooks.md#webhook-subscriptions) for unrecognised entries |
+| `WebhookBackupLost` | warning | ✅ on | a required event has one subscriber after at least two in the past day |
 | `WebhookPayloadSchemaDrift` | warning | ⏸ off | a webhook payload field moved to `unknown` status - Tailscale changed the payload shape and whatever consumes that field goes quietly unpopulated |
 | `NodeMetricsNameBudgetExhausted` | warning | ⏸ off | non-zero rate of forwarded metric names dropped against `node_metrics.max_distinct_metrics` |
 
