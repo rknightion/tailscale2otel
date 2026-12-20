@@ -390,7 +390,7 @@ class RuleShapeTest(unittest.TestCase):
                 seen.add(uid)
 
     def test_rule_counts_are_as_documented(self):
-        self.assertEqual(119, len(alert_rules()))
+        self.assertEqual(122, len(alert_rules()))
         self.assertEqual(23, len(recording_rules()))
 
     def test_readme_policy_counts_match_the_catalogue(self):
@@ -654,7 +654,12 @@ class MemoryLimitCurrentQueryTest(unittest.TestCase):
         self.assertEqual("last", memory["expressions"]["B"]["model"]["reducer"])
         self.assertEqual("Ok", memory["noDataState"])
         for uid, rule in by_uid.items():
-            if uid == "ts2o-subnet-backup-lost":
+            if uid in {
+                "ts2o-subnet-backup-lost",
+                "ts2o-webhook-uncovered",
+                "ts2o-webhook-invalid",
+                "ts2o-webhook-backup-lost",
+            }:
                 self.assertTrue(rule["expressions"]["A"]["model"]["instant"])
                 self.assertFalse(rule["expressions"]["A"]["model"]["range"])
                 self.assertFalse(rule["paused"])
@@ -663,6 +668,42 @@ class MemoryLimitCurrentQueryTest(unittest.TestCase):
                 with self.subTest(uid=uid):
                     self.assertFalse(rule["expressions"]["A"]["model"]["instant"])
                     self.assertTrue(rule["expressions"]["A"]["model"]["range"])
+
+
+class WebhookSubscriptionAlertTest(unittest.TestCase):
+    def test_grafana_uses_the_current_query_and_threshold_exercised_by_promtool(self):
+        prometheus = PROM_RULES.read_text()
+        for suffix, name, panel, op, threshold in [
+            ("uncovered", "WebhookSubscriptionMissing", "Desired-event coverage", "lt", 1),
+            ("invalid", "WebhookDesiredEventsInvalid", "Unrecognized desired events", "gt", 0),
+            ("backup-lost", "WebhookBackupLost", "Subscribers per event category", "gt", 0),
+        ]:
+            with self.subTest(name=name):
+                manifest = MANIFEST_DIR / f"ts2o-webhook-{suffix}.json"
+                spec = json.loads(manifest.read_text())["spec"]
+                nodes = spec["expressions"]
+                query = nodes["A"]["model"]
+                self.assertTrue(query["instant"])
+                self.assertFalse(query["range"])
+                self.assertEqual("last", nodes["B"]["model"]["reducer"])
+                self.assertEqual(
+                    {"type": op, "params": [threshold]},
+                    nodes["C"]["model"]["conditions"][0]["evaluator"],
+                )
+                self.assertEqual("10m0s", spec["for"])
+                self.assertEqual("Ok", spec["noDataState"])
+                self.assertEqual("Error", spec["execErrState"])
+                annotations = spec["annotations"]
+                dashboard, panel_id = rules.panel_ref(panel)
+                self.assertEqual(dashboard, annotations["__dashboardUid__"])
+                self.assertEqual(str(panel_id), annotations["__panelId__"])
+                self.assertTrue(annotations["runbook_url"].endswith("#webhook-subscriptions"))
+                comparison = "<" if op == "lt" else ">"
+                expr = f"({query['expr']}) {comparison} {threshold}"
+                self.assertIn(
+                    f'- alert: "{name}"\n        expr: {json.dumps(expr)}\n        for: "10m"',
+                    prometheus,
+                )
 
 
 class CoordinationFlappingAlertTest(unittest.TestCase):

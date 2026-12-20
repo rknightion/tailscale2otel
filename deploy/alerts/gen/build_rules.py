@@ -2380,7 +2380,71 @@ def groups():
         ),
     ]
 
+    # Only recognised desired categories get a coverage flag. Never infer a
+    # requirement from the zero-seeded counts for the entire vocabulary.
+    webhook_scope = "tailscale_tailnet, tailscale2otel_provider"
+    webhook_event = f"{webhook_scope}, tailscale_webhook_event"
+    webhook_ok = (
+        f" and on ({webhook_scope}) "
+        '(tailscale2otel_scrape_success_ratio{tailscale_collector="webhooks"} == 1)'
+    )
+    covered = f"max by ({webhook_event}) (tailscale_webhook_endpoints_event_desired_covered_ratio)"
+    subscriptions = "tailscale_webhook_endpoints_event_subscriptions_ratio"
     integrations = [
+        alert(
+            "ts2o-webhook-uncovered",
+            "Webhook subscription missing",
+            covered + webhook_ok,
+            "lt",
+            1,
+            "10m",
+            "warning",
+            "Required webhook event {{ $labels.tailscale_webhook_event }} has no subscriber",
+            "Subscribe an endpoint to this required category and verify delivery.",
+            domain="observability",
+            paused=False,
+            policy="optional",
+            instant=True,
+            runbook="webhook-subscriptions",
+            panel="Desired-event coverage",
+        ),
+        alert(
+            "ts2o-webhook-invalid",
+            "Webhook desired events invalid",
+            f"max by ({webhook_scope}) (tailscale_webhook_endpoints_desired_unrecognized_ratio)"
+            + webhook_ok,
+            "gt",
+            0,
+            "10m",
+            "warning",
+            "Unrecognised webhook categories in desired_events",
+            "Check the event_mismatch log and correct collectors.webhooks.desired_events.",
+            domain="observability",
+            paused=False,
+            policy="optional",
+            instant=True,
+            runbook="webhook-subscriptions",
+            panel="Unrecognized desired events",
+        ),
+        alert(
+            "ts2o-webhook-backup-lost",
+            "Webhook backup lost",
+            f"max by ({webhook_event}) ({subscriptions}) == 1 "
+            f"and {covered} == 1 "
+            f"and max by ({webhook_event}) (max_over_time({subscriptions}[24h])) >= 2" + webhook_ok,
+            "gt",
+            0,
+            "10m",
+            "warning",
+            "Required webhook event {{ $labels.tailscale_webhook_event }} lost redundancy",
+            "One subscriber remains after at least two in the last day. Check endpoint changes.",
+            domain="observability",
+            paused=False,
+            policy="optional",
+            instant=True,
+            runbook="webhook-subscriptions",
+            panel="Subscribers per event category",
+        ),
         alert(
             "ts2o-posture-integration-stale",
             "Posture integration sync stale",

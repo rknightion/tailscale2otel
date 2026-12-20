@@ -857,6 +857,39 @@ groups:
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#device-and-user-approval"
   - name: "tailscale2otel-integrations"
     rules:
+      - alert: "WebhookSubscriptionMissing"
+        expr: "(max by (tailscale_tailnet, tailscale2otel_provider, tailscale_webhook_event) (tailscale_webhook_endpoints_event_desired_covered_ratio) and on (tailscale_tailnet, tailscale2otel_provider) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"webhooks\"} == 1)) < 1"
+        for: "10m"
+        labels:
+          severity: "warning"
+          service: "tailscale2otel"
+          domain: "observability"
+          skipinvestigation: "true"
+        annotations:
+          summary: "Required webhook event {{ $labels.tailscale_webhook_event }} has no subscriber"
+          runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#webhook-subscriptions"
+      - alert: "WebhookDesiredEventsInvalid"
+        expr: "(max by (tailscale_tailnet, tailscale2otel_provider) (tailscale_webhook_endpoints_desired_unrecognized_ratio) and on (tailscale_tailnet, tailscale2otel_provider) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"webhooks\"} == 1)) > 0"
+        for: "10m"
+        labels:
+          severity: "warning"
+          service: "tailscale2otel"
+          domain: "observability"
+          skipinvestigation: "true"
+        annotations:
+          summary: "Unrecognised webhook categories in desired_events"
+          runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#webhook-subscriptions"
+      - alert: "WebhookBackupLost"
+        expr: "(max by (tailscale_tailnet, tailscale2otel_provider, tailscale_webhook_event) (tailscale_webhook_endpoints_event_subscriptions_ratio) == 1 and max by (tailscale_tailnet, tailscale2otel_provider, tailscale_webhook_event) (tailscale_webhook_endpoints_event_desired_covered_ratio) == 1 and max by (tailscale_tailnet, tailscale2otel_provider, tailscale_webhook_event) (max_over_time(tailscale_webhook_endpoints_event_subscriptions_ratio[24h])) >= 2 and on (tailscale_tailnet, tailscale2otel_provider) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"webhooks\"} == 1)) > 0"
+        for: "10m"
+        labels:
+          severity: "warning"
+          service: "tailscale2otel"
+          domain: "observability"
+          skipinvestigation: "true"
+        annotations:
+          summary: "Required webhook event {{ $labels.tailscale_webhook_event }} lost redundancy"
+          runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#webhook-subscriptions"
       - alert: "PostureIntegrationSyncStale"
         expr: "(max by (tailscale_posture_provider, tailscale_posture_integration) (time() - tailscale_posture_integration_last_sync_seconds)) > 86400"
         for: "1h"
