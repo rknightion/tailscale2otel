@@ -1,6 +1,6 @@
 # tailscale2otel
 
-![Version: 0.36.8](https://img.shields.io/badge/Version-0.36.8-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square)
+![Version: 0.36.9](https://img.shields.io/badge/Version-0.36.9-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square)
 
 Tailscale exporter for OpenTelemetry and Prometheus — device fleet, network flow logs and audit logs over OTLP. Grafana Cloud ready. Headscale supported.
 
@@ -722,7 +722,7 @@ extraVolumeMounts:
 | config.prometheus.tls.client_ca_file | string | `""` | Require scrapers to present a client certificate signed by this CA (mutual TLS). Needs cert_file/key_file — a client CA on a plaintext listener never runs. Composes with auth.token: when both are set a request must satisfy both. |
 | config.prometheus.tls.key_file | string | `""` | HTTPS private key paired with cert_file. Both paths must exist and be readable at startup. |
 | config.provider | string | `"tailscale"` | Control-plane backend: tailscale (default) | headscale. Under headscale only the devices/users/keys/acl/nodemetrics collectors run; the Tailscale-only collectors auto-disable. |
-| config.resource.attributes | object | `{}` | Custom Resource attributes, e.g. { deploy.team: platform }. Max 32 entries, 256-byte keys/values; reserved keys (service.name, service.version, service.instance.id, tailscale.tailnet, tailscale2otel.provider) are refused. |
+| config.resource.attributes | object | `{}` | Custom Resource attributes, e.g. { deploy.team: platform }. Max 32 entries, 128-byte keys and 256-byte values. Startup rejects keys starting with service. and the reserved keys tailscale.tailnet and tailscale2otel.provider. |
 | config.resource.deployment_environment | string | `""` | deployment.environment.name — outside service.*, so it lands in target_info only and may vary per environment. |
 | config.resource.from_env | bool | `false` | Also read OTEL_RESOURCE_ATTRIBUTES / OTEL_SERVICE_NAME, filtered by the same rules. Off by default: it hands the ambient environment a channel onto a per-series label surface. |
 | config.resource.service_namespace | string | `""` | service.namespace — promoted to a job-adjacent LABEL on every series. Keep it low-cardinality and stable across deploys. |

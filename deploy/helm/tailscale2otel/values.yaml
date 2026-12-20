@@ -2190,9 +2190,9 @@ config: # @schema additionalProperties:false
     # -- deployment.environment.name — outside service.*, so it lands in target_info only and may
     # vary per environment.
     deployment_environment: ""
-    # -- Custom Resource attributes, e.g. { deploy.team: platform }. Max 32 entries, 256-byte
-    # keys/values; reserved keys (service.name, service.version, service.instance.id,
-    # tailscale.tailnet, tailscale2otel.provider) are refused.
+    # -- Custom Resource attributes, e.g. { deploy.team: platform }. Max 32 entries, 128-byte
+    # keys and 256-byte values. Startup rejects keys starting with service. and the
+    # reserved keys tailscale.tailnet and tailscale2otel.provider.
     attributes: {}
     # -- Also read OTEL_RESOURCE_ATTRIBUTES / OTEL_SERVICE_NAME, filtered by the same rules. Off by
     # default: it hands the ambient environment a channel onto a per-series label surface.

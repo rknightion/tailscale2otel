@@ -2970,7 +2970,7 @@ func DefaultGeoIPDir() string {
 type addCheck func(path, remediation string, fn func() error)
 
 // maxResourceStringBytes bounds resource.service_namespace,
-// resource.deployment_environment, and every resource.attributes key and value.
+// resource.deployment_environment, and every resource.attributes value.
 // The telemetry layer already drops an over-long attribute with a warning, but a
 // single scalar in a config file is something the operator can trivially fix
 // before startup, so it is refused rather than silently truncated.
@@ -2982,21 +2982,8 @@ const maxResourceStringBytes = 256
 // to log, diff and reason about, and bounds what a config typo can inject.
 const maxResourceAttributes = 32
 
-// reservedResourceAttrKeys may never be supplied as a custom Resource
-// attribute. The service.* trio is the application's own identity, which always
-// wins — accepting an override here would either be silently ignored (inert
-// config) or, for service.version, would put a per-build label on every metric
-// series and re-break #187. tailscale.tailnet and tailscale2otel.provider are
-// deliberately signal-scoped attributes rather than Resource attributes
-// (roadmap item L) so they are real joinless labels on every backend; moving
-// either onto the Resource would undo that.
-var reservedResourceAttrKeys = []string{
-	"service.name",
-	"service.version",
-	"service.instance.id",
-	"tailscale.tailnet",
-	"tailscale2otel.provider",
-}
+// Match the telemetry key limit so configured attributes survive export.
+const maxResourceKeyBytes = 128
 
 // validateResourceEnrichment registers the #380 resource: block rules.
 func (c *Config) validateResourceEnrichment(add addCheck) {
@@ -3033,12 +3020,12 @@ func (c *Config) validateResourceEnrichment(add addCheck) {
 				if strings.TrimSpace(k) == "" {
 					return fmt.Errorf("resource.attributes contains an empty key")
 				}
-				if slices.Contains(reservedResourceAttrKeys, k) {
+				if strings.HasPrefix(k, "service.") || k == "tailscale.tailnet" || k == "tailscale2otel.provider" {
 					return fmt.Errorf("resource.attributes key %q is reserved: %s", k, reservedResourceAttrReason(k))
 				}
-				if len(k) > maxResourceStringBytes {
+				if len(k) > maxResourceKeyBytes {
 					return fmt.Errorf("resource.attributes key %q is %d bytes: must be at most %d",
-						k, len(k), maxResourceStringBytes)
+						k, len(k), maxResourceKeyBytes)
 				}
 				if v := c.Resource.Attributes[k]; len(v) > maxResourceStringBytes {
 					return fmt.Errorf("resource.attributes[%q] value is %d bytes: must be at most %d",
@@ -3055,11 +3042,13 @@ func reservedResourceAttrReason(key string) string {
 	switch key {
 	case "tailscale.tailnet", "tailscale2otel.provider":
 		return "it is emitted as a per-signal attribute, not a Resource attribute, so it is a real label on every backend"
+	case "service.namespace":
+		return "use resource.service_namespace instead"
 	case "service.version":
 		return "the metrics Resource deliberately omits it (it would become a service_version label on every series); " +
 			"query the version via the tailscale2otel.build_info gauge instead"
 	default:
-		return "it carries the application's own identity, which always wins"
+		return "the service.* namespace is reserved for application identity"
 	}
 }
 

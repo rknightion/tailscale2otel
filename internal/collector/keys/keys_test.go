@@ -785,6 +785,32 @@ func TestCollect_ScopesLog(t *testing.T) {
 		}
 	})
 
+	t.Run("description change emits once", func(t *testing.T) {
+		api := &fakeLister{keys: []tsapi.Key{
+			{ID: "oauth", Type: "client", Scopes: []string{"dns:read"}},
+		}}
+		c := keys.New(api, 0, time.Hour, func() time.Time { return now })
+		for i, description := range []string{"original", "renamed", "renamed"} {
+			api.keys[0].Description = description
+			rec := telemetrytest.New()
+			if err := c.Collect(t.Context(), rec.Emitter()); err != nil {
+				t.Fatal(err)
+			}
+			count := 0
+			for _, r := range rec.LogRecords() {
+				if r.EventName == "tailscale.key.scopes" {
+					count++
+					if r.Attrs["tailscale.key.description"] != description || strings.Contains(r.Body, description) {
+						t.Fatalf("poll %d: description must appear only in attributes", i)
+					}
+				}
+			}
+			if count != []int{1, 1, 0}[i] {
+				t.Fatalf("poll %d: got %d scope events", i, count)
+			}
+		}
+	})
+
 	t.Run("no scopes log when len(Scopes)==0", func(t *testing.T) {
 		rec := telemetrytest.New()
 		c := keys.New(&fakeLister{keys: []tsapi.Key{

@@ -96,7 +96,7 @@ func TestValidate_ResourceEnrichment(t *testing.T) {
 	// the telemetry layer (inert config) or would break the #187 metrics-Resource
 	// contract and roadmap item L. Refusing at startup says which.
 	for _, key := range []string{
-		"service.name", "service.version", "service.instance.id",
+		"service.name", "service.version", "service.instance.id", "service.namespace", "service.custom",
 		"tailscale.tailnet", "tailscale2otel.provider",
 	} {
 		t.Run("reserved key "+key, func(t *testing.T) {
@@ -111,6 +111,19 @@ func TestValidate_ResourceEnrichment(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("key byte limit", func(t *testing.T) {
+		c := Default()
+		key := strings.Repeat("a", 128)
+		c.Resource.Attributes = map[string]string{key: strings.Repeat("v", 256)}
+		if err := c.Validate(); err != nil {
+			t.Fatal(err)
+		}
+		c.Resource.Attributes = map[string]string{key + "a": "x"}
+		if err := c.Validate(); err == nil || !strings.Contains(err.Error(), "at most 128") {
+			t.Fatalf("expected 129-byte key rejection, got %v", err)
+		}
+	})
 
 	t.Run("empty key", func(t *testing.T) {
 		c := Default()

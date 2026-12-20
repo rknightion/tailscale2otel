@@ -358,3 +358,42 @@ tests:
             exp_annotations:
               summary: "Fleet auto-update coverage below 80%"
               runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#device-posture-coverage"
+
+  - name: zero posture coverage fires both alerts
+    interval: 1m
+    input_series:
+      - series: 'tailscale_device_posture_ratio{host_id="desktop",os="macos",auto_update="false",encrypted="false"}'
+        values: '1x120'
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: PostureAutoUpdateCoverageLow
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              service: tailscale2otel
+              domain: security
+              skipinvestigation: "true"
+            exp_annotations:
+              summary: "Fleet auto-update coverage below 80%"
+              runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#device-posture-coverage"
+      - eval_time: 90m
+        alertname: PostureStateEncryptionCoverageLow
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              service: tailscale2otel
+              domain: security
+              skipinvestigation: "true"
+            exp_annotations:
+              summary: "Fleet state-encryption coverage below 80%"
+              runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#device-posture-coverage"
+
+  - name: missing posture data stays silent
+    interval: 1m
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: PostureAutoUpdateCoverageLow
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: PostureStateEncryptionCoverageLow
+        exp_alerts: []

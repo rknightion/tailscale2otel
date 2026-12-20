@@ -28,7 +28,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "count(max by (host_id) (tailscale_device_posture_ratio{auto_update=\"true\", os=~\"macos|windows\"} unless on (host_id) tailscale_device_online_ratio{tailscale_tags=~\"(.*,)?tag:(k8s[^,]*|kvms|ci-runner|tailscale2otel|portina-argocd|arcane|forgejo|n8n|n8n-funnel|openbao|sshrecorder)(,.*)?\"})) / clamp_min(count(max by (host_id) (tailscale_device_posture_ratio{os=~\"macos|windows\"} unless on (host_id) tailscale_device_online_ratio{tailscale_tags=~\"(.*,)?tag:(k8s[^,]*|kvms|ci-runner|tailscale2otel|portina-argocd|arcane|forgejo|n8n|n8n-funnel|openbao|sshrecorder)(,.*)?\"})), 1)",
+          "expr": "(count(max by (host_id) (tailscale_device_posture_ratio{auto_update=\"true\", os=~\"macos|windows\"} unless on (host_id) tailscale_device_online_ratio{tailscale_tags=~\"(.*,)?tag:(k8s[^,]*|kvms|ci-runner|tailscale2otel|portina-argocd|arcane|forgejo|n8n|n8n-funnel|openbao|sshrecorder)(,.*)?\"})) or vector(0)) / clamp_min(count(max by (host_id) (tailscale_device_posture_ratio{os=~\"macos|windows\"} unless on (host_id) tailscale_device_online_ratio{tailscale_tags=~\"(.*,)?tag:(k8s[^,]*|kvms|ci-runner|tailscale2otel|portina-argocd|arcane|forgejo|n8n|n8n-funnel|openbao|sshrecorder)(,.*)?\"})), 1)",
           "instant": false,
           "intervalMs": 1000,
           "maxDataPoints": 43200,

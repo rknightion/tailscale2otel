@@ -3405,7 +3405,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "custom Resource attributes, e.g. { deploy.team: platform }. Max 32 entries, 256-byte keys/values; reserved keys are refused. FILE-ONLY (maps aren't settable via env)",
+          "description": "custom Resource attributes, e.g. { deploy.team: platform }. Max 32 entries, 128-byte keys and 256-byte values. Keys starting with service. and signal identity keys are reserved. FILE-ONLY (maps aren't settable via env)",
           "type": "object"
         },
         "deployment_environment": {
