@@ -1170,6 +1170,17 @@ groups:
         annotations:
           summary: "A subnet/CIDR is served by a single router (no failover)"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#subnet-routing-and-services"
+      - alert: "SubnetBackupLost"
+        expr: "(max by (tailscale_tailnet, tailscale2otel_provider, tailscale_route_cidr) (tailscale_subnet_routes_effective_routers_ratio{tailscale_route_cidr!=\"\"}) >= 0 and max by (tailscale_tailnet, tailscale2otel_provider, tailscale_route_cidr) (max_over_time(tailscale_subnet_routes_effective_routers_ratio{tailscale_route_cidr!=\"\"}[24h])) >= 2 unless on (tailscale_tailnet, tailscale2otel_provider) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"devices\"} == 0)) < 2"
+        for: "10m"
+        labels:
+          severity: "warning"
+          service: "tailscale2otel"
+          domain: "infra"
+          skipinvestigation: "true"
+        annotations:
+          summary: "Subnet lost its backup router"
+          runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#subnet-routing-and-services"
       - alert: "FleetHardNATFractionHigh"
         expr: "(sum(tailscale_devices_hard_nat_ratio) / sum(tailscale_devices_count_ratio)) > 0.5"
         for: "30m"

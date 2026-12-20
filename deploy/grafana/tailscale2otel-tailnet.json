@@ -9666,7 +9666,7 @@
         "spec": {
           "id": 101,
           "title": "Subnet-route redundancy by CIDR",
-          "description": "Number of routers advertising each subnet CIDR (redundancy indicator).",
+          "description": "Effective counts online advertisers approved for this exact CIDR. One has no backup, zero has no eligible router, -1 means incomplete data. Both lines stop on withdrawal or loss of observations. Check device polling. Counts do not show which MagicRoute path carries traffic.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -9685,55 +9685,90 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "max by (tailscale_route_cidr) (last_over_time(tailscale_subnet_routes_routers_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]))",
-                        "instant": true,
-                        "range": false,
-                        "legendFormat": "",
-                        "format": "table"
+                        "expr": "max by (tailscale_tailnet, tailscale2otel_provider, tailscale_route_cidr) (tailscale_subnet_routes_routers_ratio{tailscale_route_cidr!=\"\", tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"})",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "{{tailscale_tailnet}} {{tailscale_route_cidr}} advertised",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "B",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "max by (tailscale_tailnet, tailscale2otel_provider, tailscale_route_cidr) (tailscale_subnet_routes_effective_routers_ratio{tailscale_route_cidr!=\"\", tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"})",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "{{tailscale_tailnet}} {{tailscale_route_cidr}} effective",
+                        "format": "time_series"
                       }
                     }
                   }
                 }
               ],
               "queryOptions": {},
-              "transformations": [
-                {
-                  "kind": "Transformation",
-                  "group": "organize",
-                  "spec": {
-                    "options": {
-                      "excludeByName": {
-                        "Time": true
-                      },
-                      "renameByName": {},
-                      "indexByName": {}
-                    }
-                  }
-                }
-              ]
+              "transformations": []
             }
           },
           "vizConfig": {
             "kind": "VizConfig",
-            "group": "barchart",
+            "group": "timeseries",
             "version": "12.1.0",
             "spec": {
               "options": {
-                "orientation": "horizontal",
-                "showValue": "auto",
-                "stacking": "none",
                 "legend": {
-                  "showLegend": false,
                   "displayMode": "list",
-                  "placement": "bottom"
+                  "placement": "bottom",
+                  "showLegend": true,
+                  "calcs": []
                 },
                 "tooltip": {
-                  "mode": "single",
-                  "sort": "none"
+                  "mode": "multi",
+                  "sort": "desc"
+                },
+                "annotations": {
+                  "lines": {
+                    "width": 0
+                  },
+                  "regions": {
+                    "opacity": 0
+                  }
                 }
               },
               "fieldConfig": {
-                "defaults": {},
+                "defaults": {
+                  "mappings": [
+                    {
+                      "type": "value",
+                      "options": {
+                        "-1": {
+                          "text": "Unknown"
+                        }
+                      }
+                    }
+                  ],
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineInterpolation": "stepAfter",
+                    "lineWidth": 1,
+                    "fillOpacity": 0,
+                    "showPoints": "never",
+                    "gradientMode": "opacity",
+                    "axisPlacement": "auto",
+                    "spanNulls": false
+                  }
+                },
                 "overrides": []
               }
             }
@@ -32711,19 +32746,6 @@
                                               "name": "panel-100"
                                             }
                                           }
-                                        },
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 0,
-                                            "y": 8,
-                                            "width": 24,
-                                            "height": 7,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-101"
-                                            }
-                                          }
                                         }
                                       ]
                                     }
@@ -32747,6 +32769,58 @@
                                           "spec": {
                                             "variable": "pii_perdevice",
                                             "operator": "notMatches",
+                                            "value": ".+"
+                                          }
+                                        },
+                                        {
+                                          "kind": "ConditionalRenderingVariable",
+                                          "spec": {
+                                            "variable": "pii_topology",
+                                            "operator": "notMatches",
+                                            "value": ".+"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "RowsLayoutRow",
+                                "spec": {
+                                  "title": "Subnet capacity",
+                                  "collapse": false,
+                                  "layout": {
+                                    "kind": "GridLayout",
+                                    "spec": {
+                                      "items": [
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 0,
+                                            "y": 0,
+                                            "width": 24,
+                                            "height": 7,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-101"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "conditionalRendering": {
+                                    "kind": "ConditionalRenderingGroup",
+                                    "spec": {
+                                      "visibility": "show",
+                                      "condition": "and",
+                                      "items": [
+                                        {
+                                          "kind": "ConditionalRenderingVariable",
+                                          "spec": {
+                                            "variable": "has_subnet",
+                                            "operator": "matches",
                                             "value": ".+"
                                           }
                                         },
@@ -33034,6 +33108,38 @@
                                 "spec": {
                                   "query": "label_values(tailscale_device_exit_node_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", host_name=~\"$host_name\"}, __name__)",
                                   "refId": "has_exit"
+                                }
+                              },
+                              "current": {
+                                "text": "",
+                                "value": ""
+                              },
+                              "options": [],
+                              "multi": false,
+                              "includeAll": false,
+                              "allowCustomValue": false,
+                              "refresh": "onDashboardLoad",
+                              "regex": "",
+                              "skipUrlSync": true,
+                              "sort": "disabled"
+                            }
+                          },
+                          {
+                            "kind": "QueryVariable",
+                            "spec": {
+                              "name": "has_subnet",
+                              "label": "has_subnet",
+                              "hide": "hideVariable",
+                              "query": {
+                                "kind": "DataQuery",
+                                "version": "v0",
+                                "group": "",
+                                "datasource": {
+                                  "name": "${ds_prometheus}"
+                                },
+                                "spec": {
+                                  "query": "label_values(tailscale_subnet_routes_routers_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}, __name__)",
+                                  "refId": "has_subnet"
                                 }
                               },
                               "current": {

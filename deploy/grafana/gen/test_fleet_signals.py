@@ -230,6 +230,19 @@ class NewSignalCoverageTest(unittest.TestCase):
             len(self.all_panels), 100, "panel scan found almost nothing — the extraction is broken"
         )
 
+    def test_subnet_capacity_tracks_both_current_counts_by_tailnet_and_prefix(self):
+        _, kind, defaults, _, exprs = panel_by_title(self.doc, "Subnet-route redundancy by CIDR")
+        self.assertEqual("timeseries", kind)
+        self.assertEqual("Unknown", defaults["mappings"][0]["options"]["-1"]["text"])
+        self.assertFalse(defaults["custom"]["spanNulls"])
+        self.assertEqual(2, len(exprs))
+        for metric, expr in zip(("routers", "effective_routers"), exprs, strict=True):
+            self.assertIn(f"tailscale_subnet_routes_{metric}_ratio", expr)
+            self.assertIn(
+                "by (tailscale_tailnet, tailscale2otel_provider, tailscale_route_cidr)", expr
+            )
+            self.assertNotIn("last_over_time", expr)
+
     def test_every_assigned_signal_is_queried_by_its_named_panel(self):
         for metric, title in sorted(NEWLY_COVERED.items()):
             title_, _ptype, _d, _o, exprs = panel_by_title(self.doc, title)
@@ -419,6 +432,7 @@ class RowGatingTest(unittest.TestCase):
         # wholesale, so ungated it rendered seven empty-state panels — which reads
         # as "nothing to report" rather than "not collected".
         ("Posture & Security", "Device security flags"): ("has_device_flags", set()),
+        ("Connectivity & Routing", "Subnet capacity"): ("has_subnet", {"pii_topology"}),
         ("Connectivity & Routing", "Connectivity detail (per device)"): (
             "has_connectivity",
             {"pii_perdevice"},
