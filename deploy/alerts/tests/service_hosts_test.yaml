@@ -21,17 +21,17 @@ tests:
       - series: 'tailscale_service_host_valid_until_seconds{tailscale_service_name="fixture",tailscale_tailnet="a",tailscale2otel_provider="headscale"}'
         values: '1200+60x65'
       # Missing device state, failed host lookup and an expired zero replayed by the exporter.
-      - series: 'tailscale_service_eligible_hosts_ratio{tailscale_service_name="unknown"}'
+      - series: 'tailscale_service_eligible_hosts_ratio{tailscale_service_name="unknown",tailscale_tailnet="a",tailscale2otel_provider="tailscale"}'
         values: '-1x65'
-      - series: 'tailscale_service_host_valid_until_seconds{tailscale_service_name="unknown"}'
+      - series: 'tailscale_service_host_valid_until_seconds{tailscale_service_name="unknown",tailscale_tailnet="a",tailscale2otel_provider="tailscale"}'
         values: '1200+60x65'
-      - series: 'tailscale_service_eligible_hosts_ratio{tailscale_service_name="failed"}'
+      - series: 'tailscale_service_eligible_hosts_ratio{tailscale_service_name="failed",tailscale_tailnet="a",tailscale2otel_provider="tailscale"}'
         values: '0x65'
-      - series: 'tailscale_service_host_valid_until_seconds{tailscale_service_name="failed"}'
+      - series: 'tailscale_service_host_valid_until_seconds{tailscale_service_name="failed",tailscale_tailnet="a",tailscale2otel_provider="tailscale"}'
         values: '0x65'
-      - series: 'tailscale_service_eligible_hosts_ratio{tailscale_service_name="stale"}'
+      - series: 'tailscale_service_eligible_hosts_ratio{tailscale_service_name="stale",tailscale_tailnet="a",tailscale2otel_provider="tailscale"}'
         values: '0x65'
-      - series: 'tailscale_service_host_valid_until_seconds{tailscale_service_name="stale"}'
+      - series: 'tailscale_service_host_valid_until_seconds{tailscale_service_name="stale",tailscale_tailnet="a",tailscale2otel_provider="tailscale"}'
         values: '600x65'
     alert_rule_test:
       - eval_time: 36m
@@ -72,28 +72,31 @@ tests:
         alertname: VIPServiceHasNoEligibleHosts
         exp_alerts: []
     promql_expr_test:
-      - expr: &total 'max by (tailscale_service_name, tailscale_tailnet, tailscale2otel_provider) (tailscale_service_host_count_ratio{tailscale_tailnet=~"a", tailscale2otel_provider=~"tailscale"} and (tailscale_service_host_valid_until_seconds{tailscale_tailnet=~"a", tailscale2otel_provider=~"tailscale"} > time()))'
+      - expr: &hosts 'max by (tailscale_service_name, host_set, tailscale_tailnet, tailscale2otel_provider) ((label_replace(tailscale_service_host_count_ratio{tailscale_tailnet=~"a", tailscale2otel_provider=~"tailscale"}, "host_set", "Total", "", "") or label_replace(tailscale_service_eligible_hosts_ratio{tailscale_tailnet=~"a", tailscale2otel_provider=~"tailscale"} >= 0, "host_set", "Eligible", "", "")) and ignoring(host_set) (tailscale_service_host_valid_until_seconds{tailscale_tailnet=~"a", tailscale2otel_provider=~"tailscale"} > time()))'
         eval_time: 36m
         exp_samples:
-          - labels: &labels '{tailscale_service_name="fixture",tailscale_tailnet="a",tailscale2otel_provider="tailscale"}'
+          - labels: &total '{host_set="Total",tailscale_service_name="fixture",tailscale_tailnet="a",tailscale2otel_provider="tailscale"}'
             value: 2
-      - expr: &eligible 'max by (tailscale_service_name, tailscale_tailnet, tailscale2otel_provider) ((tailscale_service_eligible_hosts_ratio{tailscale_tailnet=~"a", tailscale2otel_provider=~"tailscale"} >= 0) and (tailscale_service_host_valid_until_seconds{tailscale_tailnet=~"a", tailscale2otel_provider=~"tailscale"} > time()))'
-        eval_time: 36m
-        exp_samples:
-          - labels: *labels
+          - labels: &eligible '{host_set="Eligible",tailscale_service_name="fixture",tailscale_tailnet="a",tailscale2otel_provider="tailscale"}'
             value: 1
-      - expr: *eligible
+      - expr: *hosts
         eval_time: 54m
         exp_samples:
-          - labels: *labels
+          - labels: *total
+            value: 2
+          - labels: *eligible
             value: 0
-      - expr: *total
+      - expr: *hosts
         eval_time: 56m
         exp_samples:
-          - labels: *labels
+          - labels: *total
             value: 0
-      - expr: *eligible
+          - labels: *eligible
+            value: 0
+      - expr: *hosts
         eval_time: 61m
         exp_samples:
-          - labels: *labels
+          - labels: *total
+            value: 2
+          - labels: *eligible
             value: 2

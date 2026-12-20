@@ -122,7 +122,7 @@ func TestDeviceOnlinePresence(t *testing.T) {
 	}))
 	defer srv.Close()
 	devs, err := newClient(t, srv.URL).DevicesRich(t.Context())
-	if err != nil || len(devs) != 2 || !devs[0].ConnectionUnknown() || devs[1].ConnectionUnknown() {
+	if err != nil || len(devs) != 2 || devs[0].ConnectionKnown() || !devs[1].ConnectionKnown() {
 		t.Fatalf("missing and offline device states must differ: %v, %v", devs, err)
 	}
 }

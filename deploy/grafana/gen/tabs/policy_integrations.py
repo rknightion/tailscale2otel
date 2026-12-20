@@ -199,12 +199,13 @@ def tab_policy_integrations(scope):
         ),
     ]
 
-    # has_svc wired (#495): both panels below read tailscale_service_ports, the
-    # per-service gauge cardinality.per_entity.service switches off. The rest of
-    # the Services row survives that toggle, so gating the whole row on it would
-    # hide working panels.
-    fresh = f"({sel('tailscale_service_host_valid_until_seconds')} > time())"
-    host_legend = "{{tailscale_tailnet}} / {{tailscale2otel_provider}} / {{tailscale_service_name}}"
+    # The health table already shows ports even for services without host rows.
+    # Tag the two populations before union so equal counts stay distinguishable.
+    host_sets = (
+        f"""(label_replace({sel("tailscale_service_host_count_ratio")}, "host_set", "Total", "", "") """
+        f"""or label_replace({sel("tailscale_service_eligible_hosts_ratio")} >= 0, "host_set", "Eligible", "", "")) """
+        f"and ignoring(host_set) ({sel('tailscale_service_host_valid_until_seconds')} > time())"
+    )
     services_detail = [
         (
             panel(
@@ -212,19 +213,8 @@ def tab_policy_integrations(scope):
                 "timeseries",
                 [
                     prom_t(
-                        joined(
-                            f"{sel('tailscale_service_host_count_ratio')} and {fresh}",
-                            ["tailscale_service_name"],
-                        ),
-                        legend="Total " + host_legend,
-                    ),
-                    prom_t(
-                        joined(
-                            f"({sel('tailscale_service_eligible_hosts_ratio')} >= 0) and {fresh}",
-                            ["tailscale_service_name"],
-                        ),
-                        legend="Eligible " + host_legend,
-                        refid="B",
+                        joined(host_sets, ["tailscale_service_name", "host_set"]),
+                        legend="{{host_set}} {{tailscale_tailnet}} / {{tailscale2otel_provider}} / {{tailscale_service_name}}",
                     ),
                 ],
                 unit="short",
@@ -237,25 +227,6 @@ def tab_policy_integrations(scope):
             ),
             24,
             8,
-        ),
-        (
-            panel(
-                "Port rules per service",
-                "bargauge",
-                [
-                    prom_t(
-                        "max by (tailscale_service_name, tailscale_service_display_name) ({})".format(
-                            lot(sel("tailscale_service_ports"), WIN_SLOW)
-                        ),
-                        legend="{{tailscale_service_display_name}} ({{tailscale_service_name}})",
-                    )
-                ],
-                unit="short",
-                options=bargauge_opts(),
-                desc="Port rules exposed by each Service. Gated by cardinality.per_entity.service.",
-            ),
-            24,
-            6,
         ),
         # Task 1H.8 — VIP service health (merged hosts + port-rules)
         (

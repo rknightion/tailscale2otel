@@ -29,7 +29,7 @@ type RichDevice struct {
 	UpdateAvailable           bool
 	KeyExpiryDisabled         bool
 	ConnectedToControl        bool
-	connectionUnknown         bool
+	connectionMissing         bool
 	BlocksIncomingConnections bool
 	SSHEnabled                bool
 	IsEphemeral               bool
@@ -81,6 +81,9 @@ type RichDevice struct {
 	// ClientSupports is clientConnectivity.clientSupports (capability tri-states).
 	ClientSupports ClientSupports
 }
+
+// ConnectionKnown reports whether the device response included a control connection flag.
+func (d *RichDevice) ConnectionKnown() bool { return !d.connectionMissing }
 
 // PostureIdentity is the subset of the wire postureIdentity object this
 // package decodes: only whether device-identity posture checks are disabled.
@@ -196,9 +199,6 @@ type richDevice struct {
 	} `json:"clientConnectivity"`
 }
 
-// ConnectionUnknown reports whether the response omitted the online state.
-func (d RichDevice) ConnectionUnknown() bool { return d.connectionUnknown }
-
 // DevicesRich lists all devices in the tailnet with the full field set
 // (fields=all), including DERP latency, distro details and connectivity flags.
 func (c *Client) DevicesRich(ctx context.Context) ([]RichDevice, error) {
@@ -224,7 +224,7 @@ func (c *Client) DevicesRich(ctx context.Context) ([]RichDevice, error) {
 			UpdateAvailable:           d.UpdateAvailable,
 			KeyExpiryDisabled:         d.KeyExpiryDisabled,
 			ConnectedToControl:        d.ConnectedToControl != nil && *d.ConnectedToControl,
-			connectionUnknown:         d.ConnectedToControl == nil,
+			connectionMissing:         d.ConnectedToControl == nil,
 			BlocksIncomingConnections: d.BlocksIncomingConnections,
 			SSHEnabled:                d.SSHEnabled,
 			IsEphemeral:               d.IsEphemeral,

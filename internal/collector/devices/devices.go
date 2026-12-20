@@ -2230,7 +2230,7 @@ func toMetas(devs []tsapi.RichDevice) []enrich.DeviceMeta {
 			Addrs:         addrs,
 			External:      d.IsExternal,
 			Online:        d.ConnectedToControl,
-			OnlineUnknown: d.ConnectionUnknown(),
+			OnlineUnknown: !d.ConnectionKnown(),
 		})
 	}
 	return metas

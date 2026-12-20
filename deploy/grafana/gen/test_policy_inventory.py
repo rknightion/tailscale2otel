@@ -212,10 +212,9 @@ class AssignedSignalCoverageTest(unittest.TestCase):
             Path(__file__).resolve().parents[2] / "alerts/tests/service_hosts_test.yaml"
         ).read_text()
         queries = panel_queries(panel)
-        self.assertEqual(len(queries), 2)
-        for key, (_, expr) in zip(("total", "eligible"), queries, strict=True):
-            query = expr.replace("$tailnet", "a").replace("$provider", "tailscale")
-            self.assertIn(f"expr: &{key} '{query}'", fixture)
+        self.assertEqual(len(queries), 1)
+        query = queries[0][1].replace("$tailnet", "a").replace("$provider", "tailscale")
+        self.assertIn(f"expr: &hosts '{query}'", fixture)
 
     def test_every_assigned_metric_is_queried(self):
         blob = "\n".join(self.queries)
