@@ -654,7 +654,13 @@ class MemoryLimitCurrentQueryTest(unittest.TestCase):
         self.assertEqual("last", memory["expressions"]["B"]["model"]["reducer"])
         self.assertEqual("Ok", memory["noDataState"])
         for uid, rule in by_uid.items():
-            if uid == "ts2o-subnet-backup-lost":
+            if uid in {"ts2o-vip-service-no-hosts", "ts2o-vip-service-no-ha"}:
+                with self.subTest(uid=uid):
+                    self.assertTrue(rule["expressions"]["A"]["model"]["instant"])
+                    self.assertFalse(rule["expressions"]["A"]["model"]["range"])
+                    self.assertTrue(rule["paused"])
+                    self.assertEqual("Ok", rule["noDataState"])
+            elif uid == "ts2o-subnet-backup-lost":
                 self.assertTrue(rule["expressions"]["A"]["model"]["instant"])
                 self.assertFalse(rule["expressions"]["A"]["model"]["range"])
                 self.assertFalse(rule["paused"])
