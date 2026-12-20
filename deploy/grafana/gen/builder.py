@@ -367,6 +367,7 @@ def panel(
     transformations=None,
     population="selected",
     late=False,
+    time_from=None,
 ):
     global _id, _late_id
     if ptype == "table" and any(t.get("group") == "merge" for t in transformations or []):
@@ -471,7 +472,7 @@ def panel(
                 "kind": "QueryGroup",
                 "spec": {
                     "queries": targets,
-                    "queryOptions": {},
+                    "queryOptions": {"timeFrom": time_from} if time_from else {},
                     "transformations": transformations or [],
                 },
             },
@@ -731,6 +732,15 @@ def hq(q, metric, by="", win=RI):
     """histogram_quantile over <metric>_bucket. `by` = extra group labels (besides le)."""
     grp = ("le, " + by) if by else "le"
     return f"histogram_quantile({q}, sum by ({grp}) (rate({metric}_bucket[{win}])))"
+
+
+def age_percentiles(metric):
+    """Keep both age percentiles in one request, with distinct series for the union."""
+    return prom_t(
+        f'label_replace({hq("0.5", metric)}, "percentile", "p50", "", "") or '
+        f'label_replace({hq("0.9", metric)}, "percentile", "p90", "", "")',
+        legend="{{percentile}}",
+    )
 
 
 def derp_byte_fraction(by=""):

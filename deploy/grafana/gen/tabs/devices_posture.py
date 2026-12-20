@@ -1,12 +1,5 @@
 """tab_devices_posture() — the "Posture & Security" sub-tab of the Devices leaf (#526).
 
-Content is LIFTED UNCHANGED from tabs/fleet.py's three posture / credential-hygiene rows:
-"Device security flags" (two fleet roll-ups plus five aggregates over the per-device flag
-gauges, #401), "Key-expiry distribution" (the point-in-time expiry bands derived from the
-per-device expiry GAUGE rather than the latching cumulative histogram, #109) and "Device
-posture". tab_fleet() was one 59-panel leaf; #526 splits it into three sub-tabs, of which
-this is the security-facing one. No panel was added, dropped or re-queried here.
-
 Sentinel scoping (#526): has_device_flags, has_key_expiry_hist, has_posture and
 pii_perdevice are declared HERE at TAB scope rather than at DASHBOARD scope — tabs/fleet.py
 declared all four dashboard-wide and that module is gone. Two of them are referenced by rows
@@ -40,7 +33,7 @@ from builder import (
     ts_opts,
 )
 
-from tabs._devices_common import NO_PER_DEVICE, TP, count_flag
+from tabs._devices_common import NO_PER_DEVICE, TP, count_flag, host_drilldown
 
 # Tailnet/provider selectors (#392). Both are real per-series metric LABELS (not resource
 # attributes), so a panel filters them straight in the selector — see the note in builder.py.
@@ -58,6 +51,112 @@ _NO_KEY_EXPIRY_STATE = (
     "Not reported — needs a control plane that reports node-key "
     "expiry state, and the devices collector."
 )
+
+
+def posture_history(infra):
+    # Selector scoping adds host and ownership matchers to both metrics and OS to
+    # inventory. Match by identity so offline hosts count and OS churn cannot
+    # multiply a verdict. A missing verdict contributes to neither passes nor fails.
+    owner = "tailscale_tailnet, tailscale2otel_provider"
+    device = f"{owner}, host_id, host_name"
+    check = f"{owner}, tailscale_posture_name"
+
+    def inventory(offset=""):
+        return f"count by ({device}) (last_over_time(tailscale_device_online_ratio[10m]{offset}))"
+
+    def evaluated(offset=""):
+        return (
+            f"min by ({device}, tailscale_posture_name) ("
+            f"last_over_time(tailscale_device_posture_passing_ratio[10m]{offset})) "
+            f"and on ({device}) {inventory(offset)}"
+        )
+
+    current = evaluated()
+    coverage = f"count by ({check}) ({current}) / on ({owner}) group_left count by ({owner}) ({inventory()})"
+    compliance = f"avg by ({check}) ({current})"
+    trend = (
+        f'label_replace({coverage}, "measure", "coverage", "", "") or '
+        f'label_replace({compliance}, "measure", "compliance", "", "")'
+    )
+    limits = (
+        " Requires cardinality.per_entity.device and server verdicts. Retention, "
+        "collection gaps and the 50-name cap can hide observations."
+    )
+    panels = []
+    for window in ("7d", "30d"):
+        name = panel(
+            f"Posture coverage and compliance ({window})",
+            "timeseries",
+            [
+                prom_t(
+                    trend,
+                    "{{tailscale_tailnet}} {{tailscale2otel_provider}} {{tailscale_posture_name}} {{measure}}",
+                )
+            ],
+            unit="percentunit",
+            min_=0,
+            max_=1,
+            options=ts_opts(),
+            custom=ts_custom(fill=0),
+            desc="For each check, coverage is devices with a verdict divided by all selected "
+            "devices reporting online or offline in the last ten minutes. This inventory is "
+            "the eligible population because policy applicability is unknown. Compliance is "
+            "passes divided by evaluated devices only. No evaluations leave a gap. "
+            "An absolute dashboard range overrides this trend window." + limits,
+            time_from=window,
+            late=True,
+        )
+        panels.append((name, 12, 8))
+
+    # Compare adjacent, non-overlapping buckets before summing. changes() over
+    # the whole week would join observations across disappearances.
+    delta = f"({current}) - ({evaluated(' offset 10m')})"
+    for title, sign in (("New failures", -1), ("Recoveries", 1)):
+        events = f"sum by ({check}) ({delta} == bool {sign})"
+        ranked = f"sort_desc(sum_over_time(({events})[7d:10m]) > 0)"
+        name = panel(
+            f"{title} by posture (7d)",
+            "table",
+            [prom_t(ranked, instant=True, fmt="table")],
+            transformations=[
+                organize(
+                    exclude=infra, rename={"Value": title, "tailscale_posture_name": "Posture"}
+                )
+            ],
+            unit="short",
+            desc="Checks ranked by observed transitions in the seven days ending at the "
+            "dashboard end. Compares each device's last verdict in adjacent ten-minute "
+            "buckets. First sightings, steady verdicts and gaps do not count. Changes "
+            "inside a bucket can be missed. Only positive counts appear." + limits,
+            late=True,
+        )
+        panels.append((name, 12, 7))
+
+    duration = f"sort_desc(sum_over_time((1 - ({current}))[7d:10m]) * 600 > 0)"
+    name = panel(
+        "Time failing by device and posture (7d)",
+        "table",
+        [prom_t(duration, instant=True, fmt="table")],
+        transformations=[
+            organize(
+                exclude=infra,
+                rename={
+                    "host_name": "Host",
+                    "tailscale_posture_name": "Posture",
+                    "Value": "Time failing",
+                },
+            )
+        ],
+        overrides=[host_drilldown()],
+        unit="s",
+        desc="Estimated total time failing in the seven days ending at the dashboard end. "
+        "Each ten-minute bucket ending in an observed failure contributes ten minutes, "
+        "including separate episodes. Missing buckets contribute nothing. Only devices "
+        "with observed failures appear." + limits,
+        late=True,
+    )
+    panels.append((name, 24, 8))
+    return row("Posture history", panels, hide_when=["pii_perdevice"])
 
 
 def tab_devices_posture(scope):
@@ -432,6 +531,7 @@ def tab_devices_posture(scope):
     return [
         row("Server posture assertion changes", status_logs, hide_when=["pii_perdevice"]),
         row("Server-evaluated posture failures", status_rollups),
+        posture_history(_infra),
         row("Server-evaluated device verdicts", status_devices, hide_when=["pii_perdevice"]),
         autogrid_row("Device security flags", secflags, present="has_device_flags"),
         # Deliberate asymmetry (a 6-wide stat beside an 18-wide timeseries, then a
