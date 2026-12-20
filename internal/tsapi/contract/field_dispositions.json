@@ -859,6 +859,12 @@
     },
     {
       "op": "listServices",
+      "path": "ID",
+      "type": "tsapi.VIPService",
+      "disposition": "emitted"
+    },
+    {
+      "op": "listServices",
       "path": "Name",
       "type": "tsapi.VIPService",
       "disposition": "emitted"

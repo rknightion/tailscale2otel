@@ -48,7 +48,7 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 
 | surface | signals | visualized | alertable | recorded | drives a variable |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| operational | 272 | 271 | 68 | 11 | 47 |
+| operational | 273 | 272 | 68 | 11 | 48 |
 | self_obs | 106 | 106 | 44 | 9 | 10 |
 
 ## Operational signals
@@ -80,6 +80,7 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale.pam.session` | log_event | `event_name="tailscale.pam.session"` | visualized |  |
 | `tailscale.pam.snapshot` | log_event | `event_name="tailscale.pam.snapshot"` | visualized |  |
 | `tailscale.posture_integrations.snapshot` | log_event | `event_name="tailscale.posture_integrations.snapshot"` | visualized |  |
+| `tailscale.service.renamed` | log_event | `event_name="tailscale.service.renamed"` | visualized, drives_a_variable |  |
 | `tailscale.settings.snapshot` | log_event | `event_name="tailscale.settings.snapshot"` | visualized |  |
 | `tailscale.user_invite.no_longer_open` | log_event | `event_name="tailscale.user_invite.no_longer_open"` | visualized |  |
 | `tailscale.user_invite.observed` | log_event | `event_name="tailscale.user_invite.observed"` | visualized |  |

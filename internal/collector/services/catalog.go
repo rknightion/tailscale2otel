@@ -85,5 +85,13 @@ func Catalog() []metricdoc.Metric {
 	return []metricdoc.Metric{docCount, docByTag, docPorts, docHosts, docHostInfo, docHostCount, docEligible, docValidUntil}
 }
 
-// LogCatalog returns the log events this package emits (none).
-func LogCatalog() []metricdoc.LogEvent { return nil }
+var docRename = metricdoc.LogEvent{
+	Name:        "tailscale.service.renamed",
+	Severity:    "INFO",
+	Description: "A successful service list showed a new name for the same tailnet-local ID. The first poll after restart sets the baseline. Requires `cardinality.per_entity.service`. The ID and both names follow `pii_filter.service_addrs`. In Grafana Audit Trail, select service renamed and filter by ID within one tailnet to follow successive names.",
+	Attributes:  []string{attrServiceID, attrPreviousName, attrName},
+	Group:       groupServices,
+}
+
+// LogCatalog returns the log events this package emits.
+func LogCatalog() []metricdoc.LogEvent { return []metricdoc.LogEvent{docRename} }

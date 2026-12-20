@@ -278,7 +278,8 @@ def tab_policy_integrations(scope):
                     ),
                 ],
                 desc="Merged view: hosts + port-rule count per VIP service. "
-                "These historical buckets can overlap after changes. Use VIP service host availability for redundancy.",
+                "These historical buckets can overlap after changes. Use VIP service host availability for redundancy. "
+                "To trace renames, select service renamed in Audit Trail and filter by service ID.",
             ),
             24,
             7,

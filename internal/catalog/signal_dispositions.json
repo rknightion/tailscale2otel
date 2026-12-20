@@ -238,6 +238,15 @@
     },
     {
       "kind": "log_event",
+      "name": "tailscale.service.renamed",
+      "surface": "operational",
+      "dispositions": [
+        "visualized",
+        "drives_a_variable"
+      ]
+    },
+    {
+      "kind": "log_event",
       "name": "tailscale.settings.snapshot",
       "surface": "operational",
       "dispositions": [

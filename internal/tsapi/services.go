@@ -17,6 +17,7 @@ import (
 // the derived service name may be. This VIPService type and the Services()
 // decode path are unaffected and still never see addrs.
 type VIPService struct {
+	ID          string // Stable within a tailnet across renames. Older responses may omit it.
 	Name        string
 	DisplayName string
 	Ports       []string
@@ -36,6 +37,7 @@ type vipServicesResponse struct {
 }
 
 type vipService struct {
+	ID          string   `json:"id"`
 	Name        string   `json:"name"`
 	DisplayName string   `json:"displayName"`
 	Ports       []string `json:"ports"`

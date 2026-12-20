@@ -17450,7 +17450,7 @@
         "spec": {
           "id": 186,
           "title": "Log stream \u2014 $log_event",
-          "description": "Pick an event type with the Log event variable; filter with Log filter.",
+          "description": "Pick an event type with the Log event variable; filter with Log filter. For service renamed, select one tailnet and filter by either name, then by the stable ID to follow further renames. Service privacy settings can hide these fields.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -17469,7 +17469,7 @@
                         "name": "${ds_loki}"
                       },
                       "spec": {
-                        "expr": "{service_name=\"tailscale2otel\"} | tailscale_tailnet=~\"$tailnet\" | tailscale2otel_provider=~\"$provider\" | event_name=~`$log_event` |~ `$log_filter`",
+                        "expr": "{service_name=\"tailscale2otel\"} | tailscale_tailnet=~\"$tailnet\" | tailscale2otel_provider=~\"$provider\" | event_name=~`$log_event` | line_format `{{ __line__ }}{{ if eq .event_name \"tailscale.service.renamed\" }} {{ .tailscale_service_id }} {{ .tailscale_service_previous_name }} -> {{ .tailscale_service_name }}{{ end }}` |~ `$log_filter`",
                         "queryType": "range",
                         "maxLines": 300,
                         "legendFormat": ""
@@ -27635,7 +27635,7 @@
         "spec": {
           "id": 311,
           "title": "VIP service health",
-          "description": "Merged view: hosts + port-rule count per VIP service. These historical buckets can overlap after changes. Use VIP service host availability for redundancy.",
+          "description": "Merged view: hosts + port-rule count per VIP service. These historical buckets can overlap after changes. Use VIP service host availability for redundancy. To trace renames, select service renamed in Audit Trail and filter by service ID.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -36216,7 +36216,7 @@
                             "spec": {
                               "name": "log_event",
                               "label": "Log event",
-                              "query": "All : .+, audit : tailscale.config.audit, flow : tailscale.network.flow, posture : tailscale.device.posture, key expiring : tailscale.key.expiring, webhook : tailscale.webhook.*",
+                              "query": "All : .+, audit : tailscale.config.audit, service renamed : tailscale.service.renamed, flow : tailscale.network.flow, posture : tailscale.device.posture, key expiring : tailscale.key.expiring, webhook : tailscale.webhook.*",
                               "current": {
                                 "text": "All",
                                 "value": ".+"
@@ -36231,6 +36231,11 @@
                                   "selected": false,
                                   "text": "audit",
                                   "value": "tailscale.config.audit"
+                                },
+                                {
+                                  "selected": false,
+                                  "text": "service renamed",
+                                  "value": "tailscale.service.renamed"
                                 },
                                 {
                                   "selected": false,
