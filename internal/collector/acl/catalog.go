@@ -15,6 +15,8 @@ import (
 // documented in prose.
 const groupACL = "ACL"
 
+const attrSharingKind = "tailscale.acl.sharing_kind"
+
 // Risk metric source names (see risk.go for emission logic).
 const (
 	metricWildcardRules = "tailscale.acl.wildcard_rules"
@@ -100,6 +102,14 @@ var (
 		Unit:        semconv.UnitBytes,
 		Instrument:  metricdoc.Gauge,
 		Description: "Size of the current ACL policy document, in bytes.",
+		Group:       groupACL,
+	}
+	docACLSharing = metricdoc.Metric{
+		Name:        "tailscale.acl.sharing",
+		Unit:        semconv.UnitDimensionless,
+		Instrument:  metricdoc.Gauge,
+		Description: "Counts of grants referencing configured external tailnets and distinct peers added or removed since the previous successful policy read (a **count**, despite `_ratio`).",
+		Attributes:  []string{attrSharingKind},
 		Group:       groupACL,
 	}
 	docACLRules = metricdoc.Metric{
@@ -220,7 +230,7 @@ var (
 // Catalog returns the metrics this package emits, for the doc generator.
 func Catalog() []metricdoc.Metric {
 	return []metricdoc.Metric{
-		docACLLastChanged, docACLLastAuditChange, docACLSize, docACLRules,
+		docACLLastChanged, docACLLastAuditChange, docACLSize, docACLRules, docACLSharing,
 		docACLWildcardRules, docACLUnrestricted, docACLAutoApprovers,
 		docACLSSHWildcard, docACLPostureGated,
 		docACLValidationOK, docACLValidationErrors, docACLValidationWarnings, docACLValidationTestFailures,

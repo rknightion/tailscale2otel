@@ -196,7 +196,9 @@ var nonIdentifier = map[string]bool{
 	"tailscale.dns.resolver.kind":       true, "tailscale.dns.resolver.use_with_exit_node": true,
 	"tailscale.acl.section": true, "tailscale.acl.position": true, "tailscale.acl.autoapprover_kind": true,
 	"tailscale.acl.etag": true, "tailscale.acl.risk_class": true,
-	"tailscale.key.type": true, "tailscale.key.auth_kind": true, "tailscale.key.revoked": true,
+	// The ACL collector emits only external_grants, peers_added and peers_removed.
+	"tailscale.acl.sharing_kind": true,
+	"tailscale.key.type":         true, "tailscale.key.auth_kind": true, "tailscale.key.revoked": true,
 	"tailscale.key.invalid": true, "tailscale.key.expires_in_seconds": true,
 	"tailscale.user.role": true, "tailscale.user.status": true, "tailscale.user.type": true,
 	"tailscale.user_invite.role": true, "tailscale.user_invite.accepted": true,

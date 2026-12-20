@@ -390,7 +390,7 @@ class RuleShapeTest(unittest.TestCase):
                 seen.add(uid)
 
     def test_rule_counts_are_as_documented(self):
-        self.assertEqual(124, len(alert_rules()))
+        self.assertEqual(125, len(alert_rules()))
         self.assertEqual(23, len(recording_rules()))
 
     def test_readme_policy_counts_match_the_catalogue(self):
@@ -644,6 +644,25 @@ class CoordinationNoStandbyAlertTest(unittest.TestCase):
 
 
 class MemoryLimitCurrentQueryTest(unittest.TestCase):
+    def test_external_peer_addition_matches_provider_scoped_prometheus_rule(self):
+        spec = json.loads((MANIFEST_DIR / "ts2o-acl-peer-added.json").read_text())["spec"]
+        nodes = spec["expressions"]
+        query = nodes["A"]
+        self.assertTrue(query["model"]["instant"])
+        self.assertFalse(query["model"]["range"])
+        self.assertEqual("0s", query["relativeTimeRange"]["to"])
+        self.assertEqual("last", nodes["B"]["model"]["reducer"])
+        self.assertEqual(
+            {"type": "gt", "params": [0]}, nodes["C"]["model"]["conditions"][0]["evaluator"]
+        )
+        self.assertEqual("0s", spec["for"])
+        self.assertTrue(spec["paused"])
+        expr = f"({query['model']['expr']}) > 0"
+        self.assertIn(
+            f'- alert: "ExternalTailnetAdded"\n        expr: {json.dumps(expr)}\n        for: "0s"',
+            PROM_RULES.read_text(),
+        )
+
     def test_admin_timeout_uses_current_value_and_inclusive_maximum(self):
         query = rules.rules_by_uid()["ts2o-admin-console-timeout"]["expressions"]["A"]
         self.assertEqual("0s", query["relativeTimeRange"]["to"])
@@ -663,6 +682,7 @@ class MemoryLimitCurrentQueryTest(unittest.TestCase):
         self.assertEqual("last", memory["expressions"]["B"]["model"]["reducer"])
         self.assertEqual("Ok", memory["noDataState"])
         paused = {
+            "ts2o-acl-peer-added",
             "ts2o-vip-service-no-hosts",
             "ts2o-vip-service-no-ha",
             "ts2o-admin-console-timeout",

@@ -24013,7 +24013,7 @@
         "spec": {
           "id": 267,
           "title": "ACL rules by section",
-          "description": "Rule count per top-level policy section (acls, grants, ssh, nodeAttrs, tagOwners, ...). Structure of the policy, not a verdict on it.",
+          "description": "Maximum count per section across selected tailnets. externalTailnets counts definitions. external_grants counts grants with an external source. peers_added and peers_removed compare consecutive successful polls. A replacement moves both. Select one tailnet to investigate. These local declarations cannot confirm effective access.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -24032,7 +24032,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "max by (tailscale_acl_section) (last_over_time(tailscale_acl_rules_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]))",
+                        "expr": "max by (tailscale_acl_section) (last_over_time(tailscale_acl_rules_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]) or label_replace(last_over_time(tailscale_acl_sharing_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]), \"tailscale_acl_section\", \"$1\", \"tailscale_acl_sharing_kind\", \"(.+)\"))",
                         "instant": false,
                         "range": true,
                         "legendFormat": "{{tailscale_acl_section}}",
@@ -24048,20 +24048,28 @@
           },
           "vizConfig": {
             "kind": "VizConfig",
-            "group": "bargauge",
+            "group": "timeseries",
             "version": "12.1.0",
             "spec": {
               "options": {
-                "reduceOptions": {
-                  "calcs": [
-                    "lastNotNull"
-                  ],
-                  "fields": "",
-                  "values": false
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true,
+                  "calcs": []
                 },
-                "orientation": "horizontal",
-                "displayMode": "gradient",
-                "showUnfilled": true
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                },
+                "annotations": {
+                  "lines": {
+                    "width": 0
+                  },
+                  "regions": {
+                    "opacity": 0
+                  }
+                }
               },
               "fieldConfig": {
                 "defaults": {
