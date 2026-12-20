@@ -3,7 +3,7 @@ module github.com/rknightion/tailscale2otel/v5
 go 1.27.5
 
 require (
-	github.com/go-viper/mapstructure/v2 v2.5.0
+	github.com/go-viper/mapstructure/v2 v2.6.0
 	github.com/grafana/otel-profiling-go v0.7.0
 	github.com/grafana/pyroscope-go v1.5.0
 	github.com/klauspost/compress v1.21.0
