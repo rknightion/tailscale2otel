@@ -579,7 +579,6 @@ def tab_devices_connectivity(scope):
                 ],
                 options=ts_opts(),
                 custom={**ts_custom(fill=0), "lineInterpolation": "stepAfter", "spanNulls": False},
-                decimals=0,
                 mappings=[{"type": "value", "options": {"-1": {"text": "Unknown"}}}],
                 desc="Effective counts online advertisers approved for this exact CIDR. "
                 "One has no backup, zero has no eligible router, -1 means incomplete data. "

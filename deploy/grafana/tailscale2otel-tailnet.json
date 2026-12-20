@@ -9748,7 +9748,6 @@
               },
               "fieldConfig": {
                 "defaults": {
-                  "decimals": 0,
                   "mappings": [
                     {
                       "type": "value",
