@@ -2237,6 +2237,27 @@ def groups():
             panel="Flow logging",
         ),
         alert(
+            "ts2o-admin-console-timeout",
+            "Admin console timeout outside policy",
+            "(tailscale_setting_admin_console_session_timeout_seconds == bool 0) + "
+            "(tailscale_setting_admin_console_session_timeout_seconds > bool 10800)",
+            "gt",
+            0,
+            "10m",
+            "warning",
+            "Admin console inactivity timeout disabled or above policy for {{ $labels.tailscale_tailnet }}",
+            "Set the maximum in query A to your organisation's limit in seconds before enabling. "
+            "The example allows up to three hours. Zero disables the timeout. Missing settings "
+            "produce no alert.",
+            domain="security",
+            hygiene=True,
+            paused=True,
+            instant=True,
+            policy="optional",
+            runbook="tailnet-settings-drift",
+            panel="Admin console inactivity timeout",
+        ),
+        alert(
             "ts2o-device-approval-disabled",
             "Device approval disabled",
             'min(tailscale_setting_enabled_ratio{tailscale_setting_name="devices_approval"})',
@@ -3582,6 +3603,9 @@ def _baseline_decide(rule):
 # SMALL, and each reason a real justification — test_rules.py asserts a `why`
 # length, and add others here only with one.
 STRICT_EXCEPTIONS = {
+    "ts2o-admin-console-timeout": (
+        "The maximum inactivity period depends on local policy. Set it before enabling this rule."
+    ),
     "ts2o-api-rate-limit-wait-high": (
         "the rule's own description says its 5s threshold IS A PLACEHOLDER pending a real "
         "per-site baseline; enabling it blind pages on a busy tailnet's normal "

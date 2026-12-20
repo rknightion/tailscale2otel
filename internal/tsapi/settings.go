@@ -9,9 +9,11 @@ import (
 // /api/v2/tailnet/{tailnet}/settings. It is decoded directly (not via the
 // official tsclient type, which cannot preserve nullable settings).
 type TailnetSettings struct {
-	DevicesApprovalOn      bool `json:"devicesApprovalOn"`
-	DevicesAutoUpdatesOn   bool `json:"devicesAutoUpdatesOn"`
-	DevicesKeyDurationDays int  `json:"devicesKeyDurationDays"`
+	// A nil timeout is unavailable. Only an explicit zero disables it.
+	AdminConsoleSessionTimeoutMinutes *int `json:"adminConsoleSessionTimeoutMinutes"`
+	DevicesApprovalOn                 bool `json:"devicesApprovalOn"`
+	DevicesAutoUpdatesOn              bool `json:"devicesAutoUpdatesOn"`
+	DevicesKeyDurationDays            int  `json:"devicesKeyDurationDays"`
 
 	UsersApprovalOn bool `json:"usersApprovalOn"`
 	// UsersRoleAllowedToJoinExternalTailnets is a bounded enum (e.g. "none",

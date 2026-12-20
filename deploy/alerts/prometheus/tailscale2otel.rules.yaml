@@ -791,6 +791,17 @@ groups:
         annotations:
           summary: "Tailnet network flow logging is disabled"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#tailnet-settings-drift"
+      - alert: "AdminConsoleTimeoutOutsidePolicy"
+        expr: "((tailscale_setting_admin_console_session_timeout_seconds == bool 0) + (tailscale_setting_admin_console_session_timeout_seconds > bool 10800)) > 0"
+        for: "10m"
+        labels:
+          severity: "warning"
+          service: "tailscale2otel"
+          domain: "security"
+          skipinvestigation: "true"
+        annotations:
+          summary: "Admin console inactivity timeout disabled or above policy for {{ $labels.tailscale_tailnet }}"
+          runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#tailnet-settings-drift"
       - alert: "DeviceApprovalDisabled"
         expr: "(min(tailscale_setting_enabled_ratio{tailscale_setting_name=\"devices_approval\"})) < 1"
         for: "30m"

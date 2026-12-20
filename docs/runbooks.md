@@ -694,6 +694,17 @@ this as part of reviewing a Tailscale upgrade, not as an incident.
 
 ## Tailnet settings drift {#tailnet-settings-drift}
 
+**Admin console timeout.** In DNS & Settings, check the
+[admin console inactivity timeout](https://tailscale.com/docs/account/admin-console-session-timeout).
+The gauge reports seconds. Zero means disabled. A missing or null field gives no point.
+Enable `collectors.settings.snapshot_enabled` to track changes and removals in
+`tailscale.settings.snapshot`. The JSON field `adminConsoleSessionTimeoutMinutes` retains minutes.
+
+Before enabling `ts2o-admin-console-timeout`, replace `10800` in Grafana query A with your
+maximum in seconds. The rule fires after ten minutes at zero or strictly above that limit.
+An exact match is allowed. Grafana ships it paused in every profile. Prometheus evaluates
+all loaded rules, so adjust the same limit in a local copy or omit this rule before loading.
+
 **Rules:** `ts2o-flow-logging-disabled`, `ts2o-device-approval-disabled`,
 `ts2o-logstream-config-changed`, `ts2o-contact-unverified`
 

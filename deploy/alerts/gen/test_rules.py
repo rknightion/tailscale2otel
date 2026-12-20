@@ -390,7 +390,7 @@ class RuleShapeTest(unittest.TestCase):
                 seen.add(uid)
 
     def test_rule_counts_are_as_documented(self):
-        self.assertEqual(118, len(alert_rules()))
+        self.assertEqual(119, len(alert_rules()))
         self.assertEqual(23, len(recording_rules()))
 
     def test_readme_policy_counts_match_the_catalogue(self):
@@ -654,7 +654,20 @@ class MemoryLimitCurrentQueryTest(unittest.TestCase):
         self.assertEqual("last", memory["expressions"]["B"]["model"]["reducer"])
         self.assertEqual("Ok", memory["noDataState"])
         for uid, rule in by_uid.items():
-            if uid != memory["uid"]:
+            if uid == "ts2o-admin-console-timeout":
+                # A range reducer could keep firing on a removed setting.
+                query = rule["expressions"]["A"]
+                self.assertTrue(query["model"]["instant"])
+                self.assertFalse(query["model"]["range"])
+                self.assertEqual("0s", query["relativeTimeRange"]["to"])
+                self.assertEqual("Ok", rule["noDataState"])
+                self.assertTrue(rule["paused"])
+                self.assertEqual(
+                    "(tailscale_setting_admin_console_session_timeout_seconds == bool 0) + "
+                    "(tailscale_setting_admin_console_session_timeout_seconds > bool 10800)",
+                    query["model"]["expr"],
+                )
+            elif uid != memory["uid"]:
                 with self.subTest(uid=uid):
                     self.assertFalse(rule["expressions"]["A"]["model"]["instant"])
                     self.assertTrue(rule["expressions"]["A"]["model"]["range"])
@@ -1386,12 +1399,17 @@ class InstallableProfilesTest(unittest.TestCase):
             with self.subTest(uid=uid):
                 self.assertGreater(len(why), 30, why)
 
-    def test_strict_exceptions_are_exactly_the_documented_three(self):
+    def test_strict_exceptions_are_exactly_the_documented_four(self):
         # Membership is an exact set with a written reason per member, same
         # discipline as COVERAGE_CRITICAL above — adding or removing one is a
         # deliberate act, not a silent drift.
         self.assertEqual(
-            {"ts2o-api-rate-limit-wait-high", "ts2o-ingest-data-stale", "ts2o-export-volume-high"},
+            {
+                "ts2o-api-rate-limit-wait-high",
+                "ts2o-ingest-data-stale",
+                "ts2o-export-volume-high",
+                "ts2o-admin-console-timeout",
+            },
             set(rules.STRICT_EXCEPTIONS),
         )
 

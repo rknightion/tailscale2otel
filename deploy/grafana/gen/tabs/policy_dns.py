@@ -23,6 +23,7 @@ from builder import (
     prom_t,
     row,
     stat_opts,
+    vmap,
 )
 from maps import BOOL_NEUTRAL
 
@@ -81,40 +82,24 @@ def tab_policy_dns(scope):
         ),
         (
             panel(
-                "Nameservers",
+                "Nameservers and search paths",
                 "stat",
                 [
                     prom_t(
-                        "max({})".format(
-                            lot(sel("tailscale_dns_nameservers_count_ratio"), WIN_SLOW)
-                        )
+                        'label_replace(max({}), "setting", "Nameservers", "", "") or '
+                        'label_replace(max({}), "setting", "Search paths", "", "")'.format(
+                            lot(sel("tailscale_dns_nameservers_count_ratio"), WIN_SLOW),
+                            lot(sel("tailscale_dns_search_paths_count_ratio"), WIN_SLOW),
+                        ),
+                        "{{setting}}",
                     )
                 ],
                 unit="short",
-                options=stat_opts(),
-                desc="Global nameservers configured for the tailnet. Zero means devices keep "
-                "their local resolvers.",
+                options=stat_opts(text="value_and_name"),
+                desc="Global nameservers and search domains appended to unqualified names. "
+                "Zero nameservers keeps local resolvers. Each search domain adds a resolution attempt.",
             ),
-            6,
-            5,
-        ),
-        (
-            panel(
-                "Search paths",
-                "stat",
-                [
-                    prom_t(
-                        "max({})".format(
-                            lot(sel("tailscale_dns_search_paths_count_ratio"), WIN_SLOW)
-                        )
-                    )
-                ],
-                unit="short",
-                options=stat_opts(),
-                desc="Search domains appended to unqualified names on every device. Each one "
-                "adds a resolution attempt, so a long list slows first-lookup latency.",
-            ),
-            6,
+            12,
             5,
         ),
         (
@@ -355,6 +340,27 @@ def tab_policy_dns(scope):
                 "regional-routing-failover, or magicroute. Future values appear as unknown. "
                 "MagicRoute is distinct from DERP-region routing. This is configuration, "
                 "not a health verdict; absent mode is not inferred from the legacy boolean.",
+            ),
+            6,
+            5,
+        ),
+        (
+            panel(
+                "Admin console inactivity timeout",
+                "stat",
+                [
+                    prom_t(
+                        sel("tailscale_setting_admin_console_session_timeout_seconds"),
+                        "{{tailscale_tailnet}} / {{tailscale2otel_provider}}",
+                        instant=True,
+                    )
+                ],
+                unit="s",
+                mappings=vmap({"0": {"text": "Disabled", "index": 0}}),
+                options=stat_opts(text="value_and_name"),
+                novalue="Unknown. Requires the settings collector and a provider exposing the timeout.",
+                desc="Time before an inactive admin console session expires. Only an explicit "
+                "zero means disabled. Missing or inaccessible settings are unknown.",
             ),
             6,
             5,
