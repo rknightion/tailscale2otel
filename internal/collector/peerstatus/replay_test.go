@@ -10,6 +10,7 @@ import (
 	"maps"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -170,18 +171,18 @@ func TestPeerStatusReplay(t *testing.T) {
 	}
 
 	synctest.Test(t, func(t *testing.T) {
-		reads := 0
+		var reads atomic.Int64
 		client := &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
 			if req.Method != http.MethodGet || req.URL.RequestURI() != "/localapi/v0/status" || req.Body != nil {
 				t.Error("expected a read-only LocalAPI status request with peers")
 				return nil, errors.New("unexpected status request")
 			}
-			if reads >= len(fixtures) {
+			read := reads.Add(1)
+			if read > int64(len(fixtures)) {
 				t.Error("unexpected additional local status read")
 				return nil, errors.New("replay exhausted")
 			}
-			frame := fixtures[reads]
-			reads++
+			frame := fixtures[read-1]
 			return &http.Response{
 				StatusCode: frame.code,
 				Body:       io.NopCloser(strings.NewReader(frame.body)),
@@ -198,7 +199,8 @@ func TestPeerStatusReplay(t *testing.T) {
 			collector.WithStaggerWindow(0))
 		ctx, cancel := context.WithCancel(t.Context())
 		defer cancel()
-		go func() { _ = scheduler.Run(ctx, registry) }()
+		done := make(chan error, 1)
+		go func() { done <- scheduler.Run(ctx, registry) }()
 
 		for i, frame := range fixtures {
 			if i == 0 {
@@ -206,8 +208,8 @@ func TestPeerStatusReplay(t *testing.T) {
 			} else {
 				synctest.Sleep(interval)
 			}
-			if reads != i+1 {
-				t.Fatalf("%s: status reads = %d, want %d", frame.name, reads, i+1)
+			if read := reads.Load(); read != int64(i+1) {
+				t.Fatalf("%s: status reads = %d, want %d", frame.name, read, i+1)
 			}
 			success := rec.MetricPoints(collector.MetricScrapeSuccess)
 			wantSuccess := 0.0
@@ -241,6 +243,13 @@ func TestPeerStatusReplay(t *testing.T) {
 			if coverage := fraction(known, known+got["unknown"]); coverage != frame.knownCoverage {
 				t.Errorf("%s: known coverage = %+v, want %+v", frame.name, coverage, frame.knownCoverage)
 			}
+		}
+		cancel()
+		if err := <-done; !errors.Is(err, context.Canceled) {
+			t.Errorf("scheduler returned %v after cancellation, want context.Canceled", err)
+		}
+		if read := reads.Load(); read != int64(len(fixtures)) {
+			t.Errorf("total status reads after shutdown = %d, want %d", read, len(fixtures))
 		}
 		if len(rec.LogRecords()) != 0 || strings.Contains(diagnostics.String(), "synthetic-private-detail") {
 			t.Error("status payload leaked to logs")
