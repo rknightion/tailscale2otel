@@ -1,4 +1,4 @@
-"""Regression tests for the scoped Grafana deployment reachability check."""
+"""Regression tests for Grafana deployment reachability and rule comparison."""
 
 import io
 import json
@@ -71,6 +71,7 @@ class ReachabilityTest(unittest.TestCase):
         )
 
     def test_resource_pulls_use_selected_context(self):
+        context = "test-stack"
         calls = []
 
         def fake_run(cmd, cwd=None):
@@ -81,13 +82,14 @@ class ReachabilityTest(unittest.TestCase):
             tempfile.TemporaryDirectory() as workdir,
             mock.patch.object(verifier, "run", side_effect=fake_run),
         ):
-            self.assertEqual(verifier.pull_deployed(workdir, "m7kni"), {})
+            self.assertEqual(verifier.pull_deployed(workdir, context), {})
 
+        pull = ["gcx", "--context", context, "resources", "pull"]
         self.assertEqual(
             calls,
             [
-                (["gcx", "--context", "m7kni", "resources", "pull", "alertrules"], workdir),
-                (["gcx", "--context", "m7kni", "resources", "pull", "recordingrules"], workdir),
+                ([*pull, "alertrules.v0alpha1.rules.alerting.grafana.app"], workdir),
+                ([*pull, "recordingrules.v0alpha1.rules.alerting.grafana.app"], workdir),
             ],
         )
 
