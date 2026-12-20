@@ -2095,6 +2095,16 @@
     },
     {
       "kind": "metric",
+      "name": "tailscale.setting.admin_console_session_timeout",
+      "prom_name": "tailscale_setting_admin_console_session_timeout_seconds",
+      "surface": "operational",
+      "dispositions": [
+        "visualized",
+        "alertable"
+      ]
+    },
+    {
+      "kind": "metric",
       "name": "tailscale.setting.devices_key_duration",
       "prom_name": "tailscale_setting_devices_key_duration_days",
       "surface": "operational",

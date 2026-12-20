@@ -24728,8 +24728,8 @@
         "kind": "Panel",
         "spec": {
           "id": 276,
-          "title": "Nameservers",
-          "description": "Global nameservers configured for the tailnet. Zero means devices keep their local resolvers.",
+          "title": "Nameservers and search paths",
+          "description": "Global nameservers and search domains appended to unqualified names. Zero nameservers keeps local resolvers. Each search domain adds a resolution attempt.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -24748,10 +24748,10 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "max(last_over_time(tailscale_dns_nameservers_count_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]))",
+                        "expr": "label_replace(max(last_over_time(tailscale_dns_nameservers_count_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h])), \"setting\", \"Nameservers\", \"\", \"\") or label_replace(max(last_over_time(tailscale_dns_search_paths_count_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h])), \"setting\", \"Search paths\", \"\", \"\")",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "",
+                        "legendFormat": "{{setting}}",
                         "format": "time_series"
                       }
                     }
@@ -24777,7 +24777,7 @@
                 },
                 "colorMode": "none",
                 "graphMode": "none",
-                "textMode": "auto",
+                "textMode": "value_and_name",
                 "justifyMode": "auto"
               },
               "fieldConfig": {
@@ -24794,72 +24794,6 @@
         "kind": "Panel",
         "spec": {
           "id": 277,
-          "title": "Search paths",
-          "description": "Search domains appended to unqualified names on every device. Each one adds a resolution attempt, so a long list slows first-lookup latency.",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "A",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "version": "v0",
-                      "group": "",
-                      "datasource": {
-                        "name": "${ds_prometheus}"
-                      },
-                      "spec": {
-                        "expr": "max(last_over_time(tailscale_dns_search_paths_count_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]))",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "",
-                        "format": "time_series"
-                      }
-                    }
-                  }
-                }
-              ],
-              "queryOptions": {},
-              "transformations": []
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "stat",
-            "version": "12.1.0",
-            "spec": {
-              "options": {
-                "reduceOptions": {
-                  "calcs": [
-                    "lastNotNull"
-                  ],
-                  "fields": "",
-                  "values": false
-                },
-                "colorMode": "none",
-                "graphMode": "none",
-                "textMode": "auto",
-                "justifyMode": "auto"
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "unit": "short"
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      },
-      "panel-278": {
-        "kind": "Panel",
-        "spec": {
-          "id": 278,
           "title": "Split-DNS zones",
           "description": "Zones routed to a specific resolver rather than the global nameservers. The per-zone resolver addresses are in the Resolvers table below.",
           "links": [],
@@ -24922,10 +24856,10 @@
           }
         }
       },
-      "panel-279": {
+      "panel-278": {
         "kind": "Panel",
         "spec": {
-          "id": 279,
+          "id": 278,
           "title": "Override local DNS",
           "description": "Whether the tailnet's nameservers replace each device's local resolvers outright, rather than being added alongside them.",
           "links": [],
@@ -25005,10 +24939,10 @@
           }
         }
       },
-      "panel-280": {
+      "panel-279": {
         "kind": "Panel",
         "spec": {
-          "id": 280,
+          "id": 279,
           "title": "Exit-node resolvers",
           "description": "Configured resolvers marked usable while a device is routing through an exit node.",
           "links": [],
@@ -25071,10 +25005,10 @@
           }
         }
       },
-      "panel-281": {
+      "panel-280": {
         "kind": "Panel",
         "spec": {
-          "id": 281,
+          "id": 280,
           "title": "Search domains",
           "description": "The individual search domains behind the Search paths count, one bar each \u2014 the fastest way to spot a stale or duplicated entry.",
           "links": [],
@@ -25152,10 +25086,10 @@
           }
         }
       },
-      "panel-282": {
+      "panel-281": {
         "kind": "Panel",
         "spec": {
-          "id": 282,
+          "id": 281,
           "title": "Resolvers",
           "description": "DNS resolver configuration: each resolver's address, kind (global or split-DNS) and whether it stays in use behind an exit node. FIX-3: no domain label on the live wire, so a split-DNS resolver is identified by address rather than by the zone it serves.",
           "links": [],
@@ -25251,10 +25185,10 @@
           }
         }
       },
-      "panel-283": {
+      "panel-282": {
         "kind": "Panel",
         "spec": {
-          "id": 283,
+          "id": 282,
           "title": "Tailnet settings",
           "description": "Per-setting enabled (1) / disabled (0). Regional routing includes in-region failover, but not MagicRoute. Unknown route-selection modes or null legacy values leave regional_routing absent rather than manufacturing a zero.",
           "links": [],
@@ -25350,10 +25284,10 @@
           }
         }
       },
-      "panel-284": {
+      "panel-283": {
         "kind": "Panel",
         "spec": {
-          "id": 284,
+          "id": 283,
           "title": "Device key duration",
           "description": "How long a device key stays valid before the device must re-authenticate. The tailnet-wide default; individual devices may have key expiry turned off, which the Fleet view reports.",
           "links": [],
@@ -25416,10 +25350,10 @@
           }
         }
       },
-      "panel-285": {
+      "panel-284": {
         "kind": "Panel",
         "spec": {
-          "id": 285,
+          "id": 284,
           "title": "Tailnet features",
           "description": "Per-feature enabled (1) / disabled (0).",
           "links": [],
@@ -25515,10 +25449,10 @@
           }
         }
       },
-      "panel-286": {
+      "panel-285": {
         "kind": "Panel",
         "spec": {
-          "id": 286,
+          "id": 285,
           "title": "External-tailnets role",
           "description": "Role granted to users joining from external tailnets. Values: none / member / admin. This is configuration, not a health verdict.",
           "links": [],
@@ -25595,10 +25529,10 @@
           }
         }
       },
-      "panel-287": {
+      "panel-286": {
         "kind": "Panel",
         "spec": {
-          "id": 287,
+          "id": 286,
           "title": "Route-selection mode",
           "description": "Historical observations from the last two hours, not a current-state inventory. A mode change can show prior and current modes together; loss of current mode support can show only a prior mode. The mode gauge clears obsolete runtime series, but stored history retains earlier observations. Tailnet routing algorithm: active-passive-failover, regional-routing, regional-routing-failover, or magicroute. Future values appear as unknown. MagicRoute is distinct from DERP-region routing. This is configuration, not a health verdict; absent mode is not inferred from the legacy boolean.",
           "links": [],
@@ -25685,6 +25619,84 @@
                     ]
                   }
                 ]
+              }
+            }
+          }
+        }
+      },
+      "panel-287": {
+        "kind": "Panel",
+        "spec": {
+          "id": 287,
+          "title": "Admin console inactivity timeout",
+          "description": "Time before an inactive admin console session expires. Only an explicit zero means disabled. Missing or inaccessible settings are unknown.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "tailscale_setting_admin_console_session_timeout_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "{{tailscale_tailnet}} / {{tailscale2otel_provider}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "colorMode": "none",
+                "graphMode": "none",
+                "textMode": "value_and_name",
+                "justifyMode": "auto"
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "s",
+                  "mappings": [
+                    {
+                      "type": "value",
+                      "options": {
+                        "0": {
+                          "text": "Disabled",
+                          "index": 0
+                        }
+                      }
+                    }
+                  ],
+                  "noValue": "Unknown. Requires the settings collector and a provider exposing the timeout."
+                },
+                "overrides": []
               }
             }
           }
@@ -39202,24 +39214,11 @@
                                           "spec": {
                                             "x": 6,
                                             "y": 0,
-                                            "width": 6,
+                                            "width": 12,
                                             "height": 5,
                                             "element": {
                                               "kind": "ElementReference",
                                               "name": "panel-276"
-                                            }
-                                          }
-                                        },
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 12,
-                                            "y": 0,
-                                            "width": 6,
-                                            "height": 5,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-277"
                                             }
                                           }
                                         },
@@ -39232,7 +39231,7 @@
                                             "height": 5,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-278"
+                                              "name": "panel-277"
                                             }
                                           }
                                         },
@@ -39245,7 +39244,7 @@
                                             "height": 5,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-279"
+                                              "name": "panel-278"
                                             }
                                           }
                                         },
@@ -39258,7 +39257,7 @@
                                             "height": 5,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-280"
+                                              "name": "panel-279"
                                             }
                                           }
                                         },
@@ -39271,7 +39270,7 @@
                                             "height": 6,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-281"
+                                              "name": "panel-280"
                                             }
                                           }
                                         },
@@ -39284,7 +39283,7 @@
                                             "height": 6,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-282"
+                                              "name": "panel-281"
                                             }
                                           }
                                         }
@@ -39311,7 +39310,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-283"
+                                              "name": "panel-282"
                                             }
                                           }
                                         },
@@ -39324,7 +39323,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-284"
+                                              "name": "panel-283"
                                             }
                                           }
                                         },
@@ -39337,7 +39336,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-285"
+                                              "name": "panel-284"
                                             }
                                           }
                                         },
@@ -39350,7 +39349,7 @@
                                             "height": 5,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-286"
+                                              "name": "panel-285"
                                             }
                                           }
                                         },
@@ -39363,7 +39362,7 @@
                                             "height": 5,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-287"
+                                              "name": "panel-286"
                                             }
                                           }
                                         },
@@ -39371,6 +39370,19 @@
                                           "kind": "GridLayoutItem",
                                           "spec": {
                                             "x": 12,
+                                            "y": 7,
+                                            "width": 6,
+                                            "height": 5,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-287"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 18,
                                             "y": 7,
                                             "width": 6,
                                             "height": 5,

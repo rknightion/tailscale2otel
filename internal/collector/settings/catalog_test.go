@@ -31,13 +31,14 @@ func TestCatalogMatchesEmitted(t *testing.T) {
 	rec := telemetrytest.New()
 	tr := apistate.NewTracker()
 	c := settings.New(&catalogFakeAPI{settings: &tsapi.TailnetSettings{
-		DevicesApprovalOn:           true,
-		DevicesAutoUpdatesOn:        false,
-		UsersApprovalOn:             true,
-		NetworkFlowLoggingOn:        false,
-		RouteSelection:              new("regional-routing"),
-		PostureIdentityCollectionOn: false,
-		DevicesKeyDurationDays:      90,
+		AdminConsoleSessionTimeoutMinutes: new(180),
+		DevicesApprovalOn:                 true,
+		DevicesAutoUpdatesOn:              false,
+		UsersApprovalOn:                   true,
+		NetworkFlowLoggingOn:              false,
+		RouteSelection:                    new("regional-routing"),
+		PostureIdentityCollectionOn:       false,
+		DevicesKeyDurationDays:            90,
 	}}, 0, settings.WithAPIState(tr), settings.WithSnapshot(true))
 
 	if err := c.Collect(context.Background(), rec.Emitter()); err != nil {
