@@ -1024,6 +1024,11 @@ received record. Either way, **metrics are never capped - only logs.**
 | `collectors.devices.collect_tag_rollup` | `true` | Emit the `tailscale.devices.by_tag` distribution gauge (one series per ACL tag). `false` keeps the other fleet-hygiene aggregates (`untagged`/`ephemeral`/`by_version`/`key_expiry`). |
 | `collectors.devices.tag_rollup_limit` | `50` | Cap on distinct tag series for `tailscale.devices.by_tag`: the busiest N tags by device count keep their own series; the rest fold into a single `tailscale.tag="__other__"` series. `0` or negative = unlimited. |
 
+Posture collection can expose `ip:publicAddress` in the `.info` metric value label and posture
+logs. The default `ip` namespace and the wildcard both allow the metric value. To filter posture
+values from both outputs, set `pii_filter.free_text_details` to `false`. To prevent promotion of the
+address, exclude `ip` and the wildcard from `attribute_namespaces`.
+
 ### `collectors.flowlogs`
 
 Network flow logs → aggregated traffic counters + per-connection flow logs.

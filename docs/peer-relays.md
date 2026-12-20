@@ -53,8 +53,9 @@ Use per-replica targets so a stable identity tracks one counter and one scrape o
 Prometheus active targets for a single endpoint per replica, including on dual-stack clusters.
 The exporter deduplicates overlapping static and discovered targets at the same URL, with the
 static entry taking precedence. Different URLs for the same pod and separate collectors can
-still double-count. Exclude these replicas from other scrape jobs and from the exporter's
-broader tailnet discovery when Prometheus already scrapes them.
+still double-count, as can static targets with the same URL and different aliases. Exclude these
+replicas from other scrape jobs and from the exporter's broader tailnet discovery when Prometheus
+already scrapes them.
 [Prometheus jobs and instances](https://prometheus.io/docs/concepts/jobs_instances/) ·
 [Prometheus active targets API](https://prometheus.io/docs/prometheus/latest/querying/api/#targets)
 
@@ -173,23 +174,3 @@ forwarding drop counter nor a capacity denominator. An uneven distribution or a 
 `connecting` count warrants investigation. Quantifying saturation requires independent resource
 or network measurements such as CPU throttling or socket drops.
 [Tailscale drop counters](https://tailscale.com/docs/reference/tailscale-client-metrics#dropped-packets)
-
-## Assessment and dashboard work
-
-The [synthetic scrape fixture](https://github.com/rknightion/tailscale2otel/blob/main/internal/collector/nodemetrics/peerrelay_test.go)
-exercises two HTTP targets through `node_metrics`. It checks a 900-to-100 byte increment over
-the same interval, an idle relay that stays healthy, an HTTP failure that reports zero health,
-a failed discovery refresh that retains targets, and a successful refresh that omits an expected
-replica. It covers exporter observations. Kubernetes reconciliation, ingestion and dashboard
-rendering need their own deployment or integration checks.
-
-Extend the existing [Node Metrics dashboard section](https://github.com/rknightion/tailscale2otel/blob/main/deploy/grafana/gen/tabs/nodemetrics.py)
-with expected, observed and healthy replicas alongside per-replica traffic share. Keep the panel
-queries scoped to one scrape owner. Use a Grafana v2 row for the relay panels, showing unknown
-coverage when inventory or source freshness is unavailable. Deliver it through the repository's
-Grafana GitSync. Defer exporter Kubernetes discovery while ServiceMonitor and reachable static
-URLs meet the operator's needs. If neither is viable for a deployment with changing pod addresses,
-start with read-only namespace-scoped Services, EndpointSlices and Pods. Add cluster-scoped
-read-only PeerRelay access only if that component also reads the desired inventory. Use
-`get`, `list` and `watch` for the discovery resources.
-[Grafana dashboard schema v2](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/dashboard/#use-the-v2-schema)

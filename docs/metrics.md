@@ -414,8 +414,8 @@ User roll-ups and per-user gauges. Per-user "id dims" = `user_id`, `user_name`.
 
 Inventory of the tailnet's OAuth applications (device provisioning - alpha API). The collector
 idles silently (no error) on tailnets without the feature. App names are operator-chosen labels
-gated by `pii_filter.free_text_details`; redirect URIs are decoded only to report their count,
-while the URI values and client secrets are never emitted.
+gated by `pii_filter.free_text_details`. Redirect URIs are counted and compared for changes;
+their values and client secrets are never emitted.
 
 <!-- BEGIN GENERATED: metrics groups="OAuth Apps" -->
 | OTEL name | Unit | Instrument | Prometheus (normalized) name | Key attributes | Description |

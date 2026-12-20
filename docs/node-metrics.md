@@ -16,8 +16,8 @@ need, and how to point the scraper at them.
 These per-node metrics are **separate** from the tailnet-wide signals `tailscale2otel` derives from
 the Tailscale API/log stream. They come straight off each host's `tailscaled` daemon and describe
 that node's own data plane (throughput, dropped packets, routes, DERP/peer-relay state). The
-scraper forwards them **verbatim** - they are *not* renamed into the curated `tailscale.*`
-namespace.
+scraper forwards the original metric names and also emits curated `tailscale.*` metrics for
+selected series. For Kubernetes relay replicas, see [Monitor Kubernetes peer relays](peer-relays.md).
 
 ---
 

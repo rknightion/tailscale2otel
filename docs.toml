@@ -46,6 +46,7 @@ Guides = [
     { "Event explorer" = "events.md" },
     { "Flow View" = "flow-view.md" },
     { "Node Metrics" = "node-metrics.md" },
+    { "Kubernetes peer relays" = "peer-relays.md" },
     { "Streaming & Webhooks" = "streaming-webhooks.md" },
     { "Kubernetes Audit" = "kubernetes-audit.md" },
     { "Collector Gateway" = "gateway.md" },
