@@ -321,11 +321,12 @@ cardinality:
     collapse_external: true           # bucket unresolved IPs as external/unknown (keeps cardinality bounded)
     exit_node_attribution: true       # emit bounded tailscale.exit_node.io/packets attributing exit traffic to the relaying node (bounded by exit-node count)
     geo_dims: false                   # add source/destination geo.country.iso_code + geo.continent.code to flow METRICS (needs enrichment.geoip). Nearly free under metrics_mode: rollup (top-N bounded); on the RAW families it splits the single "external" series ~250 ways. ASN/city NEVER reach a metric; flow LOGS carry everything regardless
-  per_entity:                         # emit one gauge series per entity (true) or only the aggregate *.count (false)
+  per_entity:                         # control per-entity telemetry while keeping fleet aggregates
     device: true                      # per-device gauges (online/last_seen/key_expiry/derp/routes)
     device_derp_latency: true         # per-device DERP latency: devices reporting latency times regions probed
     user: true                        # per-user gauges (devices/connected/last_seen)
     key: true                         # per-key expiry gauge (the expiry WARN log fires regardless)
+    oauth_app: true                   # per-app gauges and OAuth app info events. Fleet count and age remain available when false.
     webhook: true                     # per-endpoint webhook-subscriptions gauge
     service: true                     # per-service ports/hosts gauges
 

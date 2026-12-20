@@ -128,6 +128,9 @@
                                 "key": {
                                     "type": "boolean"
                                 },
+                                "oauth_app": {
+                                    "type": "boolean"
+                                },
                                 "service": {
                                     "type": "boolean"
                                 },

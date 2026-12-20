@@ -933,8 +933,8 @@ each has a fixed, small value space:
 
 ### `cardinality.per_entity` - per-entity gauge gates
 
-When a toggle is `false`, only the low-cardinality aggregate `*.count` rollup is emitted; the
-per-entity gauge series (one per device/user/key/…) are dropped. All default `true`.
+Set a toggle to `false` to limit per-entity telemetry while retaining fleet aggregates. All default
+to `true`.
 
 | Key | Default | Description |
 |-----|---------|-------------|
@@ -942,8 +942,13 @@ per-entity gauge series (one per device/user/key/…) are dropped. All default `
 | `cardinality.per_entity.device_derp_latency` | `true` | Emit per-device DERP latency, with series scaling as devices reporting latency times regions probed. Region rollups are independent. |
 | `cardinality.per_entity.user` | `true` | Emit per-user gauges (devices, connected, last-seen). `false` leaves only `tailscale.users.count`. |
 | `cardinality.per_entity.key` | `true` | Emit the per-key gauges (`tailscale.key.expiry`, `tailscale.key.scopes`, `tailscale.key.preauthorized`). `false` leaves only `tailscale.keys.count` (the "expiring soon" WARN log still fires). |
+| `cardinality.per_entity.oauth_app` | `true` | Emit per-app scope count, scope class, allowed node attribute count and redirect URI count gauges, plus `tailscale.oauth_app.info` events. Set to `false` to keep only the app inventory count and age histogram. |
 | `cardinality.per_entity.webhook` | `true` | Emit per-webhook gauges. `false` leaves only the aggregate count. |
 | `cardinality.per_entity.service` | `true` | Emit per-service gauges. `false` leaves only the aggregate count. |
+
+`collectors.oauth_apps.enabled` controls whether the exporter polls the app inventory.
+`cardinality.per_entity.key` controls per-key telemetry from the separate keys inventory, which
+includes OAuth client trust credentials.
 
 ---
 
@@ -1305,7 +1310,7 @@ Object storage is the only source, so there is no `source` key. See
 | `collectors.posture_integrations.snapshot_enabled` | `false` | Emit the complete posture-integration response to logs on change plus a heartbeat. |
 | `collectors.log_stream.enabled` / `.interval` | `true` / `600s` | Log-streaming configuration gauges. |
 | `collectors.log_stream.configuration_interval` / `.network_interval` | `0s` / `0s` | Independent probe cadences. `0` inherits the shared `interval`. |
-| `collectors.oauth_apps.enabled` / `.interval` | `true` / `300s` | OAuth-application inventory (count, per-app scope/node-attribute gauges). Alpha API - idles silently (no error) on tailnets without it enabled. |
+| `collectors.oauth_apps.enabled` / `.interval` | `true` / `300s` | Polls OAuth-application inventory. Per-app telemetry requires `cardinality.per_entity.oauth_app`. The collector idles silently on tailnets without this alpha API. |
 
 ### `collectors.services`
 
