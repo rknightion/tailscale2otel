@@ -319,12 +319,17 @@ def tab_security_audit_trail(scope):
                 "logs",
                 [
                     loki_t(
-                        '{service_name="tailscale2otel"} | event_name=~`$log_event` |~ `$log_filter`',
+                        '{service_name="tailscale2otel"} | event_name=~`$log_event` '
+                        '| line_format `{{ __line__ }}{{ if eq .event_name "tailscale.service.renamed" }} '
+                        "{{ .tailscale_service_id }} {{ .tailscale_service_previous_name }} -> "
+                        "{{ .tailscale_service_name }}{{ end }}` |~ `$log_filter`",
                         maxlines=300,
                     )
                 ],
                 options=logs_opts(wrap=False),
-                desc="Pick an event type with the Log event variable; filter with Log filter.",
+                desc="Pick an event type with the Log event variable; filter with Log filter. "
+                "For service renamed, select one tailnet and filter by either name, then "
+                "by the stable ID to follow further renames. Service privacy settings can hide these fields.",
             ),
             16,
             11,

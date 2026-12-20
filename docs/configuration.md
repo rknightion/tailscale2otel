@@ -1318,6 +1318,17 @@ Object storage is the only source, so there is no `source` key. See
 | `collectors.services.collect_tag_rollup` | `true` | Emit the `tailscale.services.by_tag` distribution gauge (one series per ACL tag). `false` disables this rollup while service count and other enabled signals continue. |
 | `collectors.services.tag_rollup_limit` | `50` | Cap on distinct tag series for `tailscale.services.by_tag`: the busiest N tags by service count keep their own series; the rest fold into a single `tailscale.tag="__other__"` series. `0` or negative = unlimited. |
 
+With `cardinality.per_entity.service` enabled, the collector compares service names by
+[stable service ID](https://api.tailscale.com/api/v2?outputOpenapiSchema=true) within each tailnet.
+The first successful list after restart sets the baseline. Failed reads preserve it.
+A service without an ID still contributes metrics. It can retain a known name but cannot
+confirm a rename. Reusing a name with a different ID starts a new history.
+
+In Grafana **Audit Trail**, select one tailnet and **service renamed** under **Log event**.
+Enter either name in **Log filter**, then use the ID from that row to find other renames.
+The ID stays in logs. Existing metric series use the current name.
+Set `pii_filter.service_addrs: false` to hide the ID and both names.
+
 ### `collectors.node_metrics`
 
 Optional scraper that pulls `tailscaled` per-node Prometheus `/metrics` and forwards them centrally
@@ -1816,7 +1827,7 @@ Tailscale IPs, for example.
 | `pii_filter.tailscale_ips` | `true` | Tailscale overlay addresses: `100.64.0.0/10` (IPv4) and `fd7a:115c:a1e0::/48` (IPv6). |
 | `pii_filter.internal_ips` | `true` | RFC 1918 / ULA / link-local addresses (non-Tailscale private ranges). |
 | `pii_filter.external_ips` | `true` | Public/routable (non-private) IP addresses. When `false`, flow reverse-DNS names and fine GeoIP details (city, region, coordinates, AS number and organisation) are also withheld, including reverse-DNS names in the admin flow view and store. Country and continent remain. |
-| `pii_filter.service_addrs` | `true` | VIP service names and optional display names from the Tailscale Services collector. |
+| `pii_filter.service_addrs` | `true` | VIP service names, display names and the ID and previous name on rename logs. |
 | `pii_filter.endpoint_paths` | `true` | Tailscale API endpoint paths carried on self-observability metrics and spans. The path embeds the tailnet name and device IDs, so `false` drops `url.full` and `tailscale.endpoint` from exported spans and scrubs the URL out of span status descriptions and error events. |
 | `pii_filter.network_topology` | `true` | Route CIDRs, split-DNS domains, and search paths from the DNS/ACL collectors. |
 | `pii_filter.tailnet_name` | `true` | The tailnet identifier (e.g. `example.com` or the numeric tailnet ID). Disabling it also omits the universal `tailscale.tailnet` attribute from every metric, log, and span. The configured name is also scrubbed out of surviving span attribute values. **On the OTLP push path** each tailnet stays distinct (its own `service.instance.id` target). **On the Prometheus `/metrics` pull path** `tailscale_tailnet` is the only per-tailnet distinguisher, so disabling it in multi-tailnet mode makes the per-tailnet series identical - they collapse to one (the scrape still returns 200; a startup warning flags the lost breakdown). |

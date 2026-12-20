@@ -10,7 +10,7 @@ import (
 // servicesFixture mirrors a real /services response, including the
 // addrs/comment/annotations the collector must NOT surface.
 const servicesFixture = `{"vipServices":[
-  {"name":"svc:argocd","displayName":"Argo CD","addrs":["100.124.43.64","fd7a:115c:a1e0::7501:2b54"],
+  {"id":"vExampleCNTRL","name":"svc:argocd","displayName":"Argo CD","addrs":["100.124.43.64","fd7a:115c:a1e0::7501:2b54"],
    "comment":"managed by the operator","annotations":{"tailscale.com/owner-references":"{...}"},
    "ports":["tcp:443"],"tags":["tag:k8s"]},
   {"name":"svc:grpc","addrs":["100.69.161.118"],"ports":["tcp:443","tcp:80"],"tags":["tag:k8s"]}
@@ -32,6 +32,9 @@ func TestServices_DecodesNameDisplayNamePortsTags(t *testing.T) {
 	}
 	if len(svcs) != 2 {
 		t.Fatalf("len = %d, want 2", len(svcs))
+	}
+	if svcs[0].ID != "vExampleCNTRL" || svcs[1].ID != "" {
+		t.Errorf("service IDs = %q, %q", svcs[0].ID, svcs[1].ID)
 	}
 	if svcs[0].Name != "svc:argocd" {
 		t.Errorf("name = %q", svcs[0].Name)

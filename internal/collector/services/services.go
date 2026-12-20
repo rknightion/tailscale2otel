@@ -41,12 +41,14 @@ const (
 )
 
 const (
-	attrName        = "tailscale.service.name"
-	attrDisplayName = "tailscale.service.display_name"
-	attrTag         = "tailscale.tag"
-	attrNodeID      = semconv.AttrNodeID
-	attrApproval    = "tailscale.service.approval"
-	attrConfigured  = "tailscale.service.configured"
+	attrServiceID    = "tailscale.service.id"
+	attrPreviousName = "tailscale.service.previous_name"
+	attrName         = "tailscale.service.name"
+	attrDisplayName  = "tailscale.service.display_name"
+	attrTag          = "tailscale.tag"
+	attrNodeID       = semconv.AttrNodeID
+	attrApproval     = "tailscale.service.approval"
+	attrConfigured   = "tailscale.service.configured"
 )
 
 const (
@@ -97,6 +99,8 @@ type Collector struct {
 	// status page and the capability matrix (#430/#524). A nil tracker is a no-op.
 	tracker    *apistate.Tracker
 	listGauges *telemetry.GaugeSnapshotBuilder
+	// Each collector belongs to one tailnet. Never share IDs between collectors.
+	namesByID map[string]string
 	// now is the clock, injectable from tests.
 	now func() time.Time
 }
@@ -289,6 +293,7 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 	e.Gauge(docCount.Name, docCount.Unit, docCount.Description, float64(len(svcs)), nil)
 	c.emitTagRollup(svcs)
 	if c.perEntity {
+		c.observeRenames(e, svcs)
 		for _, service := range svcs {
 			c.listGauges.Add(docPorts.Name, docPorts.Unit, docPorts.Description, float64(len(service.Ports)), serviceAttrs(service))
 		}
@@ -342,6 +347,37 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 		apistate.Observe(e, c.tracker, c.Name(), opListServiceHosts, servicesDisposition, hostsErr, c.now())
 	}
 	return nil
+}
+
+// observeRenames compares successful list reads only. A row without an ID
+// can keep an existing name alive, but cannot establish a rename on its own.
+func (c *Collector) observeRenames(e telemetry.Emitter, svcs []tsapi.VIPService) {
+	current := make(map[string]string, len(svcs))
+	missing := make(map[string]bool)
+	for _, s := range svcs {
+		if s.Name == "" {
+			continue
+		}
+		if s.ID == "" {
+			missing[s.Name] = true
+			continue
+		}
+		current[s.ID] = s.Name
+		if previous, ok := c.namesByID[s.ID]; ok && previous != s.Name {
+			e.LogEvent(telemetry.Event{
+				Name: docRename.Name, Severity: telemetry.SeverityInfo, Body: "Tailscale Service renamed",
+				Attrs: telemetry.Attrs{attrServiceID: s.ID, attrPreviousName: previous, attrName: s.Name},
+			})
+		}
+	}
+	if len(missing) > 0 {
+		for id, name := range c.namesByID {
+			if missing[name] && current[id] == "" {
+				current[id] = name
+			}
+		}
+	}
+	c.namesByID = current
 }
 
 // populateEnrichCache fetches each service's backing addresses via the

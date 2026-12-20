@@ -16,6 +16,8 @@ var keyCategory = map[string]Category{
 	"tailscale.node.hostname":            CatHostnames,
 	"host.id":                            CatNodeIDs,
 	"tailscale.node.id":                  CatNodeIDs,
+	"tailscale.service.id":               CatServiceAddrs,
+	"tailscale.service.previous_name":    CatServiceAddrs,
 	"tailscale.service.name":             CatServiceAddrs,
 	"tailscale.service.display_name":     CatServiceAddrs,
 	"endpoint":                           CatEndpointPaths,
