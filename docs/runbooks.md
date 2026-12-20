@@ -1084,13 +1084,28 @@ and the threshold tuned. For dropping: the dropped rate is back to zero, either 
 ## Subnet routing and services {#subnet-routing-and-services}
 
 **Rules:** `ts2o-subnet-backup-lost`, `ts2o-subnet-routes-unapproved`, `ts2o-exit-node-no-failover`, `ts2o-vip-service-no-ha`,
+`ts2o-vip-service-no-hosts`,
 `ts2o-node-ip-forwarding`
 
 **What it means.** A device is advertising subnet routes an admin has not approved (so those subnets
 are **not reachable** - the advertisement is inert until approved), a CIDR is served by exactly one
-router (no failover), a Tailscale VIP service is backed by a single host (no HA), or a node that is
+router (no failover), a VIP service has fewer than two eligible hosts, or a node that is
 supposed to route traffic has **IP forwarding disabled on the host OS**, so its routing is broken
 even though the tailnet side of the configuration is correct.
+
+**VIP services.** Enable `collectors.services.collect_hosts`, `cardinality.per_entity.service`
+and device collection. Compare total and eligible nodes within one tailnet, provider and service.
+The [Tailscale API](https://api.tailscale.com/api/v2?outputOpenapiSchema=true) identifies each
+host by `stableNodeID`. It must be `approved:auto` or `approved:manual`, configured `ready` and
+online (`connectedToControl` on the matching device). Zero includes an explicit empty host list.
+One means no backup. Restore at least two and check the eligible line rises again.
+[Service host status](https://tailscale.com/docs/features/tailscale-services) cannot prove
+application reachability. Test the application separately.
+
+A gap means unknown. Check collection settings and API errors before assuming recovery.
+The join rejects failed device polls, missing device states and inventory older than two device
+intervals or the configured cache limit, whichever expires first. The graph and alerts discard
+host snapshots after two service intervals even if the exporter keeps sending old samples.
 
 **Lost backup.** In Connectivity & Routing, compare the advertised and effective lines for
 the same tailnet and [exact prefix](https://tailscale.com/docs/reference/troubleshooting/network-configuration/overlapping-subnet-route-failover).
@@ -1126,7 +1141,7 @@ downstream.
 
 **First step.** On `tailscale2otel-tailnet`: **Subnet routes - advertised vs enabled** and
 **Subnet-route redundancy by CIDR** are on the **Fleet & Network > Devices > Connectivity & Routing**
-tab; **Backing hosts by service** for VIP services is on the **Security & Policy > Policy & Config >
+tab; **VIP service host availability** is on the **Security & Policy > Policy & Config >
 Integrations** tab. Approve or reject the route in the Tailscale admin console. For IP forwarding,
 **Webhook events by type & rejections by reason** on the **Ingestion** tab of `tailscale2otel-health`
 identifies the event type; fix it on the node itself - `net.ipv4.ip_forward=1` and

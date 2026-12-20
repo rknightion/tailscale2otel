@@ -30,7 +30,8 @@ type DeviceMeta struct {
 	// Online mirrors tsapi.RichDevice.ConnectedToControl. Node-metrics
 	// discovery's online_only filter needs this when sourcing targets from the
 	// cache instead of its own DevicesRich() call (#85).
-	Online bool
+	Online        bool
+	OnlineUnknown bool
 	// Unverified marks an entry that came from the node identity embedded in a
 	// flow log record rather than from the control plane's devices API. Tailscale
 	// documents the embedded srcNode/dstNodes as node-produced, so a compromised
@@ -152,10 +153,11 @@ type DeviceCache struct {
 	unvAddr map[netip.Addr]string // address -> claimed node ID, into unvNode
 	// unvPruned is when the unverified tier was last swept for expiry; the sweep
 	// is throttled to unverifiedPruneInterval because it runs on the ingest path.
-	unvPruned time.Time
-	updated   time.Time
-	now       func() time.Time
-	addrSet   AddrSet
+	unvPruned  time.Time
+	updated    time.Time
+	pollFailed bool
+	now        func() time.Time
+	addrSet    AddrSet
 	// staleAfter is the maximum acceptable age of the authoritative device
 	// snapshot. A zero value deliberately leaves the cache unbounded for
 	// backwards compatibility. Once stale, the entries stay available to the
@@ -240,6 +242,7 @@ func (c *DeviceCache) Replace(metas []DeviceMeta) {
 	c.unvNode = map[string]*unverifiedEntry{}
 	c.unvAddr = map[netip.Addr]string{}
 	c.updated = now
+	c.pollFailed = false
 	c.mu.Unlock()
 }
 
@@ -569,6 +572,32 @@ func (c *DeviceCache) Snapshot() []DeviceMeta {
 		out = append(out, *m)
 	}
 	return out
+}
+
+// MarkPollFailed keeps last-known identities for enrichment but invalidates
+// online status until the next successful device poll.
+func (c *DeviceCache) MarkPollFailed() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.pollFailed = true
+}
+
+// OnlineSnapshot returns only known control-plane states from one fresh poll.
+// A missing key is unknown, including after a failed poll.
+func (c *DeviceCache) OnlineSnapshot(maxAge time.Duration) map[string]bool {
+	now := c.now()
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	if c.pollFailed || c.staleLocked(now) || now.Sub(c.updated) > maxAge {
+		return nil
+	}
+	states := make(map[string]bool, len(c.byNode))
+	for id, m := range c.byNode {
+		if !m.OnlineUnknown {
+			states[id] = m.Online
+		}
+	}
+	return states
 }
 
 // Age returns how long ago the AUTHORITATIVE cache was last replaced. It is the

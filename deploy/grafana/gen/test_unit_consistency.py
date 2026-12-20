@@ -87,7 +87,16 @@ METRIC_RE = re.compile(
 )
 
 
+# An AND filter keeps only values from its left operand. Recognise a terminal
+# expiry comparison alone, leaving any other use of the same metric visible.
+_EXPIRY_FILTER = re.compile(
+    r"\band\s+(?:ignoring\s*\([\w, ]+\)\s*)?"
+    r"\(\s*\w+_seconds(?:\{[^{}]*\})?\s*>\s*time\(\)\s*\)(?=\s*\)*\s*$)"
+)
+
+
 def metrics_in_expr(expr):
+    expr = _EXPIRY_FILTER.sub("", expr)
     found = set()
     for m in METRIC_RE.finditer(expr):
         tok = m.group(1)
@@ -371,6 +380,22 @@ class NegativeTestFiresTest(unittest.TestCase):
                 }
             }
         }
+
+    def test_expiry_filter_preserves_displayed_unit_checks(self):
+        expiry = 'tailscale_fixture_seconds{scope="fixture"}'
+        predicate = f"and ignoring(kind) ({expiry} > time())"
+        for value, expected in [
+            ("tailscale_fixture_ratio", []),
+            ("tailscale_fixture_bytes", ["bytes"]),
+            (expiry, ["seconds"]),
+        ]:
+            doc = self._doc("Fresh", "timeseries", "short", f"max({value} {predicate})")
+            self.assertEqual([v[4] for v in find_family_violations(doc)], expected)
+        for op in ("or", "+"):
+            doc = self._doc(
+                "Mixed", "timeseries", "short", f"tailscale_fixture_ratio {op} ({expiry} > time())"
+            )
+            self.assertEqual(find_family_violations(doc)[0][4], "seconds")
 
     def test_seconds_rate_rejects_duration_units(self):
         for fn in ("rate", "irate"):

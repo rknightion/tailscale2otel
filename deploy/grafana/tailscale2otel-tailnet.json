@@ -27538,8 +27538,8 @@
         "kind": "Panel",
         "spec": {
           "id": 310,
-          "title": "Port rules per service",
-          "description": "Port rules exposed by each Service. Gated by cardinality.per_entity.service.",
+          "title": "VIP service host availability",
+          "description": "Distinct backing nodes and the approved, ready subset online at the last poll. Zero means none eligible, one has no backup, two or more have redundancy. Gaps mean unknown inventory. Control-plane state cannot prove application reachability.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -27558,10 +27558,10 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "max by (tailscale_service_name, tailscale_service_display_name) (last_over_time(tailscale_service_ports{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]))",
+                        "expr": "max by (tailscale_service_name, host_set, tailscale_tailnet, tailscale2otel_provider) ((label_replace(tailscale_service_host_count_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}, \"host_set\", \"Total\", \"\", \"\") or label_replace(tailscale_service_eligible_hosts_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"} >= 0, \"host_set\", \"Eligible\", \"\", \"\")) and ignoring(host_set) (tailscale_service_host_valid_until_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"} > time()))",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "{{tailscale_service_display_name}} ({{tailscale_service_name}})",
+                        "legendFormat": "{{host_set}} {{tailscale_tailnet}} / {{tailscale2otel_provider}} / {{tailscale_service_name}}",
                         "format": "time_series"
                       }
                     }
@@ -27574,24 +27574,43 @@
           },
           "vizConfig": {
             "kind": "VizConfig",
-            "group": "bargauge",
+            "group": "timeseries",
             "version": "12.1.0",
             "spec": {
               "options": {
-                "reduceOptions": {
-                  "calcs": [
-                    "lastNotNull"
-                  ],
-                  "fields": "",
-                  "values": false
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true,
+                  "calcs": []
                 },
-                "orientation": "horizontal",
-                "displayMode": "gradient",
-                "showUnfilled": true
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                },
+                "annotations": {
+                  "lines": {
+                    "width": 0
+                  },
+                  "regions": {
+                    "opacity": 0
+                  }
+                }
               },
               "fieldConfig": {
                 "defaults": {
-                  "unit": "short"
+                  "unit": "short",
+                  "noValue": "Check collectors.services.collect_hosts, cardinality.per_entity.service and fresh device inventory.",
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineInterpolation": "stepAfter",
+                    "lineWidth": 1,
+                    "fillOpacity": 15,
+                    "showPoints": "never",
+                    "gradientMode": "opacity",
+                    "axisPlacement": "auto",
+                    "spanNulls": false
+                  }
                 },
                 "overrides": []
               }
@@ -27604,7 +27623,7 @@
         "spec": {
           "id": 311,
           "title": "VIP service health",
-          "description": "Merged view: hosts + port-rule count per VIP service. Services with 1 host have no HA. Requires collect_hosts + per_entity.service.",
+          "description": "Merged view: hosts + port-rule count per VIP service. These historical buckets can overlap after changes. Use VIP service host availability for redundancy.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -39930,7 +39949,7 @@
                                             "x": 0,
                                             "y": 0,
                                             "width": 24,
-                                            "height": 6,
+                                            "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
                                               "name": "panel-310"
@@ -39941,7 +39960,7 @@
                                           "kind": "GridLayoutItem",
                                           "spec": {
                                             "x": 0,
-                                            "y": 6,
+                                            "y": 8,
                                             "width": 24,
                                             "height": 7,
                                             "element": {

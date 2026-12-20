@@ -297,6 +297,7 @@ func registerCollectors(rt *tailnetRuntime, d runtimeDeps) {
 		rt.registry.Register(services.New(rt.client, c.Services.Interval.D(),
 			services.WithPerEntity(cfg.Cardinality.PerEntity.Service),
 			services.WithCollectHosts(c.Services.CollectHosts),
+			services.WithDeviceInterval(c.Devices.Interval.D()),
 			services.WithSubrequestConcurrency(c.Services.SubrequestConcurrency),
 			services.WithTagRollup(c.Services.CollectTagRollup, c.Services.TagRollupLimit),
 			// Feed the service-VIP -> name map so flow logs resolve a service

@@ -202,6 +202,20 @@ class AssignedSignalCoverageTest(unittest.TestCase):
         cls.doc = dashboard.build_family()
         cls.queries = all_query_text(cls.doc)
 
+    def test_service_host_panel_matches_promtool_fixture(self):
+        panel = next(
+            p
+            for p in row_panels(self.doc, "VIP service detail")
+            if p["spec"]["title"] == "VIP service host availability"
+        )
+        fixture = (
+            Path(__file__).resolve().parents[2] / "alerts/tests/service_hosts_test.yaml"
+        ).read_text()
+        queries = panel_queries(panel)
+        self.assertEqual(len(queries), 1)
+        query = queries[0][1].replace("$tailnet", "a").replace("$provider", "tailscale")
+        self.assertIn(f"expr: &hosts '{query}'", fixture)
+
     def test_every_assigned_metric_is_queried(self):
         blob = "\n".join(self.queries)
         missing = sorted(otel for (otel, prom) in ASSIGNED_METRICS.items() if prom not in blob)

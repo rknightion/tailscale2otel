@@ -2010,6 +2010,16 @@
     },
     {
       "kind": "metric",
+      "name": "tailscale.service.eligible_hosts",
+      "prom_name": "tailscale_service_eligible_hosts_ratio",
+      "surface": "operational",
+      "dispositions": [
+        "visualized",
+        "alertable"
+      ]
+    },
+    {
+      "kind": "metric",
       "name": "tailscale.service.host.info",
       "prom_name": "tailscale_service_host_info_ratio",
       "surface": "operational",
@@ -2019,12 +2029,30 @@
     },
     {
       "kind": "metric",
-      "name": "tailscale.service.hosts",
-      "prom_name": "tailscale_service_hosts_ratio",
+      "name": "tailscale.service.host_count",
+      "prom_name": "tailscale_service_host_count_ratio",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.service.host_valid_until",
+      "prom_name": "tailscale_service_host_valid_until_seconds",
       "surface": "operational",
       "dispositions": [
         "visualized",
         "alertable"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.service.hosts",
+      "prom_name": "tailscale_service_hosts_ratio",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
       ]
     },
     {
