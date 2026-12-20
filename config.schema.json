@@ -210,6 +210,11 @@
               "description": "per-key expiry gauge (the expiry WARN log fires regardless)",
               "type": "boolean"
             },
+            "oauth_app": {
+              "default": true,
+              "description": "per-app gauges and OAuth app info events. Fleet count and age remain available when false.",
+              "type": "boolean"
+            },
             "service": {
               "default": true,
               "description": "per-service ports/hosts gauges",

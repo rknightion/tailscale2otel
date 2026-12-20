@@ -1147,15 +1147,15 @@ type FlowCardinality struct {
 	GeoDims bool `yaml:"geo_dims" reload:"restart"`
 }
 
-// PerEntityCardinality gates the per-entity gauges of the inventory collectors.
-// When a toggle is false, only the low-cardinality aggregate *.count rollup is
-// emitted (the per-entity gauges, one series per device/user/key/..., are
-// dropped). All default true.
+// PerEntityCardinality gates per-entity telemetry from the inventory collectors.
+// The fleet aggregates are available regardless of these toggles, which all
+// default to true.
 type PerEntityCardinality struct {
 	Device            bool `yaml:"device" reload:"restart"`
 	DeviceDERPLatency bool `yaml:"device_derp_latency" reload:"restart"`
 	User              bool `yaml:"user" reload:"restart"`
 	Key               bool `yaml:"key" reload:"restart"`
+	OAuthApp          bool `yaml:"oauth_app" reload:"restart"`
 	Webhook           bool `yaml:"webhook" reload:"restart"`
 	Service           bool `yaml:"service" reload:"restart"`
 }

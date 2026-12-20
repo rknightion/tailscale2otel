@@ -89,6 +89,9 @@
 - key: cardinality.per_entity.key
   value: true
   provenance: default
+- key: cardinality.per_entity.oauth_app
+  value: true
+  provenance: default
 - key: cardinality.per_entity.service
   value: true
   provenance: default

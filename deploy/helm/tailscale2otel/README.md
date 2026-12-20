@@ -1,6 +1,6 @@
 # tailscale2otel
 
-![Version: 0.36.10](https://img.shields.io/badge/Version-0.36.10-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square)
+![Version: 0.36.11](https://img.shields.io/badge/Version-0.36.11-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square)
 
 Tailscale exporter for OpenTelemetry and Prometheus — device fleet, network flow logs and audit logs over OTLP. Grafana Cloud ready. Headscale supported.
 
@@ -312,6 +312,7 @@ extraVolumeMounts:
 | config.cardinality.per_entity.device | bool | `true` | Emit per-device gauges (online/last_seen/key.expiry/derp/routes); false emits only the aggregate tailscale.devices.count rollup. |
 | config.cardinality.per_entity.device_derp_latency | bool | `true` | Emit per-device DERP latency (series scale with devices reporting latency times regions probed). |
 | config.cardinality.per_entity.key | bool | `true` | Emit the per-key expiry gauge; false emits only tailscale.keys.count (the key-expiry warning log still fires). |
+| config.cardinality.per_entity.oauth_app | bool | `true` | Emit per-app OAuth gauges and info events. Fleet count and age remain available when false. |
 | config.cardinality.per_entity.service | bool | `true` | Emit the per-service ports/hosts gauges; false emits only tailscale.services.count. |
 | config.cardinality.per_entity.user | bool | `true` | Emit per-user gauges (devices/connected/last_seen); false emits only tailscale.users.count. |
 | config.cardinality.per_entity.webhook | bool | `true` | Emit the per-endpoint webhook subscriptions gauge; false emits only tailscale.webhook_endpoints.count. |
@@ -473,7 +474,7 @@ extraVolumeMounts:
 | config.collectors.node_metrics.metric_deny | list | `[]` | Passthrough deny-list: anchored regex; names matching any are dropped (after metric_allow). |
 | config.collectors.node_metrics.targets | list | `[]` | List of scrape targets. Each: {url, instance, labels{}, bearer_token, bearer_token_file, headers{}, tls{insecure,ca_file,cert_file,key_file}}. The "instance" label is the node identity. |
 | config.collectors.node_metrics.timeout | string | `"10s"` | Per-scrape HTTP timeout. |
-| config.collectors.oauth_apps.enabled | bool | `true` | Enable the OAuth-application inventory collector (count, per-app scope/node-attribute gauges). Alpha API — idles silently, with no error, on tailnets that do not have it. |
+| config.collectors.oauth_apps.enabled | bool | `true` | Enable OAuth-application inventory polling. Alpha API - idles silently on tailnets without the feature. |
 | config.collectors.oauth_apps.interval | string | `"300s"` | Poll interval. |
 | config.collectors.pam.enabled | bool | `false` | Enable Border0-only PAM inventory, configuration shape and session telemetry. |
 | config.collectors.pam.interval | string | `"600s"` | Connector/service/policy/identity/org inventory and configuration-shape interval. |

@@ -291,6 +291,7 @@ func registerCollectors(rt *tailnetRuntime, d runtimeDeps) {
 	}
 	if c.OAuthApps.Enabled && cp.Supports("oauth_apps") {
 		rt.registry.Register(oauthapps.New(rt.client, c.OAuthApps.Interval.D(),
+			oauthapps.WithPerEntity(cfg.Cardinality.PerEntity.OAuthApp),
 			oauthapps.WithAPIState(rt.apiState)), c.OAuthApps.Interval.D())
 	}
 	if c.Services.Enabled && cp.Supports("services") {

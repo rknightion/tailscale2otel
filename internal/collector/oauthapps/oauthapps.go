@@ -82,9 +82,10 @@ type lister interface {
 
 // Collector reports Tailscale OAuth-application inventory on each tick.
 type Collector struct {
-	api      lister
-	interval time.Duration
-	now      func() time.Time
+	api       lister
+	interval  time.Duration
+	now       func() time.Time
+	perEntity bool
 	// tracker records this collector's per-operation availability for the admin
 	// status page and the capability matrix (#430/#524). A nil tracker is a no-op.
 	tracker  *apistate.Tracker
@@ -94,6 +95,12 @@ type Collector struct {
 
 // Option configures optional Collector behavior.
 type Option func(*Collector)
+
+// WithPerEntity controls the per-app gauges and info events (default true).
+// The tailnet-wide count and age histogram are available in both modes.
+func WithPerEntity(enabled bool) Option {
+	return func(c *Collector) { c.perEntity = enabled }
+}
 
 // WithClock overrides the collector's clock (for deterministic age-histogram
 // tests); the default is time.Now.
@@ -110,9 +117,12 @@ func WithAPIState(t *apistate.Tracker) Option { return func(c *Collector) { c.tr
 // the package DefaultInterval (300s) via (*Collector).DefaultInterval,
 // mirroring webhooks.New/logstream.New.
 func New(api lister, interval time.Duration, opts ...Option) *Collector {
-	c := &Collector{api: api, interval: interval, now: time.Now, gauges: telemetry.NewGaugeSnapshotBuilder()}
+	c := &Collector{api: api, interval: interval, now: time.Now, perEntity: true}
 	for _, o := range opts {
 		o(c)
+	}
+	if c.perEntity {
+		c.gauges = telemetry.NewGaugeSnapshotBuilder()
 	}
 	return c
 }
@@ -129,8 +139,8 @@ func (c *Collector) DefaultInterval() time.Duration {
 	return DefaultInterval
 }
 
-// Collect fetches the tailnet's OAuth applications and emits the inventory
-// metrics and one info log event per app.
+// Collect fetches the tailnet's OAuth applications and emits fleet metrics.
+// With per-app telemetry enabled it also emits app gauges and info events.
 //
 // A 403/404 (the alpha endpoint disabled, or the credential lacking scope) is
 // treated as the feature being off: Collect returns nil and emits nothing, so
@@ -163,6 +173,21 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 	e.Gauge(docAppsCount.Name, docAppsCount.Unit, docAppsCount.Description, float64(len(apps)), nil)
 
 	now := c.now()
+	if c.perEntity {
+		c.emitPerApp(e, apps, now)
+	}
+	// Include every app with a known creation time in the fleet age histogram.
+	for i := range apps {
+		if secs, ok := entityage.Seconds(apps[i].Created, now); ok {
+			e.Histogram(docAppsAge.Name, docAppsAge.Unit, docAppsAge.Description,
+				secs, entityage.BucketsSeconds(), nil)
+		}
+	}
+
+	return nil
+}
+
+func (c *Collector) emitPerApp(e telemetry.Emitter, apps []tsapi.OAuthApp, now time.Time) {
 	current := make(map[string]appState, len(apps))
 	for i := range apps {
 		a := &apps[i]
@@ -211,17 +236,6 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 
 	c.infoLogs = current
 	c.gauges.Flush(e)
-	// tailscale.oauth_apps.age (#426): a single bounded fleet age-distribution
-	// histogram, not a per-entity series. Apps with no Created timestamp are
-	// skipped (entityage.Seconds ok=false) rather than reported as age 0.
-	for i := range apps {
-		if secs, ok := entityage.Seconds(apps[i].Created, now); ok {
-			e.Histogram(docAppsAge.Name, docAppsAge.Unit, docAppsAge.Description,
-				secs, entityage.BucketsSeconds(), nil)
-		}
-	}
-
-	return nil
 }
 
 // Keep only fixed-size comparisons for each app in the last successful list.

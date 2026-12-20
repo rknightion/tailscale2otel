@@ -413,9 +413,13 @@ User roll-ups and per-user gauges. Per-user "id dims" = `user_id`, `user_name`.
 ### OAuth Apps (`tailscale.oauth_apps.count`, `tailscale.oauth_app.*`)
 
 Inventory of the tailnet's OAuth applications (device provisioning - alpha API). The collector
-idles silently (no error) on tailnets without the feature. App names are operator-chosen labels
-gated by `pii_filter.free_text_details`; redirect URIs are decoded only to report their count,
-while the URI values and client secrets are never emitted.
+idles silently on tailnets without the feature. Use
+[`cardinality.per_entity.oauth_app`](configuration.md)
+to control the per-app gauges and `tailscale.oauth_app.info` events. The fleet count includes
+every app. The age histogram includes only apps with a creation timestamp.
+
+App names follow `pii_filter.free_text_details`. The collector compares redirect URI and allowed
+node attribute sets for changes and exports their counts. Client secrets are never decoded.
 
 <!-- BEGIN GENERATED: metrics groups="OAuth Apps" -->
 | OTEL name | Unit | Instrument | Prometheus (normalized) name | Key attributes | Description |
