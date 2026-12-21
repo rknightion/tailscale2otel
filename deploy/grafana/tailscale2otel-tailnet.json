@@ -21379,7 +21379,7 @@
         "spec": {
           "id": 10006,
           "title": "Observed federated identities",
-          "description": "Zero means this caller saw no federated identities. One reading per exporter stream. Requires a successful keys probe in the last 15 minutes. Missing, stale or denied reads are unavailable. Caller visibility may vary.",
+          "description": "Zero means this caller saw no federated identities. One reading per exporter stream. Caller visibility may vary. When empty: check that the keys collector successfully listed keys in the last 15 minutes. Missing, stale or denied reads are unavailable.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -21446,7 +21446,7 @@
         "spec": {
           "id": 10007,
           "title": "Observed federated identities by scope class",
-          "description": "Reported grants for observed identities. Unknown means no scopes reported. One reading per exporter stream. Requires a successful keys probe in the last 15 minutes. Missing, stale or denied reads are unavailable. Caller visibility may vary.",
+          "description": "Reported grants for observed identities. Unknown means no scopes reported. One reading per exporter stream. Caller visibility may vary. When empty: check that the keys collector successfully listed keys in the last 15 minutes. Missing, stale or denied reads are unavailable.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -21465,7 +21465,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "tailscale_keys_federated_by_class_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"} and ignoring (tailscale_key_scope_class) (tailscale_keys_federated_observed_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"} > 0) and ignoring (tailscale_key_scope_class) (tailscale_keys_federated_observed_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"} and ignoring (tailscale_collector, tailscale_api_operation, tailscale_api_state) (tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_collector=\"keys\", tailscale_api_operation=\"listTailnetKeys\", tailscale_api_state=\"supported\"} == 1) and ignoring (tailscale_collector, tailscale_api_operation) ((time() - tailscale2otel_api_last_probe_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_collector=\"keys\", tailscale_api_operation=\"listTailnetKeys\"} >= 0) < 900))",
+                        "expr": "tailscale_keys_federated_by_class_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"} and ignoring (tailscale_key_scope_class) ((tailscale_keys_federated_observed_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"} and ignoring (tailscale_collector, tailscale_api_operation, tailscale_api_state) (tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_collector=\"keys\", tailscale_api_operation=\"listTailnetKeys\", tailscale_api_state=\"supported\"} == 1) and ignoring (tailscale_collector, tailscale_api_operation) ((time() - tailscale2otel_api_last_probe_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_collector=\"keys\", tailscale_api_operation=\"listTailnetKeys\"} >= 0) < 900)) > 0)",
                         "instant": true,
                         "range": false,
                         "legendFormat": "{{tailscale_tailnet}} / {{instance}} {{service_instance_id}} / {{tailscale_key_scope_class}}",
@@ -21512,7 +21512,7 @@
         "spec": {
           "id": 10008,
           "title": "Observed federated identity age (p50)",
-          "description": "Median creation age across dated observations in the last 15 minutes. One reading per exporter stream. Requires a successful keys probe in the last 15 minutes. Missing, stale or denied reads are unavailable. Caller visibility may vary.",
+          "description": "Median creation age across dated observations in the last 15 minutes. One reading per exporter stream. Caller visibility may vary. When empty: check that the keys collector successfully listed keys in the last 15 minutes. Missing, stale or denied reads are unavailable.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -21531,7 +21531,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "histogram_quantile(0.5, rate(tailscale_keys_federated_age_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[15m])) and (tailscale_keys_federated_observed_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"} > 0) and (tailscale_keys_federated_observed_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"} and ignoring (tailscale_collector, tailscale_api_operation, tailscale_api_state) (tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_collector=\"keys\", tailscale_api_operation=\"listTailnetKeys\", tailscale_api_state=\"supported\"} == 1) and ignoring (tailscale_collector, tailscale_api_operation) ((time() - tailscale2otel_api_last_probe_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_collector=\"keys\", tailscale_api_operation=\"listTailnetKeys\"} >= 0) < 900))",
+                        "expr": "histogram_quantile(0.5, rate(tailscale_keys_federated_age_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[15m])) and ((tailscale_keys_federated_observed_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"} and ignoring (tailscale_collector, tailscale_api_operation, tailscale_api_state) (tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_collector=\"keys\", tailscale_api_operation=\"listTailnetKeys\", tailscale_api_state=\"supported\"} == 1) and ignoring (tailscale_collector, tailscale_api_operation) ((time() - tailscale2otel_api_last_probe_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_collector=\"keys\", tailscale_api_operation=\"listTailnetKeys\"} >= 0) < 900)) > 0)",
                         "instant": true,
                         "range": false,
                         "legendFormat": "{{tailscale_tailnet}} / {{instance}} {{service_instance_id}}",

@@ -107,8 +107,9 @@ def _federated_inventory():
     )
     legend = "{{tailscale_tailnet}} / {{instance}} {{service_instance_id}}"
     prerequisite = (
-        "One reading per exporter stream. Requires a successful keys probe in the last "
-        "15 minutes. Missing, stale or denied reads are unavailable. Caller visibility may vary."
+        "One reading per exporter stream. Caller visibility may vary. "
+        "When empty: check that the keys collector successfully listed keys in the last "
+        "15 minutes. Missing, stale or denied reads are unavailable."
     )
     return [
         panel(
@@ -126,8 +127,7 @@ def _federated_inventory():
             "bargauge",
             [
                 prom_t(
-                    f"{classes} and ignoring (tailscale_key_scope_class) ({observed} > 0) "
-                    f"and ignoring (tailscale_key_scope_class) ({current})",
+                    f"{classes} and ignoring (tailscale_key_scope_class) (({current}) > 0)",
                     legend=legend + " / {{tailscale_key_scope_class}}",
                     instant=True,
                 )
@@ -144,8 +144,7 @@ def _federated_inventory():
             "stat",
             [
                 prom_t(
-                    f"histogram_quantile(0.5, rate({buckets}[15m])) and ({observed} > 0) "
-                    f"and ({current})",
+                    f"histogram_quantile(0.5, rate({buckets}[15m])) and (({current}) > 0)",
                     legend=legend,
                     instant=True,
                 )
