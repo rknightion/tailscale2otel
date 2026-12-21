@@ -1,5 +1,54 @@
 # Changelog
 
+## [5.7.0](https://github.com/rknightion/tailscale2otel/compare/v5.6.1...v5.7.0) (2026-12-21)
+
+
+### Features
+
+* alert on webhook subscription coverage gaps ([#1563](https://github.com/rknightion/tailscale2otel/issues/1563)) ([814e9ef](https://github.com/rknightion/tailscale2otel/commit/814e9efc3613df066ec892f881e54a0fa1ab2394))
+* **aperture:** expose webhook ingestion and receiver health ([#1605](https://github.com/rknightion/tailscale2otel/issues/1605)) ([17f925d](https://github.com/rknightion/tailscale2otel/commit/17f925dddd8e14ab2366e162102acb4d1ed470f3))
+* collect aggregate local peer protocol counts on Linux ([#1587](https://github.com/rknightion/tailscale2otel/issues/1587)) ([eed1ee3](https://github.com/rknightion/tailscale2otel/commit/eed1ee3350e362ce561e1dc7c18130fa314ea28d))
+* detect log stream destination enum drift ([#1560](https://github.com/rknightion/tailscale2otel/issues/1560)) ([c3eb7e9](https://github.com/rknightion/tailscale2otel/commit/c3eb7e9a4ebdbd5caf6e4c44df12a9c0b5412f21))
+* detect same-count OAuth app configuration changes ([#1558](https://github.com/rknightion/tailscale2otel/issues/1558)) ([5eb2356](https://github.com/rknightion/tailscale2otel/commit/5eb2356c7b8cefe8f50a93c15e7648c498ff816d))
+* **devices:** count fleet address changes and strip public posture addresses ([#1582](https://github.com/rknightion/tailscale2otel/issues/1582)) ([3b1f7ae](https://github.com/rknightion/tailscale2otel/commit/3b1f7aee9d6e6c4cd7df3403c735e2950a35c147))
+* distinguish service host availability from inventory ([#1554](https://github.com/rknightion/tailscale2otel/issues/1554)) ([ccba5c3](https://github.com/rknightion/tailscale2otel/commit/ccba5c3d64135476f07dfc90cdfe3d049fad56a1))
+* **grafana:** show observed federated identities per fresh keys stream ([#1586](https://github.com/rknightion/tailscale2otel/issues/1586)) ([0c0c46a](https://github.com/rknightion/tailscale2otel/commit/0c0c46a18d603bd5d85592792707f98c3c017c0d))
+* **keys:** report auth key posture assignment coverage and changes ([#1583](https://github.com/rknightion/tailscale2otel/issues/1583)) ([244a8fd](https://github.com/rknightion/tailscale2otel/commit/244a8fd3f0b5add80368ab5e1e83b7a251c93e9f))
+* monitor public DERP inventory on the active exporter ([#1585](https://github.com/rknightion/tailscale2otel/issues/1585)) ([52ad672](https://github.com/rknightion/tailscale2otel/commit/52ad67243a8a839eb95c4daaa93a7526d9a45710))
+* receive asynchronous Aperture completion usage and estimated cost ([#1589](https://github.com/rknightion/tailscale2otel/issues/1589)) ([497305f](https://github.com/rknightion/tailscale2otel/commit/497305f602c64628e2749941a007f96c9acdcd11))
+* report admin console inactivity timeout ([#1559](https://github.com/rknightion/tailscale2otel/issues/1559)) ([41cefa9](https://github.com/rknightion/tailscale2otel/commit/41cefa97dc38b66949f7afab47d43d0b7e0f526d))
+* report admin console inactivity timeout ([#1559](https://github.com/rknightion/tailscale2otel/issues/1559)) ([870e759](https://github.com/rknightion/tailscale2otel/commit/870e7593e93fba82336a38a1e6251046c7fd584e))
+* report declarative external sharing in policy telemetry ([#1562](https://github.com/rknightion/tailscale2otel/issues/1562)) ([4714626](https://github.com/rknightion/tailscale2otel/commit/4714626becec831f1d1b17d18a0c5093521618d9))
+* report nested response additions in API drift checks ([#1532](https://github.com/rknightion/tailscale2otel/issues/1532)) ([5cb8d6a](https://github.com/rknightion/tailscale2otel/commit/5cb8d6aaf6b634d3e309f7b4dabf7072d3e701be))
+* show effective subnet failover capacity ([#1548](https://github.com/rknightion/tailscale2otel/issues/1548)) ([ac0a17a](https://github.com/rknightion/tailscale2otel/commit/ac0a17a8f549409010a14c408c3ad8ab7ecca689))
+* show posture compliance, transitions and time in failure ([#1566](https://github.com/rknightion/tailscale2otel/issues/1566)) ([9cf3091](https://github.com/rknightion/tailscale2otel/commit/9cf30914d21d55ce97d36ef044b5dadc68320a4f))
+* support aggregate-only OAuth app inventory ([#1568](https://github.com/rknightion/tailscale2otel/issues/1568)) ([884cf81](https://github.com/rknightion/tailscale2otel/commit/884cf816364112fde0fe8ca3638eaba70242afe9))
+* surface missed changelog entries in bounded reviews ([#1536](https://github.com/rknightion/tailscale2otel/issues/1536)) ([82bdceb](https://github.com/rknightion/tailscale2otel/commit/82bdcebe4d6e21653584f11d8edb462817250c6b))
+* track gaps in existing coverage during changelog review ([#1520](https://github.com/rknightion/tailscale2otel/issues/1520)) ([7e6f73d](https://github.com/rknightion/tailscale2otel/commit/7e6f73d37d1a0f7c363abbbf5240296a89c3d117))
+* track service renames using stable IDs ([#1569](https://github.com/rknightion/tailscale2otel/issues/1569)) ([19d0290](https://github.com/rknightion/tailscale2otel/commit/19d02909c35d544042d2db64abcca67064b0a0f5))
+* visualise PeerRelay replica coverage and traffic share ([#1584](https://github.com/rknightion/tailscale2otel/issues/1584)) ([002bfd5](https://github.com/rknightion/tailscale2otel/commit/002bfd59900133a233c55311cdad26c088e725c8))
+
+
+### Bug Fixes
+
+* **aperture:** admit completion accounting only on the active replica ([#1600](https://github.com/rknightion/tailscale2otel/issues/1600)) ([819df32](https://github.com/rknightion/tailscale2otel/commit/819df3249be5a1417f5e4c28b799b1b781db640b))
+* **aperture:** drain singleton accounting before the final flush ([#1606](https://github.com/rknightion/tailscale2otel/issues/1606)) ([1e97691](https://github.com/rknightion/tailscale2otel/commit/1e9769155c4011aea7efd6582baef0defb628c27))
+* **ci:** give scheduled fuzz corpus uploads unique names ([#1581](https://github.com/rknightion/tailscale2otel/issues/1581)) ([4014124](https://github.com/rknightion/tailscale2otel/commit/4014124d158fc895f491326c30516b717083b896))
+* clean up raw Grafana verifier pulls ([#1580](https://github.com/rknightion/tailscale2otel/issues/1580)) ([725dd08](https://github.com/rknightion/tailscale2otel/commit/725dd08dd135f2fa3fe4b0bd2760a0b3b8648630))
+* **deps:** update module github.com/go-viper/mapstructure/v2 to v2.6.0 ([#1503](https://github.com/rknightion/tailscale2otel/issues/1503)) ([4db6513](https://github.com/rknightion/tailscale2otel/commit/4db65134425ae8752aa8a3701b9f6302e7daf4b3))
+* **deps:** update module github.com/go-viper/mapstructure/v2 to v2.6.0 ([#1509](https://github.com/rknightion/tailscale2otel/issues/1509)) ([31c1438](https://github.com/rknightion/tailscale2otel/commit/31c1438cbe76d086eb9f6acf29c189e03d5541eb))
+* **devices:** count typed public address changes in posture data ([#1603](https://github.com/rknightion/tailscale2otel/issues/1603)) ([0c1ea0b](https://github.com/rknightion/tailscale2otel/commit/0c1ea0b3a4b3cb725bd400396149d4abc6d25b30))
+* **grafana:** regenerate distinct panel IDs for relay and identity rows ([#1593](https://github.com/rknightion/tailscale2otel/issues/1593)) ([a5f5d4f](https://github.com/rknightion/tailscale2otel/commit/a5f5d4f6711195736bfca333aee022c47d94ab1f))
+* reconcile ingress WAL expiry after a repeated append ([#1557](https://github.com/rknightion/tailscale2otel/issues/1557)) ([297112f](https://github.com/rknightion/tailscale2otel/commit/297112f68eb86b546ff80c04cac64615cf549d35))
+* **services:** recognise nodeId on service hosts ([#1604](https://github.com/rknightion/tailscale2otel/issues/1604)) ([a0ca66c](https://github.com/rknightion/tailscale2otel/commit/a0ca66c5d6b1f70837499a4013dab49a391f554d))
+* validate resource keys, report key renames and alert on zero posture coverage ([#1511](https://github.com/rknightion/tailscale2otel/issues/1511)) ([6e247aa](https://github.com/rknightion/tailscale2otel/commit/6e247aa4b73ff0835ca7d14cc6d7fc12a0cd38e7))
+* verify Grafana rules in the shipped API version ([#1573](https://github.com/rknightion/tailscale2otel/issues/1573)) ([815b441](https://github.com/rknightion/tailscale2otel/commit/815b44162f69c4a7ebdf8e74c0e5ce3fa382019f))
+
+
+### Performance
+
+* **grafana:** consolidate 48 health series queries into 18 requests ([#1590](https://github.com/rknightion/tailscale2otel/issues/1590)) ([de616b2](https://github.com/rknightion/tailscale2otel/commit/de616b2f233556f23fffefaf0c98f00b60b1abeb))
+
 ## [5.6.1](https://github.com/rknightion/tailscale2otel/compare/v5.6.0...v5.6.1) (2026-12-19)
 
 
