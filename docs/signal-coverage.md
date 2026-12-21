@@ -48,7 +48,7 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 
 | surface | signals | visualized | alertable | recorded | drives a variable |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| operational | 279 | 278 | 69 | 11 | 49 |
+| operational | 283 | 282 | 69 | 11 | 49 |
 | self_obs | 106 | 106 | 44 | 9 | 10 |
 
 ## Operational signals
@@ -74,6 +74,7 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale.key.expiring` | log_event | `event_name="tailscale.key.expiring"` | visualized, drives_a_variable |  |
 | `tailscale.key.revoked` | log_event | `event_name="tailscale.key.revoked"` | visualized |  |
 | `tailscale.key.scopes` | log_event | `event_name="tailscale.key.scopes"` | visualized |  |
+| `tailscale.keys.assignments.changed` | log_event | `event_name="tailscale.keys.assignments.changed"` | visualized |  |
 | `tailscale.logstream.error` | log_event | `event_name="tailscale.logstream.error"` | visualized |  |
 | `tailscale.network.flow` | log_event | `event_name="tailscale.network.flow"` | visualized, drives_a_variable |  |
 | `tailscale.oauth_app.info` | log_event | `event_name="tailscale.oauth_app.info"` | visualized |  |
@@ -190,6 +191,9 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale.key.scopes` | metric | `tailscale_key_scopes_ratio` | visualized, drives_a_variable |  |
 | `tailscale.key.tag_scope` | metric | `tailscale_key_tag_scope_ratio` | visualized, alertable | #526 wave 2/3: panel scheduled on tailnet/Security & Audit > Identity & Keys - ALERTABLE-ONLY today. |
 | `tailscale.keys.age` | metric | `tailscale_keys_age_seconds` | visualized |  |
+| `tailscale.keys.assignments.assigned` | metric | `tailscale_keys_assignments_assigned_ratio` | visualized |  |
+| `tailscale.keys.assignments.reported` | metric | `tailscale_keys_assignments_reported_ratio` | visualized |  |
+| `tailscale.keys.assignments.returned` | metric | `tailscale_keys_assignments_returned_ratio` | visualized |  |
 | `tailscale.keys.by_owner` | metric | `tailscale_keys_by_owner_ratio` | visualized |  |
 | `tailscale.keys.count` | metric | `tailscale_keys_count_ratio` | visualized |  |
 | `tailscale.keys.federated.age` | metric | `tailscale_keys_federated_age_seconds` | visualized |  |
