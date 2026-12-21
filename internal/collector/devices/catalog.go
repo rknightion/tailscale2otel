@@ -286,7 +286,7 @@ var (
 	docPosture = metricdoc.LogEvent{
 		Name:        eventPosture,
 		Severity:    "INFO",
-		Description: "Per-device posture/identity snapshot, carrying the device identity plus the posture attributes reported by the API (JSON-encoded under `tailscale.device.posture.details`, gated by `pii_filter.free_text_details`). **Gated** by `collect_posture`; by default emitted only when a device's posture changes (see `posture_log_mode`).",
+		Description: "Per-device posture/identity snapshot, carrying the device identity plus the posture attributes excluding ip:publicAddress (JSON-encoded under `tailscale.device.posture.details`, gated by `pii_filter.free_text_details`). **Gated** by `collect_posture`; by default emitted only when a device's posture changes (see `posture_log_mode`).",
 		Attributes:  []string{semconv.HostName, semconv.HostID, attrPostureDetails},
 		Group:       groupDevices,
 	}
@@ -331,6 +331,14 @@ var (
 		Instrument:  metricdoc.Gauge,
 		Description: "Number of distinct posture attribute keys suppressed by `attribute_key_limit` on this collection tick. Emitted as zero when no keys are suppressed; `attribute_value_limit` folds excess string values into `__other__` instead.",
 		Group:       groupDevices,
+	}
+	docAddressChanges = metricdoc.Metric{
+		Name: "tailscale.devices.public_address.changes", Unit: semconv.UnitDimensionless, Instrument: metricdoc.Counter,
+		Description: "Devices whose public address changed between consecutive polls, counted once per transition. Requires collect_posture and public_address_changes.", Group: groupDevices,
+	}
+	docAddressComparable = metricdoc.Metric{
+		Name: "tailscale.devices.public_address.comparable", Unit: semconv.UnitDimensionless, Instrument: metricdoc.Gauge,
+		Description: "Devices with valid public addresses on both this and the preceding poll. Requires collect_posture and public_address_changes.", Group: groupDevices,
 	}
 	docPostureComplianceFailed = metricdoc.Metric{
 		Name:        metricPostureComplianceFailed,
@@ -582,7 +590,7 @@ func Catalog() []metricdoc.Metric {
 		docDevicesByDistro, docDeviceDistro, docDevicesAge,
 		docDevicesUntagged, docDevicesEphemeral, docDevicesByVersion, docDevicesByTag, docDevicesKeyExpiry,
 		docDeviceVersionSkew, docFleetLatestVersion, docDevicesOutdated,
-		docAttribute, docAttributeInfo, docAttributeExpiry, docAttributesDropped, docPostureComplianceFailed,
+		docAttribute, docAttributeInfo, docAttributeExpiry, docAttributesDropped, docPostureComplianceFailed, docAddressChanges, docAddressComparable,
 		docTailnetLockErrors, docDerpRegionLatencyMin, docDerpRegionDevices, docDerpRegionPreferred,
 		docDevicesByCountry,
 		docConnHardNAT, docConnEndpoints, docConnDirectCapable, docConnUDP, docConnIPv6,

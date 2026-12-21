@@ -50,6 +50,7 @@ func TestCatalogMatchesEmitted(t *testing.T) {
 	// deterministic (matches the other collectors' fixed-clock catalog tests).
 	tr := apistate.NewTracker()
 	c := devices.New(api, cache, 0, true, true,
+		devices.WithPublicAddressChanges(true),
 		devices.WithAttributeNamespaces([]string{"*"}),
 		devices.WithPostureComplianceChecks([]devices.PostureComplianceCheck{{
 			Name: "managed", Attribute: "intune:isEncrypted", Equals: "true",

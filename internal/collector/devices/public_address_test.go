@@ -2,14 +2,11 @@ package devices_test
 
 import (
 	"context"
-	"crypto/hmac"
-	"crypto/rand"
-	"crypto/sha256"
 	"fmt"
-	"maps"
-	"net/netip"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/rknightion/tailscale2otel/v5/internal/collector/devices"
 	"github.com/rknightion/tailscale2otel/v5/internal/enrich"
@@ -20,37 +17,20 @@ import (
 
 const (
 	publicKeyName    = "ip:publicAddress"
-	changesMetric    = "prototype.public_address.changes"
-	comparableMetric = "prototype.public_address.comparable"
+	changesMetric    = "tailscale.devices.public_address.changes"
+	comparableMetric = "tailscale.devices.public_address.comparable"
 )
 
-type observations map[string][sha256.Size]byte
-
-// Opt in by wrapping the synthetic source. The fixture uses the collector's
-// sequential default. Production should reduce worker results on the tick owner.
+// Serialise the fake's call accounting while exercising the real worker pool.
 type addressSource struct {
 	*fakeAPI
-	key     [32]byte
-	current observations
+	mu sync.Mutex
 }
 
 func (s *addressSource) DevicePostureAttributes(ctx context.Context, id string) (tsapi.DeviceAttributes, error) {
-	data, err := s.fakeAPI.DevicePostureAttributes(ctx, id)
-	if err != nil {
-		return tsapi.DeviceAttributes{}, err
-	}
-	raw, _ := data.Attributes[publicKeyName].(string)
-	data.Attributes = maps.Clone(data.Attributes)
-	data.Expiries = maps.Clone(data.Expiries)
-	delete(data.Attributes, publicKeyName)
-	delete(data.Expiries, publicKeyName)
-	addr, err := netip.ParseAddr(raw)
-	if err == nil && addr.Zone() == "" && id != "" {
-		mac := hmac.New(sha256.New, s.key[:])
-		mac.Write(addr.Unmap().AsSlice())
-		s.current[id] = [sha256.Size]byte(mac.Sum(nil))
-	}
-	return data, nil
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.fakeAPI.DevicePostureAttributes(ctx, id)
 }
 
 func TestPublicAddressComparison(t *testing.T) {
@@ -61,12 +41,9 @@ func TestPublicAddressComparison(t *testing.T) {
 	)
 	api := &fakeAPI{}
 	source := &addressSource{fakeAPI: api}
-	var previous observations
 	var collector *devices.Collector
 	restart := func() {
-		rand.Read(source.key[:])
-		previous = nil
-		collector = devices.New(source, enrich.NewDeviceCache(), 0, false, true, devices.WithAttributeNamespaces([]string{"*"}))
+		collector = devices.New(source, enrich.NewDeviceCache(), 0, false, true, devices.WithAttributeNamespaces([]string{"*"}), devices.WithPublicAddressChanges(true), devices.WithSubrequestConcurrency(2))
 	}
 	restart()
 	for _, step := range []struct {
@@ -81,11 +58,14 @@ func TestPublicAddressComparison(t *testing.T) {
 		{"missing", nil, v4, 1, 1},
 		{"returns", v4, v4, 1, 0},
 		{"invalid", "bad", false, 0, 0},
+		{"zoned", "2001:db8::1%example", "192.0.2.1:443", 0, 0},
 		{"valid", other, v6, 0, 0},
 		{"read failure", v4, v6, 1, 0},
 		{"read restored", v4, v6, 1, 0},
 		{"removed", nil, v6, 1, 0},
 		{"reappears", other, v6, 1, 0},
+		{"unattempted", v4, other, 0, 0},
+		{"resumed", v4, other, 0, 0},
 		{"inventory failure", nil, nil, 0, 0},
 		{"visible", v4, other, 0, 0},
 		{"restart", other, v6, 0, 0},
@@ -111,31 +91,29 @@ func TestPublicAddressComparison(t *testing.T) {
 			api.err = context.DeadlineExceeded
 		}
 		api.postureIDs = nil
-		source.current = make(observations)
+
 		rec := telemetrytest.New()
-		err := collector.Collect(t.Context(), rec.Emitter())
+		ctx := t.Context()
+		attempts := len(api.devices)
+		if step.name == "unattempted" {
+			var cancel context.CancelFunc
+			ctx, cancel = context.WithCancel(ctx)
+			cancel()
+			attempts = 0
+		}
+		err := collector.Collect(ctx, rec.Emitter())
 		if (err != nil) != (api.err != nil) {
 			t.Fatalf("%s: unexpected inventory result: %v", step.name, err)
 		}
 		if err != nil {
-			previous = nil
 			continue
 		}
-		if len(api.postureIDs) != len(api.devices) {
+		if len(api.postureIDs) != attempts {
 			t.Fatalf("%s: unexpected posture request count", step.name)
 		}
-		comparable, changed := 0, 0
-		for id, digest := range source.current {
-			if old, ok := previous[id]; ok {
-				comparable++
-				if !hmac.Equal(old[:], digest[:]) {
-					changed++
-				}
-			}
+		if step.name == "rotate" && len(rec.LogRecords()) != 0 {
+			t.Fatal("address-only rotation emitted a device event")
 		}
-		previous = source.current
-		rec.Emitter().Counter(changesMetric, "1", "Observed changes", float64(changed), nil)
-		rec.Emitter().Gauge(comparableMetric, "1", "Comparable devices", float64(comparable), nil)
 		for metric, want := range map[string]int{changesMetric: step.changes, comparableMetric: step.comparable} {
 			points := rec.MetricPoints(metric)
 			if len(points) != 1 || len(points[0].Attrs) != 0 || points[0].Value != float64(want) || points[0].Monotonic != (metric == changesMetric) {
@@ -146,12 +124,12 @@ func TestPublicAddressComparison(t *testing.T) {
 		for _, name := range rec.MetricNames() {
 			output += fmt.Sprint(rec.MetricPoints(name))
 		}
-		for _, token := range []string{publicKeyName, "192.0.2.", "2001:", fmt.Sprintf("%x", source.key)} {
+		for _, token := range []string{publicKeyName, "192.0.2.", "2001:", fmt.Sprintf("%x", collector.AddressKeyForTest())} {
 			if strings.Contains(output, token) {
 				t.Fatalf("%s: private data in output", step.name)
 			}
 		}
-		for _, digest := range previous {
+		for _, digest := range collector.AddressDigestsForTest() {
 			if strings.Contains(output, fmt.Sprintf("%x", digest)) {
 				t.Fatalf("%s: digest in output", step.name)
 			}
@@ -162,26 +140,18 @@ func TestPublicAddressComparison(t *testing.T) {
 func TestPublicAddressPosturePrivacy(t *testing.T) {
 	const raw = "192.0.2.3"
 	for _, tc := range []struct {
-		name, namespace, mode              string
-		protect, filter, logRaw, metricRaw bool
+		name, namespace, mode string
+		enabled, filter       bool
 	}{
-		{"existing detail", "ip", "always", false, false, false, false},
-		{"existing wildcard", "*", "off", false, false, false, false},
-		{"existing filtered", "*", "always", false, true, false, false},
-		{"protected", "*", "always", true, false, false, false},
-		{"protected filtered", "ip", "always", true, true, false, false},
+		{"existing detail", "ip", "always", false, false},
+		{"existing wildcard", "*", "off", false, false},
+		{"existing filtered", "*", "always", false, true},
+		{"enabled", "*", "always", true, false},
+		{"enabled filtered", "ip", "always", true, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			api := &fakeAPI{devices: []tsapi.RichDevice{{ID: "a"}}, posture: map[string]map[string]any{"a": {publicKeyName: raw, "ip:country": "GB"}}}
-			opts := []devices.Option{devices.WithPostureLogMode(tc.mode), devices.WithAttributeNamespaces([]string{tc.namespace})}
-			var c *devices.Collector
-			if tc.protect {
-				source := &addressSource{fakeAPI: api, current: make(observations)}
-				rand.Read(source.key[:])
-				c = devices.New(source, enrich.NewDeviceCache(), 0, false, true, opts...)
-			} else {
-				c = devices.New(api, enrich.NewDeviceCache(), 0, false, true, opts...)
-			}
+			api := &fakeAPI{devices: []tsapi.RichDevice{{ID: "a"}}, posture: map[string]map[string]any{"a": {publicKeyName: raw, "ip:country": "GB"}}, postureExpiries: map[string]map[string]time.Time{"a": {publicKeyName: now.Add(time.Hour)}}}
+			c := devices.New(api, enrich.NewDeviceCache(), 0, false, true, devices.WithClock(func() time.Time { return now }), devices.WithPostureLogMode(tc.mode), devices.WithAttributeNamespaces([]string{tc.namespace}), devices.WithPublicAddressChanges(tc.enabled))
 			rec := telemetrytest.New()
 			if tc.filter {
 				rec = telemetrytest.NewWithPII(devCatsOff(pii.CatFreeTextDetails))
@@ -191,17 +161,45 @@ func TestPublicAddressPosturePrivacy(t *testing.T) {
 			}
 			logs := fmt.Sprint(rec.LogRecords())
 			info := rec.MetricPoints("tailscale.device.attribute.info")
-			if strings.Contains(logs, raw) != tc.logRaw || strings.Contains(fmt.Sprint(info), raw) != tc.metricRaw {
+			if strings.Contains(logs, raw) || strings.Contains(fmt.Sprint(info), raw) {
 				t.Fatal("unexpected address exposure")
 			}
 			if _, ok := pointByAttr(info, map[string]string{"attribute": "ip:country"}); !ok {
 				t.Fatal("lost unrelated country attribute")
+			}
+			for _, name := range rec.MetricNames() {
+				if strings.Contains(fmt.Sprint(rec.MetricPoints(name)), publicKeyName) {
+					t.Fatal("address key in metrics")
+				}
+			}
+			if strings.Contains(logs, publicKeyName) || strings.Contains(c.PostureSignatureForTest("a"), raw) {
+				t.Fatal("private posture data retained")
 			}
 			if strings.Contains(fmt.Sprint(info), publicKeyName) {
 				t.Fatal("address key promoted")
 			}
 			if tc.mode == "always" && strings.Contains(logs, "ip:country") == tc.filter {
 				t.Fatal("unexpected posture detail filtering")
+			}
+			for _, name := range []string{changesMetric, comparableMetric} {
+				if (len(rec.MetricPoints(name)) > 0) != tc.enabled {
+					t.Fatal("incorrect opt-in gating")
+				}
+			}
+			api.posture["a"][publicKeyName] = "192.0.2.4"
+			next := telemetrytest.New()
+			if tc.filter {
+				next = telemetrytest.NewWithPII(devCatsOff(pii.CatFreeTextDetails))
+			}
+			if err := c.Collect(t.Context(), next.Emitter()); err != nil {
+				t.Fatal(err)
+			}
+			if tc.enabled {
+				for _, name := range []string{changesMetric, comparableMetric} {
+					if pts := next.MetricPoints(name); len(pts) != 1 || pts[0].Value != 1 || len(pts[0].Attrs) != 0 {
+						t.Fatalf("expected one unlabelled %s", name)
+					}
+				}
 			}
 		})
 	}

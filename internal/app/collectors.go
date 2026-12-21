@@ -150,6 +150,7 @@ func registerCollectors(rt *tailnetRuntime, d runtimeDeps) {
 			devices.WithExpiryLogMode(c.Devices.ExpiryLogMode),
 			devices.WithAttributeNamespaces(c.Devices.AttributeNamespaces),
 			devices.WithAttributeLimits(c.Devices.AttributeKeyLimit, c.Devices.AttributeValueLimit),
+			devices.WithPublicAddressChanges(c.Devices.PublicAddressChanges),
 			devices.WithPostureComplianceChecks(postureChecks),
 			devices.WithDeviceInvites(c.Devices.CollectDeviceInvites),
 			devices.WithDerpRegionRollup(cfg.Cardinality.DerpRegionRollup),

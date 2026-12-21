@@ -390,3 +390,22 @@ func TestLoadAttributeNamespaces(t *testing.T) {
 		t.Fatalf("explicit empty attribute_namespaces = %v, want empty (disabled)", cfg2.Collectors.Devices.AttributeNamespaces)
 	}
 }
+
+func TestPublicAddressChanges(t *testing.T) {
+	if config.Default().Collectors.Devices.PublicAddressChanges {
+		t.Fatal("comparison must be opt-in")
+	}
+	t.Setenv("TS2OTEL_COLLECTORS__DEVICES__PUBLIC_ADDRESS_CHANGES", "true")
+	if _, err := config.Load(""); err == nil || !strings.Contains(err.Error(), "requires collect_posture") {
+		t.Fatalf("missing posture prerequisite: %v", err)
+	}
+	t.Setenv("TS2OTEL_COLLECTORS__DEVICES__COLLECT_POSTURE", "true")
+	cfg, err := config.Load("")
+	if err != nil || !cfg.Collectors.Devices.PublicAddressChanges {
+		t.Fatalf("env opt-in failed: %v", err)
+	}
+	cfg.Collectors.Devices.PostureComplianceChecks = []config.PostureComplianceCheck{{Name: "example", Attribute: "ip:publicAddress", Equals: "example"}}
+	if err := cfg.Validate(); err == nil || !strings.Contains(err.Error(), "ip:publicAddress") {
+		t.Fatalf("private compliance key accepted: %v", err)
+	}
+}

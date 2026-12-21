@@ -424,6 +424,34 @@ def tab_devices_posture(scope):
         ),
     ]
 
+    addresses = [
+        (
+            panel(
+                "Public address changes and comparable devices",
+                "timeseries",
+                [
+                    prom_t(
+                        "increase(tailscale_devices_public_address_changes_total[$__rate_interval])",
+                        legend="Changes {{tailscale_tailnet}} {{tailscale2otel_provider}}",
+                    ),
+                    prom_t(
+                        lot("tailscale_devices_public_address_comparable_ratio", WIN_SLOW),
+                        refid="B",
+                        legend="Comparable {{tailscale_tailnet}} {{tailscale2otel_provider}}",
+                    ),
+                ],
+                unit="short",
+                custom=ts_custom(fill=0),
+                options=ts_opts(),
+                desc="Estimated changes over the rate interval alongside devices comparable on "
+                "the last poll. Zero comparable devices gives no evidence of stability. "
+                "Requires collect_posture and public_address_changes.",
+            ),
+            24,
+            8,
+        ),
+    ]
+
     status_rollups = [
         (
             panel(
@@ -538,5 +566,6 @@ def tab_devices_posture(scope):
         # full-width barchart) — AutoGrid would flatten it to equal cells, so this row
         # keeps its explicit widths.
         row("Key-expiry distribution", keylife, present="has_key_expiry_hist"),
+        row("Public address comparisons", addresses, present="has_posture"),
         row("Device posture", posture, present="has_posture", hide_when=["pii_perdevice"]),
     ]

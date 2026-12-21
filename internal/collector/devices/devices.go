@@ -380,6 +380,7 @@ type Collector struct {
 	interval              time.Duration
 	collectRoutes         bool
 	collectPosture        bool
+	addresses             *publicAddresses
 	collectDeviceInvites  bool
 	subrequestConcurrency int
 	perEntity             bool
@@ -986,6 +987,9 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 	devs, err := c.api.DevicesRich(ctx)
 	apistate.Observe(e, c.tracker, c.Name(), opListTailnetDevices, apistate.Disposition{}, err, c.now())
 	if err != nil {
+		if c.addresses != nil {
+			c.addresses.previous = nil
+		}
 		c.cache.MarkPollFailed()
 		return err
 	}
@@ -1072,6 +1076,10 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 	routersByCIDR := map[string]map[string]int{}
 	currentDeviceKeyExpiries := make(map[string]struct{})
 	currentAttributeExpiries := make(map[attributeExpiryKey]struct{})
+	var currentAddresses addressDigests
+	if c.addresses != nil {
+		currentAddresses = make(addressDigests)
+	}
 	postureResults := make([]postureResult, 0, len(devs))
 	subCtx, cancelSubrequests := context.WithTimeout(ctx, c.DefaultInterval())
 	subrequests, complete := c.fetchSubrequests(subCtx, devs)
@@ -1228,6 +1236,7 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 					postureFirstErr = perr
 				}
 			} else if result.postureAttempted {
+				result.posture = c.stripPublicAddress(d.ID, result.posture, currentAddresses)
 				c.emitPosture(e, sub, d, result.posture)
 				postureResults = append(postureResults, postureResult{device: d, attributes: result.posture})
 			}
@@ -1517,6 +1526,9 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 			float64(keyExpiryDisabled), nil)
 	}
 
+	if c.addresses != nil {
+		c.addresses.emit(e, currentAddresses)
+	}
 	c.emitDistroRollup(byDistro)
 	if complete {
 		c.emitPostureCompliance(sub, postureResults)
@@ -2118,6 +2130,9 @@ func (c *Collector) emitPostureCompliance(sub *telemetry.GaugeSnapshotBuilder, r
 		return
 	}
 	for _, check := range c.postureComplianceChecks {
+		if check.Attribute == publicAddressKey {
+			continue
+		}
 		failed := 0
 		for _, result := range results {
 			value, ok := result.attributes.Attributes[check.Attribute]

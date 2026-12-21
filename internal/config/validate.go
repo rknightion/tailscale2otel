@@ -2618,12 +2618,21 @@ func (c *Config) validationChecks() []configCheck {
 		}
 		return nil
 	})
+	add("collectors.devices.public_address_changes", "Enable collect_posture to count public address changes.", func() error {
+		if c.Collectors.Devices.PublicAddressChanges && !c.Collectors.Devices.CollectPosture {
+			return fmt.Errorf("collectors.devices.public_address_changes requires collect_posture")
+		}
+		return nil
+	})
 	add("collectors.devices.posture_compliance_checks", "Use at most 32 uniquely named checks with non-empty attributes.", func() error {
 		if len(c.Collectors.Devices.PostureComplianceChecks) > 32 {
 			return fmt.Errorf("collectors.devices.posture_compliance_checks: at most 32 checks are allowed")
 		}
 		seen := make(map[string]struct{}, len(c.Collectors.Devices.PostureComplianceChecks))
 		for i, check := range c.Collectors.Devices.PostureComplianceChecks {
+			if check.Attribute == "ip:publicAddress" {
+				return fmt.Errorf("collectors.devices.posture_compliance_checks[%d]: ip:publicAddress is private and cannot be checked", i)
+			}
 			if strings.TrimSpace(check.Name) == "" || strings.TrimSpace(check.Attribute) == "" {
 				return fmt.Errorf("collectors.devices.posture_compliance_checks[%d]: name and attribute are required", i)
 			}
