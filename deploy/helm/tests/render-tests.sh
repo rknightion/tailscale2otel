@@ -108,6 +108,7 @@ creds=(
   "config.collectors.auditlogs.objectstore.secret_access_key"
   "config.collectors.auditlogs.objectstore.session_token"
   "config.streaming.token"
+  "config.aperture.token"
   "config.webhook.secret"
   "config.prometheus.auth.token"
   "config.admin.auth.token"

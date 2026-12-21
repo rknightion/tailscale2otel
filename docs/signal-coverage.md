@@ -48,7 +48,7 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 
 | surface | signals | visualized | alertable | recorded | drives a variable |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| operational | 284 | 283 | 69 | 11 | 50 |
+| operational | 288 | 287 | 69 | 11 | 51 |
 | self_obs | 109 | 109 | 44 | 9 | 10 |
 
 ## Operational signals
@@ -59,6 +59,7 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale.acl.policy_snapshot` | log_event | `event_name="tailscale.acl.policy_snapshot"` | visualized |  |
 | `tailscale.acl.risky_rule` | log_event | `event_name="tailscale.acl.risky_rule"` | visualized | #526 wave 2/3: panel scheduled on tailnet/Security & Audit > Risk & ACL. |
 | `tailscale.acl.validation_issue` | log_event | `event_name="tailscale.acl.validation_issue"` | visualized |  |
+| `tailscale.aperture.completed` | log_event | `event_name="tailscale.aperture.completed"` | visualized |  |
 | `tailscale.config.audit` | log_event | `event_name="tailscale.config.audit"` | visualized, alertable, drives_a_variable |  |
 | `tailscale.device.attribute.expiring` | log_event | `event_name="tailscale.device.attribute.expiring"` | visualized | #526 wave 2/3: panel scheduled on tailnet/Security & Audit > Posture & Compliance. |
 | `tailscale.device.change` | log_event | `event_name="tailscale.device.change"` | visualized |  |
@@ -102,6 +103,9 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale.acl.validation.test_failures` | metric | `tailscale_acl_validation_test_failures_ratio` | visualized |  |
 | `tailscale.acl.validation.warnings` | metric | `tailscale_acl_validation_warnings_ratio` | visualized |  |
 | `tailscale.acl.wildcard_rules` | metric | `tailscale_acl_wildcard_rules_ratio` | visualized |  |
+| `tailscale.aperture.estimated_cost` | metric | `tailscale_aperture_estimated_cost_total` | visualized |  |
+| `tailscale.aperture.requests` | metric | `tailscale_aperture_requests_total` | visualized, drives_a_variable |  |
+| `tailscale.aperture.tokens` | metric | `tailscale_aperture_tokens_total` | visualized |  |
 | `tailscale.config.audit.changes` | metric | `tailscale_config_audit_changes_total` | visualized, alertable, drives_a_variable |  |
 | `tailscale.config.audit.deferred.delay` | metric | `tailscale_config_audit_deferred_delay_seconds` | visualized |  |
 | `tailscale.config.audit.events` | metric | `tailscale_config_audit_events_total` | visualized, drives_a_variable |  |

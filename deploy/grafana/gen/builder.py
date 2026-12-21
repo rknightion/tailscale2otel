@@ -913,6 +913,7 @@ _SENTINEL_ORDER = [
     "has_node_service_io",
     "has_peerstatus",
     "has_public_address_comparisons",
+    "has_aperture",
 ]
 
 # --- scopes (#526) ----------------------------------------------------------

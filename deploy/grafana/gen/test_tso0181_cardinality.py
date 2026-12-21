@@ -71,9 +71,22 @@ class ConsolidatedCardinalityTest(unittest.TestCase):
         self.assertIn("Overflowing now", self.panels)
         self.assertIn("Metrics over cardinality cap", self.panels)
 
+    def test_aperture_panels_cover_each_process_signal(self):
+        expected = {
+            "Aperture completions/s": "tailscale_aperture_requests_total",
+            "Aperture tokens/s": "tailscale_aperture_tokens_total",
+            "Aperture estimated cost (USD/hour)": "tailscale_aperture_estimated_cost_total",
+            "Aperture completions in Loki (this range)": "event_name=`tailscale.aperture.completed`",
+        }
+        titles = {self.elements[n]["spec"]["title"] for n in _refs(self.tab)}
+        for title, signal in expected.items():
+            self.assertIn(title, titles)
+            self.assertIn(signal, self.query(title)["expr"])
+        self.assertIn("sum by (token_type)", self.query("Aperture tokens/s")["expr"])
+
     def test_reduction_and_no_orphan_or_hidden_duplicate(self):
         tabs, totals = measure(self.doc)
-        self.assertEqual(next(t for t in tabs if t[0] == "Cost & Cardinality")[1:], (20, 23))
+        self.assertEqual(next(t for t in tabs if t[0] == "Cost & Cardinality")[1:], (24, 27))
         peer = self.query("Peers by last observed protocol")
         self.assertIn("tailscale_peer_last_protocol_count_ratio", peer["expr"])
         health = self.query("Public DERP map age and refresh success")["expr"]
@@ -84,7 +97,7 @@ class ConsolidatedCardinalityTest(unittest.TestCase):
             "tailscale2otel.derp.inventory.change",
             self.query("Public DERP inventory changes")["expr"],
         )
-        self.assertEqual((totals["panels"], totals["queries"]), (182, 220))
+        self.assertEqual((totals["panels"], totals["queries"]), (186, 224))
         refs = _refs(self.doc["spec"]["layout"])
         self.assertEqual(set(refs), set(self.elements))
         self.assertEqual(len(refs), len(set(refs)))

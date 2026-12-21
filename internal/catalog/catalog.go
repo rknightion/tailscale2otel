@@ -10,6 +10,7 @@ package catalog
 
 import (
 	"github.com/rknightion/tailscale2otel/v5/internal/annotations"
+	"github.com/rknightion/tailscale2otel/v5/internal/aperture"
 	"github.com/rknightion/tailscale2otel/v5/internal/apistate"
 	"github.com/rknightion/tailscale2otel/v5/internal/appcatalog"
 	"github.com/rknightion/tailscale2otel/v5/internal/audit"
@@ -74,6 +75,7 @@ var metricSources = []func() []metricdoc.Metric{
 	rdns.Catalog,
 	geoip.Catalog,
 	stream.Catalog,
+	aperture.Catalog,
 	webhook.Catalog,
 }
 
@@ -102,6 +104,7 @@ var logSources = []func() []metricdoc.LogEvent{
 	audit.LogCatalog,
 	k8saudit.LogCatalog,
 	stream.LogCatalog,
+	aperture.LogCatalog,
 	webhook.LogCatalog,
 }
 

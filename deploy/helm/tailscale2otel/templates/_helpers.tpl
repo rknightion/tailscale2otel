@@ -267,6 +267,7 @@ collectors.k8s_audit.objectstore.access_key_id
 collectors.k8s_audit.objectstore.secret_access_key
 collectors.k8s_audit.objectstore.session_token
 streaming.token
+aperture.token
 webhook.secret
 prometheus.auth.token
 admin.auth.token

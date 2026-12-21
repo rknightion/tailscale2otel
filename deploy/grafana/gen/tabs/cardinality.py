@@ -20,6 +20,7 @@ from builder import (
     TBL_NOISE,
     WIN_FAST,
     barchart_opts,
+    loki_t,
     named_series,
     organize,
     panel,
@@ -574,6 +575,80 @@ def tab_cardinality(scope):
         ),
     ]
 
+    sentinel("has_aperture", "tailscale_aperture_requests_total", scope)
+    aperture = [
+        (
+            panel(
+                "Aperture completions/s",
+                "timeseries",
+                [
+                    prom_t(
+                        f"sum(rate(tailscale_aperture_requests_total[{RI}]))", legend="requests/s"
+                    )
+                ],
+                unit="reqps",
+                custom=ts_custom(),
+                options=ts_opts(),
+                desc="Accepted completions across the process after replay suppression.",
+            ),
+            6,
+            7,
+        ),
+        (
+            panel(
+                "Aperture tokens/s",
+                "timeseries",
+                [
+                    prom_t(
+                        f"sum by (token_type) (rate(tailscale_aperture_tokens_total[{RI}]))",
+                        legend="{{token_type}}",
+                    )
+                ],
+                unit="short",
+                custom=ts_custom(),
+                options=ts_opts(),
+                desc="Reported token rates across the process. Types can overlap, so do not add them.",
+            ),
+            6,
+            7,
+        ),
+        (
+            panel(
+                "Aperture estimated cost (USD/hour)",
+                "timeseries",
+                [
+                    prom_t(
+                        f"3600 * sum(rate(tailscale_aperture_estimated_cost_total[{RI}]))",
+                        legend="USD/hour",
+                    )
+                ],
+                unit="currencyUSD",
+                custom=ts_custom(),
+                options=ts_opts(),
+                desc="Estimated hourly spend at the current rate across the process. Excludes missing costs.",
+            ),
+            6,
+            7,
+        ),
+        (
+            panel(
+                "Aperture completions in Loki (this range)",
+                "stat",
+                [
+                    loki_t(
+                        'sum(count_over_time({service_name="tailscale2otel"} | event_name=`tailscale.aperture.completed` [$__range]))',
+                        instant=True,
+                    )
+                ],
+                unit="short",
+                options=stat_opts(color="value", graph="none"),
+                desc="Completion records delivered to Loki across the process during the selected range.",
+            ),
+            6,
+            7,
+        ),
+    ]
+
     return [
         row("Cardinality cap & overflow", overflow),
         row("Overflow diagnostics — self-report vs backend labels", diagnostics),
@@ -583,4 +658,5 @@ def tab_cardinality(scope):
         row("Node-metrics name budget", namebudget),
         row("Flow cardinality drivers", flow),
         row("Cross-source dedup", dedup),
+        row("Aperture completions", aperture, present="has_aperture"),
     ]

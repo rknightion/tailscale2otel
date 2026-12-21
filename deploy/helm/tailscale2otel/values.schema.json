@@ -68,6 +68,18 @@
                     },
                     "additionalProperties": false
                 },
+                "aperture": {
+                    "type": "object",
+                    "properties": {
+                        "enabled": {
+                            "type": "boolean"
+                        },
+                        "token": {
+                            "type": "string"
+                        }
+                    },
+                    "additionalProperties": false
+                },
                 "cardinality": {
                     "type": "object",
                     "properties": {

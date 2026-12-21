@@ -41,6 +41,13 @@
 - key: admin.tls.key_file
   value: ""
   provenance: default
+- key: aperture.enabled
+  value: false
+  provenance: default
+- key: aperture.token
+  secret: true
+  source: unset
+  provenance: default
 - key: cardinality.critical_threshold
   value: 8000
   provenance: default

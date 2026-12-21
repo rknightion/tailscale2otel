@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/rknightion/tailscale2otel/v5/internal/aperture"
 	"github.com/rknightion/tailscale2otel/v5/internal/appcatalog"
 	"github.com/rknightion/tailscale2otel/v5/internal/certreload"
 	"github.com/rknightion/tailscale2otel/v5/internal/httpguard"
@@ -430,6 +431,9 @@ func newAdminServer(listen string) *http.Server {
 func (a *App) buildAdminServer() *http.Server {
 	mux := http.NewServeMux()
 	auth := a.newAdminAuthGate()
+	if a.cfg.Aperture.Enabled {
+		mux.Handle("/aperture-events", aperture.New(a.cfg.Aperture.Token.Reveal(), a.procEmitter))
+	}
 	registerProbes(mux, a.readyz)
 	if a.cfg.Admin.LandingPage {
 		mux.HandleFunc("/", auth(a.handleIndex))
