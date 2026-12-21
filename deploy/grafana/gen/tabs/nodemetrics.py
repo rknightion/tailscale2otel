@@ -10,6 +10,7 @@ from builder import (
     organize,
     panel,
     prom_t,
+    raw_sentinel,
     row,
     sel,
     sentinel,
@@ -20,12 +21,14 @@ from builder import (
 )
 from maps import UP_MAP
 
+from tabs._peerrelay import BYTES_METRIC as NODE_RELAY_BYTES
+from tabs._peerrelay import EXPECTED_METRIC, UP_METRIC, peerrelay_row
+
 # Curated node-metric families (#402). Named once so a panel cannot typo one into a
 # silently empty chart — internal/catalog/dashboardrefs_test.go only catches a name
 # the catalog does not have at all, not a name used in the wrong place.
 NODE_PACKETS = "tailscale_node_packets_total"
 NODE_DROPPED = "tailscale_node_packets_dropped_total"
-NODE_RELAY_BYTES = "tailscale_node_peer_relay_io_bytes_total"
 NODE_RELAY_PACKETS = "tailscale_node_peer_relay_packets_total"
 NODE_RELAY_ENDPOINTS = "tailscale_node_peer_relay_endpoints_ratio"
 NODE_SERVICE_BYTES = "tailscale_node_service_io_bytes_total"
@@ -80,7 +83,9 @@ def tab_nodemetrics(scope):
     # has_nodemetrics gates the whole "Node Metrics" tab (see build.py's tab_defs) — declared
     # here because this is the tab it names/gates, even though build.py (not this function's
     # own rows) is the actual consumer.
-    sentinel("has_nodemetrics", "tailscale_node_up_ratio", DASHBOARD)
+    # Keep the comparison available when the inventory is present but observations stop.
+    presence = sel("", f'__name__=~"{UP_METRIC}|{EXPECTED_METRIC}"')
+    raw_sentinel("has_nodemetrics", f"label_values({presence}, __name__)", DASHBOARD)
     # The rest gate ROWS inside this tab and nothing else on the dashboard, so #526
     # scopes them to the tab that consumes them. Only has_nodemetrics stays
     # dashboard-level, because it gates this tab from the outside and a tab cannot
@@ -842,6 +847,7 @@ def tab_nodemetrics(scope):
         row("Client health (curated)", clienthealth, present="has_node_curated"),
         row("Service throughput (curated)", serviceio, present="has_node_service_io"),
         row("Packet drops & peer relay (curated)", dropsrelay, present="has_node_curated"),
+        peerrelay_row(),
         row("DERP regions (tailnet rollup)", derprollup, present="has_derp_rollup"),
         row("Routing & health", routing),
     ]
