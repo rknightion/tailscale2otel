@@ -246,7 +246,11 @@ func (d *Downloader) get(ctx context.Context, edition, suffix string, since time
 	guarded.CheckRedirect = redirectPolicy
 	resp, err := guarded.Do(req)
 	if err != nil {
-		// The URL carries no credential, so wrapping the transport error is safe.
+		// Drop the URL: after a redirect it is the delivery URL, which is signed.
+		var urlErr *url.Error
+		if errors.As(err, &urlErr) {
+			err = urlErr.Err
+		}
 		return nil, time.Time{}, false, fmt.Errorf("fetch geoip database %s: %w", edition, err)
 	}
 	switch resp.StatusCode {
