@@ -40,6 +40,7 @@ func TestPublicDERPReplay(t *testing.T) {
 		var inventory publicInventory
 		inventory.restore(store)
 		last := inventory.last
+		before := len(rec.LogRecords())
 		client := &http.Client{Transport: derpResponse(func(req *http.Request) *http.Response {
 			if req.URL.String() != "https://controlplane.tailscale.com/derpmap/default" || req.Method != "GET" || req.Header.Get("Authorization") != "" || req.Header.Get("Cookie") != "" {
 				t.Fatal("expected anonymous public GET")
@@ -50,6 +51,11 @@ func TestPublicDERPReplay(t *testing.T) {
 			t.Fatalf("refresh result %q want %q", got, want)
 		}
 		inventory.report(rec.Emitter())
+		for _, event := range rec.LogRecords()[before:] {
+			if event.Timestamp.IsZero() || !event.Timestamp.Equal(inventory.last) {
+				t.Errorf("DERP event timestamp = %v, want accepted map time %v", event.Timestamp, inventory.last)
+			}
+		}
 		if want != "" && (last.IsZero() || !inventory.last.Equal(last)) {
 			t.Fatal("failed refresh changed freshness")
 		}
