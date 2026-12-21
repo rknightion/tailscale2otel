@@ -23,11 +23,10 @@ without a red CI run.
 
 Each family states what the alert means, what causes it *legitimately* (the reasons not to page
 anyone), what causes it illegitimately, the first thing to look at, and what "resolved" looks like.
-Panel names in the **First step** lines refer to the flagship dashboard
-(`deploy/grafana/tailscale2otel-tailnet.json` and `-health.json`, uids
-`tailscale2otel-tailnet` / `tailscale2otel-health`); most alerts also carry a
-`__dashboardUid__`/`__panelId__` annotation pair so Grafana links you straight there from the
-alert itself.
+The **First step** in each section points to the [Grafana dashboards](dashboards.md).
+Use **Tailnet** (`tailscale2otel-tailnet`) for fleet and policy issues and **Exporter health**
+(`tailscale2otel-health`) for collection and delivery issues. Most alerts include
+`__dashboardUid__` and `__panelId__` annotations so you can open the panel from Grafana.
 
 ## Evaluation policy: what "no data" and "error" mean here
 
@@ -122,7 +121,7 @@ is a tuning problem, not a fault.
 the silent-coverage-loss case these rules exist for, which is why they are `core`: if the per-collector
 series disappears entirely you get a `DatasourceNoData` alert rather than silence.
 
-**First step.** **Scrape success by collector** and **Last scrape age** on the **Collection** tab of
+**First step.** **Scrape success by collector** and **Last scrape age** on the **Data pipeline → Collection** tab of
 `tailscale2otel-health` identify which collector. Then **Scrape errors/s by collector / type** gives the
 error class, and **Scrape budget used** tells you whether it is erroring or simply too slow. Cross-check
 [Tailscale API health](#tailscale-api-health) - a single collector failing with a scope error is an
@@ -147,7 +146,7 @@ stops being distinguishable. `export-volume-high` is the cost-side companion.
 **Not legitimate.** A newly-added label with unbounded values. If overflow appeared right after an
 upgrade or a config change, suspect that first.
 
-**First step.** Open **Overflowing families** on the **Cost & Cardinality** tab of
+**First step.** Open **Overflowing families** on the **Runtime & capacity → Cost & Cardinality** tab of
 `tailscale2otel-health` to see which metric families have SDK overflow points in the backend.
 **Per-metric utilization (top-N)** shows the exporter's estimates of how close families are to
 their budget. Use it to investigate the affected families and their label values.
@@ -189,7 +188,7 @@ upstream is normal internet.
 minted the key leaves, it dies with them. That is the most common cause of a sudden tailnet-wide
 outage.
 
-**First step.** **API requests/s by status & endpoint** on the **Collection** tab of
+**First step.** **API requests/s by status & endpoint** on the **Data pipeline → Collection** tab of
 `tailscale2otel-health` separates 401 from 403 from 5xx. For 401, rotate the OAuth client or API key.
 For 403, find which endpoint is being refused and either widen the OAuth scope or disable that
 collector. For 429, raise poll intervals or reduce enabled collectors. For multi-tailnet, **Per-tailnet
@@ -225,7 +224,7 @@ latency on a deliberately distant/underprovisioned collector endpoint.
 means datapoints are being dropped, and nothing else in the pack will tell you.
 
 **First step.** **Export failures/s by type** and **Export latency p50/p95/p99 by signal** on the
-**Delivery** tab of `tailscale2otel-health`. Break down by signal - metrics and logs use different endpoints, and one
+**Data pipeline → Delivery** tab of `tailscale2otel-health`. Break down by signal - metrics and logs use different endpoints, and one
 failing alone points at a per-signal endpoint path or a per-signal quota. Remember the exporter
 appends `/v1/metrics` and `/v1/logs` itself, so configure `otlp.endpoint` with the gateway's base
 OTLP URL. A persistent endpoint or authentication error is recorded in delivery health and
@@ -276,9 +275,10 @@ while every other collector and the exporter process itself are fine.
 progress. A delivery burn attributed to "the tailnet" - the delivery SLI is deliberately backend-only
 and cannot be caused by tailnet state.
 
-**First step.** All three panels are on `tailscale2otel-health`: **Exporter up** (availability) is on
-the **Overview** tab; **Scrape success by collector** and **Scrape staleness** (freshness) are on the
-**Collection** tab; **Export outcome rate** (delivery) is on the **Delivery** tab. Start with whichever
+**First step.** On **Exporter health**, check **Exporter up** on **Overview** for availability.
+For freshness, check **Scrape success by collector** and **Scrape staleness** in
+**Data pipeline → Collection**. For delivery, check **Export outcome rate** in
+**Data pipeline → Delivery**. Start with whichever
 SLI's alert fired, and for a delivery burn check the OTLP backend's own status before touching the
 exporter or tailnet configuration at all.
 
@@ -333,8 +333,8 @@ low-signal.
 **First step.** **Component errors/s** on the **Overview** tab of `tailscale2otel-health`, broken down
 by `component`, then the process logs for that component. For the other three, confirm against the
 absolute-value panel before treating the rate as a problem: **Admin auth rejected/s** is on the same
-Overview tab, **Dedup set fill** is on the **Ingestion** tab, and **GC CPU fraction** is on the
-**Runtime** tab.
+Overview tab, **Dedup set fill** is on the **Data pipeline → Ingestion** tab, and **GC CPU fraction** is on the
+**Runtime & capacity → Runtime** tab.
 
 **Resolved when.** The component error rate returns to zero. The other three are `advisory` and are
 tuning signals, not incidents.
@@ -356,7 +356,7 @@ such series at all and the rule stays quiet through absence.
 reaching the backend for as long as it lasts, so continuous profiling is silently off while the
 exporter looks healthy in every other respect.
 
-**First step.** **Profile upload consecutive failures** on the **Runtime** tab of
+**First step.** **Profile upload consecutive failures** on the **Runtime & capacity → Runtime** tab of
 `tailscale2otel-health`, then the process logs for the upload error. The four causes worth checking in
 order: `profiling.pyroscope.server_address` pointing somewhere that no longer resolves; a
 `grafana.net` target missing its `basic_auth_password`, which must be a `profiles:write` access-policy
@@ -422,7 +422,7 @@ one serving, and `tailscale_geoip_reloads_total{result="failure"}` plus a WARN n
 only symptom. That is deliberate - degraded enrichment must never become a degraded exporter - but it
 does mean a broken file can sit there indefinitely while everything looks fine except this rule.
 
-**First step.** **Enrich cache age** and **Enrich cache size** on the **Collection** tab of
+**First step.** **Enrich cache age** and **Enrich cache size** on the **Data pipeline → Collection** tab of
 `tailscale2otel-health`. If the age is climbing, check the devices collector's scrape success. For
 discovery, **Node-metrics discovery OK** and **Node-metrics discovered targets** on the same
 Collection tab. For the rDNS cache, **rDNS cache overflows vs lookups/s** (also Collection) shows
@@ -486,10 +486,10 @@ have had key expiry left on and did not (a mistake worth catching while it is re
 **user-bound**: they die when the user who created them is offboarded, taking the exporter with them.
 Prefer OAuth clients, which auto-refresh.
 
-**First step.** On `tailscale2otel-tailnet`: **Device key expiry (time until)** is on the **Fleet &
-Network > Devices > Inventory & Hygiene** tab, and **Key expiry (time until)** is on the **Security &
-Policy > Policy & Config > Identity & Credentials** tab. Together they list the specific devices and
-keys with their remaining time. For posture attributes,
+**First step.** On **Tailnet**, open **Fleet operations → Inventory & Hygiene**.
+**Device key expiry (time until)** lists the devices and their remaining time. For API and auth keys,
+check **Key expiry (time until)** in **Policy & configuration → Identity & Credentials**.
+For posture attributes,
 note an expired attribute *silently* breaks posture-based ACLs - there is no error, the grant just
 stops matching.
 
@@ -529,14 +529,14 @@ entirely. A device flagged with multiple simultaneous connections: a shared node
 cannot tell the two clients apart, which undermines per-device posture and audit attribution for
 both.
 
-**First step.** On `tailscale2otel-tailnet`'s **Security & Policy > Security & Audit > Posture &
-Compliance** tab: **Client posture population** and **Posture match rate**,
-plus **Device posture snapshot**, which lists which devices are missing the property. The auto-update
+**First step.** Open **Tailnet → Security, identity & governance → Posture & Compliance**.
+Check **Client posture population** and **Posture match rate**. Use **Device posture snapshot**
+to identify devices missing the property. The auto-update
 and encryption rules need `collect_posture`; without it their series are absent and neither fires.
-The impacting posture rule uses server-evaluated verdicts from the devices collector. For the
-shared-key case, **Multiple simultaneous connections** on the **Fleet & Network >
-Devices > Posture & Security** tab identifies the affected `host_id`; re-key one of the clients so
-each machine has its own node key.
+The impacting posture rule uses server-evaluated verdicts from the devices collector. For a
+shared key, open **Fleet operations → Posture & Security**. Use **Multiple simultaneous
+connections** to identify the affected `host_id`. Re-key one client so each machine has its
+own node key.
 For an impacting posture failure, inspect the assertion change logs and repair the failing posture.
 
 **Resolved when.** The ratio is back above threshold, or you have concluded the threshold was wrong
@@ -557,8 +557,8 @@ for a while, a staged rollout in progress, and platforms whose app-store updates
 **Not legitimate.** Nothing here is an incident. Treat a persistent high skew as a fleet-management
 backlog item, not a page.
 
-**First step.** **Most-behind devices (top-N)** and **Outdated (≥N behind)** on the **Fleet & Network >
-Devices > Inventory & Hygiene** tab name the laggards. If you want auto-update coverage rather than a snapshot of drift, that lives in
+**First step.** In **Fleet operations → Inventory & Hygiene**, check **Most-behind devices (top-N)**
+and **Outdated (≥N behind)** for clients on older versions. For auto-update coverage, see
 [Device posture coverage](#device-posture-coverage).
 
 **Resolved when.** The count falls below your threshold. Consider raising the threshold instead of
@@ -580,10 +580,11 @@ recognise, not one you discover here.
 **Not legitimate.** A persistent unsigned node (it is effectively cut off), and any disable event
 nobody can account for.
 
-**First step.** **Nodes with tailnet-lock errors** on the **Security & Policy > Security & Audit >
-Risk & ACL** tab names the devices; sign them from a signing node. For a disable event,
-**Security/lifecycle changes/s** on the **Security & Policy > Security & Audit > Audit Trail** tab and
-the audit trail show the actor. Both rules are `optional` because tailnet lock is off by default on
+**First step.** In **Security, identity & governance → Risk & ACL**, use
+**Nodes with tailnet-lock errors** to identify devices to sign from a signing node.
+For a disable event, open **Security, identity & governance → Audit Trail**.
+Check **Security/lifecycle changes/s** and the audit records to identify the actor.
+Both rules are `optional` because tailnet lock is off by default on
 most tailnets, so the
 series are absent unless it is in use.
 
@@ -610,10 +611,10 @@ on. `acl-changed` is pure change tracking and is `advisory`.
 **Not legitimate.** An unrestricted rule appearing in a tailnet that had none. The `acl-changed`
 signal is what tells you when, and the audit trail tells you who.
 
-**First step.** **Unrestricted ACL rules** is on `tailscale2otel-tailnet`'s **Overview** tab;
-**Auto-approvers by kind** is on the **Security & Policy > Security & Audit > Risk & ACL** tab. Then
-**ACL change evidence age** on the **Security & Policy > Policy & Config > Access & ACL** tab to
-correlate against a change. It prefers the audit event's source timestamp; when no ACL audit event
+**First step.** Check **Unrestricted ACL rules** on **Tailnet → Overview**.
+Find **Auto-approvers by kind** in **Security, identity & governance → Risk & ACL**.
+To correlate the alert with a change, check **ACL change evidence age** in
+**Policy & configuration → Access & ACL**. It prefers the audit event's source timestamp; when no ACL audit event
 has been observed it visibly falls back to the approximate time this exporter first observed the
 current ETag. Pair with
 [Audit events](#audit-events) to attribute it.
@@ -636,8 +637,12 @@ rules are `advisory` and ship paused.
 **Not legitimate.** A read-only integration holding `all`. `all:read` is the least-privilege
 equivalent and is what a monitoring integration - including this exporter - should use.
 
-**First step.** **Credential scopes (top-N)** on the **Security & Policy > Policy & Config > Identity &
-Credentials** tab lists every credential and its scope class. Note the historical trap here: an earlier version of this rule counted scopes, which inverted
+**First step.** Open **Tailnet → Security, identity & governance → Identity & Keys**.
+Check **Credential privilege class (blast radius)** for `all` and
+**OAuth client tag restriction class** for `none`. The **Credential scopes (top-N)** panel
+in **Policy & configuration → Identity & Credentials** ranks keys by scope count.
+
+Note the historical trap here: an earlier version of this rule counted scopes, which inverted
 the answer - a single `all` scored `1` and never fired while eleven narrow `*:read` scopes scored
 `11` and did. The current rule keys off the privilege **class**, not the count.
 
@@ -662,10 +667,10 @@ bounded and raw values never reach labels.
 **Not legitimate.** A secret-scanner event, ever. Treat it as a live credential leak: find where the
 credential was exposed, confirm the revocation, and rotate anything derived from it.
 
-**First step.** **Changes by actor type** and **Top $topn actors over time** on the **Security &
-Policy > Security & Audit > Audit Trail** tab attribute the change. For schema drift, the collector
-emits a once-per-value digest warning naming
-the unclassified field - that log line is what you feed into the contract refresh.
+**First step.** Open **Security, identity & governance → Audit Trail**.
+Use **Changes by actor type** and **Top $topn actors over time** to attribute the change.
+For schema drift, look for the once-per-value digest warning naming the unclassified field.
+Use that log line to refresh the contract.
 
 **Resolved when.** The change is confirmed authorized (or reverted), the leaked credential is rotated,
 or the vendored spec is refreshed for a drift finding.
@@ -691,9 +696,9 @@ That is the expected case and it is what the once-per-value digest warning in th
 **Not legitimate.** Sustained drift on a field that was previously clean with no upgrade behind it.
 That points at a parser fault rather than upstream vocabulary.
 
-**First step.** **Schema drift events/s by field** on the **Kubernetes Audit** tab of
-`tailscale2otel-tailnet`, then the once-per-value digest warning in the process logs to see the actual
-value that failed to classify. Refresh the parser by re-vendoring `spec/tailscale-api.json` and
+**First step.** Open **Tailnet → Security, identity & governance → Kubernetes Audit**.
+Check **Schema drift events/s by field** and find the once-per-value digest warning in
+the process logs to identify the value that failed to classify. Refresh the parser by re-vendoring `spec/tailscale-api.json` and
 classifying the new values; the vendored spec is the acknowledgement that drift was seen, so
 regenerating it is how the alert clears rather than a workaround for it.
 
@@ -735,11 +740,10 @@ compliance gap. The rule is audit-driven so it fires on the change itself, catch
 it is quickly reverted. An unverified contact means Tailscale's security notifications may never
 reach anyone.
 
-**First step.** **Flow logging** and **Tailnet scorecard** on `tailscale2otel-tailnet`'s **Overview**
-tab, and **Contact needs verification** on its **Security & Policy > Security & Audit > Identity &
-Keys** tab, show current state. **Streams configured** moved to the **Delivery** tab of
-`tailscale2otel-health`. **Recent configuration changes** on the tailnet dashboard's **Security &
-Policy > Security & Audit > Audit Trail** tab shows what moved.
+**First step.** Check **Flow logging** and **Tailnet scorecard** in **Tailnet → Overview**.
+In **Security, identity & governance**, open **Identity & Keys** for **Contact needs verification**
+and **Audit Trail** for **Recent configuration changes**. Check **Streams configured** in
+**Exporter health → Data pipeline → Delivery**.
 
 **Resolved when.** The setting is restored, or the deviation is a documented decision for this
 tailnet and the rule is paused accordingly.
@@ -757,9 +761,9 @@ own second tailnet. Perfectly normal if intended.
 **Not legitimate.** A share created with exit-node permission by accident. The permission is a
 checkbox at invite time and is easy to leave on.
 
-**First step.** **Exit-node-granting shares** on the **Security & Policy > Security & Audit > Identity
-& Keys** tab lists the outstanding invites. Check
-each against who it was meant for and whether routing their traffic is intended.
+**First step.** Open **Security, identity & governance → Identity & Keys**.
+Use **Exit-node-granting shares** to check each outstanding invite, its intended recipient
+and whether you meant to route their traffic.
 
 **Resolved when.** The invite is revoked or reissued without exit-node permission, or it is confirmed
 intentional.
@@ -794,9 +798,10 @@ users who have not yet logged in.
 **Not legitimate.** A large or growing count of internal devices sitting unauthorized with no admin
 action pending. An invite aged well past a week with no plan to revoke or re-send it.
 
-**First step.** **Unauthorized (internal)** on the **Fleet & Network > Devices > Inventory & Hygiene**
-tab for the devices alert; **Pending user-invite age (p50 / p90)** on the **Security & Policy >
-Security & Audit > Identity & Keys** tab for the invites alert. Neither rule is page-tier by design - both ship
+**First step.** For devices, check **Unauthorized (internal)** in
+**Fleet operations → Inventory & Hygiene**. For invites, check **Pending user-invite age (p50 / p90)**
+in **Security, identity & governance → Identity & Keys**.
+Neither rule is page-tier by design - both ship
 `warning` severity with `page=false`, since neither represents an active outage.
 
 **Resolved when.** The unauthorized-devices count returns to zero (or every remaining device has a
@@ -820,10 +825,9 @@ rotation on the MDM side.
 **Not legitimate.** Sustained `status.error`. Posture data feeding your ACLs is stale, which means
 posture gates are being evaluated against out-of-date facts.
 
-**First step.** **Oldest sync age** and **Integration sync detail** on the **Security & Policy >
-Security & Audit > Posture & Compliance** tab identify the provider and integration. Then
-re-authorize it in the Tailscale admin console - revoked or expired
-credentials are the usual cause.
+**First step.** Open **Security, identity & governance → Posture & Compliance**.
+Use **Oldest sync age** and **Integration sync detail** to identify the provider and integration.
+Re-authorise it in the Tailscale admin console if credentials have expired or been revoked.
 
 **Resolved when.** `posture_integration_error_ratio` is `0` and the sync age is back inside the
 integration's normal cadence.
@@ -832,7 +836,7 @@ integration's normal cadence.
 
 **Rules** `ts2o-webhook-uncovered`, `ts2o-webhook-invalid`, `ts2o-webhook-backup-lost`
 
-Open **Security & Policy > Policy & Config > Integrations** on the
+Open **Policy & configuration → Integrations** on the
 [tailnet dashboard](dashboards.md) and select the affected tailnet and provider.
 Each warning requires ten minutes of the condition and a successful webhook scrape.
 
@@ -871,8 +875,9 @@ forensics gap, and it is entirely upstream of this exporter - Tailscale is faili
 sink. Spoofed entries mean something is sending forged log traffic at your streaming endpoint;
 investigate the source.
 
-**First step.** **Failed requests/s by type**, **Last activity age by type** and **Last delivery
-error**, all on the **Delivery** tab of `tailscale2otel-health`. The last delivery error is usually explicit about whether it is the
+**First step.** In **Exporter health → Data pipeline → Delivery**, check
+**Failed requests/s by type**, **Last activity age by type** and **Last delivery error**.
+The last delivery error is usually explicit about whether it is the
 endpoint, the credential or the sink rejecting the payload. Pair with `ts2o-logstream-config-changed`
 in [Tailnet settings drift](#tailnet-settings-drift) - a stream that stopped delivering right after a
 config change was probably reconfigured.
@@ -919,7 +924,7 @@ oversized or undecodable events - either the sender is misconfigured or the HEC/
 not match. A sustained skip rate for either reason, or a webhook field parked at `unknown` for more
 than a brief window: something now depends on stale or missing data and nobody has noticed.
 
-**First step.** On the **Ingestion** tab of `tailscale2otel-health`, check **Receiver rejected/s**
+**First step.** On the **Data pipeline → Ingestion** tab of `tailscale2otel-health`, check **Receiver rejected/s**
 for the source and reason. Use **Receiver p99 latency by source** to isolate slow handlers.
 For Aperture, check **Aperture in-flight requests & latency** and **Time since last Aperture
 completion**. Handler latency covers receipt and processing. The model call finishes before
@@ -939,9 +944,11 @@ This paused advisory detects buckets with less than 20% remaining, including dep
 It requires a successful Aperture quota scrape. The exporter reports aggregate balance bands
 and leaves bucket identity in Aperture.
 
-**First step.** Use **Aperture quota buckets by balance band** to confirm the count. Check the
-balance, paused state and refill schedule in the Aperture admin dashboard. Determine whether
-usage or a policy change explains the low allowance before adjusting the quota.
+**First step.** Open **Exporter health → Aperture**. Check **Aperture quota poll success** and
+**Aperture quota poll staleness** before using **Aperture quota buckets by balance band** to
+confirm the count. Check the balance, paused state and refill schedule in the Aperture admin
+dashboard. Determine whether usage or a policy change explains the low allowance before
+adjusting the quota.
 
 **Resolved when.** The quota scrape succeeds and no buckets are low or depleted.
 
@@ -992,7 +999,7 @@ deliberately holding ingestion behind what the bucket has available.
 aging without the gap count dropping. A `-1`/stale `discovered.newest.age` while the export is
 believed to be running. A backlog that never drains across an hour with no budget skip in play.
 
-**First step.** The **Ingestion** tab of `tailscale2otel-health` carries the panels for this family:
+**First step.** The **Data pipeline → Ingestion** tab of `tailscale2otel-health` carries the panels for this family:
 **Undecodable objects (broken feed)**, **Unresolved gaps & oldest gap age**, **Object-store age
 (cursor & newest object)** (cursor age and newest-object age are now one combined panel),
 **Backlog & oldest pending object age**, **Object ingestion loss (skipped / retried / limit-stopped)**,
@@ -1025,7 +1032,7 @@ firewall change (UDP 41641 blocked, or outbound UDP restricted) rather than at T
 **First step.** In **Tailnet > Network & service telemetry > DERP regions**, compare minimum
 latency with the reporting device count and [public map change markers](derp-inventory.md#compare-inventory-changes-with-latency).
 For relay traffic, check **Fleet DERP share (now)** and **Traffic mix by path (direct / DERP / peer-relay)**
-in **Node Metrics** with the node-metrics scraper enabled. For NAT, check **Hard-NAT %** in
+in **Network & service telemetry → Node Metrics** with the node-metrics scraper enabled. For NAT, check **Hard-NAT %** in
 **Fleet operations > Connectivity & Routing**. The DERP and NAT views use the devices collector.
 
 **Resolved when.** The relay share returns to its baseline. Note the baseline is fleet-specific: pick
@@ -1101,12 +1108,12 @@ should be a decision you made, not a surprise.
 you did not intend is likewise not legitimate: your flow log search results are incomplete and
 nothing in the query says so.
 
-**First step.** **Flows/s (now)**, **Flow log stream** and **Reporter trust & consistency** (mismatch
-case) are on `tailscale2otel-tailnet`'s **Fleet & Network > Network & Flows** tab. **Flow log records
-dropped/s** (truncation case) moved to the **Cost & Cardinality** tab of `tailscale2otel-health`.
-Confirm
-the ingestion path: for `flowlogs` you must choose *exactly one* of `source: poll` or
-`source: stream` - running both double-counts.
+**First step.** Open **Tailnet → Network & service telemetry → Network & Flows**.
+Check **Flows/s (now)** and **Flow log stream**. For a mismatch, check
+**Reporter trust & consistency**. For truncation, open
+**Exporter health → Runtime & capacity → Cost & Cardinality** and check
+**Flow log records dropped/s**. Use one ingestion path for `flowlogs` to avoid
+double-counting. Choose either `source: poll` or `source: stream`.
 
 **Resolved when.** Flow records resume at the expected rate, or the tailnet's idleness is confirmed
 and the threshold tuned. For dropping: the dropped rate is back to zero, either by raising
@@ -1172,12 +1179,12 @@ subnet is broken" while the fix is one click in the admin console. Nor is a repe
 event: the route is advertised, approved and *dead*, which looks like a network fault to everyone
 downstream.
 
-**First step.** On `tailscale2otel-tailnet`: **Subnet routes - advertised vs enabled** and
-**Subnet-route redundancy by CIDR** are on the **Fleet & Network > Devices > Connectivity & Routing**
-tab; **VIP service host availability** is on the **Security & Policy > Policy & Config >
-Integrations** tab. Approve or reject the route in the Tailscale admin console. For IP forwarding,
-**Webhook events by type & rejections by reason** on the **Ingestion** tab of `tailscale2otel-health`
-identifies the event type; fix it on the node itself - `net.ipv4.ip_forward=1` and
+**First step.** Open **Tailnet → Fleet operations → Connectivity & Routing**.
+Compare advertised and enabled subnet routes and check **Subnet-route redundancy by CIDR**.
+Find **VIP service host availability** in **Policy & configuration → Integrations**.
+Approve or reject the route in the Tailscale admin console. For IP forwarding, open
+**Exporter health → Data pipeline → Ingestion**. Use **Webhook events by type & rejections by reason**
+to identify the event type. Then fix it on the node itself - `net.ipv4.ip_forward=1` and
 `net.ipv6.conf.all.forwarding=1`, persisted in `/etc/sysctl.d/`, not just set for the current boot.
 
 **Resolved when.** Routes are approved (or the advertisement withdrawn), any CIDR/service that
@@ -1220,9 +1227,10 @@ unreachable. A sustained non-zero error/unknown-protocol drop rate, or a peer-re
 `connecting` for the full hour window, means the connection attempt is not going to resolve on its
 own.
 
-**First step.** **Active health warnings by type** and **Health messages** on the **Fleet & Network >
-Node Metrics** tab of `tailscale2otel-tailnet` identify the node and the warning type. Then go to that
-node: `tailscale status` and `tailscale netcheck` on the host give the client's own diagnosis directly.
+**First step.** Open **Tailnet → Network & service telemetry → Node Metrics**.
+Use **Active health warnings by type** and **Health messages** to identify the node and
+warning type. Run `tailscale status` and `tailscale netcheck` on that host for the client's
+own diagnosis.
 For drops, **Error & malformed drops by reason** (same tab) breaks down which reason is climbing. For
 peer-relay, **Peer-relay endpoints by state** (same tab) shows how many are stuck versus connected.
 This family needs the node-metrics scraper - without it the series are absent and nothing fires.
@@ -1265,12 +1273,12 @@ name-budget rule: drops that persist after you have deliberately raised
 is generating unbounded metric names.
 
 **First step.** **Node-metrics targets up** and **Node-metrics scrape health by target** on the
-**Collection** tab of `tailscale2otel-health` name the target (`tailscale_node`); the second breaks
+**Data pipeline → Collection** tab of `tailscale2otel-health` name the target (`tailscale_node`); the second breaks
 the aggregate down per target. Then, from a host on the tailnet, curl that node's metrics endpoint
 directly: a connection refused points at the endpoint, a timeout points at reachability. If *every*
 target is down at once, suspect the scraper's config rather than the fleet, and check
 [Enrichment and discovery](#enrichment-and-discovery) for a stale or empty target list. For the
-name-budget rule, **Forwarded metric-name drops/s by reason** on the **Cost & Cardinality** tab of
+name-budget rule, **Forwarded metric-name drops/s by reason** on the **Runtime & capacity → Cost & Cardinality** tab of
 `tailscale2otel-health` identifies which target is over budget.
 
 **Resolved when.** `tailscale_node_up_ratio` is `1` for that target across a full evaluation window.

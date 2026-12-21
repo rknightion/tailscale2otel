@@ -207,9 +207,10 @@ detail. Some starting points:
 
 ### The dashboard
 
-The [bundled dashboards](dashboards.md) have a **Kubernetes Audit** tab under the *Security & Policy*
-group. It hides itself entirely when the feed is absent, so it costs nothing on a tailnet with no
-recorder - as do individual rows whose signal has no data.
+On the [Tailnet dashboard](dashboards.md), open
+**Security, identity & governance → Kubernetes Audit**. The tab appears when Prometheus has
+`tailscale_k8s_api_requests_total` series. Individual rows can stay hidden until the recorder
+reports the corresponding event type.
 
 Rows that surface a Kubernetes identity hide when `pii_filter.emails` is off, and the log panels
 carrying the raw command line hide when `pii_filter.command_text` is off. The `command_class`

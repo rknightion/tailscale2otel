@@ -80,8 +80,8 @@ Replace any previous reliance on those details with aggregate queries.
 
 ## Reading the Grafana panels
 
-Open **Security & Audit → Identity & Keys → Federated identity inventory** on
-the Tailnet dashboard. The panels show each exporter stream separately. They
+Open **Tailnet → Security, identity & governance → Identity & Keys**.
+The **Federated identity inventory** panels show each exporter stream separately. They
 require a supported `listTailnetKeys` probe less than 15 minutes old. With
 longer polling intervals the panels can go blank between successful polls.
 An empty result or an unavailable panel gives no evidence of absence.
