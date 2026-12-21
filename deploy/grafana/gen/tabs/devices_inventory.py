@@ -70,6 +70,7 @@ from builder import (
     loki_t,
     lot,
     merge,
+    named_series,
     organize,
     panel,
     pii_sentinel,
@@ -307,8 +308,12 @@ def tab_devices_inventory(scope):
             "Online vs total",
             "timeseries",
             [
-                prom_t(f"count(tailscale_device_online_ratio{df} == 1)", legend="online"),
-                prom_t(f"count(tailscale_device_online_ratio{df})", legend="total"),
+                named_series(
+                    {
+                        "online": f"count(tailscale_device_online_ratio{df} == 1)",
+                        "total": f"count(tailscale_device_online_ratio{df})",
+                    }
+                ),
             ],
             unit="short",
             custom=ts_custom(fill=10),
@@ -385,9 +390,13 @@ def tab_devices_inventory(scope):
                 "Population split over time",
                 "timeseries",
                 [
-                    prom_t(_pop_count("authorized", WIN_FAST), legend="authorized (internal)"),
-                    prom_t(_pop_count("unauthorized", WIN_FAST), legend="unauthorized (internal)"),
-                    prom_t(_pop_count("external", WIN_FAST), legend="external (shared-in)"),
+                    named_series(
+                        {
+                            "authorized (internal)": _pop_count("authorized", WIN_FAST),
+                            "unauthorized (internal)": _pop_count("unauthorized", WIN_FAST),
+                            "external (shared-in)": _pop_count("external", WIN_FAST),
+                        }
+                    ),
                 ],
                 unit="short",
                 custom=ts_custom(stack="normal", fill=25),

@@ -22,6 +22,7 @@ from builder import (
     bargauge_opts,
     loki_t,
     lot,
+    named_series,
     organize,
     panel,
     prom_t,
@@ -189,23 +190,18 @@ def tab_policy_access(scope):
                 "Validation issues (last check)",
                 "bargauge",
                 [
-                    prom_t(
-                        "max({})".format(
-                            lot(sel("tailscale_acl_validation_errors_ratio"), WIN_SLOW)
-                        ),
-                        legend="errors",
-                    ),
-                    prom_t(
-                        "max({})".format(
-                            lot(sel("tailscale_acl_validation_warnings_ratio"), WIN_SLOW)
-                        ),
-                        legend="warnings",
-                    ),
-                    prom_t(
-                        "max({})".format(
-                            lot(sel("tailscale_acl_validation_test_failures_ratio"), WIN_SLOW)
-                        ),
-                        legend="test failures",
+                    named_series(
+                        {
+                            "errors": "max({})".format(
+                                lot(sel("tailscale_acl_validation_errors_ratio"), WIN_SLOW)
+                            ),
+                            "warnings": "max({})".format(
+                                lot(sel("tailscale_acl_validation_warnings_ratio"), WIN_SLOW)
+                            ),
+                            "test failures": "max({})".format(
+                                lot(sel("tailscale_acl_validation_test_failures_ratio"), WIN_SLOW)
+                            ),
+                        }
                     ),
                 ],
                 unit="short",

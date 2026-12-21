@@ -41,6 +41,7 @@ from builder import (
     joined,
     lot,
     merge,
+    named_series,
     organize,
     panel,
     pii_sentinel,
@@ -95,6 +96,7 @@ def tab_devices_connectivity(scope):
     ]
 
     # D. Connectivity aggregate row (gate present="has_connectivity", no PII)
+    endpoints = lot("tailscale_device_connectivity_endpoints_ratio")
     connectivity = [
         # FIX-1: ratio numerator has extra labels so must use / on() group_left() to join
         (
@@ -241,15 +243,11 @@ def tab_devices_connectivity(scope):
                 "Endpoint candidates per device",
                 "timeseries",
                 [
-                    prom_t(
-                        "quantile(0.5, {})".format(
-                            lot("tailscale_device_connectivity_endpoints_ratio")
-                        ),
-                        legend="p50",
-                    ),
-                    prom_t(
-                        "max({})".format(lot("tailscale_device_connectivity_endpoints_ratio")),
-                        legend="max",
+                    named_series(
+                        {
+                            "p50": f"quantile(0.5, {endpoints})",
+                            "max": f"max({endpoints})",
+                        }
                     ),
                 ],
                 unit="short",
@@ -559,22 +557,26 @@ def tab_devices_connectivity(scope):
         ),
     ]
 
+    def route_count(metric):
+        return (
+            "max by (tailscale_tailnet, tailscale2otel_provider, tailscale_route_cidr) "
+            f'({metric}{{tailscale_route_cidr!=""}})'
+        )
+
     capacity = [
         (
             panel(
                 "Subnet-route redundancy by CIDR",
                 "timeseries",
                 [
-                    prom_t(
-                        "max by (tailscale_tailnet, tailscale2otel_provider, tailscale_route_cidr) "
-                        '(tailscale_subnet_routes_routers_ratio{tailscale_route_cidr!=""})',
-                        legend="{{tailscale_tailnet}} {{tailscale_route_cidr}} advertised",
-                    ),
-                    prom_t(
-                        "max by (tailscale_tailnet, tailscale2otel_provider, tailscale_route_cidr) "
-                        '(tailscale_subnet_routes_effective_routers_ratio{tailscale_route_cidr!=""})',
-                        legend="{{tailscale_tailnet}} {{tailscale_route_cidr}} effective",
-                        refid="B",
+                    named_series(
+                        {
+                            "advertised": route_count("tailscale_subnet_routes_routers_ratio"),
+                            "effective": route_count(
+                                "tailscale_subnet_routes_effective_routers_ratio"
+                            ),
+                        },
+                        legend="{{tailscale_tailnet}} {{tailscale_route_cidr}} {{dashboard_series}}",
                     ),
                 ],
                 options=ts_opts(),

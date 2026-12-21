@@ -59,6 +59,7 @@ from builder import (
     joined,
     lot,
     merge,
+    named_series,
     organize,
     panel,
     prom_t,
@@ -198,29 +199,20 @@ def tab_tailnet_overview(scope):
     # red/green background on the old "Devices online" tile is the only casualty —
     # "1 device online" is not a threshold anyone can set fleet-independently, and the
     # trend panel in Activity is the honest version of that question.
+    online = lot(sel("tailscale_device_online_ratio"))
+    zero = device_zero(WIN_FAST)
     health = [
         (
             panel(
                 "Devices online / total / offline",
                 "stat",
                 [
-                    prom_t(
-                        "count({} == 1) or {}".format(
-                            lot(sel("tailscale_device_online_ratio")), device_zero(WIN_FAST)
-                        ),
-                        legend="online",
-                    ),
-                    prom_t(
-                        "count({}) or {}".format(
-                            lot(sel("tailscale_device_online_ratio")), device_zero(WIN_FAST)
-                        ),
-                        legend="total",
-                    ),
-                    prom_t(
-                        "count({} == 0) or {}".format(
-                            lot(sel("tailscale_device_online_ratio")), device_zero(WIN_FAST)
-                        ),
-                        legend="offline",
+                    named_series(
+                        {
+                            "online": f"count({online} == 1) or {zero}",
+                            "total": f"count({online}) or {zero}",
+                            "offline": f"count({online} == 0) or {zero}",
+                        }
                     ),
                 ],
                 unit="short",
@@ -418,8 +410,12 @@ def tab_tailnet_overview(scope):
             "Audit & flow events/s",
             "timeseries",
             [
-                prom_t(f"sum(rate(tailscale_config_audit_events_total[{RI}]))", legend="audit/s"),
-                prom_t(f"sum(rate(tailscale_network_flows_total[{RI}]))", legend="flows/s"),
+                named_series(
+                    {
+                        "audit/s": f"sum(rate(tailscale_config_audit_events_total[{RI}]))",
+                        "flows/s": f"sum(rate(tailscale_network_flows_total[{RI}]))",
+                    }
+                ),
             ],
             unit="cps",
             custom=ts_custom(),
@@ -432,8 +428,12 @@ def tab_tailnet_overview(scope):
             "Devices online over time",
             "timeseries",
             [
-                prom_t("count(tailscale_device_online_ratio == 1)", legend="online"),
-                prom_t("count(tailscale_device_online_ratio)", legend="total"),
+                named_series(
+                    {
+                        "online": "count(tailscale_device_online_ratio == 1)",
+                        "total": "count(tailscale_device_online_ratio)",
+                    }
+                ),
             ],
             unit="short",
             custom=ts_custom(fill=10),
