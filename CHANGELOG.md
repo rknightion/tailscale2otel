@@ -1,5 +1,19 @@
 # Changelog
 
+## [5.8.0](https://github.com/rknightion/tailscale2otel/compare/v5.7.0...v5.8.0) (2026-12-21)
+
+
+### Features
+
+* instrument Aperture, HTTP delivery and connector health across Grafana ([#1611](https://github.com/rknightion/tailscale2otel/issues/1611)) ([0c2d52a](https://github.com/rknightion/tailscale2otel/commit/0c2d52a705604e72ee0a35d6376f4dfdfc7db708))
+
+
+### Bug Fixes
+
+* preserve telemetry and refresh state across shutdowns ([#1607](https://github.com/rknightion/tailscale2otel/issues/1607)) ([4af0f79](https://github.com/rknightion/tailscale2otel/commit/4af0f79675f5cc37f36e6388a3ec4817f080e6a2))
+* **telemetry:** filter SDK resources and link durable replays ([#1608](https://github.com/rknightion/tailscale2otel/issues/1608)) ([787e670](https://github.com/rknightion/tailscale2otel/commit/787e670379f10390ac57fb855ca7265f19695c24))
+* use recorder key timestamps and track policy validation drift ([#1610](https://github.com/rknightion/tailscale2otel/issues/1610)) ([58d7599](https://github.com/rknightion/tailscale2otel/commit/58d7599351a1b392ba0f6a71a93617a0c8c41d4f))
+
 ## [5.7.0](https://github.com/rknightion/tailscale2otel/compare/v5.6.1...v5.7.0) (2026-12-21)
 
 
