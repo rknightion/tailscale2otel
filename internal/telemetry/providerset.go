@@ -100,6 +100,22 @@ func (s *ProviderSet) PromGatherer() prometheus.Gatherer {
 	return mergedGatherer{gs: gs}
 }
 
+// FlushTraces exports buffered spans without stopping their providers. A
+// caller closing the application can start this while draining durable metric
+// and log work, and still record spans during that drain.
+func (s *ProviderSet) FlushTraces(ctx context.Context) error {
+	var flushes []func(context.Context) error
+	if s.process != nil && s.process.tp != nil {
+		flushes = append(flushes, s.process.tp.ForceFlush)
+	}
+	for _, name := range s.order {
+		if p := s.tailnet[name]; p != nil && p.tp != nil {
+			flushes = append(flushes, p.tp.ForceFlush)
+		}
+	}
+	return shutdownAll(ctx, flushes...)
+}
+
 // Shutdown flushes and stops every provider (process + all tailnets). The
 // providers are independent, so they are shut down concurrently under the shared
 // deadline (see shutdownAll / #204): one tailnet's blocked exporter must not

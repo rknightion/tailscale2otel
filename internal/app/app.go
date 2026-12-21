@@ -93,8 +93,9 @@ type App struct {
 	delivery     func() []telemetry.DeliveryState
 	metricGroups map[string]string // metric source-name -> catalog group, for series.by_group rollup
 
-	shutdown  func(context.Context) error // flushes telemetry on stop
-	lifecycle func(context.Context, telemetry.FlushReason) error
+	shutdown    func(context.Context) error // flushes telemetry on stop
+	lifecycle   func(context.Context, telemetry.FlushReason) error
+	flushTraces func(context.Context) error
 	// runtimeSetupErr records a runtime whose provider could not take its
 	// scheduled rollup producer. New (via buildIngressWAL) refuses to start.
 	runtimeSetupErr   error
@@ -333,6 +334,9 @@ func New(ctx context.Context, cfg *config.Config, version string, logger *slog.L
 
 	a := newAppShell(cfg, version, logger, ps.Process().Emitter(), ps.Process().Tracer(), ps.Shutdown, stores.Cursors.Store)
 	a.lifecycle = ps.FlushLifecycle
+	if base.TracingEnabled {
+		a.flushTraces = ps.FlushTraces
+	}
 	a.pamClient = pamClient
 	a.evidenceStore = stores.Evidence.Store
 	a.credReload = reloaders
@@ -1218,6 +1222,14 @@ func (a *App) runActive(ctx context.Context, startAdmin bool) error {
 // self-obs reporters ever having started. Mirrors the relevant tail of Run's
 // own teardown. Safe to call at most once; ctx bounds the flush.
 func (a *App) Close(ctx context.Context) error {
+	// Give spans already queued by RunOnce a chance to reach the backend
+	// while the durability work uses the same caller deadline. Keep the
+	// tracer open for spans produced during cleanup.
+	var traceFlushed chan error
+	if a.flushTraces != nil {
+		traceFlushed = make(chan error, 1)
+		go func() { traceFlushed <- a.flushTraces(ctx) }()
+	}
 	for _, rt := range a.runtimes {
 		if rt != nil && rt.flowProc != nil && rt.delivery == nil {
 			rt.flowProc.FlushRollup(rt.emitter)
@@ -1250,6 +1262,9 @@ func (a *App) Close(ctx context.Context) error {
 		a.restore()
 	}
 	shutdownErr := a.shutdown(ctx)
+	if traceFlushed != nil {
+		shutdownErr = errors.Join(shutdownErr, <-traceFlushed)
+	}
 	return errors.Join(lifecycleErr, shutdownErr, closeErr, flowStoreErr, checkpointErr)
 }
 

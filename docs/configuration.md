@@ -735,6 +735,17 @@ say) faults every in-flight lookup and kills the process.
 | `enrichment.geoip.download.timeout` | `5m` | Per-edition download timeout. |
 | `enrichment.geoip.download.endpoint` | MaxMind's | Download API base. Override only for a local mirror. |
 
+Keep the download directory on a persistent volume. Each edition records the
+last successful check beside its installed database. Restarting with the same
+database before the check interval elapses skips that request. If the database
+is missing, a startup check runs as soon as downloads are allowed.
+
+HTTP 429 pauses all editions in the directory, including across restarts. The
+downloader honours a positive `Retry-After` with a one-minute minimum and a
+seven-day maximum. Without usable guidance it waits 24 hours plus up to ten
+minutes of jitter. Existing databases remain available, and local file reloads
+keep their own schedule.
+
 #### What lands where
 
 The split is deliberate, and it is the whole cardinality story of this feature.
