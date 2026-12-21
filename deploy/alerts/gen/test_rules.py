@@ -682,12 +682,16 @@ class MemoryLimitCurrentQueryTest(unittest.TestCase):
         self.assertEqual("last", memory["expressions"]["B"]["model"]["reducer"])
         self.assertEqual("Ok", memory["noDataState"])
         paused = {
+            "ts2o-aperture-quota-low",
+            "ts2o-receiver-latency-high",
+            "ts2o-receiver-rejections",
             "ts2o-acl-peer-added",
             "ts2o-vip-service-no-hosts",
             "ts2o-vip-service-no-ha",
             "ts2o-admin-console-timeout",
         }
         enabled = {
+            "ts2o-metric-cardinality-capped",
             "ts2o-subnet-backup-lost",
             "ts2o-webhook-uncovered",
             "ts2o-webhook-invalid",
