@@ -5,6 +5,8 @@ package semconv
 // Names of the internal spans tailscale2otel starts. Client and server spans follow the
 // standard OpenTelemetry transport conventions instead.
 const (
+	// SpanIngressReplaySpan: Durable ingress WAL application attempt in the replay worker.
+	SpanIngressReplaySpan = "ingress.replay"
 	// SpanScrapeSpan: One scheduled collector scrape execution; runtime span names append the collector name (`scrape <collector>`).
 	SpanScrapeSpan = "scrape"
 )

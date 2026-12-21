@@ -17,9 +17,28 @@ groups:
     span_kind: server
     stability: development
     brief: "Inbound streaming (HEC) receiver HTTP batch handling."
+    note: "The name uses the HTTP method and configured route, with HTTP as the fallback for unknown methods. Server rejection responses in the 4xx range leave span status unset. Responses in the 5xx range set Error status and classify the error by numeric status code."
     attributes:
       - ref: tailscale2otel.span.class
         requirement_level: required
+      - ref: tailscale2otel.receiver
+        requirement_level: required
+      - ref: http.request.method
+        requirement_level: required
+      - ref: http.route
+        requirement_level:
+          conditionally_required: "when the configured route is available"
+      - ref: url.scheme
+        requirement_level: required
+      - ref: url.path
+        requirement_level:
+          conditionally_required: "when the request path equals the configured route"
+      - ref: http.response.status_code
+        requirement_level:
+          conditionally_required: "when a response is sent"
+      - ref: error.type
+        requirement_level:
+          conditionally_required: "for a response in the 5xx range"
       - ref: tailscale.stream.flows
         requirement_level: recommended
       - ref: tailscale.stream.audits
@@ -33,25 +52,95 @@ groups:
     span_kind: server
     stability: development
     brief: "Inbound Tailscale webhook HTTP batch handling."
+    note: "The name uses the HTTP method and configured route, with HTTP as the fallback for unknown methods. Server rejection responses in the 4xx range leave span status unset. Responses in the 5xx range set Error status and classify the error by numeric status code."
     attributes:
       - ref: tailscale2otel.span.class
         requirement_level: required
+      - ref: tailscale2otel.receiver
+        requirement_level: required
+      - ref: http.request.method
+        requirement_level: required
+      - ref: http.route
+        requirement_level:
+          conditionally_required: "when the configured route is available"
+      - ref: url.scheme
+        requirement_level: required
+      - ref: url.path
+        requirement_level:
+          conditionally_required: "when the request path equals the configured route"
+      - ref: http.response.status_code
+        requirement_level:
+          conditionally_required: "when a response is sent"
+      - ref: error.type
+        requirement_level:
+          conditionally_required: "for a response in the 5xx range"
       - ref: tailscale.webhook.events
         requirement_level: recommended
       - ref: http.request.body.size
         requirement_level: recommended
+  - id: span.aperture.receive
+    type: span
+    span_kind: server
+    stability: development
+    brief: "Inbound Aperture completion webhook handling, including rejections and replays."
+    note: "The ordinary delivery span is named `POST /aperture-events`. Its duration measures handling of the HTTP delivery. Responses in the 4xx range leave span status unset. Responses in the 5xx range set Error status and classify the error by numeric status code."
+    attributes:
+      - ref: tailscale2otel.span.class
+        requirement_level: required
+      - ref: tailscale2otel.receiver
+        requirement_level: required
+      - ref: http.request.method
+        requirement_level: required
+      - ref: http.route
+        requirement_level: required
+      - ref: url.scheme
+        requirement_level: required
+      - ref: url.path
+        requirement_level:
+          conditionally_required: "when the request path equals the configured route"
+      - ref: http.response.status_code
+        requirement_level:
+          conditionally_required: "when a response is sent"
+      - ref: error.type
+        requirement_level:
+          conditionally_required: "for a response in the 5xx range"
+  - id: span.aperture.inference
+    type: span
+    span_kind: client
+    stability: development
+    brief: "Opt-in Aperture inference span from a trusted adapter with real model operation timestamps."
+    note: |
+      The span uses the reported model timing, links to its webhook delivery, and takes the name `{gen_ai.operation.name} {gen_ai.request.model}`.
+      Its provider, model, operation and optional inclusive token attributes follow the [GenAI 0.1.0 development registry](https://github.com/open-telemetry/semantic-conventions-genai/blob/d0e74ba6c48bcc4ded473b1828a8212f06b23753/model/gen-ai/registry.yaml).
+      Only this opt-in span carries the Grafana `agento11y.record=true` attribute.
+      The pinned Weaver 0.30.0 cannot load the upstream GenAI 0.1.0 registry because it rejects a scalar example in the published schema.
+      Weaver validates the local span group, while the inference fixture checks the emitted GenAI attributes and types.
+    attributes:
+      - ref: agento11y.record
+        requirement_level: required
+  - id: span.ingress.replay
+    type: span
+    span_kind: internal
+    stability: development
+    brief: "Durable ingress WAL application attempt in the replay worker."
+    note: "The worker starts a new trace and links to the accepting receiver span when the persisted envelope contains its context. Logs emitted by the replay use the replay span context. A failed replay sets Error status."
+    attributes:
+      - ref: tailscale2otel.span.class
+        requirement_level: required
   - id: span.tailscale.api
     type: span
     span_kind: client
     stability: development
     brief: "Outbound Tailscale API HTTP call; runtime span names append the logical endpoint (`tailscale.api <endpoint>`)."
-    note: "References standard OpenTelemetry HTTP attributes instead of redefining them."
+    note: "The span covers one logical API invocation including retries. Its HTTP client attributes separate the destination host and integer port. Errors carry a bounded classification or numeric response status."
     attributes:
       - ref: tailscale.endpoint
         requirement_level: required
       - ref: http.request.method
         requirement_level: required
       - ref: server.address
+        requirement_level: required
+      - ref: server.port
         requirement_level: required
       - ref: url.full
         requirement_level: required
@@ -64,18 +153,23 @@ groups:
       - ref: http.response.status_code
         requirement_level:
           conditionally_required: "when a response arrived"
+      - ref: error.type
+        requirement_level:
+          conditionally_required: "when the invocation fails or receives a response of 400 or higher"
   - id: span.headscale.api
     type: span
     span_kind: client
     stability: development
     brief: "Outbound Headscale API HTTP call; runtime span names append the logical endpoint (`headscale.api <endpoint>`)."
-    note: "References standard OpenTelemetry HTTP attributes instead of redefining them."
+    note: "The span covers one logical API invocation including retries. It records the configured destination host and integer port with a bounded logical endpoint. Errors carry a bounded classification or numeric response status."
     attributes:
       - ref: headscale.endpoint
         requirement_level: required
       - ref: http.request.method
         requirement_level: required
       - ref: server.address
+        requirement_level: required
+      - ref: server.port
         requirement_level: required
       - ref: http.request.resend_count
         requirement_level:
@@ -86,6 +180,9 @@ groups:
       - ref: http.response.status_code
         requirement_level:
           conditionally_required: "when a response arrived"
+      - ref: error.type
+        requirement_level:
+          conditionally_required: "when the invocation fails or receives a response of 400 or higher"
   - id: span.nodemetrics.scrape
     type: span
     span_kind: client

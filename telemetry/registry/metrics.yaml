@@ -1,4 +1,116 @@
 groups:
+  - id: metric.tailscale.app_connector.apps
+    type: metric
+    metric_name: tailscale.app_connector.apps
+    stability: development
+    brief: "Configured app connector entries by number of distinct online local devices carrying a connector tag."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: online_candidates
+        requirement_level: required
+  - id: metric.tailscale.aperture.gateway.families
+    type: metric
+    metric_name: tailscale.aperture.gateway.families
+    stability: development
+    brief: "Metric families parsed from the latest Aperture gateway metrics scrape."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.aperture.gateway.samples
+    type: metric
+    metric_name: tailscale.aperture.gateway.samples
+    stability: development
+    brief: "Data points parsed from the latest Aperture gateway metrics scrape."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.aperture.quota.buckets
+    type: metric
+    metric_name: tailscale.aperture.quota.buckets
+    stability: development
+    brief: "Aperture quota buckets by remaining balance band."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: balance_band
+        requirement_level: required
+  - id: metric.tailscale.aperture.quota.paused
+    type: metric
+    metric_name: tailscale.aperture.quota.paused
+    stability: development
+    brief: "Aperture quota buckets reported as paused."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.aperture.inflight
+    type: metric
+    metric_name: tailscale.aperture.inflight
+    stability: development
+    brief: "HTTP requests currently being handled at the Aperture endpoint."
+    instrument: updowncounter
+    unit: "{request}"
+  - id: metric.tailscale.aperture.request.duration
+    type: metric
+    metric_name: tailscale.aperture.request.duration
+    stability: development
+    brief: "Time spent handling each Aperture delivery, including rejections and replays."
+    instrument: histogram
+    unit: "s"
+  - id: metric.tailscale.aperture.rejected
+    type: metric
+    metric_name: tailscale.aperture.rejected
+    stability: development
+    brief: "Aperture HTTP requests rejected by the receiver, by bounded reason."
+    instrument: counter
+    unit: "{request}"
+    attributes:
+      - ref: reason
+        requirement_level: required
+  - id: metric.tailscale.aperture.duplicates
+    type: metric
+    metric_name: tailscale.aperture.duplicates
+    stability: development
+    brief: "Aperture replays acknowledged without counting another completion."
+    instrument: counter
+    unit: "{request}"
+  - id: metric.tailscale.aperture.last_received_timestamp
+    type: metric
+    metric_name: tailscale.aperture.last_received_timestamp
+    stability: development
+    brief: "Unix time of the last unique completion accepted by this process."
+    instrument: gauge
+    unit: "s"
+  - id: metric.tailscale.aperture.requests
+    type: metric
+    metric_name: tailscale.aperture.requests
+    stability: development
+    brief: "Completed Aperture requests accepted after replay suppression."
+    instrument: counter
+    unit: "{request}"
+  - id: metric.tailscale.aperture.model.requests
+    type: metric
+    metric_name: tailscale.aperture.model.requests
+    stability: development
+    brief: "Unique Aperture completions by configured `gen_ai.provider.name` and `gen_ai.request.model`. Unmatched values use `other`. These attributes come from the external GenAI 0.1.0 development registry."
+    instrument: counter
+    unit: "{request}"
+    # The pinned Weaver cannot load the external registry. The catalog
+    # contract test checks these attribute names until the dependency is usable.
+  - id: metric.tailscale.aperture.tokens
+    type: metric
+    metric_name: tailscale.aperture.tokens
+    stability: development
+    brief: "Reported Aperture tokens by type. The reported types can overlap."
+    instrument: counter
+    unit: "{token}"
+    attributes:
+      - ref: token_type
+        requirement_level: required
+  - id: metric.tailscale.aperture.estimated_cost
+    type: metric
+    metric_name: tailscale.aperture.estimated_cost
+    stability: development
+    brief: "Estimated Aperture cost in US dollars when reported."
+    instrument: counter
+    unit: "{USD}"
   # --- internal/telemetry self-observability metrics ---
   - id: metric.tailscale2otel.build_info
     type: metric

@@ -2,6 +2,108 @@
 
 package semconv
 
+// TailscaleApertureDuplicates is the counter tailscale.aperture.duplicates: Aperture replays acknowledged without counting another completion.
+const (
+	TailscaleApertureDuplicatesName        = "tailscale.aperture.duplicates"
+	TailscaleApertureDuplicatesUnit        = "{request}"
+	TailscaleApertureDuplicatesDescription = "Aperture replays acknowledged without counting another completion."
+)
+
+// TailscaleApertureEstimatedCost is the counter tailscale.aperture.estimated_cost: Estimated Aperture cost in US dollars when reported.
+const (
+	TailscaleApertureEstimatedCostName        = "tailscale.aperture.estimated_cost"
+	TailscaleApertureEstimatedCostUnit        = "{USD}"
+	TailscaleApertureEstimatedCostDescription = "Estimated Aperture cost in US dollars when reported."
+)
+
+// TailscaleApertureGatewayFamilies is the gauge tailscale.aperture.gateway.families: Metric families parsed from the latest Aperture gateway metrics scrape.
+const (
+	TailscaleApertureGatewayFamiliesName        = "tailscale.aperture.gateway.families"
+	TailscaleApertureGatewayFamiliesUnit        = "1"
+	TailscaleApertureGatewayFamiliesDescription = "Metric families parsed from the latest Aperture gateway metrics scrape."
+)
+
+// TailscaleApertureGatewaySamples is the gauge tailscale.aperture.gateway.samples: Data points parsed from the latest Aperture gateway metrics scrape.
+const (
+	TailscaleApertureGatewaySamplesName        = "tailscale.aperture.gateway.samples"
+	TailscaleApertureGatewaySamplesUnit        = "1"
+	TailscaleApertureGatewaySamplesDescription = "Data points parsed from the latest Aperture gateway metrics scrape."
+)
+
+// TailscaleApertureInflight is the updowncounter tailscale.aperture.inflight: HTTP requests currently being handled at the Aperture endpoint.
+const (
+	TailscaleApertureInflightName        = "tailscale.aperture.inflight"
+	TailscaleApertureInflightUnit        = "{request}"
+	TailscaleApertureInflightDescription = "HTTP requests currently being handled at the Aperture endpoint."
+)
+
+// TailscaleApertureLastReceivedTimestamp is the gauge tailscale.aperture.last_received_timestamp: Unix time of the last unique completion accepted by this process.
+const (
+	TailscaleApertureLastReceivedTimestampName        = "tailscale.aperture.last_received_timestamp"
+	TailscaleApertureLastReceivedTimestampUnit        = "s"
+	TailscaleApertureLastReceivedTimestampDescription = "Unix time of the last unique completion accepted by this process."
+)
+
+// TailscaleApertureModelRequests is the counter tailscale.aperture.model.requests: Unique Aperture completions by configured `gen_ai.provider.name` and `gen_ai.request.model`. Unmatched values use `other`. These attributes come from the external GenAI 0.1.0 development registry.
+const (
+	TailscaleApertureModelRequestsName        = "tailscale.aperture.model.requests"
+	TailscaleApertureModelRequestsUnit        = "{request}"
+	TailscaleApertureModelRequestsDescription = "Unique Aperture completions by configured `gen_ai.provider.name` and `gen_ai.request.model`. Unmatched values use `other`. These attributes come from the external GenAI 0.1.0 development registry."
+)
+
+// TailscaleApertureQuotaBuckets is the gauge tailscale.aperture.quota.buckets: Aperture quota buckets by remaining balance band.
+// Attributes: balance_band.
+const (
+	TailscaleApertureQuotaBucketsName        = "tailscale.aperture.quota.buckets"
+	TailscaleApertureQuotaBucketsUnit        = "1"
+	TailscaleApertureQuotaBucketsDescription = "Aperture quota buckets by remaining balance band."
+)
+
+// TailscaleApertureQuotaPaused is the gauge tailscale.aperture.quota.paused: Aperture quota buckets reported as paused.
+const (
+	TailscaleApertureQuotaPausedName        = "tailscale.aperture.quota.paused"
+	TailscaleApertureQuotaPausedUnit        = "1"
+	TailscaleApertureQuotaPausedDescription = "Aperture quota buckets reported as paused."
+)
+
+// TailscaleApertureRejected is the counter tailscale.aperture.rejected: Aperture HTTP requests rejected by the receiver, by bounded reason.
+// Attributes: reason.
+const (
+	TailscaleApertureRejectedName        = "tailscale.aperture.rejected"
+	TailscaleApertureRejectedUnit        = "{request}"
+	TailscaleApertureRejectedDescription = "Aperture HTTP requests rejected by the receiver, by bounded reason."
+)
+
+// TailscaleApertureRequestDuration is the histogram tailscale.aperture.request.duration: Time spent handling each Aperture delivery, including rejections and replays.
+const (
+	TailscaleApertureRequestDurationName        = "tailscale.aperture.request.duration"
+	TailscaleApertureRequestDurationUnit        = "s"
+	TailscaleApertureRequestDurationDescription = "Time spent handling each Aperture delivery, including rejections and replays."
+)
+
+// TailscaleApertureRequests is the counter tailscale.aperture.requests: Completed Aperture requests accepted after replay suppression.
+const (
+	TailscaleApertureRequestsName        = "tailscale.aperture.requests"
+	TailscaleApertureRequestsUnit        = "{request}"
+	TailscaleApertureRequestsDescription = "Completed Aperture requests accepted after replay suppression."
+)
+
+// TailscaleApertureTokens is the counter tailscale.aperture.tokens: Reported Aperture tokens by type. The reported types can overlap.
+// Attributes: token_type.
+const (
+	TailscaleApertureTokensName        = "tailscale.aperture.tokens"
+	TailscaleApertureTokensUnit        = "{token}"
+	TailscaleApertureTokensDescription = "Reported Aperture tokens by type. The reported types can overlap."
+)
+
+// TailscaleAppConnectorApps is the gauge tailscale.app_connector.apps: Configured app connector entries by number of distinct online local devices carrying a connector tag.
+// Attributes: online_candidates.
+const (
+	TailscaleAppConnectorAppsName        = "tailscale.app_connector.apps"
+	TailscaleAppConnectorAppsUnit        = "1"
+	TailscaleAppConnectorAppsDescription = "Configured app connector entries by number of distinct online local devices carrying a connector tag."
+)
+
 // TailscalePeerLastProtocolCount is the gauge tailscale.peer.last_protocol.count: Peers by last observed protocol on this observer, including offline peers.
 // Attributes: tailscale.peer.protocol_class.
 const (

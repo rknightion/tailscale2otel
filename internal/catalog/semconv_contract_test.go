@@ -1,6 +1,7 @@
 package catalog_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/rknightion/tailscale2otel/v5/internal/catalog"
@@ -137,9 +138,54 @@ func TestWeaverSemconvMatchesCatalogAndAttrs(t *testing.T) {
 	if tsemconv.SpanScrapeSpan != "scrape" {
 		t.Errorf("SpanScrapeSpan = %q, want %q", tsemconv.SpanScrapeSpan, "scrape")
 	}
+	if tsemconv.SpanIngressReplaySpan != "ingress.replay" {
+		t.Errorf("SpanIngressReplaySpan = %q, want ingress.replay", tsemconv.SpanIngressReplaySpan)
+	}
 	if tsemconv.SpanClassScrape.Value.AsString() != telemetry.SpanClassScrape ||
 		tsemconv.SpanClassReceiver.Value.AsString() != telemetry.SpanClassReceiver ||
 		tsemconv.SpanClassBackground.Value.AsString() != telemetry.SpanClassBackground {
 		t.Errorf("SpanClass enum values drifted from telemetry.SpanClass*")
+	}
+}
+
+func TestWeaverFeatureMetricsMatchCatalog(t *testing.T) {
+	byName := make(map[string]metricdoc.Metric)
+	for _, m := range catalog.Metrics() {
+		byName[m.Name] = m
+	}
+	tests := []struct {
+		name, unit string
+		instrument metricdoc.Instrument
+		attrs      []string
+	}{
+		{tsemconv.TailscaleAppConnectorAppsName, tsemconv.TailscaleAppConnectorAppsUnit, metricdoc.Gauge, []string{string(tsemconv.OnlineCandidatesKey)}},
+		{tsemconv.TailscaleApertureGatewayFamiliesName, tsemconv.TailscaleApertureGatewayFamiliesUnit, metricdoc.Gauge, nil},
+		{tsemconv.TailscaleApertureGatewaySamplesName, tsemconv.TailscaleApertureGatewaySamplesUnit, metricdoc.Gauge, nil},
+		{tsemconv.TailscaleApertureQuotaBucketsName, tsemconv.TailscaleApertureQuotaBucketsUnit, metricdoc.Gauge, []string{string(tsemconv.BalanceBandKey)}},
+		{tsemconv.TailscaleApertureQuotaPausedName, tsemconv.TailscaleApertureQuotaPausedUnit, metricdoc.Gauge, nil},
+		{tsemconv.TailscaleApertureInflightName, tsemconv.TailscaleApertureInflightUnit, metricdoc.UpDownCounter, nil},
+		{tsemconv.TailscaleApertureRequestDurationName, tsemconv.TailscaleApertureRequestDurationUnit, metricdoc.Histogram, nil},
+		{tsemconv.TailscaleApertureRejectedName, tsemconv.TailscaleApertureRejectedUnit, metricdoc.Counter, []string{string(tsemconv.ReasonKey)}},
+		{tsemconv.TailscaleApertureDuplicatesName, tsemconv.TailscaleApertureDuplicatesUnit, metricdoc.Counter, nil},
+		{tsemconv.TailscaleApertureLastReceivedTimestampName, tsemconv.TailscaleApertureLastReceivedTimestampUnit, metricdoc.Gauge, nil},
+		{tsemconv.TailscaleApertureRequestsName, tsemconv.TailscaleApertureRequestsUnit, metricdoc.Counter, nil},
+		// These names belong to the separate GenAI registry. No local Weaver
+		// copies exist, so pin the external keys on the emitted descriptor.
+		{tsemconv.TailscaleApertureModelRequestsName, tsemconv.TailscaleApertureModelRequestsUnit, metricdoc.Counter, []string{"gen_ai.provider.name", "gen_ai.request.model"}},
+		{tsemconv.TailscaleApertureTokensName, tsemconv.TailscaleApertureTokensUnit, metricdoc.Counter, []string{string(tsemconv.TokenTypeKey)}},
+		{tsemconv.TailscaleApertureEstimatedCostName, tsemconv.TailscaleApertureEstimatedCostUnit, metricdoc.Counter, nil},
+	}
+	for _, want := range tests {
+		got, ok := byName[want.name]
+		if !ok {
+			t.Errorf("%s is missing from the telemetry catalog", want.name)
+			continue
+		}
+		gotAttrs := slices.Sorted(slices.Values(got.Attributes))
+		wantAttrs := slices.Sorted(slices.Values(want.attrs))
+		if got.Unit != want.unit || got.Instrument != want.instrument || !slices.Equal(gotAttrs, wantAttrs) {
+			t.Errorf("%s descriptor = unit %q, instrument %q, attrs %v, want %q, %q, %v",
+				want.name, got.Unit, got.Instrument, got.Attributes, want.unit, want.instrument, want.attrs)
+		}
 	}
 }
