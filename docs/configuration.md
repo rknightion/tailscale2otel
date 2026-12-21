@@ -954,7 +954,8 @@ includes OAuth client trust credentials.
 
 ## `collectors` - per-source polling
 
-Each collector has at least `enabled` and `interval`. The two **log** collectors (`flowlogs`,
+Each collector has an `enabled` setting. The local peer status collector uses a fixed
+one-minute interval. The two **log** collectors (`flowlogs`,
 `auditlogs`) additionally have `source` and a set of windowing fields; the rest are point-in-time
 snapshots.
 
@@ -962,8 +963,8 @@ snapshots.
 
 | Key | Applies to | Default | Description |
 |-----|-----------|---------|-------------|
-| `<collector>.enabled` | all | `true` (except `node_metrics`) | Whether the collector runs. |
-| `<collector>.interval` | all | per-collector | Poll cadence. Snapshot collectors read once per interval; window (log) collectors poll one time-window per interval. |
+| `<collector>.enabled` | all | per-collector | Whether the collector runs. Both `node_metrics` and `peer_status` default to `false`. |
+| `<collector>.interval` | all except `peer_status` | per-collector | Poll cadence. Snapshot collectors read once per interval; window (log) collectors poll one time-window per interval. |
 
 ### `source` and the windowing fields (`flowlogs` / `auditlogs` only)
 
@@ -1333,6 +1334,17 @@ In Grafana **Audit Trail**, select one tailnet and **service renamed** under **L
 Enter either name in **Log filter**, then use the ID from that row to find other renames.
 The ID stays in logs. Existing metric series use the current name.
 Set `pii_filter.service_addrs: false` to hide the ID and both names.
+
+### `collectors.peer_status`
+
+The [local peer status collector](peer-protocols.md) reads one Linux daemon
+once a minute, even when the exporter monitors several tailnets. The exporter
+identity needs permission to connect to the socket. Restart after changing either setting.
+
+| Key | Default | Description |
+|-----|---------|-------------|
+| `collectors.peer_status.enabled` | `false` | Count visible peers by last observed protocol. |
+| `collectors.peer_status.socket` | `/var/run/tailscale/tailscaled.sock` | Absolute path to the local daemon socket inside the exporter environment. |
 
 ### `collectors.node_metrics`
 

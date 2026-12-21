@@ -1035,6 +1035,18 @@ def tab_health_collection(scope):
         ),
     ]
 
+    peer_count = "tailscale_peer_last_protocol_count_ratio"
+    by_observer = "sum by (job, instance)"
+    hybrid = f'{by_observer} ({peer_count}{{tailscale_peer_protocol_class="hybrid"}})'
+    known = f'{by_observer} ({peer_count}{{tailscale_peer_protocol_class=~"hybrid|wireguard_v1"}})'
+    total = f"{by_observer} ({peer_count})"
+    # A recent count can remain queryable after a failed read or publisher stop.
+    fresh_poll = (
+        ' and on (job, instance) (tailscale2otel_scrape_success_ratio{tailscale_collector="peerstatus"} == 1)'
+        ' and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_collector="peerstatus"} < 120)'
+    )
+    observer_legend = "{{job}} / {{instance}}"
+    peer_chart = {**ts_custom(points="auto"), "lineInterpolation": "stepAfter", "spanNulls": False}
     peer_status = [
         (
             panel(
@@ -1042,21 +1054,56 @@ def tab_health_collection(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "tailscale_peer_last_protocol_count_ratio "
-                        'and on (job, instance) (tailscale2otel_scrape_success_ratio{tailscale_collector="peerstatus"} == 1) '
-                        'and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_collector="peerstatus"} < 120)',
-                        legend="{{job}} / {{instance}} / {{tailscale_peer_protocol_class}}",
+                        peer_count + fresh_poll,
+                        legend=observer_legend + " / {{tailscale_peer_protocol_class}}",
                     )
                 ],
                 unit="short",
-                custom=ts_custom(),
+                custom=peer_chart,
                 options=ts_opts(),
                 late_slot=2,
                 novalue="No successful local peer status scrape in the last two minutes",
                 desc="Each observer counts visible peers, including offline peers. Unknown includes "
-                "peers without session history. The same peer can appear on several observers.",
+                "missing or unrecognised last protocols. The same peer can appear on several observers.",
             ),
             24,
+            7,
+        ),
+        (
+            panel(
+                "Hybrid share of known protocols",
+                "timeseries",
+                [prom_t(f"{hybrid} / ({known} > 0)" + fresh_poll, legend=observer_legend)],
+                unit="percentunit",
+                min_=0,
+                max_=1,
+                custom=peer_chart,
+                options=ts_opts(),
+                late_slot=3,
+                novalue="No fresh known peer protocols",
+                desc="Hybrid last observations divided by hybrid and WireGuard v1 last observations, "
+                "for each observer. Gaps indicate no known protocols or no recent successful poll.",
+            ),
+            12,
+            7,
+        ),
+        (
+            panel(
+                "Known protocol coverage",
+                "timeseries",
+                [prom_t(f"{known} / ({total} > 0)" + fresh_poll, legend=observer_legend)],
+                unit="percentunit",
+                min_=0,
+                max_=1,
+                custom=peer_chart,
+                options=ts_opts(),
+                late_slot=4,
+                novalue="No fresh observed peers",
+                desc="Hybrid and WireGuard v1 last observations divided by all visible peers, "
+                "including unknown and offline peers, for each observer. Gaps indicate an empty "
+                "snapshot or no recent successful poll.",
+            ),
+            12,
             7,
         ),
     ]

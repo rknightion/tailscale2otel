@@ -6255,7 +6255,7 @@
         "spec": {
           "id": 10002,
           "title": "Peers by last observed protocol",
-          "description": "Each observer counts visible peers, including offline peers. Unknown includes peers without session history. The same peer can appear on several observers.",
+          "description": "Each observer counts visible peers, including offline peers. Unknown includes missing or unrecognised last protocols. The same peer can appear on several observers.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -6319,12 +6319,185 @@
                   "noValue": "No successful local peer status scrape in the last two minutes",
                   "custom": {
                     "drawStyle": "line",
-                    "lineInterpolation": "smooth",
+                    "lineInterpolation": "stepAfter",
                     "lineWidth": 1,
                     "fillOpacity": 15,
-                    "showPoints": "never",
+                    "showPoints": "auto",
                     "gradientMode": "opacity",
-                    "axisPlacement": "auto"
+                    "axisPlacement": "auto",
+                    "spanNulls": false
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-10003": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10003,
+          "title": "Hybrid share of known protocols",
+          "description": "Hybrid last observations divided by hybrid and WireGuard v1 last observations, for each observer. Gaps indicate no known protocols or no recent successful poll.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "sum by (job, instance) (tailscale_peer_last_protocol_count_ratio{tailscale_peer_protocol_class=\"hybrid\"}) / (sum by (job, instance) (tailscale_peer_last_protocol_count_ratio{tailscale_peer_protocol_class=~\"hybrid|wireguard_v1\"}) > 0) and on (job, instance) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"peerstatus\", tailscale_collector=~\"$collector\"} == 1) and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_collector=\"peerstatus\", tailscale_collector=~\"$collector\"} < 120)",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "{{job}} / {{instance}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true,
+                  "calcs": []
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                },
+                "annotations": {
+                  "lines": {
+                    "width": 0
+                  },
+                  "regions": {
+                    "opacity": 0
+                  }
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percentunit",
+                  "min": 0,
+                  "max": 1,
+                  "noValue": "No fresh known peer protocols",
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineInterpolation": "stepAfter",
+                    "lineWidth": 1,
+                    "fillOpacity": 15,
+                    "showPoints": "auto",
+                    "gradientMode": "opacity",
+                    "axisPlacement": "auto",
+                    "spanNulls": false
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-10004": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10004,
+          "title": "Known protocol coverage",
+          "description": "Hybrid and WireGuard v1 last observations divided by all visible peers, including unknown and offline peers, for each observer. Gaps indicate an empty snapshot or no recent successful poll.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "sum by (job, instance) (tailscale_peer_last_protocol_count_ratio{tailscale_peer_protocol_class=~\"hybrid|wireguard_v1\"}) / (sum by (job, instance) (tailscale_peer_last_protocol_count_ratio) > 0) and on (job, instance) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"peerstatus\", tailscale_collector=~\"$collector\"} == 1) and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_collector=\"peerstatus\", tailscale_collector=~\"$collector\"} < 120)",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "{{job}} / {{instance}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true,
+                  "calcs": []
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                },
+                "annotations": {
+                  "lines": {
+                    "width": 0
+                  },
+                  "regions": {
+                    "opacity": 0
+                  }
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percentunit",
+                  "min": 0,
+                  "max": 1,
+                  "noValue": "No fresh observed peers",
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineInterpolation": "stepAfter",
+                    "lineWidth": 1,
+                    "fillOpacity": 15,
+                    "showPoints": "auto",
+                    "gradientMode": "opacity",
+                    "axisPlacement": "auto",
+                    "spanNulls": false
                   }
                 },
                 "overrides": []
@@ -18568,6 +18741,32 @@
                                             "element": {
                                               "kind": "ElementReference",
                                               "name": "panel-10002"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 0,
+                                            "y": 7,
+                                            "width": 12,
+                                            "height": 7,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-10003"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 12,
+                                            "y": 7,
+                                            "width": 12,
+                                            "height": 7,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-10004"
                                             }
                                           }
                                         }

@@ -108,18 +108,28 @@ peer count. Compute shares in the panel query.
 [OpenTelemetry gauge model](https://opentelemetry.io/docs/specs/otel/metrics/data-model/#gauge) ·
 [Grafana Cloud OTLP mapping](https://grafana.com/docs/grafana-cloud/send-data/otlp/otlp-format-considerations/#metrics).
 
-The health dashboard shows counts under Collection, Local peer status.
-It separates observers by job and instance. For adoption queries, scope the
-view to one observer at a time. Keep
-scrape self-observability enabled so the view can show gaps during failures
-and after the exporter stops polling. The following is an example expression
-for a recording rule named `tailscale:peer_last_protocol_count:fresh`. Use a
-freshness limit that covers the poll interval and export delay. The example
-uses 120 seconds. A stale sample can still be visible within the backend's
-lookback window, so gate the counts on poll success and the age of the last
-poll. Poll freshness describes the snapshot and does not date the sessions
-recorded in it. [Scrape health metrics](metrics.md) ·
+In **Exporter health**, open **Data pipeline → Collection → Local peer status**.
+**Peers by last observed protocol** shows counts by class. **Hybrid share of
+known protocols** measures adoption among peers with a known protocol.
+**Known protocol coverage** measures how much of the visible peer set has a
+known protocol. Each series identifies its observer by job and instance.
+Use the legend to focus a chart on the observer you want to compare.
+
+Keep `self_observability.enabled` on so the charts can check scrape success
+and freshness. Each chart leaves a gap when a poll fails or the last poll is
+at least 120 seconds old. The percentages also leave a gap when their
+denominator is zero. An unknown-only snapshot shows 0% coverage and a gap
+in the hybrid share. An empty snapshot shows three zero counts and a gap
+in both percentages. Poll freshness dates the snapshot. The sessions in it
+can be older. [Scrape health metrics](metrics.md) ·
 [Prometheus lookback and staleness](https://prometheus.io/docs/prometheus/latest/querying/basics/#staleness).
+
+### Use the metrics in your own panels
+
+For custom panels, the following example recording rule named
+`tailscale:peer_last_protocol_count:fresh` gates counts on poll success
+and the age of the last poll. The shipped dashboard applies both checks
+directly in its panel queries.
 
 ```promql
 tailscale_peer_last_protocol_count_ratio

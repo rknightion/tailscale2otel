@@ -11,7 +11,7 @@ var docCount = metricdoc.Metric{
 	Instrument:  metricdoc.Gauge,
 	Description: "Peers by last observed protocol on this observer, including offline peers.",
 	Attributes:  []string{semconv.AttrPeerProtocolClass},
-	Group:       "Local peer status",
+	Group:       "Node metrics",
 }
 
 // Catalog describes the aggregate peer gauge.

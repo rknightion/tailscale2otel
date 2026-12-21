@@ -74,10 +74,10 @@ class ConsolidatedCardinalityTest(unittest.TestCase):
     def test_reduction_and_no_orphan_or_hidden_duplicate(self):
         tabs, totals = measure(self.doc)
         self.assertEqual(next(t for t in tabs if t[0] == "Cost & Cardinality")[1:], (20, 26))
-        # Local peer status adds one panel and one query to the prior 177 and 245.
+        # Local peer status adds three panels and three queries to the prior 177 and 245.
         peer = self.query("Peers by last observed protocol")
         self.assertIn("tailscale_peer_last_protocol_count_ratio", peer["expr"])
-        self.assertEqual((totals["panels"], totals["queries"]), (178, 246))
+        self.assertEqual((totals["panels"], totals["queries"]), (180, 248))
         refs = _refs(self.doc["spec"]["layout"])
         self.assertEqual(set(refs), set(self.elements))
         self.assertEqual(len(refs), len(set(refs)))
