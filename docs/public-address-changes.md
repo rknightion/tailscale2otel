@@ -31,11 +31,10 @@ The [Tailscale API schema](https://api.tailscale.com/api/v2?outputOpenapiSchema=
 `devices:core:read` for listing devices and `devices:posture_attributes:read` for
 `GET /device/{deviceId}/attributes`. The latter returns an open map of posture attributes.
 The [API client](https://github.com/rknightion/tailscale2otel/blob/main/internal/tsapi/devices.go) passes it through to the
-[devices collector](https://github.com/rknightion/tailscale2otel/blob/main/internal/collector/devices/devices.go). With
-`collectors.devices.collect_posture` enabled, the collector already requests this map once
-per attempted device. Reusing successful reads adds no requests. The schema permits a
-string value but does not guarantee this key for every visible device. Live coverage,
-freshness and Headscale support remain unverified.
+[devices collector](https://github.com/rknightion/tailscale2otel/blob/main/internal/collector/devices/devices.go).
+The collector accepts a plain address string or an object with `type` set to `IpAddr`
+and a string `value`. The API may omit this attribute. Check the comparable device
+count to see how much of your fleet contributes to the change count.
 
 ## Privacy and upgrades
 
