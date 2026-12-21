@@ -16,12 +16,17 @@ import (
 
 	"github.com/rknightion/tailscale2otel/v5/internal/app"
 	"github.com/rknightion/tailscale2otel/v5/internal/config"
+	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
 )
 
 // version is overridden at build time via -ldflags "-X main.version=...".
 var version = "dev"
 
 func main() {
+	if err := telemetry.PrepareResourceEnvironment(); err != nil {
+		fmt.Fprintln(os.Stderr, "prepare telemetry resource environment:", err)
+		os.Exit(1)
+	}
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
 

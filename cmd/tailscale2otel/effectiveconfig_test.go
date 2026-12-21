@@ -265,3 +265,47 @@ otlp:
 		t.Fatalf("effective config differs from pre-migration golden:\n%s", &stdout)
 	}
 }
+
+func TestPrintCompressionProvenance(t *testing.T) {
+	t.Setenv("OTEL_EXPORTER_OTLP_COMPRESSION", "gzip")
+	t.Setenv("OTEL_EXPORTER_OTLP_LOGS_COMPRESSION", "invalid-private-value")
+	t.Setenv("OTEL_EXPORTER_OTLP_METRICS_COMPRESSION", "none")
+	t.Setenv("OTEL_EXPORTER_OTLP_TRACES_COMPRESSION", "none")
+	path := writeTempConfig(t, minimalValidYAML+`
+tracing:
+  enabled: true
+otlp:
+  protocol: http
+  compression: none
+  logs:
+    timeout: 20s
+  traces:
+    compression: gzip
+`)
+	var out, stderr bytes.Buffer
+	if run([]string{"-print-effective-config", "-print-effective-config-provenance", "-config", path}, &out, &stderr) != 0 {
+		t.Fatal(stderr.String())
+	}
+	if strings.Contains(out.String(), "invalid-private-value") {
+		t.Fatal("raw SDK input in diagnostics")
+	}
+	var entries []effectiveConfigEntry
+	if err := json.Unmarshal(out.Bytes(), &entries); err != nil {
+		t.Fatal(err)
+	}
+	got := map[string][2]string{}
+	for _, entry := range entries {
+		if entry.CompressionSource != "" {
+			got[entry.Key] = [2]string{entry.EffectiveCompression, entry.CompressionSource}
+		}
+	}
+	for signal, want := range map[string][2]string{
+		"metrics": {"none", "otlp.compression"},
+		"logs":    {"gzip", "OTEL_EXPORTER_OTLP_COMPRESSION"},
+		"traces":  {"gzip", "otlp.traces.compression"},
+	} {
+		if v := got["otlp."+signal+".compression"]; v != want {
+			t.Errorf("%s compression %v, want %v", signal, v, want)
+		}
+	}
+}

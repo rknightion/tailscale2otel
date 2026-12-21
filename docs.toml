@@ -36,6 +36,7 @@ Home = "index.md"
     "getting-started.md",
     { Installation = "installation.md" },
     { Configuration = "configuration.md" },
+    { "OpenTelemetry configuration" = "otel-configuration.md" },
 ]
 
 [[site.nav]]
