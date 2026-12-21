@@ -2,7 +2,9 @@ package geoip
 
 import (
 	"context"
+	"errors"
 	"log/slog"
+	"math/rand/v2"
 	"time"
 
 	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
@@ -25,7 +27,7 @@ type UpdaterOptions struct {
 	// Editions are the MaxMind edition IDs to download. Ignored when Fetcher is nil.
 	Editions []string
 	// DownloadInterval is how often to ask MaxMind for a newer database. Zero
-	// disables the repeat (the initial download at start still runs).
+	// disables repeats (an eligible download can still run at startup).
 	DownloadInterval time.Duration
 	// ReloadInterval is how often to re-stat the configured paths and hot-swap a
 	// changed file. Zero disables it.
@@ -74,18 +76,17 @@ func NewUpdater(opts UpdaterOptions) *Updater {
 }
 
 // Run drives the update loop until ctx is canceled. It never returns an error:
-// a failed download or reload is logged and retried on the next tick, because
-// degraded enrichment must never become a degraded exporter.
+// a failed download cannot take down enrichment or stop local file reloads.
 func (u *Updater) Run(ctx context.Context) {
-	// Download at start rather than waiting a whole interval: a fresh container
-	// would otherwise run a full day with no database at all.
-	u.update(ctx)
+	schedule := u.newDownloadSchedule()
+	u.update(ctx, &schedule)
 
+	var downloadTimer *time.Timer
 	var downloadC, reloadC <-chan time.Time
-	if u.downloadInterval > 0 && u.fetcher != nil {
-		t := time.NewTicker(u.downloadInterval)
-		defer t.Stop()
-		downloadC = t.C
+	if u.downloadInterval > 0 && u.fetcher != nil && len(u.editions) > 0 {
+		downloadTimer = time.NewTimer(schedule.wait())
+		defer downloadTimer.Stop()
+		downloadC = downloadTimer.C
 	}
 	if u.reloadInterval > 0 {
 		t := time.NewTicker(u.reloadInterval)
@@ -97,7 +98,8 @@ func (u *Updater) Run(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-downloadC:
-			u.update(ctx)
+			u.update(ctx, &schedule)
+			downloadTimer.Reset(schedule.wait())
 		case <-reloadC:
 			u.reload()
 			u.report()
@@ -105,29 +107,107 @@ func (u *Updater) Run(ctx context.Context) {
 	}
 }
 
-// update runs one download pass (when a fetcher is configured) and then reloads
-// whatever changed on disk.
-func (u *Updater) update(ctx context.Context) {
+// downloadSchedule keeps one deadline per edition and a single pause for the
+// download directory. A MaxMind 429 can indicate an account-wide limit.
+type downloadSchedule struct {
+	next    map[string]time.Time
+	retryAt time.Time
+}
+
+func (u *Updater) newDownloadSchedule() downloadSchedule {
+	s := downloadSchedule{next: make(map[string]time.Time, len(u.editions))}
+	now := time.Now()
+	d, persistent := u.fetcher.(*Downloader)
+	if persistent {
+		s.retryAt = d.loadCooldown(now)
+	}
+	for _, edition := range u.editions {
+		s.next[edition] = now
+		if persistent && u.downloadInterval > 0 {
+			if checked := d.lastChecked(edition, now); !checked.IsZero() {
+				s.next[edition] = checked.Add(u.downloadInterval)
+			}
+		}
+	}
+	return s
+}
+
+func (s *downloadSchedule) wait() time.Duration {
+	var earliest time.Time
+	for _, at := range s.next {
+		if earliest.IsZero() || at.Before(earliest) {
+			earliest = at
+		}
+	}
+	if s.retryAt.After(earliest) {
+		earliest = s.retryAt
+	}
+	return time.Until(earliest)
+}
+
+func (u *Updater) update(ctx context.Context, schedule *downloadSchedule) {
 	if u.fetcher != nil {
-		for _, edition := range u.editions {
-			res, err := u.fetcher.Fetch(ctx, edition)
-			u.db.ObserveDownload(u.emitter, edition, res, err)
-			switch {
-			case err != nil:
-				// WARN, not ERROR: the previously installed database keeps
-				// serving, so this degrades freshness, not availability.
-				u.logger.Warn("geoip database download failed; keeping the installed database",
-					"edition", edition, "error", err)
-			case res.Updated:
+		u.download(ctx, schedule)
+	}
+	u.reload()
+	u.report()
+}
+
+func (u *Updater) download(ctx context.Context, s *downloadSchedule) {
+	d, persistent := u.fetcher.(*Downloader)
+	for _, edition := range u.editions {
+		now := time.Now()
+		if ctx.Err() != nil || now.Before(s.retryAt) {
+			return
+		}
+		if now.Before(s.next[edition]) {
+			continue
+		}
+		res, err := u.fetcher.Fetch(ctx, edition)
+		now = time.Now()
+		u.db.ObserveDownload(u.emitter, edition, res, err)
+		if limited, ok := errors.AsType[*rateLimitError](err); ok {
+			s.retryAt = now.Add(rateLimitDelay(limited.retryAfter))
+			if persistent {
+				u.reportScheduleError(d.saveCooldown(s.retryAt))
+			}
+			u.logger.Warn("geoip database download failed; keeping the installed database",
+				"edition", edition, "error", err, "retry_at", s.retryAt)
+			return
+		}
+		s.next[edition] = now.Add(u.downloadInterval)
+		switch {
+		case err != nil:
+			u.logger.Warn("geoip database download failed; keeping the installed database",
+				"edition", edition, "error", err)
+		default:
+			if persistent {
+				u.reportScheduleError(d.saveCheck(edition, now))
+			}
+			if res.Updated {
 				u.logger.Info("geoip database updated",
 					"edition", edition, "path", res.Path, "build_time", res.BuildTime)
-			default:
+			} else {
 				u.logger.Debug("geoip database is already current", "edition", edition)
 			}
 		}
 	}
-	u.reload()
-	u.report()
+}
+
+func rateLimitDelay(hint time.Duration) time.Duration {
+	if hint <= 0 {
+		// A 429 without useful guidance can mean that the account hit its daily
+		// quota. Space retries beyond a day, with jitter between replicas.
+		return 24*time.Hour + rand.N(10*time.Minute) //nolint:gosec // Scheduling jitter does not require cryptographic randomness.
+	}
+	// A near-zero delay on a repeating 429 would otherwise hot-loop.
+	return min(max(hint, time.Minute), maxRateLimitDelay)
+}
+
+func (u *Updater) reportScheduleError(err error) {
+	if err != nil {
+		u.logger.Warn("could not persist the geoip download schedule", "error", err)
+	}
 }
 
 func (u *Updater) reload() {

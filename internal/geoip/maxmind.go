@@ -15,6 +15,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/rknightion/tailscale2otel/v5/internal/httpretry"
 )
 
 // DefaultEndpoint is MaxMind's database download API. Verified live against
@@ -36,6 +38,19 @@ const DefaultEndpoint = "https://download.maxmind.com/geoip/databases"
 // is configurable, so a hostile or corrupt archive must not be able to fill the
 // disk; this sits far above any real MaxMind database.
 const defaultMaxBytes = 512 << 20
+
+// maxRateLimitDelay bounds how long a malformed Retry-After can postpone
+// checks. MaxMind's published download quota is measured over 24 hours.
+const maxRateLimitDelay = 7 * 24 * time.Hour
+
+type rateLimitError struct {
+	edition    string
+	retryAfter time.Duration
+}
+
+func (e *rateLimitError) Error() string {
+	return fmt.Sprintf("fetch geoip database %s: HTTP 429 Too Many Requests", e.edition)
+}
 
 // Downloader fetches MaxMind databases over the official download API and
 // installs them, one file per edition, into Dir.
@@ -197,6 +212,10 @@ func (d *Downloader) get(ctx context.Context, edition, suffix string, since time
 	case http.StatusNotModified:
 		_ = resp.Body.Close()
 		return nil, time.Time{}, true, nil
+	case http.StatusTooManyRequests:
+		_ = resp.Body.Close()
+		hint := httpretry.RetryAfter(strings.TrimSpace(resp.Header.Get("Retry-After")))
+		return nil, time.Time{}, false, &rateLimitError{edition: edition, retryAfter: hint}
 	default:
 		_ = resp.Body.Close()
 		// Deliberately does not include the response body: MaxMind's own error
