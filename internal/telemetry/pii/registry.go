@@ -156,6 +156,11 @@ var geoNonIdentifier = map[string]bool{
 
 // nonIdentifier is the explicit allowlist of keys that are never PII/identifiers.
 var nonIdentifier = map[string]bool{
+	// Aperture emits four fixed token classes and numeric usage and cost only.
+	"token_type": true, "estimated_dollars": true,
+	"input_tokens": true, "output_tokens": true,
+	"cached_tokens": true, "reasoning_tokens": true,
+
 	// Posture names are bounded operator-defined policy check names, like check below.
 	// The collector selects at most 50 per poll; impacting is a boolean verdict.
 	"tailscale.posture.name": true, "tailscale.posture.impacting": true,
