@@ -741,6 +741,8 @@ config: # @schema additionalProperties:false
     # -- Read headscale.api_key from this path instead of an inline value (mounted-Secret style).
     # Set the value or the file, not both; the file's content is whitespace-trimmed.
     api_key_file: ""
+    # -- Send W3C trace context to the configured trusted Headscale origin.
+    propagate_trace_context: false
     # -- Tailnet address CIDRs allocated by this Headscale. Empty preserves the Tailscale
     # defaults. Entries must be canonical and fully inside RFC1918, fc00::/7, or 100.64.0.0/10.
     ip_prefixes: [] # @schema item: string
@@ -1679,6 +1681,8 @@ config: # @schema additionalProperties:false
     node_metrics: # @schema additionalProperties:false
       # -- Enable the node-metrics scraper. Requires at least one entry in `targets`.
       enabled: false
+      # -- Forward supported classic histogram families as OTLP histograms.
+      native_histograms: false
       # -- Scrape interval for every target.
       interval: 60s
       # -- Per-scrape HTTP timeout.
@@ -1853,6 +1857,15 @@ config: # @schema additionalProperties:false
     enabled: false
     # -- Dedicated bearer token. Prefer TS2OTEL_APERTURE__TOKEN from a Secret.
     token: ""
+    # -- Export eligible timed completions through OTLP for Grafana Agent Observability.
+    # Requires the receiver, tracing and both allowlists.
+    agent_observability: false
+    # -- Allowed provider identifiers for the request count breakdown. Set with models.
+    providers: [] # @schema item: string;maxItems:32;uniqueItems:true
+    # -- Allowed model identifiers for the request count breakdown. Set with providers.
+    models: [] # @schema item: string;maxItems:32;uniqueItems:true
+    # -- HTTPS /api/quotas endpoint for independent, read-only quota polling.
+    quotas_url: ""
 
   # Optional webhook receiver for real-time Tailscale events.
   # Secret: set via TS2OTEL_WEBHOOK__SECRET (secret).

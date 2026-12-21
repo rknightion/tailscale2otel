@@ -36,6 +36,7 @@ headscale:
   url: ""                             # Headscale origin only (scheme + host, optional port; no path, credentials, query, or fragment), e.g. https://headscale.example.org (TS2OTEL_HEADSCALE__URL)
   api_key: ""                         # Bearer API key — keep in env (TS2OTEL_HEADSCALE__API_KEY)
   api_key_file: ""                    # read the value from this file instead (Docker secrets); set the value or the file, not both; content is whitespace-trimmed
+  propagate_trace_context: false      # send W3C trace context to the configured trusted Headscale origin
   ip_prefixes: []                     # tailnet address CIDRs allocated by this Headscale; empty = Tailscale defaults. Must be canonical and fully inside RFC1918, fc00::/7, or 100.64.0.0/10
   http:                               # HTTP client used for all Headscale API calls
     timeout: 30s                      # per-attempt timeout; retry queueing/rate-limit wait is outside this budget
@@ -521,6 +522,7 @@ collectors:
     socket: /var/run/tailscale/tailscaled.sock # absolute path to the local tailscaled socket
   node_metrics:                       # OPTIONAL: scrape tailscaled per-node Prometheus /metrics and forward them centrally. Off by default; see docs/node-metrics.md
     enabled: false
+    native_histograms: false          # forward supported classic histogram families as OTLP histograms
     interval: 60s                     # how often each target is scraped
     timeout: 10s                      # per-scrape HTTP timeout
     max_response_bytes: 4194304       # per-target response cap (4 MiB) — bounds memory
@@ -624,6 +626,10 @@ streaming:
 aperture:
   enabled: false                    # requires admin.enabled
   token: ""                         # dedicated bearer token via TS2OTEL_APERTURE__TOKEN
+  agent_observability: false        # export eligible timed completions through OTLP. Requires aperture.enabled, tracing.enabled and both allowlists
+  providers: []                     # allowed provider identifiers, up to 32 entries, to enable provider/model request counts with models
+  models: []                        # allowed model identifiers, up to 32 entries. Unknown values are grouped as other
+  quotas_url: ""                    # optional independent poll of an authorised HTTPS /api/quotas endpoint
 
 # ── Webhook receiver (OPTIONAL: real-time Tailscale events) ─────────────────────
 webhook:

@@ -1,6 +1,6 @@
 # tailscale2otel
 
-![Version: 0.38.3](https://img.shields.io/badge/Version-0.38.3-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square)
+![Version: 0.38.4](https://img.shields.io/badge/Version-0.38.4-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square)
 
 Tailscale exporter for OpenTelemetry and Prometheus — device fleet, network flow logs and audit logs over OTLP. Grafana Cloud ready. Headscale supported.
 
@@ -296,7 +296,11 @@ extraVolumeMounts:
 | config.admin.tls.client_auth | string | `""` | Client certificate mode; empty defaults to require_and_verify when a CA is set. |
 | config.admin.tls.client_ca_file | string | `""` | Require a client certificate signed by this CA. Needs cert_file/key_file. |
 | config.admin.tls.key_file | string | `""` | HTTPS private key paired with cert_file. Both paths must exist and be readable at startup. |
+| config.aperture.agent_observability | bool | `false` | Export eligible timed completions through OTLP for Grafana Agent Observability. Requires the receiver, tracing and both allowlists. |
 | config.aperture.enabled | bool | `false` | Accept Aperture completion notifications at /aperture-events on the admin listener. |
+| config.aperture.models | list | `[]` | Allowed model identifiers for the request count breakdown. Set with providers. |
+| config.aperture.providers | list | `[]` | Allowed provider identifiers for the request count breakdown. Set with models. |
+| config.aperture.quotas_url | string | `""` | HTTPS /api/quotas endpoint for independent, read-only quota polling. |
 | config.aperture.token | string | `""` | Dedicated bearer token. Prefer TS2OTEL_APERTURE__TOKEN from a Secret. |
 | config.cardinality.critical_threshold | int | `8000` | Status-page cardinality view flags a metric critically at/above this count (>= warning_threshold; <= metric_limit when set; 0 disables). |
 | config.cardinality.derp_region_rollup | bool | `true` | Emit per-DERP-region rollup gauges (tailscale.derp.region.*) on the devices collector. |
@@ -475,6 +479,7 @@ extraVolumeMounts:
 | config.collectors.node_metrics.max_samples | int | `50000` | Cap on samples parsed from one target per scrape. Bounds cardinality: an over-cap target fails that one scrape rather than forwarding the whole set. Must be > 0 when enabled. |
 | config.collectors.node_metrics.metric_allow | list | `[]` | Passthrough allow-list: anchored regex on the forwarded metric NAME; if non-empty, only matching names are forwarded. |
 | config.collectors.node_metrics.metric_deny | list | `[]` | Passthrough deny-list: anchored regex; names matching any are dropped (after metric_allow). |
+| config.collectors.node_metrics.native_histograms | bool | `false` | Forward supported classic histogram families as OTLP histograms. |
 | config.collectors.node_metrics.targets | list | `[]` | List of scrape targets. Each: {url, instance, labels{}, bearer_token, bearer_token_file, headers{}, tls{insecure,ca_file,cert_file,key_file}}. The "instance" label is the node identity. |
 | config.collectors.node_metrics.timeout | string | `"10s"` | Per-scrape HTTP timeout. |
 | config.collectors.oauth_apps.enabled | bool | `true` | Enable OAuth-application inventory polling. Alpha API - idles silently on tailnets without the feature. |
@@ -586,6 +591,7 @@ extraVolumeMounts:
 | config.headscale.http.timeout | string | `"30s"` | Per-attempt timeout for Headscale API calls; retry/rate-limit queueing is outside it. |
 | config.headscale.ip_prefixes | list | `[]` | Tailnet address CIDRs allocated by this Headscale. Empty preserves the Tailscale defaults. Entries must be canonical and fully inside RFC1918, fc00::/7, or 100.64.0.0/10. |
 | config.headscale.max_response_bytes | int | `4194304` | Cap on ONE Headscale API response body before it is decoded, in bytes. Sized from a measured ~715 B/node, so 4 MiB covers roughly 5,800 nodes. These endpoints are not paginated, so a larger deployment needs a larger value — raise the container memory limit alongside it, since decoding costs several times the wire size. A value above 64 MiB triggers a startup warning. |
+| config.headscale.propagate_trace_context | bool | `false` | Send W3C trace context to the configured trusted Headscale origin. |
 | config.headscale.url | string | `""` | Headscale origin only (scheme + host, optional port; no path, credentials, query, or fragment), e.g. https://headscale.example.org. |
 | config.ingress_wal.acknowledge_data_at_rest | bool | `false` | Acknowledge that unfiltered receiver bodies are stored on disk. |
 | config.ingress_wal.corruption | string | `"fail"` | Corruption policy. Only fail is supported: startup/drain stops rather than discarding data. |

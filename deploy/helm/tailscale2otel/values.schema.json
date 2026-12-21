@@ -71,8 +71,30 @@
                 "aperture": {
                     "type": "object",
                     "properties": {
+                        "agent_observability": {
+                            "type": "boolean"
+                        },
                         "enabled": {
                             "type": "boolean"
+                        },
+                        "models": {
+                            "type": "array",
+                            "maxItems": 32,
+                            "uniqueItems": true,
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "providers": {
+                            "type": "array",
+                            "maxItems": 32,
+                            "uniqueItems": true,
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "quotas_url": {
+                            "type": "string"
                         },
                         "token": {
                             "type": "string"
@@ -730,6 +752,9 @@
                                 "metric_deny": {
                                     "type": "array"
                                 },
+                                "native_histograms": {
+                                    "type": "boolean"
+                                },
                                 "targets": {
                                     "type": "array"
                                 },
@@ -1248,6 +1273,9 @@
                         },
                         "max_response_bytes": {
                             "type": "integer"
+                        },
+                        "propagate_trace_context": {
+                            "type": "boolean"
                         },
                         "url": {
                             "type": "string"

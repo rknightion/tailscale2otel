@@ -300,6 +300,7 @@ static `node_metrics` target (see the `node_metrics` section); there is no dedic
 | Key | Default | Description |
 |-----|---------|-------------|
 | `headscale.url` | `""` | Headscale origin only: scheme and host (with an optional port), with no non-root path, credentials, query, or fragment, e.g. `https://headscale.example.org`. Required when `provider: headscale`. Set via `TS2OTEL_HEADSCALE__URL`. |
+| `headscale.propagate_trace_context` | `false` | Send W3C trace context to the configured Headscale origin. Enable only for an origin you trust to receive trace context. |
 | `headscale.api_key` | `""` | Bearer API key for the Headscale server. Required when `provider: headscale`. Set via `TS2OTEL_HEADSCALE__API_KEY`. |
 | `headscale.api_key_file` | `""` | Read `headscale.api_key` from a file at startup instead of a literal value (Docker-secrets style). Setting both the value and the file is a config error. File content is whitespace-trimmed. |
 | `headscale.ip_prefixes` | `[]` | Tailnet address CIDRs allocated by this Headscale. Empty preserves the Tailscale defaults. Each entry must be canonical and fully inside RFC1918, `fc00::/7`, or `100.64.0.0/10`; validation prevents this configurable range set from admitting public addresses. Comma-separated via `TS2OTEL_HEADSCALE__IP_PREFIXES`. |
@@ -1374,6 +1375,7 @@ attribute `service.instance.id` to the `instance` label, and that would clobber 
 | Key | Default | Description |
 |-----|---------|-------------|
 | `collectors.node_metrics.enabled` | `false` | Master switch. Even when `true`, the scraper only runs if `targets` is non-empty **or** `discovery.enabled` is `true`. |
+| `collectors.node_metrics.native_histograms` | `false` | Forward supported classic histogram families as OTLP histograms. See [Node histogram forwarding](node-histograms.md). |
 | `collectors.node_metrics.interval` | `60s` | Scrape cadence. |
 | `collectors.node_metrics.timeout` | `10s` | Per-target scrape timeout. |
 | `collectors.node_metrics.max_response_bytes` | `4194304` (4 MiB) | Per-target response-size cap. Must be `> 0` when enabled. |
@@ -1792,6 +1794,10 @@ relevant log collector(s) to `source: stream` so each log type is ingested by ex
 | --- | --- | --- |
 | `aperture.enabled` | `false` | Accept `POST /aperture-events` on the admin listener. Requires `admin.enabled: true`. |
 | `aperture.token` | `""` | Required when enabled. Set a dedicated random bearer token without whitespace via `TS2OTEL_APERTURE__TOKEN`. Keep it separate from the admin token. Restart after rotation. |
+| `aperture.agent_observability` | `false` | Export eligible timed inference spans through OTLP for Grafana Agent Observability. Requires `aperture.enabled`, `tracing.enabled` and both allowlists. |
+| `aperture.providers` | `[]` | Exact provider identifiers to include in the optional request breakdown. Set both allowlists to enable the breakdown. |
+| `aperture.models` | `[]` | Exact model identifiers for the same breakdown. Each allowlist accepts up to 32 distinct identifiers of 1 to 128 ASCII characters. Start with a letter or digit and use letters, digits, dots, underscores, colons, slashes and hyphens. `other` is reserved for unmatched values. |
+| `aperture.quotas_url` | `""` | Enable independent read-only polling of an authorised HTTPS endpoint with the exact path `/api/quotas`. The URL accepts an optional port and excludes credentials, query and fragment. |
 
 Enable the receiver with `TS2OTEL_APERTURE__ENABLED=true`. In Helm set
 `config.aperture.enabled` and supply the token environment variable from a Secret.
@@ -1833,8 +1839,12 @@ Each accepted completion adds to `tailscale.aperture.requests`. When supplied,
 Types can overlap. The `tailscale.aperture.completed` log at receipt time preserves
 reported zeroes and omits missing or null numbers. These are process-wide totals
 across senders. Select All for tailnet and provider on Health / Cost & Cardinality.
-No request content, tools, identities, URLs, model names or authentication data
-are exported. No provider timings are inferred.
+The receiver omits request content, tools, identities, URLs and authentication data.
+Provider and model breakdowns require both allowlists. Set them in YAML or supply
+comma-separated values via `TS2OTEL_APERTURE__PROVIDERS` and `TS2OTEL_APERTURE__MODELS`.
+Enable inference spans only for traffic without existing agent instrumentation.
+See [Aperture tracing](aperture-tracing.md) for the timed completion format and
+[Aperture quotas](aperture-quotas.md) for the separate quota poll.
 
 With `self_observability.enabled` on, open **Exporter health > Data pipeline > Ingestion**
 and select All for tailnet and provider. The Aperture row shows receiver activity,
