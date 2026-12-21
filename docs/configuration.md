@@ -1789,9 +1789,10 @@ reverse proxy to the loopback admin listener. Keep the admin UI private. Disable
 request body and authorisation header logging at the proxy.
 
 With `coordination.mode: kubernetes`, route the hook only to the active leader.
-The admin listener also runs on standbys. Authenticated deliveries return 503
-during standby, promotion or after leadership loss. Those deliveries do not
-count towards usage or reserve a request ID, so you can retry on the leader.
+The admin listener also runs on standbys. An authenticated delivery received
+during standby, promotion or after leadership loss returns 503. A valid delivery
+also returns 503 if leadership is lost before accounting. Those deliveries do
+not count towards usage or reserve a request ID, so you can retry on the leader.
 
 In the [Aperture configuration](https://tailscale.com/docs/aperture/how-to/build-custom-webhook),
 add a named entry under `hooks` with the HTTPS `url` ending in `/aperture-events`
