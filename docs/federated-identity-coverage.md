@@ -78,6 +78,19 @@ Replace any previous reliance on those details with aggregate queries.
   dated federated records and skip missing timestamps. Repeated polls add
   observations, so use the gauge for inventory size.
 
+## Reading the Grafana panels
+
+Open **Security & Audit → Identity & Keys → Federated identity inventory** on
+the Tailnet dashboard. The panels show each exporter stream separately. They
+require a supported `listTailnetKeys` probe less than 15 minutes old. With
+longer polling intervals the panels can go blank between successful polls.
+An empty result or an unavailable panel gives no evidence of absence.
+
+A successful empty list shows a count of zero. The scope and median age panels
+require a positive observed count. The median uses histogram observations
+from the last 15 minutes, so it can be missing when creation dates are absent
+or the exporter has only just started.
+
 See the [metrics catalogue](metrics.md) for the Prometheus names. The
 [collector checks](https://github.com/rknightion/tailscale2otel/blob/main/internal/collector/keys/federated_inventory_test.go)
 use synthetic HTTP responses. They cannot establish real caller coverage.
