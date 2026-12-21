@@ -4,14 +4,10 @@ package aperturequota
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
-	"net/url"
-	"strconv"
-	"strings"
 	"time"
-	"unicode"
 
+	"github.com/rknightion/tailscale2otel/v5/internal/aperturehttp"
 	"github.com/rknightion/tailscale2otel/v5/internal/apistate"
 	"github.com/rknightion/tailscale2otel/v5/internal/jsonbudget"
 	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
@@ -21,13 +17,6 @@ const (
 	opQuotas = "aperture_quotas"
 	maxBody  = 1 << 20 // 1 MiB, including unknown fields.
 )
-
-type statusError int
-
-func (e statusError) HTTPStatus() int { return int(e) }
-func (e statusError) Error() string {
-	return fmt.Sprintf("Aperture quota endpoint returned HTTP %d", int(e))
-}
 
 // Collector takes one read-only quota snapshot per tick.
 type Collector struct {
@@ -40,35 +29,11 @@ func New(endpoint string) *Collector {
 	if !validEndpoint(endpoint) {
 		endpoint = ""
 	}
-	return &Collector{
-		endpoint: endpoint,
-		client: &http.Client{
-			Timeout:       10 * time.Second,
-			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-			Transport: &http.Transport{
-				DisableKeepAlives:      true,
-				MaxResponseHeaderBytes: 64 << 10,
-			},
-		},
-	}
+	return &Collector{endpoint: endpoint, client: aperturehttp.NewClient(endpoint)}
 }
 
 func validEndpoint(endpoint string) bool {
-	if strings.ContainsAny(endpoint, "?#%\\") || strings.ContainsFunc(endpoint, func(r rune) bool {
-		return unicode.IsSpace(r) || unicode.IsControl(r)
-	}) {
-		return false
-	}
-	u, err := url.Parse(endpoint)
-	if err != nil || u.Scheme != "https" || u.Hostname() == "" ||
-		u.EscapedPath() != "/api/quotas" || u.User != nil || strings.HasSuffix(u.Host, ":") {
-		return false
-	}
-	if port := u.Port(); port != "" {
-		n, err := strconv.ParseUint(port, 10, 16)
-		return err == nil && n > 0
-	}
-	return true
+	return aperturehttp.ValidEndpoint(endpoint, "/api/quotas")
 }
 
 // Name identifies this source in scrape health.
@@ -131,25 +96,11 @@ func (b bucket) balanceBand() string {
 }
 
 func (c *Collector) read(ctx context.Context) (snapshot, error) {
-	if c.endpoint == "" {
-		return snapshot{}, errors.New("invalid Aperture quota endpoint")
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.endpoint, nil)
+	resp, err := aperturehttp.Get(ctx, c.client, c.endpoint, "application/json")
 	if err != nil {
-		return snapshot{}, errors.New("invalid Aperture quota request")
-	}
-	req.Header.Set("Accept", "application/json")
-	resp, err := c.client.Do(req)
-	if err != nil {
-		if ctx.Err() != nil {
-			return snapshot{}, ctx.Err()
-		}
-		return snapshot{}, errors.New("request to the Aperture quota endpoint failed")
+		return snapshot{}, err
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return snapshot{}, statusError(resp.StatusCode)
-	}
 
 	budget := jsonbudget.Of("aperturequota", maxBody, "")
 	if resp.ContentLength > maxBody {
