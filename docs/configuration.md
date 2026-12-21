@@ -200,6 +200,7 @@ suggests it. Keys under a dynamic map (`otlp.headers.*`, a node-metrics target's
 - [`admin` - admin HTTP server (probes + status page)](#admin-admin-http-server-probes-status-page)
 - [`prometheus` - Prometheus pull endpoint](#prometheus-prometheus-pull-endpoint)
 - [`profiling` - pprof & Pyroscope](#profiling-pprof-pyroscope)
+- [`public_derp` - public relay inventory](#public_derp-public-relay-inventory)
 - [`version_checks` - outbound "is a newer release available?" checks](#version_checks-outbound-is-a-newer-release-available-checks)
 - [`tracing` - OTEL traces pillar](#tracing-otel-traces-pillar)
 - [`resource` - OTEL Resource enrichment](#resource-otel-resource-enrichment)
@@ -927,9 +928,9 @@ each has a fixed, small value space:
   `direct` or `derp`. A relayed connection additionally carries `tailscale.derp.region_id`, the
   numeric region from the relay marker. Both appear on **physical traffic only**; the overlay traffic
   types describe what the tailnet carried rather than how, so they carry no path rather than one that
-  would read as `direct`. `tailscale.derp.region_id` is **not** joinable with `tailscale.derp.region`
-  on the device latency metrics - that one is a region *name*, this is a numeric *ID*, and the API
-  exposes no DERP map to translate between them.
+  would read as `direct`. Compare IDs within one tailnet using
+  [active public map matches](derp-inventory.md#matching-device-reports).
+  The device attribute `tailscale.derp.region` holds a name.
 
 ### `cardinality.per_entity` - per-entity gauge gates
 
@@ -2158,6 +2159,20 @@ Tailscale data. The pprof handlers mount on the admin server.
 >   or `pyroscope`) is enabled.
 
 ---
+
+## `public_derp` - public relay inventory
+
+Set `public_derp.enabled: true` or `TS2OTEL_PUBLIC_DERP__ENABLED=true` to
+monitor [Tailscale's public DERP map](derp-inventory.md). The default is
+`false`. The active exporter makes an anonymous HTTPS request on startup
+and every 24 hours, shared across tailnets. No device collection or
+self-observability setting is required. Leave this off in air-gapped deployments.
+
+Set `public_derp.default_map_tailnets` to a list of configured Tailscale
+tailnet names only where the effective map is the public default. The empty
+default keeps [device report matching](derp-inventory.md#matching-device-reports)
+off. The environment variable `TS2OTEL_PUBLIC_DERP__DEFAULT_MAP_TAILNETS`
+accepts a comma-separated list.
 
 ## `version_checks` - outbound "is a newer release available?" checks
 

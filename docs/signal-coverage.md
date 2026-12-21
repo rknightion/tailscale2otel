@@ -49,7 +49,7 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | surface | signals | visualized | alertable | recorded | drives a variable |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | operational | 283 | 282 | 69 | 11 | 49 |
-| self_obs | 106 | 106 | 44 | 9 | 10 |
+| self_obs | 109 | 109 | 44 | 9 | 10 |
 
 ## Operational signals
 
@@ -344,6 +344,7 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | signal | kind | queried as | disposition | note |
 | --- | --- | --- | --- | --- |
 | `tailscale2otel.config.advisory` | log_event | `event_name="tailscale2otel.config.advisory"` | visualized |  |
+| `tailscale2otel.derp.inventory.change` | log_event | `event_name="tailscale2otel.derp.inventory.change"` | visualized |  |
 | `process.cpu.time` | metric | `process_cpu_time_seconds_total` | visualized | #526 wave 2/3: panel scheduled on health/Runtime (Go runtime). |
 | `process.uptime` | metric | `process_uptime_seconds` | visualized | #526 wave 2/3: panel scheduled on health/Runtime (Go runtime). |
 | `tailscale2otel.admin.auth.rejected` | metric | `tailscale2otel_admin_auth_rejected_total` | visualized, alertable |  |
@@ -373,6 +374,8 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale2otel.dedup.overlap_horizon` | metric | `tailscale2otel_dedup_overlap_horizon_seconds` | visualized, alertable |  |
 | `tailscale2otel.dedup.size` | metric | `tailscale2otel_dedup_size_ratio` | visualized |  |
 | `tailscale2otel.dedup.youngest_eviction_age` | metric | `tailscale2otel_dedup_youngest_eviction_age_seconds` | visualized, alertable |  |
+| `tailscale2otel.derp.inventory.last_success_timestamp` | metric | `tailscale2otel_derp_inventory_last_success_timestamp_seconds` | visualized |  |
+| `tailscale2otel.derp.inventory.refresh_success` | metric | `tailscale2otel_derp_inventory_refresh_success_ratio` | visualized |  |
 | `tailscale2otel.enrich.cache_age` | metric | `tailscale2otel_enrich_cache_age_seconds` | visualized, alertable |  |
 | `tailscale2otel.enrich.cache_size` | metric | `tailscale2otel_enrich_cache_size_ratio` | visualized |  |
 | `tailscale2otel.export.datapoints` | metric | `tailscale2otel_export_datapoints_total` | visualized, alertable |  |

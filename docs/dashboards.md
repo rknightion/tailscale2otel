@@ -52,7 +52,8 @@ Fleet & Network and Security & Policy are nested domains - each has sub-tabs, an
 | **Fleet & Network > Devices > Posture & Security** | Per-device security flags (SSH, key-expiry-disabled, shared connections), key-expiry distribution, and device posture overview. |
 | **Fleet & Network > Devices > Connectivity & Routing** | Connectivity/NAT quality, exit nodes, subnet routes, and DERP latency/region preference, at both fleet and per-device granularity. |
 | **Fleet & Network > Network & Flows** | Flow summary, integrity and ingestion hygiene, exit-node I/O, bounded-rollup and raw throughput/top-talker sections (each shown only when present), and the flow log stream. |
-| **Fleet & Network > Node Metrics** | Scraper health, per-node `tailscaled_*` traffic/drops/DERP-path series, and routing/health messages (conditionally rendered). |
+| **Network & service telemetry > Node Metrics** | Scraper health, per-node `tailscaled_*` traffic/drops/DERP-path series, and routing/health messages (conditionally rendered). |
+| **Network & service telemetry > DERP regions** | Device-reported latency and sample counts by region, with optional public map change markers. See [Monitor public DERP inventory](derp-inventory.md#compare-inventory-changes-with-latency). |
 | **Security & Policy > Security & Audit > Audit Trail** | Audit change rates, device churn, configuration-audit tables, actor/target correlation, and a Loki log explorer. |
 | **Security & Policy > Security & Audit > Risk & ACL** | ACL-hygiene risk indicators (wildcard/unrestricted/auto-approver/SSH/posture-gated) and tailnet-lock status. |
 | **Security & Policy > Security & Audit > Posture & Compliance** | MDM/EDR integration sync and match rate, device posture snapshot and attribute expiry, and security-posture coverage (auto-update, encryption). |

@@ -700,9 +700,8 @@ def tab_network(scope):
                 custom=ts_custom(stack="normal", fill=25),
                 options=ts_opts(),
                 desc="Relayed rollup bytes by the numeric DERP region ID the flow record "
-                "supplied. NOT joinable with the region NAMES on the device-latency "
-                "metrics (`tailscale_derp_region`): the API exposes no DERP map to "
-                "translate between an ID and a name.",
+                "supplied. Compare IDs within the same tailnet with active matches "
+                "on the DERP regions tab. Name-only observations have no verified ID.",
             ),
             12,
             7,

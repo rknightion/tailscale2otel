@@ -511,6 +511,8 @@ A `TS2OTEL_*` variable that matches no known key is logged as a startup `WARN`.
 | `TS2OTEL_RESOURCE__SERVICE_NAMESPACE` | `""` | `restart` | service.namespace — promoted to a job-adjacent LABEL on every series. Keep it low-cardinality and stable across deploys. TS2OTEL_RESOURCE__SERVICE_NAMESPACE |
 | `TS2OTEL_RESOURCE__DEPLOYMENT_ENVIRONMENT` | `""` | `restart` | deployment.environment.name — outside service.*, so it lands in target_info only and may vary per environment. TS2OTEL_RESOURCE__DEPLOYMENT_ENVIRONMENT |
 | `TS2OTEL_RESOURCE__FROM_ENV` | `false` | `restart` | also read OTEL_RESOURCE_ATTRIBUTES / OTEL_SERVICE_NAME, filtered by the same rules. Off by default: it hands the ambient environment a channel onto a per-series label surface. TS2OTEL_RESOURCE__FROM_ENV |
+| `TS2OTEL_PUBLIC_DERP__ENABLED` | `false` | `restart` | Monitor public DERP inventory changes. TS2OTEL_PUBLIC_DERP__ENABLED |
+| `TS2OTEL_PUBLIC_DERP__DEFAULT_MAP_TAILNETS` | `[]` | `restart` | Configured Tailscale tailnets confirmed to use the default public map. TS2OTEL_PUBLIC_DERP__DEFAULT_MAP_TAILNETS _(comma-separated list)_ |
 | `TS2OTEL_VERSION_CHECKS__SELF__ENABLED` | `true` | `restart` | emit tailscale2otel.update_available (running build vs latest tailscale2otel GitHub release) |
 | `TS2OTEL_VERSION_CHECKS__DEVICES__ENABLED` | `true` | `restart` | emit per-device tailscale.device.version_skew + fleet rollups (device client version vs latest Tailscale stable). Needs the devices collector. |
 | `TS2OTEL_VERSION_CHECKS__DEVICES__OUTDATED_MINOR_THRESHOLD` | `3` | `restart` | a device this many minor releases behind counts toward tailscale.devices.outdated |

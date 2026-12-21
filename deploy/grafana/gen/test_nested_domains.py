@@ -49,6 +49,7 @@ ORIGINAL_LEAF_TABS = {
     "Posture & Security",
     "Connectivity & Routing",
     "Node Metrics",
+    "DERP regions",
     "Network & Flows",
     "Audit Trail",
     "Risk & ACL",
@@ -102,6 +103,7 @@ EXPECTED_TOP_LEVEL = [
 # itself is conditional."
 EXPECTED_GATED_LEAVES = {
     "Node Metrics": ("Network & service telemetry", "has_nodemetrics"),
+    "DERP regions": ("Network & service telemetry", "has_derp_rollup"),
     "Kubernetes Audit": ("Security, identity & governance", "has_k8s_audit"),
 }
 
