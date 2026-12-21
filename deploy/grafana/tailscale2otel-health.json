@@ -6670,7 +6670,7 @@
         "spec": {
           "id": 69,
           "title": "Unresolved gaps & oldest gap age",
-          "description": "FAILED objects awaiting retry or operator acknowledgement, and the age of the oldest. A gap aging without the count falling is an object failing repeatedly rather than recovering.",
+          "description": "Objects awaiting retry or operator acknowledgement, and the age of the oldest. Recorder gaps include empty session placeholders awaiting their first upload. A persistent gap can indicate a stalled upload or repeated ingest failure.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -6692,7 +6692,7 @@
                         "expr": "max(tailscale2otel_objectstore_gaps_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"})",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "failed objects",
+                        "legendFormat": "unresolved objects",
                         "format": "time_series"
                       }
                     }
@@ -6993,7 +6993,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "sum by (reason) (rate(tailscale2otel_objectstore_skipped_total{reason!=\"recorder_pending\", tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))",
+                        "expr": "sum by (reason) (rate(tailscale2otel_objectstore_skipped_total{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))",
                         "instant": false,
                         "range": true,
                         "legendFormat": "skipped {{reason}}",
@@ -7080,89 +7080,6 @@
                 "defaults": {
                   "unit": "cps",
                   "noValue": "No object-store ingestion series. Requires collectors.flowlogs.objectstore (or collectors.auditlogs.objectstore) with the matching source: objectstore, and self_observability.enabled.",
-                  "custom": {
-                    "drawStyle": "line",
-                    "lineInterpolation": "smooth",
-                    "lineWidth": 1,
-                    "fillOpacity": 15,
-                    "showPoints": "never",
-                    "gradientMode": "opacity",
-                    "axisPlacement": "auto"
-                  }
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      },
-      "panel-10016": {
-        "kind": "Panel",
-        "spec": {
-          "id": 10016,
-          "title": "Recorder placeholders awaiting data",
-          "description": "Reads of empty recorder objects awaiting a future upload. The same pending object can be sampled again. These reads do not count as ingestion loss.",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "A",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "version": "v0",
-                      "group": "",
-                      "datasource": {
-                        "name": "${ds_prometheus}"
-                      },
-                      "spec": {
-                        "expr": "sum(rate(tailscale2otel_objectstore_skipped_total{reason=\"recorder_pending\", tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "empty reads/s",
-                        "format": "time_series"
-                      }
-                    }
-                  }
-                }
-              ],
-              "queryOptions": {},
-              "transformations": []
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "timeseries",
-            "version": "12.1.0",
-            "spec": {
-              "options": {
-                "legend": {
-                  "displayMode": "list",
-                  "placement": "bottom",
-                  "showLegend": true,
-                  "calcs": []
-                },
-                "tooltip": {
-                  "mode": "multi",
-                  "sort": "desc"
-                },
-                "annotations": {
-                  "lines": {
-                    "width": 0
-                  },
-                  "regions": {
-                    "opacity": 0
-                  }
-                }
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "unit": "cps",
-                  "noValue": "No pending recorder reads observed",
                   "custom": {
                     "drawStyle": "line",
                     "lineInterpolation": "smooth",
@@ -9479,7 +9396,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "sum by (source) (label_replace(rate(tailscale_stream_rejected_total{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]), \"source\", \"stream\", \"\", \"\") or label_replace(rate(tailscale_webhook_rejected_total{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]), \"source\", \"webhook\", \"\", \"\") or label_replace(rate(tailscale_aperture_rejected_total{tailscale2otel_provider=~\"$provider\"}[$__rate_interval]), \"source\", \"aperture\", \"\", \"\") or label_replace(rate(tailscale2otel_objectstore_skipped_total{reason!=\"recorder_pending\", tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]), \"source\", \"objectstore\", \"\", \"\"))",
+                        "expr": "sum by (source) (label_replace(rate(tailscale_stream_rejected_total{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]), \"source\", \"stream\", \"\", \"\") or label_replace(rate(tailscale_webhook_rejected_total{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]), \"source\", \"webhook\", \"\", \"\") or label_replace(rate(tailscale_aperture_rejected_total{tailscale2otel_provider=~\"$provider\"}[$__rate_interval]), \"source\", \"aperture\", \"\", \"\") or label_replace(rate(tailscale2otel_objectstore_skipped_total{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]), \"source\", \"objectstore\", \"\", \"\"))",
                         "instant": false,
                         "range": true,
                         "legendFormat": "rejected {{source}}",
@@ -18160,32 +18077,10 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "tailscale_aperture_gateway_families_ratio{tailscale2otel_provider=~\"$provider\"}",
+                        "expr": "label_replace(tailscale_aperture_gateway_families_ratio{tailscale2otel_provider=~\"$provider\"}, \"aperture_series\", \"families\", \"\", \"\") or label_replace(tailscale_aperture_gateway_samples_ratio{tailscale2otel_provider=~\"$provider\"}, \"aperture_series\", \"samples\", \"\", \"\")",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "families {{job}} / {{instance}}",
-                        "format": "time_series"
-                      }
-                    }
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "B",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "version": "v0",
-                      "group": "",
-                      "datasource": {
-                        "name": "${ds_prometheus}"
-                      },
-                      "spec": {
-                        "expr": "tailscale_aperture_gateway_samples_ratio{tailscale2otel_provider=~\"$provider\"}",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "samples {{job}} / {{instance}}",
+                        "legendFormat": "{{aperture_series}} {{job}} / {{instance}}",
                         "format": "time_series"
                       }
                     }
@@ -18278,32 +18173,10 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "tailscale2otel_scrape_success_ratio{tailscale_collector=\"aperturemetrics\", tailscale2otel_provider=~\"$provider\", tailscale_collector=~\"$collector\"}",
+                        "expr": "label_replace(tailscale2otel_scrape_success_ratio{tailscale_collector=\"aperturemetrics\", tailscale2otel_provider=~\"$provider\", tailscale_collector=~\"$collector\"}, \"aperture_series\", \"success\", \"\", \"\") or label_replace(tailscale2otel_scrape_staleness_seconds{tailscale_collector=\"aperturemetrics\", tailscale2otel_provider=~\"$provider\", tailscale_collector=~\"$collector\"}, \"aperture_series\", \"staleness\", \"\", \"\")",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "success {{job}} / {{instance}}",
-                        "format": "time_series"
-                      }
-                    }
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "B",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "version": "v0",
-                      "group": "",
-                      "datasource": {
-                        "name": "${ds_prometheus}"
-                      },
-                      "spec": {
-                        "expr": "tailscale2otel_scrape_staleness_seconds{tailscale_collector=\"aperturemetrics\", tailscale2otel_provider=~\"$provider\", tailscale_collector=~\"$collector\"}",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "staleness {{job}} / {{instance}}",
+                        "legendFormat": "{{aperture_series}} {{job}} / {{instance}}",
                         "format": "time_series"
                       }
                     }
@@ -18370,6 +18243,421 @@
                     ]
                   }
                 ]
+              }
+            }
+          }
+        }
+      },
+      "panel-10022": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10022,
+          "title": "Aperture gateway activity",
+          "description": "Gateway-reported requests in flight, users and unknown models per exporter. Counts reflect the gateway's aggregate inventory. User and model identities are excluded.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(tailscale_aperture_gateway_inflight_ratio{tailscale2otel_provider=~\"$provider\"}, \"aperture_series\", \"in-flight\", \"\", \"\") or label_replace(tailscale_aperture_gateway_users_ratio{tailscale2otel_provider=~\"$provider\"}, \"aperture_series\", \"users\", \"\", \"\") or label_replace(tailscale_aperture_gateway_unknown_models_ratio{tailscale2otel_provider=~\"$provider\"}, \"aperture_series\", \"unknown models\", \"\", \"\")",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "{{aperture_series}} {{job}} / {{instance}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "right",
+                  "showLegend": true,
+                  "calcs": []
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                },
+                "annotations": {
+                  "lines": {
+                    "width": 0
+                  },
+                  "regions": {
+                    "opacity": 0
+                  }
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "noValue": "No native Aperture activity samples in view",
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 1,
+                    "fillOpacity": 15,
+                    "showPoints": "never",
+                    "gradientMode": "opacity",
+                    "axisPlacement": "auto"
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-10023": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10023,
+          "title": "Aperture gateway storage",
+          "description": "Bytes in the gateway's database and its write-ahead log. This storage belongs to Aperture and is separate from the exporter's ingress WAL.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "tailscale_aperture_gateway_storage_bytes{tailscale2otel_provider=~\"$provider\"}",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "{{storage}} {{job}} / {{instance}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "right",
+                  "showLegend": true,
+                  "calcs": []
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                },
+                "annotations": {
+                  "lines": {
+                    "width": 0
+                  },
+                  "regions": {
+                    "opacity": 0
+                  }
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "bytes",
+                  "noValue": "No native Aperture storage samples in view",
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 1,
+                    "fillOpacity": 15,
+                    "showPoints": "never",
+                    "gradientMode": "opacity",
+                    "axisPlacement": "auto"
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-10024": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10024,
+          "title": "Aperture gateway responses & hooks by status",
+          "description": "Cumulative model responses and hook calls from the gateway, grouped by status class. HTTP 429 is separate from other 4xx responses. Values can fall after a gateway restart or a change in the set of upstream series.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(tailscale_aperture_gateway_responses_lifetime_ratio{tailscale2otel_provider=~\"$provider\"}, \"aperture_series\", \"model responses\", \"\", \"\") or label_replace(tailscale_aperture_gateway_hook_calls_lifetime_ratio{tailscale2otel_provider=~\"$provider\"}, \"aperture_series\", \"hook calls\", \"\", \"\")",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "{{aperture_series}} {{status_class}} \u00b7 {{job}} / {{instance}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "right",
+                  "showLegend": true,
+                  "calcs": []
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                },
+                "annotations": {
+                  "lines": {
+                    "width": 0
+                  },
+                  "regions": {
+                    "opacity": 0
+                  }
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "noValue": "No native Aperture response samples in view",
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 1,
+                    "fillOpacity": 15,
+                    "showPoints": "never",
+                    "gradientMode": "opacity",
+                    "axisPlacement": "auto"
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-10025": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10025,
+          "title": "Aperture gateway failures by kind",
+          "description": "Cumulative gateway snapshots by failure kind. Absent input families are omitted. A change in the gateway's available series can lower these counts.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "tailscale_aperture_gateway_failures_lifetime_ratio{tailscale2otel_provider=~\"$provider\"}",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "{{failure_kind}} \u00b7 {{job}} / {{instance}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "right",
+                  "showLegend": true,
+                  "calcs": []
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                },
+                "annotations": {
+                  "lines": {
+                    "width": 0
+                  },
+                  "regions": {
+                    "opacity": 0
+                  }
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "noValue": "No native Aperture failure samples in view",
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 1,
+                    "fillOpacity": 15,
+                    "showPoints": "never",
+                    "gradientMode": "opacity",
+                    "axisPlacement": "auto"
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-10026": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10026,
+          "title": "Aperture gateway & receiver mean duration",
+          "description": "Native gateway averages for model response and hook execution beside average time handling webhook HTTP requests in the exporter. Each value uses its source's cumulative duration and count. The operations and cumulative windows can differ.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "(tailscale_aperture_gateway_duration_lifetime_sum_seconds{tailscale2otel_provider=~\"$provider\"} / (tailscale_aperture_gateway_duration_lifetime_count_ratio{tailscale2otel_provider=~\"$provider\"} > 0)) or label_replace(tailscale_aperture_request_duration_seconds_sum{tailscale2otel_provider=~\"$provider\"} / (tailscale_aperture_request_duration_seconds_count{tailscale2otel_provider=~\"$provider\"} > 0), \"source\", \"receiver\", \"\", \"\")",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "{{source}} \u00b7 {{job}} / {{instance}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "right",
+                  "showLegend": true,
+                  "calcs": []
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                },
+                "annotations": {
+                  "lines": {
+                    "width": 0
+                  },
+                  "regions": {
+                    "opacity": 0
+                  }
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "s",
+                  "noValue": "No positive duration counts in view",
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 1,
+                    "fillOpacity": 15,
+                    "showPoints": "never",
+                    "gradientMode": "opacity",
+                    "axisPlacement": "auto"
+                  }
+                },
+                "overrides": []
               }
             }
           }
@@ -20355,19 +20643,6 @@
                                           "kind": "GridLayoutItem",
                                           "spec": {
                                             "x": 0,
-                                            "y": 7,
-                                            "width": 12,
-                                            "height": 7,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-10016"
-                                            }
-                                          }
-                                        },
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 12,
                                             "y": 7,
                                             "width": 12,
                                             "height": 7,
@@ -23294,6 +23569,102 @@
                                   "element": {
                                     "kind": "ElementReference",
                                     "name": "panel-10019"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        "conditionalRendering": {
+                          "kind": "ConditionalRenderingGroup",
+                          "spec": {
+                            "visibility": "show",
+                            "condition": "and",
+                            "items": [
+                              {
+                                "kind": "ConditionalRenderingVariable",
+                                "spec": {
+                                  "variable": "has_aperture_gateway",
+                                  "operator": "matches",
+                                  "value": ".+"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "kind": "RowsLayoutRow",
+                      "spec": {
+                        "title": "Gateway activity & outcomes",
+                        "collapse": false,
+                        "layout": {
+                          "kind": "GridLayout",
+                          "spec": {
+                            "items": [
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 0,
+                                  "y": 0,
+                                  "width": 12,
+                                  "height": 7,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-10022"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 12,
+                                  "y": 0,
+                                  "width": 12,
+                                  "height": 7,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-10023"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 0,
+                                  "y": 7,
+                                  "width": 12,
+                                  "height": 7,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-10024"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 12,
+                                  "y": 7,
+                                  "width": 12,
+                                  "height": 7,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-10025"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 0,
+                                  "y": 14,
+                                  "width": 24,
+                                  "height": 7,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-10026"
                                   }
                                 }
                               }

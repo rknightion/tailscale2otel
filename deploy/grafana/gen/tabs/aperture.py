@@ -17,6 +17,17 @@ from builder import (
 )
 
 
+def _series(expressions, legend="{{aperture_series}} {{job}} / {{instance}}"):
+    """Keep each metric's series and give it a display label in one panel query."""
+    return prom_t(
+        " or ".join(
+            f'label_replace({expr}, "aperture_series", "{label}", "", "")'
+            for label, expr in expressions.items()
+        ),
+        legend=legend,
+    )
+
+
 def tab_aperture(scope):
     # A receiver, including an idle one, and a quota-only deployment both
     # warrant the tab. A failed first quota poll must remain visible.
@@ -204,13 +215,11 @@ def tab_aperture(scope):
                 "Aperture gateway metric inventory",
                 "timeseries",
                 [
-                    prom_t(
-                        "tailscale_aperture_gateway_families_ratio",
-                        legend="families {{job}} / {{instance}}",
-                    ),
-                    prom_t(
-                        "tailscale_aperture_gateway_samples_ratio",
-                        legend="samples {{job}} / {{instance}}",
+                    _series(
+                        {
+                            "families": "tailscale_aperture_gateway_families_ratio",
+                            "samples": "tailscale_aperture_gateway_samples_ratio",
+                        }
                     ),
                 ],
                 unit="short",
@@ -236,13 +245,11 @@ def tab_aperture(scope):
                 "Aperture gateway metrics poll health",
                 "timeseries",
                 [
-                    prom_t(
-                        'tailscale2otel_scrape_success_ratio{tailscale_collector="aperturemetrics"}',
-                        legend="success {{job}} / {{instance}}",
-                    ),
-                    prom_t(
-                        'tailscale2otel_scrape_staleness_seconds{tailscale_collector="aperturemetrics"}',
-                        legend="staleness {{job}} / {{instance}}",
+                    _series(
+                        {
+                            "success": 'tailscale2otel_scrape_success_ratio{tailscale_collector="aperturemetrics"}',
+                            "staleness": 'tailscale2otel_scrape_staleness_seconds{tailscale_collector="aperturemetrics"}',
+                        }
                     ),
                 ],
                 unit="percentunit",
@@ -262,6 +269,126 @@ def tab_aperture(scope):
                 late_slot=19,
             ),
             12,
+            7,
+        ),
+    ]
+    activity = [
+        (
+            panel(
+                "Aperture gateway activity",
+                "timeseries",
+                [
+                    _series(
+                        {
+                            "in-flight": "tailscale_aperture_gateway_inflight_ratio",
+                            "users": "tailscale_aperture_gateway_users_ratio",
+                            "unknown models": "tailscale_aperture_gateway_unknown_models_ratio",
+                        }
+                    )
+                ],
+                unit="short",
+                custom=ts_custom(),
+                options=ts_opts(placement="right"),
+                novalue="No native Aperture activity samples in view",
+                desc="Gateway-reported requests in flight, users and unknown models per exporter. "
+                "Counts reflect the gateway's aggregate inventory. User and model identities are excluded.",
+                late_slot=22,
+            ),
+            12,
+            7,
+        ),
+        (
+            panel(
+                "Aperture gateway storage",
+                "timeseries",
+                [
+                    prom_t(
+                        "tailscale_aperture_gateway_storage_bytes",
+                        legend="{{storage}} {{job}} / {{instance}}",
+                    )
+                ],
+                unit="bytes",
+                custom=ts_custom(),
+                options=ts_opts(placement="right"),
+                novalue="No native Aperture storage samples in view",
+                desc="Bytes in the gateway's database and its write-ahead log. This storage "
+                "belongs to Aperture and is separate from the exporter's ingress WAL.",
+                late_slot=23,
+            ),
+            12,
+            7,
+        ),
+        (
+            panel(
+                "Aperture gateway responses & hooks by status",
+                "timeseries",
+                [
+                    _series(
+                        {
+                            "model responses": "tailscale_aperture_gateway_responses_lifetime_ratio",
+                            "hook calls": "tailscale_aperture_gateway_hook_calls_lifetime_ratio",
+                        },
+                        legend="{{aperture_series}} {{status_class}} · {{job}} / {{instance}}",
+                    )
+                ],
+                unit="short",
+                custom=ts_custom(),
+                options=ts_opts(placement="right"),
+                novalue="No native Aperture response samples in view",
+                desc="Cumulative model responses and hook calls from the gateway, grouped by "
+                "status class. HTTP 429 is separate from other 4xx responses. Values can fall "
+                "after a gateway restart or a change in the set of upstream series.",
+                late_slot=24,
+            ),
+            12,
+            7,
+        ),
+        (
+            panel(
+                "Aperture gateway failures by kind",
+                "timeseries",
+                [
+                    prom_t(
+                        "tailscale_aperture_gateway_failures_lifetime_ratio",
+                        legend="{{failure_kind}} · {{job}} / {{instance}}",
+                    )
+                ],
+                unit="short",
+                custom=ts_custom(),
+                options=ts_opts(placement="right"),
+                novalue="No native Aperture failure samples in view",
+                desc="Cumulative gateway snapshots by failure kind. Absent input families are "
+                "omitted. A change in the gateway's available series can lower these counts.",
+                late_slot=25,
+            ),
+            12,
+            7,
+        ),
+        (
+            panel(
+                "Aperture gateway & receiver mean duration",
+                "timeseries",
+                [
+                    prom_t(
+                        "(tailscale_aperture_gateway_duration_lifetime_sum_seconds "
+                        "/ (tailscale_aperture_gateway_duration_lifetime_count_ratio > 0)) or "
+                        "label_replace(tailscale_aperture_request_duration_seconds_sum "
+                        "/ (tailscale_aperture_request_duration_seconds_count > 0), "
+                        '"source", "receiver", "", "")',
+                        legend="{{source}} · {{job}} / {{instance}}",
+                    ),
+                ],
+                unit="s",
+                custom=ts_custom(),
+                options=ts_opts(placement="right"),
+                novalue="No positive duration counts in view",
+                desc="Native gateway averages for model response and hook execution beside "
+                "average time handling webhook HTTP requests in the exporter. Each value "
+                "uses its source's cumulative duration and count. The operations and "
+                "cumulative windows can differ.",
+                late_slot=26,
+            ),
+            24,
             7,
         ),
     ]
@@ -332,6 +459,7 @@ def tab_aperture(scope):
         row("Aperture completions", usage, present="has_aperture"),
         row("Quota balances & poll health", quota, present="has_aperture_quota"),
         row("Gateway metrics scrape", gateway, present="has_aperture_gateway"),
+        row("Gateway activity & outcomes", activity, present="has_aperture_gateway"),
         row("Usage by model & provider", model, present="has_aperture_models"),
         row(
             "Completion logs & inference traces", correlation, present="has_aperture", collapse=True

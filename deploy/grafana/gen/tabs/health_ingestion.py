@@ -265,7 +265,9 @@ def tab_health_ingestion(scope):
                 "Unresolved gaps & oldest gap age",
                 "timeseries",
                 [
-                    prom_t("max(tailscale2otel_objectstore_gaps_ratio)", legend="failed objects"),
+                    prom_t(
+                        "max(tailscale2otel_objectstore_gaps_ratio)", legend="unresolved objects"
+                    ),
                     prom_t(
                         "max(tailscale2otel_objectstore_gap_oldest_age_seconds)",
                         legend="oldest gap age",
@@ -285,9 +287,9 @@ def tab_health_ingestion(scope):
                         ],
                     }
                 ],
-                desc="FAILED objects awaiting retry or operator acknowledgement, and the age of "
-                "the oldest. A gap aging without the count falling is an object failing "
-                "repeatedly rather than recovering.",
+                desc="Objects awaiting retry or operator acknowledgement, and the age of the "
+                "oldest. Recorder gaps include empty session placeholders awaiting their first "
+                "upload. A persistent gap can indicate a stalled upload or repeated ingest failure.",
             ),
             12,
             7,
@@ -355,7 +357,7 @@ def tab_health_ingestion(scope):
                 "timeseries",
                 [
                     prom_t(
-                        f'sum by (reason) (rate(tailscale2otel_objectstore_skipped_total{{reason!="recorder_pending"}}[{RI}]))',
+                        f"sum by (reason) (rate(tailscale2otel_objectstore_skipped_total[{RI}]))",
                         legend="skipped {{reason}}",
                     ),
                     prom_t(
@@ -380,27 +382,6 @@ def tab_health_ingestion(scope):
                 "(a failed object becomes a durable gap, retried under bounded backoff), "
                 "and attempts stopped by a configured wire-byte/decompressed-byte/record-"
                 "count budget.",
-            ),
-            12,
-            7,
-        ),
-        (
-            panel(
-                "Recorder placeholders awaiting data",
-                "timeseries",
-                [
-                    prom_t(
-                        f'sum(rate(tailscale2otel_objectstore_skipped_total{{reason="recorder_pending"}}[{RI}]))',
-                        legend="empty reads/s",
-                    )
-                ],
-                unit="cps",
-                custom=ts_custom(),
-                options=ts_opts(),
-                novalue="No pending recorder reads observed",
-                desc="Reads of empty recorder objects awaiting a future upload. The same "
-                "pending object can be sampled again. These reads do not count as ingestion loss.",
-                late_slot=16,
             ),
             12,
             7,
@@ -1020,7 +1001,7 @@ def tab_health_ingestion(scope):
                         f'label_replace(rate(tailscale_stream_rejected_total[{RI}]), "source", "stream", "", "") or '
                         f'label_replace(rate(tailscale_webhook_rejected_total[{RI}]), "source", "webhook", "", "") or '
                         f'label_replace(rate(tailscale_aperture_rejected_total[{RI}]), "source", "aperture", "", "") or '
-                        f'label_replace(rate(tailscale2otel_objectstore_skipped_total{{reason!="recorder_pending"}}[{RI}]), "source", "objectstore", "", "")'
+                        f'label_replace(rate(tailscale2otel_objectstore_skipped_total[{RI}]), "source", "objectstore", "", "")'
                         ")",
                         legend="rejected {{source}}",
                         refid="B",
