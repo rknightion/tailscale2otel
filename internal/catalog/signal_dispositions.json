@@ -1974,6 +1974,16 @@
     },
     {
       "kind": "metric",
+      "name": "tailscale.peer.last_protocol.count",
+      "prom_name": "tailscale_peer_last_protocol_count_ratio",
+      "surface": "operational",
+      "dispositions": [
+        "visualized",
+        "drives_a_variable"
+      ]
+    },
+    {
+      "kind": "metric",
       "name": "tailscale.posture_integration.error",
       "prom_name": "tailscale_posture_integration_error_ratio",
       "surface": "operational",

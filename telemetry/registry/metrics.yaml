@@ -355,3 +355,13 @@ groups:
         requirement_level: required
       - ref: signal
         requirement_level: required
+  - id: metric.tailscale.peer.last_protocol.count
+    type: metric
+    metric_name: tailscale.peer.last_protocol.count
+    stability: development
+    brief: "Peers by last observed protocol on this observer, including offline peers."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.peer.protocol_class
+        requirement_level: required

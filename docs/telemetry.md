@@ -13,6 +13,7 @@ attribute below is a bounded enum or a configured low-cardinality name, so each 
 
 | Metric | Instrument | Unit | Attributes | Description |
 | --- | --- | --- | --- | --- |
+| `tailscale.peer.last_protocol.count` | gauge | `1` | `tailscale.peer.protocol_class` | Peers by last observed protocol on this observer, including offline peers. |
 | `tailscale2otel.api.duration` | histogram | `s` | `endpoint`, `http.response.status_code` | Tailscale API request wall-clock latency in seconds, by endpoint and HTTP status code. |
 | `tailscale2otel.api.rate_limit.wait` | histogram | `s` | `endpoint` | Time a Tailscale API request spent blocked on the client-side rate limiter, by endpoint. |
 | `tailscale2otel.api.requests` | counter | `1` | `endpoint`, `http.response.status_code` | Tailscale API requests, by endpoint and HTTP status code. |
@@ -368,6 +369,16 @@ Bounded data-plane path vocabulary shared by flow metrics and curated node metri
 | `derp` | Relayed through a DERP server. |
 | `peer_relay` | Relayed through a peer relay. |
 | `other` | Any unrecognized path folded to keep cardinality bounded. |
+
+### `tailscale.peer.protocol_class`
+
+Last protocol reported by the local observer.
+
+| Value | Meaning |
+| --- | --- |
+| `hybrid` | Hybrid protocol observed. |
+| `wireguard_v1` | WireGuard v1 observed. |
+| `unknown` | No recognised protocol observed. |
 
 ### `tailscale.peer_relay.state`
 

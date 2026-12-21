@@ -48,7 +48,7 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 
 | surface | signals | visualized | alertable | recorded | drives a variable |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| operational | 281 | 280 | 69 | 11 | 48 |
+| operational | 282 | 281 | 69 | 11 | 49 |
 | self_obs | 109 | 109 | 44 | 9 | 10 |
 
 ## Operational signals
@@ -258,6 +258,7 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale.pam.sessions.active` | metric | `tailscale_pam_sessions_active` | visualized |  |
 | `tailscale.pam.sessions.killed` | metric | `tailscale_pam_sessions_killed_total` | visualized |  |
 | `tailscale.pam.subscription.limit` | metric | `tailscale_pam_subscription_limit_ratio` | visualized |  |
+| `tailscale.peer.last_protocol.count` | metric | `tailscale_peer_last_protocol_count_ratio` | visualized, drives_a_variable |  |
 | `tailscale.posture_integration.error` | metric | `tailscale_posture_integration_error_ratio` | visualized, alertable | #526 wave 2/3: panel scheduled on tailnet/Policy & Config > Integrations - ALERTABLE-ONLY today. |
 | `tailscale.posture_integration.last_sync` | metric | `tailscale_posture_integration_last_sync_seconds` | visualized, alertable |  |
 | `tailscale.posture_integration.matched` | metric | `tailscale_posture_integration_matched_ratio` | visualized, alertable |  |

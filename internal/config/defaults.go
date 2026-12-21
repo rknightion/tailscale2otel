@@ -304,6 +304,7 @@ func Default() *Config {
 				SnapshotHeartbeat: dur(24 * time.Hour),
 				SnapshotBodyBytes: 32 * 1024,
 			},
+			PeerStatus: PeerStatusConfig{Socket: "/var/run/tailscale/tailscaled.sock"},
 			NodeMetrics: NodeMetricsConfig{
 				Enabled:          false,
 				Interval:         dur(60 * time.Second),
