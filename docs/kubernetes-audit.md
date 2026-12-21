@@ -124,6 +124,12 @@ uploads to the same key do not count as new sessions. Existing checkpoints that 
 empty recording as ingested cannot distinguish it from one whose start was emitted.
 [Tailscale recording upload behaviour](https://tailscale.com/docs/features/tailscale-ssh/how-to/session-recording-s3#in-progress-recordings)
 
+**Session start time comes from the `.cast` key.** The collector uses the same timestamp for the
+log and the ingestion freshness metrics, including any fractional seconds. This follows
+[tsrecorder v1.106.4](https://tailscale.com/changelog#2026-12-04), which also derives the timestamp
+of earlier recordings from their keys. Kubernetes API request logs still use the event timestamp
+inside the `.event` object.
+
 **There is no `source` key.** Object storage is the only surface tsrecorder exposes - no read API, no
 stream, no push - so unlike `flowlogs` and `auditlogs` there is nothing to select between.
 

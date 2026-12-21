@@ -67,7 +67,7 @@ func (benchmarkSignal) Signal() string { return "benchmark" }
 func (benchmarkSignal) PrepareRecord(
 	context.Context,
 	[]byte,
-	time.Time,
+	RecordSource,
 ) (PreparedRecord, error) {
 	return benchmarkPrepared{}, nil
 }
@@ -125,6 +125,7 @@ func BenchmarkIngestExpansionLimits(b *testing.B) {
 						decompressedBytes: cycleBytes,
 						records:           cycleRecords,
 					},
+					time.Time{},
 				)
 				if err != nil {
 					b.Fatal(err)

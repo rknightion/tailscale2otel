@@ -454,11 +454,16 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 	)
 
 	attempt := func(obj storeapi.Object, comp compression, at time.Time) bool {
+		recorderCast := c.opts.Layout == LayoutRecorder && strings.HasSuffix(obj.Key, ".cast")
+		var recordingAt time.Time
+		if recorderCast {
+			recordingAt = at
+		}
 		result, err := c.ingest(ctx, obj.Identity, comp, e, ingestLimits{
 			wireBytes:         c.opts.MaxCycleWireBytes - wireUsed,
 			decompressedBytes: c.opts.MaxCycleDecompressedBytes - decoded,
 			records:           c.opts.MaxCycleRecords - rows,
-		})
+		}, recordingAt)
 		fetched += result.wireBytes
 		wireUsed += result.wireBytes
 		decoded += result.decompressedBytes
@@ -471,8 +476,7 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 		// the same key with the complete recording so far. Trust the fetched
 		// body rather than LIST's size, which can predate a concurrent upload.
 		// Save a gap so the cursor can pass the key while future polls retry it.
-		waitingForRecording := err == nil && result.wireBytes == 0 &&
-			c.opts.Layout == LayoutRecorder && strings.HasSuffix(obj.Key, ".cast")
+		waitingForRecording := err == nil && result.wireBytes == 0 && recorderCast
 		if err != nil || waitingForRecording {
 			var cycleErr *cycleLimitError
 			if errors.As(err, &cycleErr) {
@@ -996,6 +1000,7 @@ func (c *Collector) ingest(
 	comp compression,
 	e telemetry.Emitter,
 	cycle ingestLimits,
+	recordingAt time.Time,
 ) (result ingestResult, err error) {
 	getStarted := time.Now()
 	body, err := c.api.Get(ctx, identity)
@@ -1112,7 +1117,7 @@ func (c *Collector) ingest(
 		acceptedRows, bad, semanticBad int
 	)
 	for i, line := range staged {
-		prepared, err := c.signal.PrepareRecord(ctx, line, c.now())
+		prepared, err := c.signal.PrepareRecord(ctx, line, RecordSource{Now: c.now(), RecordingTime: recordingAt})
 		// Release each raw row as soon as its bounded prepared representation
 		// replaces it, so its payload can be reclaimed during preparation.
 		staged[i] = nil

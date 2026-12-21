@@ -6,7 +6,6 @@ import (
 	"os"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/rknightion/tailscale2otel/v5/internal/k8saudit"
 	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
@@ -27,7 +26,7 @@ func TestK8sAuditSignal_Name(t *testing.T) {
 }
 
 func TestK8sAuditSignal_AcceptsEventObject(t *testing.T) {
-	rec, err := k8sSignal().PrepareRecord(context.Background(), []byte(realEventLine), time.Now())
+	rec, err := k8sSignal().PrepareRecord(context.Background(), []byte(realEventLine), RecordSource{})
 	if err != nil {
 		t.Fatalf("PrepareRecord: %v", err)
 	}
@@ -45,7 +44,7 @@ func TestK8sAuditSignal_AcceptsEventObject(t *testing.T) {
 }
 
 func TestK8sAuditSignal_AcceptsCastHeader(t *testing.T) {
-	rec, err := k8sSignal().PrepareRecord(context.Background(), []byte(realCastHeaderLine), time.Now())
+	rec, err := k8sSignal().PrepareRecord(context.Background(), []byte(realCastHeaderLine), RecordSource{})
 	if err != nil {
 		t.Fatalf("PrepareRecord: %v", err)
 	}
@@ -66,7 +65,7 @@ func TestK8sAuditSignal_FramesAreNoOpNotErrors(t *testing.T) {
 		`[0.124251882,"o","RECORDING_TEST_OK\n"]`,
 		`[1.5,"o","uid=1654(app) gid=1654(app)\n"]`,
 	} {
-		rec, err := k8sSignal().PrepareRecord(context.Background(), []byte(frame), time.Now())
+		rec, err := k8sSignal().PrepareRecord(context.Background(), []byte(frame), RecordSource{})
 		if err != nil {
 			t.Fatalf("frame %q must not be an error, got %v", frame, err)
 		}
@@ -86,7 +85,7 @@ func TestK8sAuditSignal_FramesAreNoOpNotErrors(t *testing.T) {
 
 func TestK8sAuditSignal_RejectsGarbage(t *testing.T) {
 	for _, in := range []string{`{"nope":1}`, `null`, `{}`, `not json at all`} {
-		if _, err := k8sSignal().PrepareRecord(context.Background(), []byte(in), time.Now()); !errors.Is(err, ErrRecordDecode) {
+		if _, err := k8sSignal().PrepareRecord(context.Background(), []byte(in), RecordSource{}); !errors.Is(err, ErrRecordDecode) {
 			t.Errorf("PrepareRecord(%s) err = %v, want ErrRecordDecode", in, err)
 		}
 	}
@@ -107,7 +106,7 @@ func TestK8sAuditSignal_RealCorpusIsLeakFree(t *testing.T) {
 			continue
 		}
 		lines++
-		rec, err := s.PrepareRecord(context.Background(), []byte(line), time.Now())
+		rec, err := s.PrepareRecord(context.Background(), []byte(line), RecordSource{})
 		if err != nil {
 			t.Fatalf("line %d failed to decode: %v", lines, err)
 		}

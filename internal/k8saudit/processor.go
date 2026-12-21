@@ -46,9 +46,8 @@ func WithLogger(logger *slog.Logger) Option {
 
 // WithClock overrides the time source used for each log record's
 // ObservedTimestamp (when this process saw the object), as distinct from its
-// Timestamp (when the request/session actually happened, taken from the
-// object itself), and for schema-drift warning windows. Intended for
-// deterministic tests; nil retains time.Now.
+// Timestamp (when the request or session happened), and for schema-drift
+// warning windows. Intended for deterministic tests. Nil retains time.Now.
 func WithClock(now func() time.Time) Option {
 	return func(p *Processor) {
 		if now != nil {
@@ -251,9 +250,9 @@ func (p *Processor) Process(o Object, e telemetry.Emitter) {
 
 // ProcessSession converts a decoded .cast header into a session-start signal:
 // the tailscale.k8s.session.started counter plus one tailscale.k8s.session log
-// record. Session completeness is never observable (see cast.go's package
-// doc), so this fires exactly once, at session start.
-func (p *Processor) ProcessSession(h CastHeader, e telemetry.Emitter) {
+// record. Pass the session time resolved by the collector. A zero time leaves
+// the event timestamp unset. This signal represents the start of the session.
+func (p *Processor) ProcessSession(h CastHeader, at time.Time, e telemetry.Emitter) {
 	var namespace, pod, container string
 	sessionType := "none"
 	if h.Kubernetes != nil {
@@ -303,7 +302,7 @@ func (p *Processor) ProcessSession(h CastHeader, e telemetry.Emitter) {
 		Name:              docSessionLog.Name,
 		Body:              sessionSummary(sessionType, namespace),
 		Severity:          telemetry.SeverityInfo,
-		Timestamp:         time.Unix(h.Timestamp, 0).UTC(),
+		Timestamp:         at,
 		ObservedTimestamp: p.now(),
 		Attrs:             attrs,
 	})

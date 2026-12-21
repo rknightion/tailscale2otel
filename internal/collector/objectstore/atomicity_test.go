@@ -56,7 +56,7 @@ func (*atomicSignal) Signal() string { return "flow" }
 func (s *atomicSignal) PrepareRecord(
 	_ context.Context,
 	line []byte,
-	_ time.Time,
+	_ RecordSource,
 ) (PreparedRecord, error) {
 	row := string(line)
 	s.prepareOrder = append(s.prepareOrder, row)
@@ -191,7 +191,7 @@ func TestIngestPreparesAllRowsBeforeOrderedCommit(t *testing.T) {
 		wireBytes:         1 << 20,
 		decompressedBytes: 1 << 20,
 		records:           10,
-	})
+	}, time.Time{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -236,7 +236,7 @@ func TestIngestCancellationBeforeCommitDiscardsPreparedRows(t *testing.T) {
 		wireBytes:         1 << 20,
 		decompressedBytes: 1 << 20,
 		records:           10,
-	})
+	}, time.Time{})
 	if err == nil || !errors.Is(err, context.Canceled) {
 		t.Fatalf("ingest error = %v, want context cancellation", err)
 	}
@@ -336,6 +336,7 @@ func TestDualRowLocalSentinelInvariantErrorIsBounded(t *testing.T) {
 		compNone,
 		telemetrytest.New().Emitter(),
 		ingestLimits{wireBytes: 1 << 20, decompressedBytes: 1 << 20, records: 10},
+		time.Time{},
 	)
 	if err == nil || !strings.Contains(err.Error(), "matched both row-local sentinels") {
 		t.Fatalf("invariant error = %v, want bounded dual-sentinel diagnosis", err)
@@ -355,7 +356,7 @@ func (dualErrorSignal) Signal() string { return "flow" }
 func (dualErrorSignal) PrepareRecord(
 	context.Context,
 	[]byte,
-	time.Time,
+	RecordSource,
 ) (PreparedRecord, error) {
 	return nil, errors.Join(ErrRecordDecode, ErrRecordInvalid)
 }
@@ -369,7 +370,7 @@ func (*acceptAllAtomicSignal) Signal() string { return "flow" }
 func (s *acceptAllAtomicSignal) PrepareRecord(
 	context.Context,
 	[]byte,
-	time.Time,
+	RecordSource,
 ) (PreparedRecord, error) {
 	return acceptAllAtomicPrepared{s: s}, nil
 }
@@ -394,14 +395,14 @@ func (s *failAfterSignal) Signal() string { return s.delegate.Signal() }
 func (s *failAfterSignal) PrepareRecord(
 	ctx context.Context,
 	line []byte,
-	now time.Time,
+	source RecordSource,
 ) (PreparedRecord, error) {
 	s.calls++
 	if s.calls == s.failAt {
 		return atomicPrepared{s: &atomicSignal{}, row: "ignored"},
 			errors.New("injected late preparation failure")
 	}
-	return s.delegate.PrepareRecord(ctx, line, now)
+	return s.delegate.PrepareRecord(ctx, line, source)
 }
 
 type countingFlowStore struct {

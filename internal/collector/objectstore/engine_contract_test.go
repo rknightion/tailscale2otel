@@ -52,7 +52,7 @@ func (s *contractSignal) Signal() string { return s.name }
 func (s *contractSignal) PrepareRecord(
 	_ context.Context,
 	_ []byte,
-	_ time.Time,
+	_ objectstore.RecordSource,
 ) (objectstore.PreparedRecord, error) {
 	return contractPrepared{s: s}, nil
 }
