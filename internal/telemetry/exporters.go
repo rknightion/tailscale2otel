@@ -358,12 +358,17 @@ func newTraceExporter(ctx context.Context, opts Options) (sdktrace.SpanExporter,
 		if opts.Transport.MaxRequestSize > 0 {
 			o = append(o, otlptracehttp.WithMaxRequestSize(opts.Transport.MaxRequestSize))
 		}
-		// Dynamic credentials replace the transport wholesale, so this must come
-		// AFTER the static TLS option above — it supersedes it (#362).
-		if hc := dynamicHTTPClient(opts); hc != nil {
-			o = append(o, otlptracehttp.WithHTTPClient(hc))
+		// This client supersedes the TLS and timeout options above.
+		hc, err := guardedHTTPClient(opts, "traces")
+		if err != nil {
+			return nil, err
 		}
-		return otlptracehttp.New(ctx, o...)
+		o = append(o, otlptracehttp.WithHTTPClient(hc))
+		exp, err := otlptracehttp.New(ctx, o...)
+		if err != nil {
+			return nil, err
+		}
+		return deadlineSpanExporter{SpanExporter: exp, timeout: hc.Timeout}, nil
 	case "grpc":
 		o := []otlptracegrpc.Option{}
 		if opts.Endpoint != "" {
@@ -401,6 +406,23 @@ func newTraceExporter(ctx context.Context, opts Options) (sdktrace.SpanExporter,
 	default:
 		return nil, fmt.Errorf("unknown otlp protocol %q (want grpc, http, or stdout)", opts.Protocol)
 	}
+}
+
+// deadlineSpanExporter keeps the exporter timeout as a bound on a whole trace
+// export, retries included. otlptracehttp applies that bound only to an HTTP
+// client it builds itself.
+type deadlineSpanExporter struct {
+	sdktrace.SpanExporter
+	timeout time.Duration
+}
+
+func (e deadlineSpanExporter) ExportSpans(ctx context.Context, spans []sdktrace.ReadOnlySpan) error {
+	if e.timeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, e.timeout)
+		defer cancel()
+	}
+	return e.SpanExporter.ExportSpans(ctx, spans)
 }
 
 // TransportOptions tunes the OTLP request itself (#360): compression, exporter

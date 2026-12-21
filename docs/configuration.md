@@ -539,6 +539,9 @@ OTLP.
 | `otlp.limits.log_attribute_value_bytes` | `4096` | Cap each individual string-valued log attribute. Non-string attribute kinds are fixed-size by construction and unaffected. **Never** applied to metric labels, which must stay byte-exact or the series splits. Same minimum and truncation semantics as `log_body_bytes`. |
 | `otlp.headers` | `{}` | Extra raw headers added to every OTLP request (an alternative to `grafana_cloud`). |
 
+With `protocol: http`, the exporters do not follow redirects on any signal. A `3xx`
+response is a failed export, so set `otlp.endpoint` to the final URL.
+
 ### `otlp.grafana_cloud`
 
 Convenience for Grafana Cloud: when both are set, an `Authorization: Basic <base64(instance:token)>`
@@ -735,6 +738,14 @@ say) faults every in-flight lookup and kills the process.
 | `enrichment.geoip.download.interval` | `24h` | How often to ask MaxMind for a newer build. Each check is a conditional request, so an unchanged database costs a `304` and no download quota. |
 | `enrichment.geoip.download.timeout` | `5m` | Per-edition download timeout. |
 | `enrichment.geoip.download.endpoint` | MaxMind's | Download API base. Override only for a local mirror. |
+
+The downloader follows a redirect to the same scheme, host and port as the
+endpoint. It also follows one to MaxMind's
+[documented delivery host](https://dev.maxmind.com/geoip/updating-databases/)
+over HTTPS, and sends no account credentials there. It refuses any other
+redirect and reports the download as failed, so a mirror must serve files itself
+or redirect to one of those two targets. Behind an egress firewall, allow both
+the endpoint and the delivery host.
 
 Keep the download directory on a persistent volume. Each edition records the
 last successful check beside its installed database. Restarting with the same
