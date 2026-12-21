@@ -52,12 +52,7 @@ DASHBOARDS = [
 # actually carries. A per-file budget would be satisfiable by moving panels to the
 # other dashboard, which is not a saving.
 #
-# The family already used 640 queries before Aperture. Reserve exactly one
-# query per completion signal in its conditional row, keeping the previous
-# ceiling for all other panels.
-MAX_OTHER_QUERIES = 640
-APERTURE_QUERIES = 4
-MAX_QUERIES_TOTAL = MAX_OTHER_QUERIES + APERTURE_QUERIES
+MAX_QUERIES_TOTAL = 640
 MAX_SENTINELS = 70  # the fixed per-load cost — see the module docstring
 MAX_QUERIES_PER_TAB = 130
 
@@ -134,14 +129,10 @@ class QueryBudgetTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tabs, cls.totals = [], {"panels": 0, "queries": 0, "sentinels": 0}
-        cls.aperture_queries = 0
         for path in DASHBOARDS:
             with open(path, encoding="utf-8") as f:
                 doc = json.load(f)
             tabs, totals = measure(doc)
-            for element in doc["spec"]["elements"].values():
-                if element["spec"]["title"].startswith("Aperture "):
-                    cls.aperture_queries += json.dumps(element).count('"expr"')
             cls.tabs.extend(tabs)
             for k in cls.totals:
                 cls.totals[k] += totals[k]
@@ -158,8 +149,6 @@ class QueryBudgetTest(unittest.TestCase):
         )
 
     def test_total_query_budget(self):
-        self.assertEqual(self.aperture_queries, APERTURE_QUERIES)
-        self.assertLessEqual(self.totals["queries"] - self.aperture_queries, MAX_OTHER_QUERIES)
         self.assertLessEqual(
             self.totals["queries"],
             MAX_QUERIES_TOTAL,

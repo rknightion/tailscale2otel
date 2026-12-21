@@ -594,6 +594,8 @@ def tab_cardinality(scope):
                     )
                 ],
                 unit="reqps",
+                custom=ts_custom(),
+                options=ts_opts(),
                 desc="Accepted completions across the process after replay suppression.",
             ),
             6,
@@ -610,6 +612,8 @@ def tab_cardinality(scope):
                     )
                 ],
                 unit="short",
+                custom=ts_custom(),
+                options=ts_opts(),
                 desc="Reported token rates across the process. Types can overlap, so do not add them.",
             ),
             6,
@@ -626,6 +630,8 @@ def tab_cardinality(scope):
                     )
                 ],
                 unit="currencyUSD",
+                custom=ts_custom(),
+                options=ts_opts(),
                 desc="Estimated hourly spend at the current rate across the process. Excludes missing costs.",
             ),
             6,

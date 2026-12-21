@@ -17,19 +17,22 @@ import (
 // No incoming string is forwarded, including the provider and model.
 type completion struct {
 	Metadata struct {
-		Stage     string   `json:"stage"`
-		Events    []string `json:"events"`
-		RequestID string   `json:"request_id"`
+		Stage     string    `json:"stage"`
+		Events    []string  `json:"events"`
+		RequestID string    `json:"request_id"`
+		Cost      *estimate `json:"estimated_cost"`
 	} `json:"metadata"`
-	Cost *struct {
-		Dollars *float64 `json:"dollars"`
-		Usage   struct {
-			Input     *int64 `json:"input_tokens"`
-			Output    *int64 `json:"output_tokens"`
-			Cached    *int64 `json:"cached_tokens"`
-			Reasoning *int64 `json:"reasoning_tokens"`
-		} `json:"usage"`
-	} `json:"estimated_cost"`
+	Cost *estimate `json:"estimated_cost"`
+}
+
+type estimate struct {
+	Dollars *float64 `json:"dollars"`
+	Usage   struct {
+		Input     *int64 `json:"input_tokens"`
+		Output    *int64 `json:"output_tokens"`
+		Cached    *int64 `json:"cached_tokens"`
+		Reasoning *int64 `json:"reasoning_tokens"`
+	} `json:"usage"`
 }
 
 // New returns a process-wide receiver with its own bearer credential and replay window.
@@ -65,7 +68,7 @@ func New(token string, emitter telemetry.Emitter) http.Handler {
 			return
 		}
 		var event completion
-		if json.Unmarshal(body, &event) != nil || !event.valid() {
+		if json.Unmarshal(body, &event) != nil || !event.normalizeAndValidate() {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
@@ -76,8 +79,16 @@ func New(token string, emitter telemetry.Emitter) http.Handler {
 	})
 }
 
-func (c completion) valid() bool {
+// The webhook guide puts the estimate beside metadata, while the configuration
+// reference nests it inside metadata. Reject competing estimates before dedup.
+func (c *completion) normalizeAndValidate() bool {
 	m := c.Metadata
+	if m.Cost != nil {
+		if c.Cost != nil {
+			return false
+		}
+		c.Cost = m.Cost
+	}
 	if m.Stage != "post_complete" || len(m.Events) != 1 || m.Events[0] != "entire_request" ||
 		strings.TrimSpace(m.RequestID) == "" || c.Cost == nil {
 		return false

@@ -47,7 +47,11 @@ func TestApertureCompletion(t *testing.T) {
 	send("POST", "", body, 401)
 	send("POST", "Bearer synthetic-admin", body, 401)
 	send("POST", auth, strings.Repeat(" ", 65536)+body, 413)
+	const nested = `{"metadata":{"stage":"post_complete","events":["entire_request"],"request_id":"nested",
+ "estimated_cost":{"dollars":0.125,"usage":{"input_tokens":3,"output_tokens":4,"cached_tokens":1,"reasoning_tokens":2}}}}`
 	for _, bad := range []string{
+		strings.Replace(nested, `{"metadata"`, `{"estimated_cost":{"dollars":9},"metadata"`, 1),
+		strings.Replace(nested, `0.125`, `-1`, 1),
 		"{", body + "{}", `{"metadata":{}}`,
 		strings.Replace(body, "post_complete", "pre_request", 1),
 		strings.Replace(body, "entire_request", "tool_call_entire_request", 1),
@@ -65,9 +69,29 @@ func TestApertureCompletion(t *testing.T) {
 	send("POST", auth, body, 204)
 	send("POST", auth, strings.Replace(body, "123", "456", 1), 204)
 	send("POST", auth, `{"metadata":{"stage":"post_complete","events":["entire_request"],"request_id":"second"},"estimated_cost":{"usage":{"output_tokens":null}}}`, 204)
+	assertCounters := func(count, cost float64, wantTokens map[string]float64) {
+		t.Helper()
+		for name, value := range map[string]float64{"tailscale.aperture.requests": count, "tailscale.aperture.estimated_cost": cost} {
+			points := rec.MetricPoints(name)
+			if len(points) != 1 || points[0].Value != value || len(points[0].Attrs) != 0 {
+				t.Errorf("%s: %+v, want %v with no labels", name, points, value)
+			}
+		}
+		got := map[string]float64{}
+		for _, p := range rec.MetricPoints("tailscale.aperture.tokens") {
+			got[p.Attrs["token_type"]] = p.Value
+		}
+		if !maps.Equal(got, wantTokens) || len(rec.MetricNames()) != 3 {
+			t.Fatalf("unexpected counters: %v %v", got, rec.MetricNames())
+		}
+	}
+	assertCounters(2, 0.0342, map[string]float64{"input": 123, "output": 45, "cached": 7, "reasoning": 0})
+	send("POST", auth, nested, 204)
+	send("POST", auth, strings.Replace(body, "private-id", "nested", 1), 204)
 	logs := rec.LogRecords()
 	want := map[string]string{"estimated_dollars": "0.0342", "input_tokens": "123", "output_tokens": "45", "cached_tokens": "7", "reasoning_tokens": "0"}
-	if len(logs) != 2 || !maps.Equal(logs[0].Attrs, want) || len(logs[1].Attrs) != 0 {
+	wantNested := map[string]string{"estimated_dollars": "0.125", "input_tokens": "3", "output_tokens": "4", "cached_tokens": "1", "reasoning_tokens": "2"}
+	if len(logs) != 3 || !maps.Equal(logs[0].Attrs, want) || len(logs[1].Attrs) != 0 || !maps.Equal(logs[2].Attrs, wantNested) {
 		t.Fatalf("completion fields or replay mismatch: %+v", logs)
 	}
 	for _, l := range logs {
@@ -75,18 +99,6 @@ func TestApertureCompletion(t *testing.T) {
 			t.Fatalf("unexpected event: %+v", l)
 		}
 	}
-	for name, value := range map[string]float64{"tailscale.aperture.requests": 2, "tailscale.aperture.estimated_cost": 0.0342} {
-		points := rec.MetricPoints(name)
-		if len(points) != 1 || points[0].Value != value || len(points[0].Attrs) != 0 {
-			t.Errorf("%s: %+v, want %v with no labels", name, points, value)
-		}
-	}
-	got := map[string]float64{}
-	for _, p := range rec.MetricPoints("tailscale.aperture.tokens") {
-		got[p.Attrs["token_type"]] = p.Value
-	}
-	if !maps.Equal(got, map[string]float64{"input": 123, "output": 45, "cached": 7, "reasoning": 0}) || len(rec.MetricNames()) != 3 {
-		t.Fatalf("unexpected counters: %v %v", got, rec.MetricNames())
-	}
+	assertCounters(3, 0.1592, map[string]float64{"input": 126, "output": 49, "cached": 8, "reasoning": 2})
 	telemetrytest.AssertCatalogAttrs(t, rec, aperture.Catalog(), aperture.LogCatalog())
 }

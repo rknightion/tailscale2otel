@@ -1791,7 +1791,10 @@ requests you want to measure, using the same hook name.
 A grant in tailnet policy also needs `dst` targeting the Aperture device. A hook
 definition alone sends nothing. This asynchronous receiver accepts only the
 `post_complete` stage with that single event, a non-empty request ID and an
-`estimated_cost` object. It cannot allow, block or modify a model request.
+`estimated_cost` object. Both the [webhook guide](https://tailscale.com/docs/aperture/how-to/build-custom-webhook)
+form at the top level and the [configuration reference](https://tailscale.com/docs/aperture/configuration)
+form under `metadata` are supported. Supplying two estimates returns 400.
+The receiver cannot allow, block or modify a model request.
 
 Each accepted completion adds to `tailscale.aperture.requests`. When supplied,
 `dollars` adds to `tailscale.aperture.estimated_cost` in USD and usage adds to
