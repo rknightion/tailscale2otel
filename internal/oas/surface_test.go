@@ -398,3 +398,24 @@ func TestVendoredSpec_NoConsumedOperationHasARequestBody(t *testing.T) {
 		}
 	}
 }
+
+// The collector posts the fetched policy as application/json. Losing this
+// request type would break validation even if every GET still worked.
+func TestClassify_ConsumedPolicyValidationPOST(t *testing.T) {
+	base := vendoredSpec(t)
+	candidate, err := oas.ParseSpec([]byte(multiVerbSpec))
+	if err != nil {
+		t.Fatal(err)
+	}
+	changes := oas.Classify(base, candidate, contract.ConsumedOpIDs())
+	for _, c := range changes {
+		if c.OpID == "validateAndTestPolicyFile" && c.Kind == oas.RequestMediaTypeRemoved &&
+			c.Detail == `request media type "application/json" removed` {
+			if c.Where != "POST /tailnet/{tailnet}/acl/validate" || c.Severity != oas.Breaking {
+				t.Fatalf("validation drift = %+v, want a breaking POST change", c)
+			}
+			return
+		}
+	}
+	t.Fatal("losing application/json on the validation POST went undetected")
+}
