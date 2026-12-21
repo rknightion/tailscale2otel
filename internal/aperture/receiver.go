@@ -8,9 +8,11 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/rknightion/tailscale2otel/v5/internal/dedup"
+	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
 	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
 )
 
@@ -36,55 +38,93 @@ type estimate struct {
 	} `json:"usage"`
 }
 
+var durationBounds = []float64{0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10}
+
 // New returns a process-wide receiver with its own bearer credential and replay window.
 // admit(nil) checks availability. For a valid delivery admit runs the supplied
 // accounting function synchronously if still active, or returns false.
-func New(token string, emitter telemetry.Emitter, admit func(func()) bool) http.Handler {
+// A nil onIngest turns off receiver diagnostics without disabling usage accounting.
+func New(token string, emitter telemetry.Emitter, admit func(func()) bool, onIngest func(source, signal string, records, bytes int)) http.Handler {
 	seen := dedup.New(4096)
 	slots := make(chan struct{}, 16)
+	var receiptMu sync.Mutex
+	if onIngest != nil {
+		// Make a configured but idle endpoint visible before the first delivery.
+		emitter.UpDownCounter(inflight.Name, inflight.Unit, inflight.Description, 0, nil)
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if onIngest != nil {
+			start := time.Now()
+			emitter.UpDownCounter(inflight.Name, inflight.Unit, inflight.Description, 1, nil)
+			defer func() {
+				emitter.UpDownCounter(inflight.Name, inflight.Unit, inflight.Description, -1, nil)
+				emitter.Histogram(duration.Name, duration.Unit, duration.Description, time.Since(start).Seconds(), durationBounds, nil)
+			}()
+		}
+		reject := func(code int, reason string) {
+			if onIngest != nil {
+				emitter.Counter(rejected.Name, rejected.Unit, rejected.Description, 1, telemetry.Attrs{semconv.AttrReason: reason})
+			}
+			w.WriteHeader(code)
+		}
 		if r.Method != http.MethodPost {
 			w.Header().Set("Allow", http.MethodPost)
-			w.WriteHeader(http.StatusMethodNotAllowed)
+			reject(http.StatusMethodNotAllowed, "method")
 			return
 		}
 		if token == "" || len(r.Header.Values("Authorization")) != 1 ||
 			subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+token)) != 1 {
-			w.WriteHeader(http.StatusUnauthorized)
+			reject(http.StatusUnauthorized, "unauthorized")
 			return
 		}
 		if !admit(nil) {
-			w.WriteHeader(http.StatusServiceUnavailable)
+			reject(http.StatusServiceUnavailable, "inactive")
 			return
 		}
 		select {
 		case slots <- struct{}{}:
 			defer func() { <-slots }()
 		default:
-			w.WriteHeader(http.StatusTooManyRequests)
+			reject(http.StatusTooManyRequests, "busy")
 			return
 		}
 		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 64<<10))
 		if err != nil {
 			var maxErr *http.MaxBytesError
 			if errors.As(err, &maxErr) {
-				w.WriteHeader(http.StatusRequestEntityTooLarge)
+				reject(http.StatusRequestEntityTooLarge, "too_large")
 			} else {
-				w.WriteHeader(http.StatusBadRequest)
+				reject(http.StatusBadRequest, "read_error")
 			}
 			return
 		}
 		var event completion
 		if json.Unmarshal(body, &event) != nil || !event.normalizeAndValidate() {
-			w.WriteHeader(http.StatusBadRequest)
+			reject(http.StatusBadRequest, "invalid_body")
 			return
 		}
 		if !admit(func() {
-			if seen.Add(event.Metadata.RequestID) {
-				event.emit(emitter, time.Now())
+			if !seen.Add(event.Metadata.RequestID) {
+				if onIngest != nil {
+					emitter.Counter(duplicates.Name, duplicates.Unit, duplicates.Description, 1, nil)
+				}
+				return
 			}
+			if onIngest == nil {
+				event.emit(emitter, time.Now())
+				return
+			}
+			// Serialize the timestamp and its publication so simultaneous deliveries
+			// cannot move the gauge backwards. The payload has no upstream event time.
+			receiptMu.Lock()
+			received := time.Now()
+			emitter.GaugeSnapshot(lastReceived.Name, lastReceived.Unit, lastReceived.Description,
+				[]telemetry.GaugePoint{{Value: float64(received.Unix())}})
+			receiptMu.Unlock()
+			onIngest(semconv.IngestSourceAperture, semconv.IngestSignalCompletion, 1, len(body))
+			event.emit(emitter, received)
 		}) {
-			w.WriteHeader(http.StatusServiceUnavailable)
+			reject(http.StatusServiceUnavailable, "inactive")
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)

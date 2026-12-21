@@ -314,11 +314,13 @@ const (
 	IngestSourcePoll        = "poll"
 	IngestSourceStream      = "stream"
 	IngestSourceWebhook     = "webhook"
+	IngestSourceAperture    = "aperture"
 	IngestSourceObjectStore = "objectstore"
 
-	IngestSignalFlow    = "flow"
-	IngestSignalAudit   = "audit"
-	IngestSignalWebhook = "webhook"
+	IngestSignalFlow       = "flow"
+	IngestSignalAudit      = "audit"
+	IngestSignalWebhook    = "webhook"
+	IngestSignalCompletion = "completion"
 	// IngestSignalK8sAudit names tsrecorder's Kubernetes API-audit records. It is
 	// baked into the object-store checkpoint namespace, so renaming it orphans
 	// every deployment's durable cursor and seen set and cold-starts ingestion.

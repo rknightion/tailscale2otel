@@ -97,7 +97,8 @@ class ConsolidatedCardinalityTest(unittest.TestCase):
             "tailscale2otel.derp.inventory.change",
             self.query("Public DERP inventory changes")["expr"],
         )
-        self.assertEqual((totals["panels"], totals["queries"]), (186, 224))
+        # Ingestion adds three Aperture receiver panels and five queries.
+        self.assertEqual((totals["panels"], totals["queries"]), (189, 229))
         refs = _refs(self.doc["spec"]["layout"])
         self.assertEqual(set(refs), set(self.elements))
         self.assertEqual(len(refs), len(set(refs)))

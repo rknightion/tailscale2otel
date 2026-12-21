@@ -432,7 +432,8 @@ func (a *App) buildAdminServer() *http.Server {
 	mux := http.NewServeMux()
 	auth := a.newAdminAuthGate()
 	if a.cfg.Aperture.Enabled {
-		mux.Handle("/aperture-events", aperture.New(a.cfg.Aperture.Token.Reveal(), a.procEmitter, a.admitAperture))
+		mux.Handle("/aperture-events", aperture.New(a.cfg.Aperture.Token.Reveal(), a.procEmitter, a.admitAperture,
+			ingestObserver(a.procEmitter, a.cfg.SelfObservability.Enabled)))
 	}
 	registerProbes(mux, a.readyz)
 	if a.cfg.Admin.LandingPage {

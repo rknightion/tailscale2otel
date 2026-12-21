@@ -50,6 +50,7 @@ UNSUFFIXED = {
     "tailscale2otel_series_limit",
     "tailscale2otel_nodemetrics_discovery_targets",
     "tailscale2otel_metrics_scrape_in_flight",
+    "tailscale_aperture_inflight",
     "tailscale_stream_inflight",
     "tailscale_webhook_inflight",
     "tailscale_network_unique_dst_peers",

@@ -476,8 +476,54 @@
     },
     {
       "kind": "metric",
+      "name": "tailscale.aperture.duplicates",
+      "prom_name": "tailscale_aperture_duplicates_total",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
       "name": "tailscale.aperture.estimated_cost",
       "prom_name": "tailscale_aperture_estimated_cost_total",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.aperture.inflight",
+      "prom_name": "tailscale_aperture_inflight",
+      "surface": "operational",
+      "dispositions": [
+        "visualized",
+        "drives_a_variable"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.aperture.last_received_timestamp",
+      "prom_name": "tailscale_aperture_last_received_timestamp_seconds",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.aperture.rejected",
+      "prom_name": "tailscale_aperture_rejected_total",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.aperture.request.duration",
+      "prom_name": "tailscale_aperture_request_duration_seconds",
       "surface": "operational",
       "dispositions": [
         "visualized"

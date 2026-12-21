@@ -1825,6 +1825,13 @@ across senders. Select All for tailnet and provider on Health / Cost & Cardinali
 No request content, tools, identities, URLs, model names or authentication data
 are exported. No provider timings are inferred.
 
+With `self_observability.enabled` on, open **Exporter health > Data pipeline > Ingestion**
+and select All for tailnet and provider. The Aperture row shows receiver activity,
+replays, rejections, handling time and time since the last unique completion.
+Each unique completion adds one record with `source="aperture"` and `signal="completion"`
+and its JSON body size to the cross-source byte counter. The timestamp records
+local receipt. The payload supplies no reliable event time for the event-age panels.
+
 A 204 acknowledges local processing or a duplicate, without waiting for OTLP
 delivery. The receiver keeps only digests of the last 4096 distinct request IDs
 in memory. Replays after eviction, restart or delivery to another replica can

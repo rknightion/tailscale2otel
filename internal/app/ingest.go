@@ -13,7 +13,7 @@ import (
 var ingestAgeBucketsSeconds = []float64{0, 1, 5, 10, 30, 60, 300, 900, 3600, 21600, 86400}
 
 // ingestObserver returns the closure the ingestion paths (poll flow/audit, stream,
-// webhook) call to record tailscale2otel.ingest.{records,bytes}. It returns nil
+// webhook, Aperture) call to record tailscale2otel.ingest.{records,size}. It returns nil
 // when self-observability is disabled, mirroring apiObserver — so a nil hook is
 // the off switch and the receiver/collector packages stay agnostic. records>0
 // emits ingest.records{source,signal}; bytes>0 emits ingest.bytes{source}; a call
@@ -114,7 +114,7 @@ func acceptedEventObserverFor(selfObs bool) func(telemetry.Emitter, ingest.Accep
 func boundedIngestSource(source string) string {
 	switch source {
 	case semconv.IngestSourcePoll, semconv.IngestSourceStream,
-		semconv.IngestSourceWebhook, semconv.IngestSourceObjectStore:
+		semconv.IngestSourceWebhook, semconv.IngestSourceAperture, semconv.IngestSourceObjectStore:
 		return source
 	default:
 		return "other"
@@ -123,7 +123,7 @@ func boundedIngestSource(source string) string {
 
 func boundedIngestSignal(signal string) string {
 	switch signal {
-	case semconv.IngestSignalFlow, semconv.IngestSignalAudit, semconv.IngestSignalWebhook:
+	case semconv.IngestSignalFlow, semconv.IngestSignalAudit, semconv.IngestSignalWebhook, semconv.IngestSignalCompletion:
 		return signal
 	default:
 		return "other"
