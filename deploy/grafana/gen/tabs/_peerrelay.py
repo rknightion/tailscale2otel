@@ -33,6 +33,14 @@ def peerrelay_row():
     healthy = f"({current} and on ({REPLICA}) ({unique} == 1))"
     zero = f"(count by ({GROUP}) ({current}) * 0)"
     unknown = f"(count by ({GROUP}) ({expected} unless on ({SCOPE}) {source}) * 0 - 1)"
+    coverage = " or ".join(
+        f'label_replace({expr}, "peerrelay_coverage", "{kind}", "__name__", ".*")'
+        for kind, expr in (
+            ("Expected", f"count by ({GROUP}) ({expected})"),
+            ("Observed", f"count by ({GROUP}) ({observed}) or {zero} or {unknown}"),
+            ("Healthy", f"count by ({GROUP}) ({healthy}) or {zero} or {unknown}"),
+        )
+    )
     # Preserve the inventory labels. Map only real scrape observations to up/down.
     state = (
         f"({current} * on ({REPLICA}) group_left() max by ({REPLICA}) ({unique})) "
@@ -57,28 +65,18 @@ def peerrelay_row():
                     "stat",
                     [
                         prom_t(
-                            f"count by ({GROUP}) ({expected})",
-                            legend="Expected · " + GROUP_LEGEND,
+                            coverage,
+                            legend="{{peerrelay_coverage}} · " + GROUP_LEGEND,
                             instant=True,
-                        ),
-                        prom_t(
-                            f"count by ({GROUP}) ({observed}) or {zero} or {unknown}",
-                            legend="Observed · " + GROUP_LEGEND,
-                            instant=True,
-                        ),
-                        prom_t(
-                            f"count by ({GROUP}) ({healthy}) or {zero} or {unknown}",
-                            legend="Healthy · " + GROUP_LEGEND,
-                            instant=True,
-                        ),
+                        )
                     ],
-                    decimals=0,
                     mappings=vmap({"-1": {"text": "Unknown"}}),
                     options=stat_opts(color="none", text="value_and_name"),
                     novalue="Unknown",
                     desc="Expected counts require fresh deployment inventory. Observed includes "
                     "failed scrapes. Observed and healthy counts require a current node-metrics "
-                    "collector run and exclude aliases with multiple fresh health series.",
+                    "collector run and exclude aliases with multiple fresh health series. "
+                    "When empty: Publish fresh desired replica inventory for the selected scope.",
                     late=True,
                 ),
                 12,
@@ -101,7 +99,8 @@ def peerrelay_row():
                     novalue="Unknown",
                     desc="Missing means the expected alias has no fresh health series. Down "
                     "means a fresh scrape failed. Duplicate means multiple fresh series used "
-                    "the same alias. Healthy describes scrape success.",
+                    "the same alias. Healthy describes scrape success. When empty: Check "
+                    "desired replica inventory and recent node-metrics collector runs.",
                     late=True,
                 ),
                 12,
@@ -118,7 +117,8 @@ def peerrelay_row():
                     novalue="Unknown",
                     desc="Forwarded byte rate for expected replicas with one fresh, successful "
                     "scrape. A measured zero indicates idle traffic. Replicas without enough "
-                    "counter samples are omitted.",
+                    "counter samples are omitted. When empty: Check replica coverage and "
+                    "the number of counter samples in the rate window.",
                     late=True,
                 ),
                 12,
