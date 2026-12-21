@@ -3,9 +3,12 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -223,9 +226,13 @@ func TestRun_PrintEffectiveConfigLoadError(t *testing.T) {
 	}
 }
 
-// TestRun_PrintEffectiveConfigYAMLGolden pins the pre-migration wire output,
+// TestRun_PrintEffectiveConfigYAMLGolden pins the effective configuration output,
 // including duration decoding, environment overrides, nested maps and redaction.
 func TestRun_PrintEffectiveConfigYAMLGolden(t *testing.T) {
+	// The diagnostic intentionally includes ambient SDK compression choices.
+	for _, key := range []string{"OTEL_EXPORTER_OTLP_COMPRESSION", "OTEL_EXPORTER_OTLP_LOGS_COMPRESSION", "OTEL_EXPORTER_OTLP_METRICS_COMPRESSION", "OTEL_EXPORTER_OTLP_TRACES_COMPRESSION"} {
+		t.Setenv(key, "")
+	}
 	t.Setenv("TS2OTEL_COLLECTORS__DEVICES__INTERVAL", "37s")
 	path := writeTempConfig(t, minimalValidYAML+`
 collectors:
@@ -262,6 +269,96 @@ otlp:
 		t.Fatal(err)
 	}
 	if !bytes.Equal(stdout.Bytes(), golden) {
-		t.Fatalf("effective config differs from pre-migration golden:\n%s", &stdout)
+		t.Fatalf("effective config differs from golden:\n%s", &stdout)
+	}
+}
+
+func TestPrintCompressionProvenance(t *testing.T) {
+	t.Setenv("OTEL_EXPORTER_OTLP_COMPRESSION", "gzip")
+	t.Setenv("OTEL_EXPORTER_OTLP_LOGS_COMPRESSION", "invalid-private-value")
+	t.Setenv("OTEL_EXPORTER_OTLP_METRICS_COMPRESSION", "none")
+	t.Setenv("OTEL_EXPORTER_OTLP_TRACES_COMPRESSION", "none")
+	path := writeTempConfig(t, minimalValidYAML+`
+tracing:
+  enabled: true
+otlp:
+  protocol: http
+  compression: none
+  logs:
+    timeout: 20s
+  traces:
+    compression: gzip
+`)
+	var out, stderr bytes.Buffer
+	if run([]string{"-print-effective-config", "-print-effective-config-provenance", "-config", path}, &out, &stderr) != 0 {
+		t.Fatal(stderr.String())
+	}
+	if strings.Contains(out.String(), "invalid-private-value") {
+		t.Fatal("raw SDK input in diagnostics")
+	}
+	var entries []effectiveConfigEntry
+	if err := json.Unmarshal(out.Bytes(), &entries); err != nil {
+		t.Fatal(err)
+	}
+	got := map[string][2]string{}
+	for _, entry := range entries {
+		if entry.CompressionSource != "" {
+			got[entry.Key] = [2]string{entry.EffectiveCompression, entry.CompressionSource}
+		}
+	}
+	for signal, want := range map[string][2]string{
+		"metrics": {"none", "otlp.compression"},
+		"logs":    {"gzip", "OTEL_EXPORTER_OTLP_COMPRESSION"},
+		"traces":  {"gzip", "otlp.traces.compression"},
+	} {
+		if v := got["otlp."+signal+".compression"]; v != want {
+			t.Errorf("%s compression %v, want %v", signal, v, want)
+		}
+	}
+}
+
+func TestPrintCompressionProvenancePrometheus(t *testing.T) {
+	var received atomic.Bool
+	sink := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/metrics" || r.Header.Get("Content-Encoding") != "gzip" {
+			t.Errorf("unexpected export to %s with encoding %q", r.URL.Path, r.Header.Get("Content-Encoding"))
+		} else {
+			received.Store(true)
+		}
+		w.Header().Set("Content-Type", "application/x-protobuf")
+	}))
+	defer sink.Close()
+	upstream := fakeHeadscaleServer(t, false)
+	path := writeTempConfig(t, headscaleDevicesYAML(upstream.URL, filepath.Join(t.TempDir(), "checkpoint.json"), sink.URL))
+	// Metrics explicitly opts back in, logs inherit only the common endpoint
+	// and traces explicitly opt out despite having their own endpoint.
+	t.Setenv("TS2OTEL_DELIVERY__MODE", "prometheus")
+	t.Setenv("TS2OTEL_OTLP__METRICS__ENDPOINT", sink.URL)
+	t.Setenv("TS2OTEL_OTLP__METRICS__COMPRESSION", "gzip")
+	t.Setenv("TS2OTEL_TRACING__ENABLED", "true")
+	t.Setenv("TS2OTEL_OTLP__TRACES__ENDPOINT", sink.URL)
+	t.Setenv("TS2OTEL_OTLP__TRACES__ENABLED", "false")
+
+	var out, stderr bytes.Buffer
+	if run([]string{"-once", "-config", path}, &out, &stderr) != 0 || !received.Load() {
+		t.Fatalf("no successful compressed OTLP metric export: %s", &stderr)
+	}
+	out.Reset()
+	if run([]string{"-print-effective-config", "-print-effective-config-provenance", "-config", path}, &out, &stderr) != 0 {
+		t.Fatal(stderr.String())
+	}
+	var entries []effectiveConfigEntry
+	if err := json.Unmarshal(out.Bytes(), &entries); err != nil {
+		t.Fatal(err)
+	}
+	got := map[string][2]string{}
+	for _, entry := range entries {
+		if entry.CompressionSource != "" || entry.EffectiveCompression != "" {
+			got[entry.Key] = [2]string{entry.EffectiveCompression, entry.CompressionSource}
+		}
+	}
+	const key = "otlp.metrics.compression"
+	if len(got) != 1 || got[key] != [2]string{"gzip", key} {
+		t.Errorf("compression diagnostics = %v, want gzip from %s for metrics only", got, key)
 	}
 }

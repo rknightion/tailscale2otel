@@ -107,7 +107,7 @@ var (
 		Name:        seriesActiveMetric,
 		Unit:        semconv.UnitSeries,
 		Instrument:  metricdoc.Gauge,
-		Description: "Distinct time series for `metric.name`, bounded by a per-metric cap. Cumulative synchronous instruments count series since process start; observable snapshots and delta instruments count the last interval. The value pins at the cap. A **count**.",
+		Description: "Estimated distinct series for `metric.name` after label resolution, pinned at the cap. Counts use the latest observable snapshot, the last reporting interval for delta counters and histograms, and process lifetime for cumulative instruments including synchronous gauges and up/down counters. A **count**.",
 		Attributes:  []string{semconv.AttrMetricName},
 		Group:       groupSelfObs,
 	}
@@ -122,7 +122,7 @@ var (
 		Name:        seriesOverflowMetric,
 		Unit:        "1",
 		Instrument:  metricdoc.Gauge,
-		Description: "1 when `metric.name` reached the per-metric series cap (excess series collapse into `otel_metric_overflow`), else 0. Cumulative synchronous overflow persists until process restart; observable snapshots and delta instruments reflect the last interval. Always 0 when no positive `cardinality.metric_limit` is configured.",
+		Description: "1 when the estimate for `metric.name` reaches the configured cap, otherwise 0. The SDK reserves the final slot for overflow. Reporting and collection can run at different times, so check `otel_metric_overflow=\"true\"` on the source series for actual overflow. Always 0 without a positive `cardinality.metric_limit`.",
 		Attributes:  []string{semconv.AttrMetricName},
 		Group:       groupSelfObs,
 	}

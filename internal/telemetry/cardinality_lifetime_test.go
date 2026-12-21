@@ -108,3 +108,105 @@ func TestCardinalityTracker_LifetimeMatchesCumulativeSDK(t *testing.T) {
 		}
 	}
 }
+
+// The SDK reserves the last slot for an overflow point. Compare the actual
+// exported attributes and reported counts, including after a quiet interval.
+func TestCardinalityTracker_ResolvedSeries(t *testing.T) {
+	for _, kind := range []string{"counter", "gauge", "updown", "collision", "snapshot"} {
+		t.Run(kind, func(t *testing.T) {
+			const name = "synthetic.series"
+			const limit = 3
+			reader := sdkmetric.NewManualReader(sdkmetric.WithTemporalitySelector(metricTemporalitySelector("delta")))
+			mp := sdkmetric.NewMeterProvider(sdkmetric.WithCardinalityLimit(limit), sdkmetric.WithReader(reader))
+			t.Cleanup(func() {
+				if err := mp.Shutdown(context.Background()); err != nil {
+					t.Error(err)
+				}
+			})
+			card := NewCardinalityTrackerWithCap(limit)
+			e := newOtelEmitter(mp.Meter("test"), noop.NewLoggerProvider().Logger("test"), card, map[string]struct{}{"instance": {}}, nil, nil, nil)
+
+			check := func(want int, overflow bool) {
+				t.Helper()
+				card.Report(e)
+				var rm metricdata.ResourceMetrics
+				if err := reader.Collect(t.Context(), &rm); err != nil {
+					t.Fatal(err)
+				}
+				actual := 0
+				sdkOverflow := false
+				reported := map[string]float64{}
+				for _, scope := range rm.ScopeMetrics {
+					for _, m := range scope.Metrics {
+						var points []metricdata.DataPoint[float64]
+						switch data := m.Data.(type) {
+						case metricdata.Sum[float64]:
+							points = data.DataPoints
+						case metricdata.Gauge[float64]:
+							points = data.DataPoints
+						}
+						for _, p := range points {
+							if m.Name == name {
+								actual++
+								if v, ok := p.Attributes.Value("otel.metric.overflow"); ok && v.AsBool() {
+									sdkOverflow = true
+								}
+							} else if key, ok := p.Attributes.Value("metric.name"); ok && key.AsString() == name {
+								reported[m.Name] = p.Value
+							}
+						}
+					}
+				}
+				if actual != want || sdkOverflow != overflow {
+					t.Fatalf("SDK points=%d overflow=%t, want %d and %t", actual, sdkOverflow, want, overflow)
+				}
+				if want == 0 {
+					if len(reported) != 0 {
+						t.Errorf("stale tracker report %v", reported)
+					}
+					return
+				}
+				if len(reported) != 2 || reported[seriesActiveMetric] != float64(actual) || (reported[seriesOverflowMetric] == 1) != sdkOverflow {
+					t.Errorf("SDK points=%d overflow=%t, tracker=%v", actual, sdkOverflow, reported)
+				}
+			}
+
+			for i := range limit {
+				a := Attrs{"key": i}
+				switch kind {
+				case "counter":
+					e.Counter(name, "1", "", 1, a)
+				case "gauge":
+					e.Gauge(name, "1", "", 1, a)
+				case "updown":
+					e.UpDownCounter(name, "1", "", 1, a)
+				case "collision":
+					e.Gauge(name, "1", "", 1, Attrs{"instance": i})
+				case "snapshot":
+					e.GaugeSnapshot(name, "1", "", []GaugePoint{{Attrs: a, Value: 1}})
+				}
+			}
+			switch kind {
+			case "collision":
+				check(1, false)
+				if labels := card.LabelSnapshot(); len(labels) != 0 {
+					t.Errorf("dropped label tracked: %v", labels)
+				}
+			case "snapshot":
+				check(1, false)
+				if labels := card.LabelSnapshot(); len(labels) != 1 || labels[0].Distinct != 1 || labels[0].Examples[0] != "2" {
+					t.Errorf("expected final snapshot label, got %v", labels)
+				}
+				check(1, false)
+				e.GaugeSnapshot(name, "1", "", nil)
+				check(0, false)
+			case "counter":
+				check(limit, true)
+				check(0, false)
+			default:
+				check(limit, true)
+				check(limit, true)
+			}
+		})
+	}
+}

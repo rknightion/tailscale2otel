@@ -41,6 +41,8 @@ var boundedStatusDescriptions = map[string]bool{
 	"future_timestamp":    true,
 	"bad_signature":       true,
 
+	// internal/app reports a fixed class when durable replay fails.
+	"ingress replay failed": true,
 	// internal/stream (Splunk-HEC receiver).
 	"auth required":                true,
 	"unauthorized":                 true,

@@ -284,3 +284,40 @@ func TestReadRecordMetaKeepsCapacityRefusal(t *testing.T) {
 		t.Fatalf("readRecordMeta err = %v, want the capacity refusal", err)
 	}
 }
+
+func TestReceiptLinkRecord(t *testing.T) {
+	e := testEnvelope(t, time.Unix(1_700_000_000, 0), "net", "stream", "flow", []byte("hello"))
+	old, err := encodeRecord(e, 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if old[len(recordMagic)] != 1 || !assertScanAgrees(t, old, e.Body) {
+		t.Fatal("unlinked records must retain the v1 format")
+	}
+	e.Link = ReceiptLink{0: 1, 16: 2, 24: 1}
+	linked, err := encodeRecord(e, 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if linked[len(recordMagic)] != 2 || len(linked) != len(old)+25 || !assertScanAgrees(t, linked, e.Body) {
+		t.Fatal("linked record must have a fixed 25 byte prefix and stream normally")
+	}
+	got, err := decodeRecord(linked)
+	if err != nil || got.Envelope.Link != e.Link || got.Envelope.ID != e.ID {
+		t.Fatalf("linked round trip: %v, %v", got, err)
+	}
+
+	// Invalid IDs and reserved flag bits must fail even under a fresh checksum.
+	for _, link := range []ReceiptLink{{}, {0: 1}, {16: 1}, {0: 1, 16: 2, 24: 2}} {
+		copy(linked[recordHeaderBytes:], link[:])
+		end := len(linked) - checksumBytes
+		sum := sha256.Sum256(linked[:end])
+		copy(linked[end:], sum[:])
+		if _, err := decodeRecord(linked); !errors.Is(err, ErrCorrupt) {
+			t.Fatalf("bad link %x accepted: %v", link, err)
+		}
+		if assertScanAgrees(t, linked, e.Body) {
+			t.Fatal("scanner accepted bad link")
+		}
+	}
+}

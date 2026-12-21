@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"io"
 	"sort"
+	"strings"
 
+	"github.com/rknightion/tailscale2otel/v5/internal/app"
 	"github.com/rknightion/tailscale2otel/v5/internal/config"
 	"github.com/rknightion/tailscale2otel/v5/internal/configexport"
 	"go.yaml.in/yaml/v4"
@@ -40,7 +42,9 @@ type effectiveConfigEntry struct {
 	// Only populated when -print-effective-config-provenance was passed —
 	// left as the empty string (omitted from both JSON and YAML) otherwise,
 	// so a reader cannot mistake "not requested" for "default".
-	Provenance string `json:"provenance,omitempty" yaml:"provenance,omitempty"`
+	Provenance           string `json:"provenance,omitempty" yaml:"provenance,omitempty"`
+	EffectiveCompression string `json:"effective_compression,omitempty" yaml:"effective_compression,omitempty"`
+	CompressionSource    string `json:"compression_source,omitempty" yaml:"compression_source,omitempty"`
 }
 
 // runPrintEffectiveConfig loads the config at configPath the same way the
@@ -80,13 +84,20 @@ func runPrintEffectiveConfig(configPath, format string, withProvenance bool, std
 		}
 		entries = make([]effectiveConfigEntry, 0, len(fields))
 		for key, v := range fields {
+			var compression, source string
+			if strings.HasPrefix(key, "otlp.") && strings.HasSuffix(key, ".compression") {
+				signal := strings.TrimSuffix(strings.TrimPrefix(key, "otlp."), ".compression")
+				compression, source = app.EffectiveCompression(cfg, signal)
+			}
 			entries = append(entries, effectiveConfigEntry{
-				Key:        key,
-				Value:      v.Value,
-				Secret:     v.Secret,
-				Set:        v.Set,
-				Source:     v.Source,
-				Provenance: string(v.Provenance),
+				EffectiveCompression: compression,
+				CompressionSource:    source,
+				Key:                  key,
+				Value:                v.Value,
+				Secret:               v.Secret,
+				Set:                  v.Set,
+				Source:               v.Source,
+				Provenance:           string(v.Provenance),
 			})
 		}
 	} else {

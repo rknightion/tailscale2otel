@@ -12,6 +12,8 @@ import (
 	"testing/synctest"
 	"time"
 
+	"go.opentelemetry.io/otel/trace"
+
 	"github.com/rknightion/tailscale2otel/v5/internal/appcatalog"
 	"github.com/rknightion/tailscale2otel/v5/internal/ingresswal"
 	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
@@ -274,6 +276,22 @@ func testIngressRoute(t *testing.T, tailnet, source, signal string) ingressWALRo
 	t.Helper()
 	delivery, _ := newTestIngressDelivery(t, testIngressInterval)
 	return testIngressRouteOn(tailnet, source, signal, delivery, nil)
+}
+
+func TestIngressWALReceiptLinkLocalOnly(t *testing.T) {
+	state, err := trace.ParseTraceState("tenant=synthetic")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sc := trace.NewSpanContext(trace.SpanContextConfig{
+		TraceID: trace.TraceID{1}, SpanID: trace.SpanID{2}, TraceFlags: 0xff, TraceState: state,
+	})
+	if got := receiptLink(trace.ContextWithRemoteSpanContext(t.Context(), sc)); got != (ingresswal.ReceiptLink{}) {
+		t.Fatal("remote parent persisted without a local receipt")
+	}
+	if got := receiptLink(trace.ContextWithSpanContext(t.Context(), sc)); got != (ingresswal.ReceiptLink{0: 1, 16: 2, 24: 1}) {
+		t.Fatal("receipt link must contain only local IDs and sampling bit")
+	}
 }
 
 func TestIngressWALCoordinator_ConfiguredDashRouteIsExact(t *testing.T) {

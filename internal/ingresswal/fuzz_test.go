@@ -41,6 +41,12 @@ func FuzzDecodeRecord(f *testing.F) {
 			f.Fatalf("encodeRecord seed: %v", err)
 		}
 		f.Add(encoded)
+		env.Link = ReceiptLink{0: 1, 16: 2, 24: 1}
+		linked, err := encodeRecord(env, 1)
+		if err != nil {
+			f.Fatal(err)
+		}
+		f.Add(linked)
 		// Truncated and bit-flipped variants.
 		f.Add(encoded[:len(encoded)-1])
 		flipped := bytes.Clone(encoded)
@@ -90,6 +96,7 @@ func FuzzDecodeRecord(f *testing.F) {
 		}
 		if roundTrip.Sequence != rec.Sequence ||
 			roundTrip.Envelope.ID != rec.Envelope.ID ||
+			roundTrip.Envelope.Link != rec.Envelope.Link ||
 			roundTrip.Envelope.Tailnet != rec.Envelope.Tailnet ||
 			roundTrip.Envelope.Source != rec.Envelope.Source ||
 			roundTrip.Envelope.Signal != rec.Envelope.Signal ||

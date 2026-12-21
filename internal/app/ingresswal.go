@@ -9,6 +9,9 @@ import (
 	"sync"
 	"time"
 
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
+
 	"github.com/rknightion/tailscale2otel/v5/internal/ingresswal"
 	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
 )
@@ -188,6 +191,7 @@ func (c *ingressWALCoordinator) appender(
 			Signal:   key.signal,
 			Accepted: accepted,
 			Body:     storedBody,
+			Link:     receiptLink(ctx),
 		})
 		if err != nil {
 			if errors.Is(err, ingresswal.ErrFull) {
@@ -525,7 +529,7 @@ func (c *ingressWALCoordinator) applyWindow(ctx context.Context) error {
 		// a canceled waiter never discards it or invites reapplication.
 		progress.receipt = receipt
 		providers[route.delivery] = true
-		err = route.delivery.ApplyIngress(ctx, receipt, *progress.work)
+		err = applyReplay(ctx, route.delivery, progress)
 		if err != nil {
 			if receipt.Phase() == telemetry.Reserved {
 				if releaseErr := route.delivery.ReleaseUnstarted(receipt); releaseErr != nil {
@@ -545,6 +549,38 @@ func (c *ingressWALCoordinator) applyWindow(ctx context.Context) error {
 		progress.work = nil
 	}
 	return nil
+}
+
+// Keep only the receiver's local span. A no-op tracer may leave the remote
+// parent in context, which must not be mistaken for an accepting span.
+func receiptLink(ctx context.Context) (link ingresswal.ReceiptLink) {
+	sc := trace.SpanContextFromContext(ctx)
+	if sc.IsValid() && !sc.IsRemote() {
+		tid, sid := sc.TraceID(), sc.SpanID()
+		copy(link[:16], tid[:])
+		copy(link[16:24], sid[:])
+		if sc.IsSampled() {
+			link[24] = 1
+		}
+	}
+	return link
+}
+
+// Replay may happen in another process. Link to the accepting span without
+// inheriting its lifetime, cancellation or remote sampling decision.
+func applyReplay(ctx context.Context, p *telemetry.Provider, progress *ingressWALProgress) error {
+	opts := []trace.SpanStartOption{trace.WithNewRoot(), trace.WithAttributes(telemetry.SpanClassKey.String(telemetry.SpanClassReceiver))}
+	if l := progress.entry.Envelope.Link; l != (ingresswal.ReceiptLink{}) {
+		sc := trace.NewSpanContext(trace.SpanContextConfig{TraceID: trace.TraceID(l[:16]), SpanID: trace.SpanID(l[16:24]), TraceFlags: trace.TraceFlags(l[24])})
+		opts = append(opts, trace.WithLinks(trace.Link{SpanContext: sc}))
+	}
+	ctx, span := p.Tracer().Start(ctx, "ingress.replay", opts...)
+	defer span.End()
+	err := p.ApplyIngress(ctx, progress.receipt, *progress.work)
+	if err != nil {
+		span.SetStatus(codes.Error, "ingress replay failed")
+	}
+	return err
 }
 
 func (c *ingressWALCoordinator) commitEligible(ctx context.Context) error {

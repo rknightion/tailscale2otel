@@ -1271,7 +1271,7 @@ func TestOpenRejectsCorruptAndIncompatibleEntries(t *testing.T) {
 		{
 			name: "version",
 			mutate: func(data []byte) []byte {
-				data[len(recordMagic)] = recordVersion + 1
+				data[len(recordMagic)] = linkedRecordVersion + 1
 				return data
 			},
 			want: ErrIncompatible,
@@ -1562,10 +1562,12 @@ func TestAppendSameIDIsIdempotentOnlyForExactEnvelope(t *testing.T) {
 		MaxBytes:  1 << 20, MaxEntries: 10,
 	})
 	entry := testEnvelope(t, time.Unix(1_700_000_000, 0), "tail", "hec", "flow", []byte{0, 1, 2, 255})
+	entry.Link = ReceiptLink{0: 1, 16: 2}
 	if err := store.Append(context.Background(), entry); err != nil {
 		t.Fatalf("Append: %v", err)
 	}
 	retry := entry
+	retry.Link = ReceiptLink{0: 3, 16: 4, 24: 1}
 	retry.Accepted = retry.Accepted.Add(time.Hour)
 	if err := store.Append(context.Background(), retry); err != nil {
 		t.Fatalf("idempotent Append: %v", err)
@@ -1577,6 +1579,9 @@ func TestAppendSameIDIsIdempotentOnlyForExactEnvelope(t *testing.T) {
 		return stop
 	}, nil); !errors.Is(err, stop) {
 		t.Fatalf("Replay error = %v, want %v", err, stop)
+	}
+	if replayed.Link != entry.Link {
+		t.Fatal("pending retry replaced original receipt link")
 	}
 	if !replayed.Accepted.Equal(entry.Accepted) {
 		t.Fatalf("pending retry replaced first durable Accepted: got %v, want %v", replayed.Accepted, entry.Accepted)

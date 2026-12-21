@@ -1029,6 +1029,8 @@
 - key: otlp.logs.compression
   value: ""
   provenance: default
+  effective_compression: none
+  compression_source: sdk_default
 - key: otlp.logs.enabled
   provenance: default
 - key: otlp.logs.endpoint
@@ -1088,6 +1090,8 @@
 - key: otlp.metrics.compression
   value: ""
   provenance: default
+  effective_compression: none
+  compression_source: sdk_default
 - key: otlp.metrics.enabled
   provenance: default
 - key: otlp.metrics.endpoint

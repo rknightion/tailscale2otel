@@ -658,7 +658,7 @@ field-by-field with `otlp.retry`).
 | `otlp.metrics.tls.ca_file` / `otlp.logs.tls.ca_file` / `otlp.traces.tls.ca_file` | `""` | Empty inherits `otlp.tls.ca_file`. |
 | `otlp.metrics.tls.cert_file` / `otlp.logs.tls.cert_file` / `otlp.traces.tls.cert_file` | `""` | Empty inherits `otlp.tls.cert_file`. |
 | `otlp.metrics.tls.key_file` / `otlp.logs.tls.key_file` / `otlp.traces.tls.key_file` | `""` | Empty inherits `otlp.tls.key_file`. |
-| `otlp.metrics.compression` / `otlp.logs.compression` / `otlp.traces.compression` | `""` | Empty inherits `otlp.compression`. |
+| `otlp.metrics.compression` / `otlp.logs.compression` / `otlp.traces.compression` | `""` | Inherits `otlp.compression` only when the signal has no transport override. See [effective compression](otel-configuration.md). |
 | `otlp.metrics.timeout` / `otlp.logs.timeout` / `otlp.traces.timeout` | `0s` | `0` inherits `otlp.timeout`. |
 | `otlp.metrics.max_request_size` / `otlp.logs.max_request_size` / `otlp.traces.max_request_size` | `0` | `0` inherits `otlp.max_request_size`. Same rejection-guard-not-splitter semantics as the common field. |
 | `otlp.metrics.grpc_reconnection_period` / `otlp.logs.grpc_reconnection_period` / `otlp.traces.grpc_reconnection_period` | `0s` | `0` inherits `otlp.grpc_reconnection_period`. |
@@ -1556,6 +1556,14 @@ Restrict access to the WAL directory and encrypt its storage. Removing entries i
 and underlying storage or backups may retain their bytes. Expiry is checked at replay drain, not
 continuously. The default `ingress_wal.acknowledge_data_at_rest: false` leaves the advisory enabled;
 setting it to `true` only suppresses the advisory and does not change storage or retention.
+
+With tracing enabled, the WAL stores the local receiver trace ID, span ID and sampled bit
+in a 25-byte prefix. It stores no trace headers, trace state or baggage. The
+`ingress.replay` span starts a new trace and links to that receiver span, even after
+a restart. Replayed logs carry the replay span IDs. The first durable receipt wins
+when a sender retries a pending body. Trace delivery is independent of the WAL
+acknowledgement. Existing version 1 entries replay without links. Drain version 2
+entries before downgrading to an exporter that only reads version 1.
 
 Replay is at-least-once. A crash after applying an envelope and before the local completion commit
 can replay the whole body on restart, so exported data and the metrics and log records derived from

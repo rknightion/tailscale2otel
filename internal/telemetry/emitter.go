@@ -146,10 +146,9 @@ func (e *otelEmitter) Counter(name, unit, desc string, add float64, attrs Attrs)
 		e.counters[name] = c
 	}
 	e.mu.Unlock()
-	e.card.Observe(name, attrs)
 	e.emittedPoints.Add(1)
 	if c != nil {
-		c.Add(context.Background(), add, metric.WithAttributes(e.buildAttrs(name, attrs)...))
+		c.Add(context.Background(), add, e.measurement(name, attrs, false))
 	}
 }
 
@@ -170,11 +169,22 @@ func (e *otelEmitter) Gauge(name, unit, desc string, value float64, attrs Attrs)
 		e.gauges[name] = g
 	}
 	e.mu.Unlock()
-	e.card.Observe(name, attrs)
 	e.emittedPoints.Add(1)
 	if g != nil {
-		g.Record(context.Background(), value, metric.WithAttributes(e.buildAttrs(name, attrs)...))
+		g.Record(context.Background(), value, e.measurement(name, attrs, true))
 	}
+}
+
+// measurement builds one attribute set for the SDK and tracker after
+// collisions are resolved. Gauges and up/down counters remain cumulative
+// even with the SDK delta selector.
+func (e *otelEmitter) measurement(name string, attrs Attrs, alwaysCumulative bool) metric.MeasurementOption {
+	kvs, resolved := e.resolveAttrs(name, attrs)
+	set := attribute.NewSet(kvs...)
+	if e.card != nil {
+		e.card.observe(name, resolved, alwaysCumulative || e.card.lifetime)
+	}
+	return metric.WithAttributeSet(set)
 }
 
 // observableGauge holds the mutable snapshot behind one GaugeSnapshot
@@ -189,7 +199,7 @@ type observableGauge struct {
 
 type obsPoint struct {
 	value float64
-	kvs   []attribute.KeyValue
+	attrs attribute.Set
 }
 
 func (e *otelEmitter) GaugeSnapshot(name, unit, desc string, points []GaugePoint) {
@@ -199,14 +209,20 @@ func (e *otelEmitter) GaugeSnapshot(name, unit, desc string, points []GaugePoint
 	// its drop-out semantics. Done outside e.mu / the callback so collection is
 	// never blocked on attribute resolution.
 	resolved := make([]obsPoint, 0, len(points))
+	var current *seriesSet
+	if e.card != nil && !strings.HasPrefix(name, seriesSelfPrefix) {
+		current = &seriesSet{fps: make(map[uint64]struct{}), retain: true}
+	}
 	for _, p := range points {
 		filtered, suppress := e.redactor.Identity(p.Attrs)
 		if suppress {
 			continue
 		}
-		attrs := Attrs(filtered)
-		e.card.ObserveSnapshot(name, attrs)
-		resolved = append(resolved, obsPoint{value: p.Value, kvs: e.buildAttrs(name, attrs)})
+		kvs, attrs := e.resolveAttrs(name, Attrs(filtered))
+		if current != nil {
+			e.card.add(current, attrs, fingerprint(attrs))
+		}
+		resolved = append(resolved, obsPoint{value: p.Value, attrs: attribute.NewSet(kvs...)})
 	}
 	e.emittedPoints.Add(uint64(len(resolved)))
 
@@ -226,7 +242,7 @@ func (e *otelEmitter) GaugeSnapshot(name, unit, desc string, points []GaugePoint
 				og.mu.Lock()
 				defer og.mu.Unlock()
 				for i := range og.points {
-					o.Observe(og.points[i].value, metric.WithAttributes(og.points[i].kvs...))
+					o.Observe(og.points[i].value, metric.WithAttributeSet(og.points[i].attrs))
 				}
 				return nil
 			}))
@@ -238,6 +254,7 @@ func (e *otelEmitter) GaugeSnapshot(name, unit, desc string, points []GaugePoint
 
 	og.mu.Lock()
 	og.points = resolved
+	e.card.replaceSnapshot(name, current)
 	og.mu.Unlock()
 }
 
@@ -258,10 +275,9 @@ func (e *otelEmitter) UpDownCounter(name, unit, desc string, value float64, attr
 		e.updowns[name] = u
 	}
 	e.mu.Unlock()
-	e.card.Observe(name, attrs)
 	e.emittedPoints.Add(1)
 	if u != nil {
-		u.Add(context.Background(), value, metric.WithAttributes(e.buildAttrs(name, attrs)...))
+		u.Add(context.Background(), value, e.measurement(name, attrs, true))
 	}
 }
 
@@ -284,10 +300,9 @@ func (e *otelEmitter) HistogramCtx(ctx context.Context, name, unit, desc string,
 		e.histograms[name] = h
 	}
 	e.mu.Unlock()
-	e.card.Observe(name, attrs)
 	e.emittedPoints.Add(1)
 	if h != nil {
-		h.Record(ctx, value, metric.WithAttributes(e.buildAttrs(name, attrs)...))
+		h.Record(ctx, value, e.measurement(name, attrs, false))
 	}
 }
 
@@ -508,30 +523,29 @@ func toLogKV(attrs Attrs) []attribute.KeyValue {
 // real collision/reservation does the function fall back to resolveLabelCollisions,
 // which allocates the two bookkeeping maps needed to actually resolve winners.
 func (e *otelEmitter) buildAttrs(metricName string, attrs Attrs) []attribute.KeyValue {
+	kvs, _ := e.resolveAttrs(metricName, attrs)
+	return kvs
+}
+
+// resolveAttrs also returns the surviving source labels for cardinality
+// tracking. Constant provider labels cannot vary within this tracker.
+func (e *otelEmitter) resolveAttrs(metricName string, attrs Attrs) ([]attribute.KeyValue, Attrs) {
 	if len(attrs) == 0 {
 		if len(e.constAttrs) == 0 {
-			return nil
+			return nil, nil
 		}
-		return append([]attribute.KeyValue(nil), e.constAttrs...)
+		return append([]attribute.KeyValue(nil), e.constAttrs...), nil
 	}
-	if !hasLabelCollision(attrs, e.reserved) {
-		// Fast path: every attribute survives unchanged. One allocation (the
-		// output slice) regardless of whether const attrs are present.
-		kvs := make([]attribute.KeyValue, 0, len(attrs)+len(e.constAttrs))
-		for k, v := range attrs {
-			kvs = append(kvs, kvFor(k, v))
-		}
-		return append(kvs, e.constAttrs...)
-	}
-	keep, drops := resolveLabelCollisions(attrs, e.reserved)
-	if len(drops) > 0 {
+	if hasLabelCollision(attrs, e.reserved) {
+		var drops []labelDrop
+		attrs, drops = resolveLabelCollisions(attrs, e.reserved)
 		e.logCollisions(metricName, drops)
 	}
-	kvs := make([]attribute.KeyValue, 0, len(keep)+len(e.constAttrs))
-	for k := range keep {
-		kvs = append(kvs, kvFor(k, attrs[k]))
+	kvs := make([]attribute.KeyValue, 0, len(attrs)+len(e.constAttrs))
+	for k, v := range attrs {
+		kvs = append(kvs, kvFor(k, v))
 	}
-	return append(kvs, e.constAttrs...)
+	return append(kvs, e.constAttrs...), attrs
 }
 
 // logCollisions warns about each resolved collision at most once per distinct
@@ -688,7 +702,7 @@ func normalizedEqual(a, b string) bool {
 // drops is empty. buildAttrs only reaches this function once hasLabelCollision
 // (allocation-free) has already confirmed a real collision/reservation exists —
 // see buildAttrs's fast path for the common case where this is skipped entirely.
-func resolveLabelCollisions(attrs Attrs, reserved map[string]struct{}) (keep map[string]struct{}, drops []labelDrop) {
+func resolveLabelCollisions(attrs Attrs, reserved map[string]struct{}) (keep Attrs, drops []labelDrop) {
 	chosen := make(map[string]string, len(attrs)) // prom label name -> winning source key
 	for k := range attrs {
 		pl := metricdoc.PromLabelName(k)
@@ -709,9 +723,9 @@ func resolveLabelCollisions(attrs Attrs, reserved map[string]struct{}) (keep map
 		}
 		drops = append(drops, labelDrop{key: lose, prom: pl, winner: win})
 	}
-	keep = make(map[string]struct{}, len(chosen))
+	keep = make(Attrs, len(chosen))
 	for _, k := range chosen {
-		keep[k] = struct{}{}
+		keep[k] = attrs[k]
 	}
 	return keep, drops
 }

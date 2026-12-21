@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"sort"
 	"strings"
 
@@ -350,6 +351,31 @@ func enrichmentAttrs(ctx context.Context, opts Options, hostnamesOff bool) ([]at
 	return out, nil
 }
 
+// startupResource is written once by the command before starting any workers.
+// Resource is immutable. Every provider applies its own enrichment and PII
+// policy to this same snapshot, including providers built after a reload.
+var startupResource *resource.Resource
+
+// PrepareResourceEnvironment takes ownership of resource input at process
+// startup. The SDK's metric, log and trace WithResource options each merge
+// resource.Environment() underneath the supplied resource. Leaving the raw
+// variables in place would restore every key our filters dropped, including
+// on the Prometheus reader. Do this once in main, never around provider
+// construction or in a concurrent worker.
+func PrepareResourceEnvironment() error {
+	r, err := resource.New(context.Background(), resource.WithFromEnv())
+	if err != nil && !errors.Is(err, resource.ErrPartialResource) {
+		return err
+	}
+	for _, key := range []string{"OTEL_RESOURCE_ATTRIBUTES", "OTEL_SERVICE_NAME"} {
+		if err := os.Unsetenv(key); err != nil {
+			return fmt.Errorf("unset %s: %w", key, err)
+		}
+	}
+	startupResource = r
+	return nil
+}
+
 // envResourceAttrs runs the real SDK resource.WithFromEnv() detector in
 // isolation (parsing OTEL_RESOURCE_ATTRIBUTES + OTEL_SERVICE_NAME) and returns
 // its attributes for enrichmentAttrs to filter — using the SDK's own env
@@ -357,6 +383,9 @@ func enrichmentAttrs(ctx context.Context, opts Options, hostnamesOff bool) ([]at
 // A partial result (e.g. a malformed pair in OTEL_RESOURCE_ATTRIBUTES) is
 // non-fatal, consistent with buildResource's own ErrPartialResource handling.
 func envResourceAttrs(ctx context.Context) ([]attribute.KeyValue, error) {
+	if startupResource != nil {
+		return startupResource.Attributes(), nil
+	}
 	r, err := resource.New(ctx, resource.WithFromEnv())
 	if err != nil && !errors.Is(err, resource.ErrPartialResource) {
 		return nil, err

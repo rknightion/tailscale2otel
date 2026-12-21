@@ -17,11 +17,13 @@ import (
 )
 
 const (
-	recordVersion     = byte(1)
-	recordMagic       = "TS2WAL01"
-	recordHeaderBytes = len(recordMagic) + 1 + 8
-	checksumBytes     = sha256.Size
-	idLength          = sha256.Size * 2
+	// The original version byte is also part of every dedup ID and marker.
+	recordVersion       = byte(1)
+	linkedRecordVersion = byte(2)
+	recordMagic         = "TS2WAL01"
+	recordHeaderBytes   = len(recordMagic) + 1 + 8
+	checksumBytes       = sha256.Size
+	idLength            = sha256.Size * 2
 
 	// These bounds cover the largest existing receiver body (HEC, 64 MiB)
 	// while keeping identity inputs independently bounded before hashing.
@@ -30,6 +32,15 @@ const (
 	maxSignalBytes  = 64
 	maxBodyBytes    = 64 << 20
 )
+
+// ReceiptLink carries only the accepting local span identity and its sampled
+// bit. The v2 payload prefixes the v1 JSON with these 25 checksummed bytes.
+// Zero means no link and retains the original v1 encoding and byte budget.
+type ReceiptLink [25]byte
+
+func (l ReceiptLink) valid() bool {
+	return [16]byte(l[:16]) != [16]byte{} && [8]byte(l[16:24]) != [8]byte{} && l[24] <= 1
+}
 
 // Envelope is the complete receiver-neutral unit persisted by the WAL. Body is
 // already-decoded receiver input; transport authentication and tracing headers
@@ -41,6 +52,7 @@ type Envelope struct {
 	Signal   string
 	Accepted time.Time
 	Body     []byte
+	Link     ReceiptLink
 }
 
 type diskEnvelope struct {
@@ -113,13 +125,20 @@ func encodeRecord(envelope Envelope, sequence uint64) ([]byte, error) {
 		return nil, fmt.Errorf("ingress WAL encode record: %w", err)
 	}
 
-	record := make([]byte, recordHeaderBytes+len(payload)+checksumBytes)
+	version, offset := recordVersion, recordHeaderBytes
+	if envelope.Link != (ReceiptLink{}) {
+		version = linkedRecordVersion
+		offset += len(envelope.Link)
+	}
+	record := make([]byte, offset+len(payload)+checksumBytes)
 	copy(record, recordMagic)
-	record[len(recordMagic)] = recordVersion
-	binary.BigEndian.PutUint64(record[len(recordMagic)+1:recordHeaderBytes], uint64(len(payload)))
-	copy(record[recordHeaderBytes:], payload)
-	sum := sha256.Sum256(record[:recordHeaderBytes+len(payload)])
-	copy(record[recordHeaderBytes+len(payload):], sum[:])
+	record[len(recordMagic)] = version
+	end := offset + len(payload)
+	binary.BigEndian.PutUint64(record[len(recordMagic)+1:recordHeaderBytes], uint64(end-recordHeaderBytes))
+	copy(record[recordHeaderBytes:offset], envelope.Link[:])
+	copy(record[offset:], payload)
+	sum := sha256.Sum256(record[:end])
+	copy(record[end:], sum[:])
 	return record, nil
 }
 
@@ -130,7 +149,7 @@ func decodeRecord(data []byte) (storedRecord, error) {
 	if string(data[:len(recordMagic)]) != recordMagic {
 		return storedRecord{}, newCorruptError("entry magic is invalid")
 	}
-	if got := data[len(recordMagic)]; got != recordVersion {
+	if got := data[len(recordMagic)]; got != recordVersion && got != linkedRecordVersion {
 		return storedRecord{}, &IncompatibleError{Version: got}
 	}
 	payloadLength := binary.BigEndian.Uint64(data[len(recordMagic)+1 : recordHeaderBytes])
@@ -145,8 +164,16 @@ func decodeRecord(data []byte) (storedRecord, error) {
 		return storedRecord{}, newCorruptError("entry checksum mismatch")
 	}
 
+	payload := data[recordHeaderBytes:payloadEnd]
+	var link ReceiptLink
+	if data[len(recordMagic)] == linkedRecordVersion {
+		if copy(link[:], payload) != len(link) || !link.valid() {
+			return storedRecord{}, newCorruptError("invalid receipt link")
+		}
+		payload = payload[len(link):]
+	}
 	var disk diskEnvelope
-	decoder := json.NewDecoder(bytes.NewReader(data[recordHeaderBytes:payloadEnd]))
+	decoder := json.NewDecoder(bytes.NewReader(payload))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&disk); err != nil {
 		return storedRecord{}, newCorruptError("entry envelope is malformed")
@@ -168,6 +195,7 @@ func decodeRecord(data []byte) (storedRecord, error) {
 		Signal:   disk.Signal,
 		Accepted: accepted,
 		Body:     disk.Body,
+		Link:     link,
 	}
 	if err := validateEnvelope(envelope); err != nil {
 		return storedRecord{}, newCorruptError("entry envelope is invalid")
@@ -231,9 +259,16 @@ func scanCanonicalRecord(
 	var header [recordHeaderBytes]byte
 	if !scan.take(header[:]) ||
 		string(header[:len(recordMagic)]) != recordMagic ||
-		header[len(recordMagic)] != recordVersion ||
+		(header[len(recordMagic)] != recordVersion && header[len(recordMagic)] != linkedRecordVersion) ||
 		binary.BigEndian.Uint64(header[len(recordMagic)+1:]) != uint64(payload) {
 		return recordMeta{}, false, false
+	}
+
+	if header[len(recordMagic)] == linkedRecordVersion {
+		var link ReceiptLink
+		if !scan.take(link[:]) || !link.valid() {
+			return recordMeta{}, false, false
+		}
 	}
 
 	sequence, sequenceOK := scan.sequence()
@@ -423,6 +458,9 @@ func (r *recordScanner) text(limit int) (string, bool) {
 }
 
 func validateEnvelope(envelope Envelope) error {
+	if envelope.Link != (ReceiptLink{}) && !envelope.Link.valid() {
+		return fmt.Errorf("ingress WAL envelope: invalid receipt link")
+	}
 	if !validID(envelope.ID) {
 		return fmt.Errorf("ingress WAL envelope: invalid opaque ID")
 	}
