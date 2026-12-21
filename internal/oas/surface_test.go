@@ -2,6 +2,7 @@ package oas_test
 
 import (
 	"os"
+	"slices"
 	"testing"
 
 	"github.com/rknightion/tailscale2otel/v5/internal/oas"
@@ -234,10 +235,8 @@ func TestParseSpec_OperationCarriesItsPath(t *testing.T) {
 	}
 }
 
-// Request bodies: no consumed operation has one today (every consumed operation
-// is a GET), so this is asserted on a synthetic POST-shaped GET to keep the
-// classification honest rather than untested. The reachable case is guarded by
-// TestVendoredSpec_NoConsumedOperationHasARequestBody below.
+// Exercise multiple request types and required fields independently of the
+// validation endpoint's current payload alternatives.
 func TestParseSpec_RequestMediaTypesAreModeled(t *testing.T) {
 	withBody := replaceOnce(surfaceSpec,
 		`"operationId": "listTailnetDevices",`,
@@ -291,7 +290,7 @@ func TestVendoredSpec_ConsumedOperationParameterCensus(t *testing.T) {
 	total, withDefault, withEnum, required := 0, 0, 0, 0
 	refSchemaSeen := false
 	for _, id := range contract.ConsumedOpIDs() {
-		op, ok := spec.Ops[id]
+		op, ok := spec.ModeledOperation(id)
 		if !ok {
 			t.Errorf("consumed operation %q absent from the vendored spec's modeled operations", id)
 			continue
@@ -314,12 +313,10 @@ func TestVendoredSpec_ConsumedOperationParameterCensus(t *testing.T) {
 		}
 	}
 
-	if total != 39 {
-		t.Errorf("consumed operations expose %d parameters, want 39 — reading only "+
-			"operation.parameters yields 4 and leaving $refs unresolved yields 4",
-			total)
+	if total != 40 {
+		t.Errorf("consumed operations expose %d parameters, want 40 including the validation POST", total)
 	}
-	for loc, want := range map[string]int{"path": 23, "query": 15, "header": 1} {
+	for loc, want := range map[string]int{"path": 24, "query": 15, "header": 1} {
 		if byLocation[loc] != want {
 			t.Errorf("%s parameters = %d, want %d", loc, byLocation[loc], want)
 		}
@@ -335,8 +332,8 @@ func TestVendoredSpec_ConsumedOperationParameterCensus(t *testing.T) {
 		t.Errorf("parameters carrying an enum = %d, want 5 (fields, type, role, and the two logType "+
 			"parameters via their $ref'd schemas)", withEnum)
 	}
-	if required != 28 {
-		t.Errorf("required parameters = %d, want 28", required)
+	if required != 29 {
+		t.Errorf("required parameters = %d, want 29", required)
 	}
 	if !refSchemaSeen {
 		t.Error("the logType parameter's $ref schema did not resolve to an enum of strings")
@@ -351,7 +348,7 @@ func TestVendoredSpec_ConsumedSuccessStatusesAndMediaTypes(t *testing.T) {
 
 	extraMediaTypes := map[string][]string{}
 	for _, id := range contract.ConsumedOpIDs() {
-		op, ok := spec.Ops[id]
+		op, ok := spec.ModeledOperation(id)
 		if !ok {
 			continue
 		}
@@ -378,23 +375,21 @@ func TestVendoredSpec_ConsumedSuccessStatusesAndMediaTypes(t *testing.T) {
 	}
 }
 
-// Records the premise #432 was filed on. The issue asked for request-body drift
-// on "the safe consumed POST" — validateAndTestPolicyFile — but its disposition
-// is `implement`, not `consumed`, so no consumed operation has a request body
-// and none can, while Spec.Ops stays GET-only. If this ever fails, the
-// request-body classification stops being latent and
-// TestClassify_ConsumedOperationAbsentFromBothSpecs is the guard that says so.
-func TestVendoredSpec_NoConsumedOperationHasARequestBody(t *testing.T) {
+// Only policy validation accepts a request body among consumed operations.
+func TestVendoredSpec_ConsumedRequestBodies(t *testing.T) {
 	spec := vendoredSpec(t)
 	for _, id := range contract.ConsumedOpIDs() {
-		op, ok := spec.Ops[id]
+		op, ok := spec.ModeledOperation(id)
 		if !ok {
+			t.Errorf("consumed operation %q unavailable", id)
 			continue
 		}
-		if len(op.RequestMediaTypes) > 0 || len(op.RequestRequired) > 0 {
-			t.Errorf("%s carries a request body (%v / %v) — request-body drift is no longer "+
-				"latent and needs a live assertion, not this guard",
-				id, op.RequestMediaTypes, op.RequestRequired)
+		if id == "validateAndTestPolicyFile" {
+			if op.Method != "post" || !slices.Equal(op.RequestMediaTypes, []string{"application/hujson", "application/json"}) {
+				t.Errorf("validation = %s %v, want POST accepting HuJSON and JSON", op.Method, op.RequestMediaTypes)
+			}
+		} else if len(op.RequestMediaTypes) > 0 || len(op.RequestRequired) > 0 {
+			t.Errorf("GET %s carries a request body (%v / %v)", id, op.RequestMediaTypes, op.RequestRequired)
 		}
 	}
 }

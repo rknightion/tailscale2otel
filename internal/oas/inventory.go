@@ -2,10 +2,8 @@ package oas
 
 // Operation inventory: the every-verb census of an OpenAPI document (#423).
 //
-// Spec.Ops deliberately models GET operations only — it exists to drive decode
-// drift and schema-driven fuzz on the endpoints we consume, and a non-GET
-// operation has neither. But "has upstream published a new read endpoint?" is a
-// different question that Ops cannot answer at all:
+// Even with compatibility checks on the validation POST, schema comparisons
+// cannot answer whether upstream published another read endpoint:
 //
 //   - a newly published GET we do NOT consume is absent from ConsumedOpIDs(),
 //     so Classify never looks at it;
