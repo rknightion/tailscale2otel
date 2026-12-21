@@ -341,6 +341,7 @@ collectors:
     change_log_enabled: false         # emit structured device add/remove and field-change records. PII-bearing fields still follow pii_filter. TS2OTEL_COLLECTORS__DEVICES__CHANGE_LOG_ENABLED
     collect_routes: false             # also fetch advertised/primary subnet routes per device
     collect_connectivity: true        # emit per-device NAT/connectivity health (hard_nat/endpoints/direct_capable/udp/ipv6) + fleet rollups from the device payload (no extra API calls)
+    public_address_changes: false     # Count fleet changes between polls. Requires collect_posture.
     collect_posture: false            # also fetch device posture (MDM/EDR) — enables the posture metrics + log
     collect_device_invites: true      # also fetch outstanding device share invites per device (one extra API call per device, N+1); emits tailscale.device_invites.count
     subrequest_concurrency: 1         # bounded posture/invite request pool; 1 preserves sequential requests

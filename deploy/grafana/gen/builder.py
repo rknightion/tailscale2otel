@@ -912,6 +912,7 @@ _SENTINEL_ORDER = [
     "has_pam",
     "has_node_service_io",
     "has_peerstatus",
+    "has_public_address_comparisons",
 ]
 
 # --- scopes (#526) ----------------------------------------------------------
