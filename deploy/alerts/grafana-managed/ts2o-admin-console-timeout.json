@@ -13,7 +13,7 @@
   "spec": {
     "annotations": {
       "__dashboardUid__": "tailscale2otel-tailnet",
-      "__panelId__": "287",
+      "__panelId__": "288",
       "description": "Set the maximum in query A to your organisation's limit in seconds before enabling. The example allows up to three hours. Zero disables the timeout. Missing settings produce no alert.",
       "runbook_url": "https://m7kni.io/tailscale2otel/runbooks/#tailnet-settings-drift",
       "summary": "Admin console inactivity timeout disabled or above policy for {{ $labels.tailscale_tailnet }}"

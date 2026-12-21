@@ -182,8 +182,8 @@ type: application
 # 0.28.0: add config.flows.capacity_profile (#329).
 # 0.36.4: restrict coordination pod-label RBAC to StatefulSet ordinals.
 # 0.36.5: point chart comments at deploy/AGENTS.md (comment-only).
-# 0.38.2: expose the optional Aperture completion receiver and protect its token.
-version: 0.38.2
+# 0.38.3: expose the optional Aperture completion receiver and protect its token.
+version: 0.38.3
 # Tracks the tailscale2otel app version this chart defaults to.
 appVersion: "5.6.1" # x-release-please-version
 home: https://m7kni.io/tailscale2otel/

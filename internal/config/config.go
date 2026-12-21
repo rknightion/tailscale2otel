@@ -1286,9 +1286,10 @@ type DevicesCollector struct {
 	Interval Duration `yaml:"interval" reload:"restart"`
 	// ChangeLogEnabled emits structured device add/remove and field-change
 	// records. PII-bearing fields still follow the process pii_filter.
-	ChangeLogEnabled bool `yaml:"change_log_enabled" reload:"restart"`
-	CollectRoutes    bool `yaml:"collect_routes" reload:"restart"`
-	CollectPosture   bool `yaml:"collect_posture" reload:"restart"`
+	ChangeLogEnabled     bool `yaml:"change_log_enabled" reload:"restart"`
+	CollectRoutes        bool `yaml:"collect_routes" reload:"restart"`
+	PublicAddressChanges bool `yaml:"public_address_changes" reload:"restart"`
+	CollectPosture       bool `yaml:"collect_posture" reload:"restart"`
 	// CollectDeviceInvites fetches each device's outstanding share invites
 	// (GET /device/{id}/device-invites — one API call per device, N+1) and emits
 	// the tailscale.device_invites.count aggregate. Requires the

@@ -1222,6 +1222,8 @@ config: # @schema additionalProperties:false
       collect_connectivity: true
       # -- Emit per-device posture attributes as log records (gated; requires posture identity on).
       collect_posture: false
+      # -- Count fleet public address changes between polls. Requires collect_posture.
+      public_address_changes: false
       # -- How the tailscale.device.posture log behaves when collect_posture is on: changes (full
       # dump on the first scrape, then deltas only), always (every scrape), or off (suppress the log;
       # the posture gauge metric is still emitted). `always` on a large fleet is a lot of log volume.

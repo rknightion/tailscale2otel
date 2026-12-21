@@ -1,6 +1,6 @@
 # tailscale2otel
 
-![Version: 0.38.2](https://img.shields.io/badge/Version-0.38.2-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square)
+![Version: 0.38.3](https://img.shields.io/badge/Version-0.38.3-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square)
 
 Tailscale exporter for OpenTelemetry and Prometheus — device fleet, network flow logs and audit logs over OTLP. Grafana Cloud ready. Headscale supported.
 
@@ -376,6 +376,7 @@ extraVolumeMounts:
 | config.collectors.devices.interval | string | `"60s"` | Poll interval. |
 | config.collectors.devices.posture_compliance_checks | list | `[]` | Exact-match posture checks; missing/different attributes count as failing. |
 | config.collectors.devices.posture_log_mode | string | `"changes"` | How the tailscale.device.posture log behaves when collect_posture is on: changes (full dump on the first scrape, then deltas only), always (every scrape), or off (suppress the log; the posture gauge metric is still emitted). `always` on a large fleet is a lot of log volume. |
+| config.collectors.devices.public_address_changes | bool | `false` | Count fleet public address changes between polls. Requires collect_posture. |
 | config.collectors.devices.subrequest_concurrency | int | `1` | Bounded concurrency for posture/invite per-device subrequests. 1 is sequential. |
 | config.collectors.devices.tag_rollup_limit | int | `50` | Cap on distinct tag series for by_tag: busiest N tags keep their own series, the rest fold into tailscale.tag="__other__". 0 or negative = unlimited. |
 | config.collectors.dns.enabled | bool | `true` | Enable the DNS collector (nameservers/search-paths/split-zones counts, MagicDNS). |

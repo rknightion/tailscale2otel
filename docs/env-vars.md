@@ -204,6 +204,7 @@ A `TS2OTEL_*` variable that matches no known key is logged as a startup `WARN`.
 | `TS2OTEL_COLLECTORS__DEVICES__CHANGE_LOG_ENABLED` | `false` | `restart` | emit structured device add/remove and field-change records. PII-bearing fields still follow pii_filter. TS2OTEL_COLLECTORS__DEVICES__CHANGE_LOG_ENABLED |
 | `TS2OTEL_COLLECTORS__DEVICES__COLLECT_ROUTES` | `false` | `restart` | also fetch advertised/primary subnet routes per device |
 | `TS2OTEL_COLLECTORS__DEVICES__COLLECT_CONNECTIVITY` | `true` | `restart` | emit per-device NAT/connectivity health (hard_nat/endpoints/direct_capable/udp/ipv6) + fleet rollups from the device payload (no extra API calls) |
+| `TS2OTEL_COLLECTORS__DEVICES__PUBLIC_ADDRESS_CHANGES` | `false` | `restart` | Count fleet changes between polls. Requires collect_posture. |
 | `TS2OTEL_COLLECTORS__DEVICES__COLLECT_POSTURE` | `false` | `restart` | also fetch device posture (MDM/EDR) — enables the posture metrics + log |
 | `TS2OTEL_COLLECTORS__DEVICES__COLLECT_DEVICE_INVITES` | `true` | `restart` | also fetch outstanding device share invites per device (one extra API call per device, N+1); emits tailscale.device_invites.count |
 | `TS2OTEL_COLLECTORS__DEVICES__SUBREQUEST_CONCURRENCY` | `1` | `restart` | bounded posture/invite request pool; 1 preserves sequential requests |

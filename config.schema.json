@@ -676,6 +676,11 @@
               ],
               "type": "string"
             },
+            "public_address_changes": {
+              "default": false,
+              "description": "Count fleet changes between polls. Requires collect_posture.",
+              "type": "boolean"
+            },
             "subrequest_concurrency": {
               "default": 1,
               "description": "bounded posture/invite request pool; 1 preserves sequential requests",

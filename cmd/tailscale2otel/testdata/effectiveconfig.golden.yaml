@@ -292,6 +292,9 @@
 - key: collectors.devices.posture_log_mode
   value: changes
   provenance: default
+- key: collectors.devices.public_address_changes
+  value: false
+  provenance: default
 - key: collectors.devices.subrequest_concurrency
   value: 1
   provenance: default
