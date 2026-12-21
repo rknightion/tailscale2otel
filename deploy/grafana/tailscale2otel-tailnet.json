@@ -16436,7 +16436,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "histogram_quantile(0.95, sum by (le, tailscale_tailnet, tailscale2otel_provider, tailscale_node) (rate({__name__=\"${node_histogram:raw}_bucket\",le!=\"\",tailscale_node!=\"\",tailscale_tailnet=~\"$tailnet\",tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
+                        "expr": "histogram_quantile(0.95, sum by (le, tailscale_tailnet, tailscale2otel_provider, tailscale_node) (rate({__name__=\"$node_histogram\",le!=\"\",tailscale_node!=\"\",tailscale_tailnet=~\"$tailnet\",tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
                         "instant": false,
                         "range": true,
                         "legendFormat": "{{tailscale_tailnet}} / {{tailscale2otel_provider}} / {{tailscale_node}}",
@@ -36883,7 +36883,7 @@
                               "includeAll": false,
                               "allowCustomValue": false,
                               "refresh": "onTimeRangeChanged",
-                              "regex": "/^(.+)_bucket$/",
+                              "regex": "",
                               "skipUrlSync": false,
                               "sort": "alphabeticalAsc"
                             }

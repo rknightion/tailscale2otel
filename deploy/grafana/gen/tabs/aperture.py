@@ -245,11 +245,13 @@ def tab_aperture(scope):
                 "Aperture gateway metrics poll health",
                 "timeseries",
                 [
-                    _series(
-                        {
-                            "success": 'tailscale2otel_scrape_success_ratio{tailscale_collector="aperturemetrics"}',
-                            "staleness": 'tailscale2otel_scrape_staleness_seconds{tailscale_collector="aperturemetrics"}',
-                        }
+                    prom_t(
+                        'tailscale2otel_scrape_success_ratio{tailscale_collector="aperturemetrics"}',
+                        legend="success {{job}} / {{instance}}",
+                    ),
+                    prom_t(
+                        'tailscale2otel_scrape_staleness_seconds{tailscale_collector="aperturemetrics"}',
+                        legend="staleness {{job}} / {{instance}}",
                     ),
                 ],
                 unit="percentunit",

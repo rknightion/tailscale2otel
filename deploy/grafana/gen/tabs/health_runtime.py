@@ -162,20 +162,13 @@ def tab_health_runtime(scope):
                 "Memory breakdown",
                 "timeseries",
                 [
-                    prom_t(
-                        "max(tailscale2otel_runtime_memory_heap_inuse_bytes)", legend="heap in-use"
-                    ),
-                    prom_t(
-                        "max(tailscale2otel_runtime_memory_heap_sys_bytes - tailscale2otel_runtime_memory_heap_inuse_bytes)",
-                        legend="heap idle",
-                    ),
-                    prom_t(
-                        "max(tailscale2otel_runtime_memory_stack_inuse_bytes)",
-                        legend="stack in-use",
-                    ),
-                    prom_t(
-                        "max(tailscale2otel_runtime_memory_sys_bytes - tailscale2otel_runtime_memory_heap_sys_bytes - tailscale2otel_runtime_memory_stack_inuse_bytes)",
-                        legend="other (non-heap)",
+                    named_series(
+                        {
+                            "heap in-use": "max(tailscale2otel_runtime_memory_heap_inuse_bytes)",
+                            "heap idle": "max(tailscale2otel_runtime_memory_heap_sys_bytes - tailscale2otel_runtime_memory_heap_inuse_bytes)",
+                            "stack in-use": "max(tailscale2otel_runtime_memory_stack_inuse_bytes)",
+                            "other (non-heap)": "max(tailscale2otel_runtime_memory_sys_bytes - tailscale2otel_runtime_memory_heap_sys_bytes - tailscale2otel_runtime_memory_stack_inuse_bytes)",
+                        }
                     ),
                 ],
                 unit="bytes",

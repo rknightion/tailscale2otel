@@ -30,18 +30,41 @@ SELECTOR = re.compile(
 )
 
 
+DYNAMIC_HISTOGRAM = re.compile(r'\{__name__="\$node_histogram"[^}]*\}')
+
+
 class NodeMetricsScopeTest(unittest.TestCase):
     def test_every_vector_selector_scopes_both_deployment_controls(self):
         queries = list(network_queries(build.build_family()))
         self.assertGreater(len(queries), 30)
         for title, expr in queries:
-            selectors = list(SELECTOR.finditer(expr))
+            selectors = [(m.group(0), m.group(2) or "") for m in SELECTOR.finditer(expr)]
+            selectors.extend((m.group(0), m.group(0)) for m in DYNAMIC_HISTOGRAM.finditer(expr))
             self.assertTrue(selectors, title)
-            for match in selectors:
-                with self.subTest(panel=title, selector=match.group(0)):
-                    labels = match.group(2) or ""
+            for selector, labels in selectors:
+                with self.subTest(panel=title, selector=selector):
                     self.assertIn('tailscale_tailnet=~"$tailnet"', labels)
                     self.assertIn('tailscale2otel_provider=~"$provider"', labels)
+
+    def test_forwarded_histogram_selector_only_accepts_named_bucket_series(self):
+        doc = build.build_family()
+        (expr,) = [
+            q for title, q in network_queries(doc) if title == "Forwarded node histogram p95"
+        ]
+        (matcher,) = DYNAMIC_HISTOGRAM.findall(expr)
+        self.assertIn('le!=""', matcher)
+        self.assertIn('tailscale_node!=""', matcher)
+        tab = next(t for t in _collect_leaf_tabs(doc) if t["spec"]["title"] == "Node Metrics")
+        (var,) = [
+            v["spec"] for v in tab["spec"]["variables"] if v["spec"]["name"] == "node_histogram"
+        ]
+        self.assertFalse(var["multi"])
+        self.assertFalse(var["includeAll"])
+        self.assertFalse(var["allowCustomValue"])
+        options_query = var["query"]["spec"]["query"]
+        self.assertIn('__name__=~".+_bucket"', options_query)
+        self.assertIn('tailscale_tailnet=~"$tailnet"', options_query)
+        self.assertIn('tailscale2otel_provider=~"$provider"', options_query)
 
     def test_collector_label_contract_covers_exactly_the_queried_families(self):
         path = (

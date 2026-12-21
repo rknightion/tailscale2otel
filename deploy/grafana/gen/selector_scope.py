@@ -74,7 +74,10 @@ TOKENS = re.compile(
 
 def selectors(expr):
     # A family selector is a real vector selector even without a metric token.
-    yield from re.finditer(r'(?P<metric>)(?P<labels>\{(?=[^}]*__name__=~"tailscale)[^}]*\})', expr)
+    yield from re.finditer(
+        r'(?P<metric>)(?P<labels>\{(?=[^}]*__name__(?:=~"tailscale|="\$node_histogram"))[^}]*\})',
+        expr,
+    )
     for match in TOKENS.finditer(expr):
         metric = match.group("metric")
         if metric and (

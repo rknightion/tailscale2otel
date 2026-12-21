@@ -71,7 +71,12 @@ PROCESS_OWNED_CHECKPOINT_STATS = {
 }
 
 
-def expected_process_owned(metric):
+def expected_process_owned(metric, labels=""):
+    if metric.startswith("tailscale2otel_scrape_") and any(
+        f'tailscale_collector="{name}"' in labels
+        for name in ("peerstatus", "aperturequota", "aperturemetrics")
+    ):
+        return True
     if metric == "tailscale_peer_last_protocol_count_ratio":
         return True
     return metric in PROCESS_OWNED_CHECKPOINT_STATS or metric.startswith(PROCESS_OWNED_FAMILIES)
@@ -226,11 +231,7 @@ def violations(doc):
                         attrs = LABELS.get(metric, set())
                         expected = {}
                         labels = match.group("labels") or ""
-                        process_health = metric.startswith("tailscale2otel_scrape_") and any(
-                            f'tailscale_collector="{collector}"' in labels
-                            for collector in ("peerstatus", "aperturequota", "aperturemetrics")
-                        )
-                        if process_health or expected_process_owned(metric):
+                        if expected_process_owned(metric, labels):
                             if "tailscale_tailnet" in labels:
                                 offenders.append((identity, metric, "process-only", labels))
                         elif "tailnet" in names:
@@ -531,7 +532,11 @@ class SelectorScopeTest(unittest.TestCase):
                     )
                     for m in selectors(expr):
                         labels = m.group("labels") or ""
-                        if not expected_process_owned(m.group("metric")):
+                        if expected_process_owned(m.group("metric"), labels):
+                            self.assertNotIn(
+                                "tailscale_tailnet", labels, (tab["spec"]["title"], vs["name"])
+                            )
+                        else:
                             self.assertIn(
                                 'tailscale_tailnet=~"$tailnet"',
                                 labels,

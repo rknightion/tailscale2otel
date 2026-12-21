@@ -225,7 +225,6 @@ def _node_histogram():
         multi=False,
         allval=False,
     )
-    variable["spec"]["regex"] = "/^(.+)_bucket$/"
     variable["spec"]["allowCustomValue"] = False
     return variable
 

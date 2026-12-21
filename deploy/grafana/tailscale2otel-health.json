@@ -5706,10 +5706,10 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "sum by (result) (rate(tailscale_rdns_queries_total[$__rate_interval]))",
+                        "expr": "label_replace(sum by (result) (rate(tailscale_rdns_queries_total[$__rate_interval])), \"dashboard_series\", \"query\", \"\", \"\") or label_replace(sum by (result) (rate(tailscale_rdns_refreshes_total[$__rate_interval])), \"dashboard_series\", \"refresh\", \"\", \"\")",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "query {{result}}",
+                        "legendFormat": "{{dashboard_series}} {{result}}",
                         "format": "time_series"
                       }
                     }
@@ -5732,28 +5732,6 @@
                         "instant": false,
                         "range": true,
                         "legendFormat": "evictions/s",
-                        "format": "time_series"
-                      }
-                    }
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "C",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "version": "v0",
-                      "group": "",
-                      "datasource": {
-                        "name": "${ds_prometheus}"
-                      },
-                      "spec": {
-                        "expr": "sum by (result) (rate(tailscale_rdns_refreshes_total[$__rate_interval]))",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "refresh {{result}}",
                         "format": "time_series"
                       }
                     }
@@ -7234,10 +7212,54 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "label_replace(histogram_quantile(0.5, sum by (le, operation) (rate(tailscale2otel_objectstore_request_duration_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))), \"dashboard_series\", \"p50\", \"\", \"\") or label_replace(histogram_quantile(0.95, sum by (le, operation) (rate(tailscale2otel_objectstore_request_duration_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))), \"dashboard_series\", \"p95\", \"\", \"\") or label_replace(histogram_quantile(0.99, sum by (le, operation) (rate(tailscale2otel_objectstore_request_duration_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))), \"dashboard_series\", \"p99\", \"\", \"\")",
+                        "expr": "histogram_quantile(0.5, sum by (le, operation) (rate(tailscale2otel_objectstore_request_duration_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "{{dashboard_series}} {{operation}}",
+                        "legendFormat": "p50 {{operation}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "C",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "histogram_quantile(0.95, sum by (le, operation) (rate(tailscale2otel_objectstore_request_duration_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "p95 {{operation}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "D",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "histogram_quantile(0.99, sum by (le, operation) (rate(tailscale2otel_objectstore_request_duration_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "p99 {{operation}}",
                         "format": "time_series"
                       }
                     }
@@ -7646,10 +7668,32 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "label_replace(max(tailscale2otel_ingress_wal_pending_entries_fill_ratio{tailscale2otel_provider=~\"$provider\"}), \"dashboard_series\", \"entries fill\", \"\", \"\") or label_replace(max(tailscale2otel_ingress_wal_pending_entries_ratio{tailscale2otel_provider=~\"$provider\"}), \"dashboard_series\", \"pending entries\", \"\", \"\") or label_replace(max(tailscale2otel_ingress_wal_orphan_stages_ratio{tailscale2otel_provider=~\"$provider\"}), \"dashboard_series\", \"retained staging files\", \"\", \"\") or label_replace(max(tailscale2otel_ingress_wal_completion_markers_ratio{tailscale2otel_provider=~\"$provider\"}), \"dashboard_series\", \"completion markers\", \"\", \"\")",
+                        "expr": "max(tailscale2otel_ingress_wal_pending_entries_fill_ratio{tailscale2otel_provider=~\"$provider\"})",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "{{dashboard_series}}",
+                        "legendFormat": "entries fill",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "B",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(max(tailscale2otel_ingress_wal_pending_entries_ratio{tailscale2otel_provider=~\"$provider\"}), \"dashboard_series\", \"pending entries\", \"\", \"\") or label_replace(max(tailscale2otel_ingress_wal_orphan_stages_ratio{tailscale2otel_provider=~\"$provider\"}), \"dashboard_series\", \"retained staging files\", \"\", \"\") or label_replace(max(tailscale2otel_ingress_wal_completion_markers_ratio{tailscale2otel_provider=~\"$provider\"}), \"dashboard_series\", \"completion markers\", \"\", \"\")",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "{{dashboard_series}} (count)",
                         "format": "time_series"
                       }
                     }
@@ -7722,7 +7766,7 @@
                   {
                     "matcher": {
                       "id": "byRegexp",
-                      "options": "pending entries|retained staging files|completion markers"
+                      "options": ".* \\(count\\)$"
                     },
                     "properties": [
                       {
@@ -13274,76 +13318,10 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "max(tailscale2otel_runtime_memory_heap_inuse_bytes)",
+                        "expr": "label_replace(max(tailscale2otel_runtime_memory_heap_inuse_bytes), \"dashboard_series\", \"heap in-use\", \"\", \"\") or label_replace(max(tailscale2otel_runtime_memory_heap_sys_bytes - tailscale2otel_runtime_memory_heap_inuse_bytes), \"dashboard_series\", \"heap idle\", \"\", \"\") or label_replace(max(tailscale2otel_runtime_memory_stack_inuse_bytes), \"dashboard_series\", \"stack in-use\", \"\", \"\") or label_replace(max(tailscale2otel_runtime_memory_sys_bytes - tailscale2otel_runtime_memory_heap_sys_bytes - tailscale2otel_runtime_memory_stack_inuse_bytes), \"dashboard_series\", \"other (non-heap)\", \"\", \"\")",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "heap in-use",
-                        "format": "time_series"
-                      }
-                    }
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "B",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "version": "v0",
-                      "group": "",
-                      "datasource": {
-                        "name": "${ds_prometheus}"
-                      },
-                      "spec": {
-                        "expr": "max(tailscale2otel_runtime_memory_heap_sys_bytes - tailscale2otel_runtime_memory_heap_inuse_bytes)",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "heap idle",
-                        "format": "time_series"
-                      }
-                    }
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "C",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "version": "v0",
-                      "group": "",
-                      "datasource": {
-                        "name": "${ds_prometheus}"
-                      },
-                      "spec": {
-                        "expr": "max(tailscale2otel_runtime_memory_stack_inuse_bytes)",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "stack in-use",
-                        "format": "time_series"
-                      }
-                    }
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "D",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "version": "v0",
-                      "group": "",
-                      "datasource": {
-                        "name": "${ds_prometheus}"
-                      },
-                      "spec": {
-                        "expr": "max(tailscale2otel_runtime_memory_sys_bytes - tailscale2otel_runtime_memory_heap_sys_bytes - tailscale2otel_runtime_memory_stack_inuse_bytes)",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "other (non-heap)",
+                        "legendFormat": "{{dashboard_series}}",
                         "format": "time_series"
                       }
                     }
@@ -17953,10 +17931,32 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "label_replace(tailscale2otel_scrape_success_ratio{tailscale_collector=\"aperturemetrics\", tailscale2otel_provider=~\"$provider\", tailscale_collector=~\"$collector\"}, \"aperture_series\", \"success\", \"\", \"\") or label_replace(tailscale2otel_scrape_staleness_seconds{tailscale_collector=\"aperturemetrics\", tailscale2otel_provider=~\"$provider\", tailscale_collector=~\"$collector\"}, \"aperture_series\", \"staleness\", \"\", \"\")",
+                        "expr": "tailscale2otel_scrape_success_ratio{tailscale_collector=\"aperturemetrics\", tailscale2otel_provider=~\"$provider\", tailscale_collector=~\"$collector\"}",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "{{aperture_series}} {{job}} / {{instance}}",
+                        "legendFormat": "success {{job}} / {{instance}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "B",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "tailscale2otel_scrape_staleness_seconds{tailscale_collector=\"aperturemetrics\", tailscale2otel_provider=~\"$provider\", tailscale_collector=~\"$collector\"}",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "staleness {{job}} / {{instance}}",
                         "format": "time_series"
                       }
                     }

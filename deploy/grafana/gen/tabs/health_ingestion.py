@@ -419,11 +419,32 @@ def tab_health_ingestion(scope):
                         f"sum by (operation, outcome) (rate(tailscale2otel_objectstore_requests_total[{RI}]))",
                         legend="{{operation}} {{outcome}}",
                     ),
-                    latency_series(
-                        lambda q: hq(
-                            q, "tailscale2otel_objectstore_request_duration_seconds", by="operation"
+                    prom_t(
+                        hq(
+                            "0.5",
+                            "tailscale2otel_objectstore_request_duration_seconds",
+                            by="operation",
                         ),
-                        " {{operation}}",
+                        legend="p50 {{operation}}",
+                        refid="B",
+                    ),
+                    prom_t(
+                        hq(
+                            "0.95",
+                            "tailscale2otel_objectstore_request_duration_seconds",
+                            by="operation",
+                        ),
+                        legend="p95 {{operation}}",
+                        refid="C",
+                    ),
+                    prom_t(
+                        hq(
+                            "0.99",
+                            "tailscale2otel_objectstore_request_duration_seconds",
+                            by="operation",
+                        ),
+                        legend="p99 {{operation}}",
+                        refid="D",
                     ),
                 ],
                 unit="reqps",
@@ -533,13 +554,17 @@ def tab_health_ingestion(scope):
                 "Ingress WAL entry capacity fill",
                 "timeseries",
                 [
+                    prom_t(
+                        "max(tailscale2otel_ingress_wal_pending_entries_fill_ratio)",
+                        legend="entries fill",
+                    ),
                     named_series(
                         {
-                            "entries fill": "max(tailscale2otel_ingress_wal_pending_entries_fill_ratio)",
                             "pending entries": "max(tailscale2otel_ingress_wal_pending_entries_ratio)",
                             "retained staging files": "max(tailscale2otel_ingress_wal_orphan_stages_ratio)",
                             "completion markers": "max(tailscale2otel_ingress_wal_completion_markers_ratio)",
-                        }
+                        },
+                        " (count)",
                     ),
                 ],
                 unit="percentunit",
@@ -552,7 +577,7 @@ def tab_health_ingestion(scope):
                     {
                         "matcher": {
                             "id": "byRegexp",
-                            "options": "pending entries|retained staging files|completion markers",
+                            "options": r".* \(count\)$",
                         },
                         "properties": [
                             {"id": "unit", "value": "short"},

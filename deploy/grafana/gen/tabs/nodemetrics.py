@@ -783,7 +783,7 @@ def tab_nodemetrics(scope):
     # The dropdown identifies a single family so the aggregation never
     # mixes values with different units or bucket layouts.
     histogram_buckets = NODE_HISTOGRAM_BUCKETS.replace(
-        '__name__=~".+_bucket"', '__name__="${node_histogram:raw}_bucket"'
+        '__name__=~".+_bucket"', '__name__="$node_histogram"'
     )
     histograms = [
         (
