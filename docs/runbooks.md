@@ -402,14 +402,16 @@ just increasingly answered from allocations that have since moved.
 
 Triage in this order:
 
-1. **`sum by (result) (rate(tailscale_geoip_downloads_total[1h]))`.** A run of `failure` is expired
-   or revoked MaxMind credentials, or blocked egress to `download.maxmind.com` - the WARN log names
-   the HTTP status. All `unmodified` means the endpoint genuinely has nothing newer, which for
-   GeoLite2 (rebuilt twice a week) is only plausible for a few days.
-2. **No `downloads` series at all** means `enrichment.geoip.download.enabled` is off, so something
-   external supplies the files. Check that whatever writes them still runs, and that the file's mtime
-   actually changed - the process reloads on `(mtime, size)`, so a rewrite that preserves both is
-   invisible.
+1. **`sum by (result) (rate(tailscale_geoip_downloads_total[1h]))`.** A `failure` can mean expired
+   or revoked MaxMind credentials, blocked egress or rate limiting. Check the WARN log for the HTTP
+   status. For HTTP 429, check the logged retry time and the [download schedule](configuration.md#enrichmentgeoip).
+   All `unmodified` means the endpoint genuinely has nothing newer, which for GeoLite2 (rebuilt twice
+   a week) is only plausible for a few days.
+2. **No `downloads` series at all** can mean downloading is off or that this process has not made a
+   download request since it started. A persisted check or rate-limit pause can defer that request
+   across a restart. If an external updater supplies the files, check that it still runs and that the
+   file's mtime actually changed - the process reloads on `(mtime, size)`, so a rewrite that preserves
+   both is invisible.
 3. **`enrichment.geoip.reload_interval: 0`** disables reloading entirely, so a database refreshed on
    disk is never picked up until a restart. The status page shows the loaded build time, which will
    disagree with the file on disk in that case.
@@ -950,10 +952,12 @@ a wholly-failed object, the row-local `decode_error`/`semantic_invalid` reasons 
 **not** emitted, so the case shows up as one `undecodable_object`, not as N `decode_error` counts. A
 reader expecting a proportional row count will wrongly conclude the problem is small.
 
-`ts2o-objectstore-gap-aging` reads `gap.oldest.age`, which ages **failed** objects awaiting retry.
+`ts2o-objectstore-gap-aging` reads `gap.oldest.age`, which ages objects awaiting retry after a
+failure or an empty tsrecorder recording placeholder.
 Distinguish it from `pending.oldest.age`, which ages objects merely **not yet ingested** - the two
-are not the same signal. A gap aging while the gap count holds steady means the same object is
-failing repeatedly, not that ingestion is slowly catching up. The 24-hour threshold is about
+are not the same signal. A gap aging while the gap count holds steady can mean an object is failing
+repeatedly or a recording is still empty. Check the recorder's uploads as well as the exporter logs;
+see [Kubernetes audit](kubernetes-audit.md) for recording retries. The 24-hour threshold is about
 permanent loss: once an object ages out of the bucket's own retention window it can never be
 recovered, so tune the threshold to that retention.
 
