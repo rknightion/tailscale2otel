@@ -1,14 +1,23 @@
 package app
 
 import (
+	"context"
+	"errors"
+	"io"
 	"maps"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
+	tracenoop "go.opentelemetry.io/otel/trace/noop"
+
 	"github.com/rknightion/tailscale2otel/v5/internal/aperture"
+	"github.com/rknightion/tailscale2otel/v5/internal/collector"
 	"github.com/rknightion/tailscale2otel/v5/internal/config"
+	"github.com/rknightion/tailscale2otel/v5/internal/coordination"
+	"github.com/rknightion/tailscale2otel/v5/internal/provider"
 	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
 )
 
@@ -128,4 +137,95 @@ func TestApertureStandby(t *testing.T) {
 		t.Fatalf("standby returned %d, emitted %d logs and %d metrics, want 503 and no telemetry",
 			w.Code, len(rec.LogRecords()), len(rec.MetricNames()))
 	}
+}
+
+func TestAperturePromotion(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		cfg := config.Default()
+		cfg.Admin.Enabled = true
+		cfg.Admin.LandingPage = false
+		cfg.Coordination.Mode = "kubernetes"
+		cfg.Aperture.Enabled = true
+		cfg.Aperture.Token = "synthetic-hook"
+		cfg.SelfObservability.Enabled = false
+		cfg.VersionChecks.Self.Enabled = false
+		cfg.VersionChecks.Devices.Enabled = false
+		rec := telemetrytest.New()
+		store := &promotionStore{CheckpointStore: collector.NewMemoryStore()}
+		a := newApp(cfg, "test", discardLogger(), rec.Emitter(), tracenoop.NewTracerProvider().Tracer("test"),
+			func(context.Context) error { return nil }, provider.Tailscale(newTestClient(t, "http://127.0.0.1:0")), store, NewAPIStats())
+		a.runtimes[0].registry = collector.NewRegistry()
+		a.procRegistry = nil
+		const auth = "Bearer synthetic-hook"
+		post := func(header string, body io.Reader) int {
+			r := httptest.NewRequest("POST", "/aperture-events", body)
+			r.Header.Set("Authorization", header)
+			w := httptest.NewRecorder()
+			a.adminSrv.Handler.ServeHTTP(w, r)
+			return w.Code
+		}
+		check := func(header string, want int) {
+			t.Helper()
+			if got := post(header, strings.NewReader(apertureDelivery)); got != want {
+				t.Errorf("POST returned %d, want %d", got, want)
+			}
+		}
+		check("Bearer wrong", 401)
+		a.observeCoordination(coordination.Status{State: coordination.StateLeader})
+		check(auth, 503)
+		failed := errors.New("reload failed")
+		store.reload = func(context.Context) error {
+			check(auth, 503)
+			return failed
+		}
+		if err := a.runPromoted(t.Context()); !errors.Is(err, failed) {
+			t.Fatal(err)
+		}
+		check(auth, 503)
+		if len(rec.MetricPoints("tailscale.aperture.requests")) != 0 {
+			t.Fatal("accounted before promotion")
+		}
+
+		store.reload = func(context.Context) error { return nil }
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		done := make(chan error, 1)
+		go func() { done <- a.runPromoted(ctx) }()
+		synctest.Wait()
+		check(auth, 204)
+		check(auth, 204)
+		assertOne := func() {
+			t.Helper()
+			points := rec.MetricPoints("tailscale.aperture.requests")
+			if len(points) != 1 || points[0].Value != 1 {
+				t.Errorf("expected one accepted request, got %v", points)
+			}
+		}
+		assertOne()
+
+		reader, writer := io.Pipe()
+		defer writer.Close()
+		response := make(chan int, 1)
+		go func() {
+			defer reader.Close()
+			response <- post(auth, reader)
+		}()
+		if _, err := io.WriteString(writer, strings.Replace(apertureDelivery, "synthetic", "late", 1)); err != nil {
+			t.Fatal(err)
+		}
+		// Hold EOF until shutdown to prove client I/O cannot delay demotion.
+		cancel()
+		check(auth, 503)
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+		if err := writer.Close(); err != nil {
+			t.Fatal(err)
+		}
+		if got := <-response; got != 503 {
+			t.Errorf("demoted during body read: got %d, want 503", got)
+		}
+		check(auth, 503)
+		assertOne()
+	})
 }
