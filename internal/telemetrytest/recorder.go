@@ -54,6 +54,7 @@ type LogRecord struct {
 	// seen, as opposed to when it happened). Zero when the emitter left it unset.
 	ObservedTimestamp time.Time
 	Attrs             map[string]string
+	AttrValues        map[string]attribute.Value // preserves native SDK log attribute types
 	// TraceID/SpanID/Sampled surface the LogRecord's NATIVE trace context (#367)
 	// — set by the log SDK itself from the context passed to LogEventCtx, never
 	// by a raw trace_id/span_id attribute. TraceID/SpanID are the zero value
@@ -253,8 +254,10 @@ func attrMap(set attribute.Set) map[string]string {
 // flattenLogRecord converts a captured sdklog.Record to a LogRecord.
 func flattenLogRecord(rec sdklog.Record) LogRecord {
 	attrs := map[string]string{}
+	values := map[string]attribute.Value{}
 	rec.WalkAttributes(func(kv attribute.KeyValue) bool {
 		attrs[string(kv.Key)] = fmt.Sprint(kv.Value.AsInterface())
+		values[string(kv.Key)] = kv.Value
 		return true
 	})
 	return LogRecord{
@@ -265,6 +268,7 @@ func flattenLogRecord(rec sdklog.Record) LogRecord {
 		Timestamp:         rec.Timestamp(),
 		ObservedTimestamp: rec.ObservedTimestamp(),
 		Attrs:             attrs,
+		AttrValues:        values,
 		TraceID:           rec.TraceID().String(),
 		SpanID:            rec.SpanID().String(),
 		Sampled:           rec.TraceFlags().IsSampled(),
