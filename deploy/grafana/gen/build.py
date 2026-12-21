@@ -40,6 +40,7 @@ import dashboards
 from builder import tab, tab_group
 from dashboards import TabDef
 from selector_scope import scope_promql, scope_queries
+from tabs.derp_regions import DEVICES_PANEL, LATENCY_PANEL
 from variables import build_variables, tab_controls
 
 # ---------------------------------------------------------------------------
@@ -49,7 +50,7 @@ from variables import build_variables, tab_controls
 
 # ---- annotation layers ---------------------------------------------------
 #
-# These read Grafana's own annotation STORE, not a datasource. tailscale2otel
+# The stored layers read Grafana's own annotation STORE, not a datasource. tailscale2otel
 # pushes the markers itself when `grafana_annotations.url` is configured
 # (internal/annotations, #518), so there is no PromQL or LogQL here and nothing
 # to keep in step with a metric name — the contract is the TAG SET, which
@@ -165,6 +166,37 @@ def annotation_layers():
     ]
 
 
+def derp_annotation(panel_ids):
+    """Map-change markers from the process-level OTLP log stream."""
+    return {
+        "kind": "AnnotationQuery",
+        "spec": {
+            "name": "Public DERP map changes",
+            "builtIn": False,
+            "enable": False,
+            "hide": False,
+            "iconColor": "light-orange",
+            "filter": {"ids": panel_ids, "exclude": False},
+            "query": {
+                "kind": "DataQuery",
+                "version": "v0",
+                "group": "loki",
+                "datasource": {"name": "${ds_loki}"},
+                "spec": {},
+            },
+            # Grafana unwraps legacyOptions into the annotation model. Loki's
+            # editor and runtime read expr and maxLines there, outside target.
+            "legacyOptions": {
+                "expr": '{service_name="tailscale2otel"} | event_name=`tailscale2otel.derp.inventory.change`'
+                " | line_format `Public DERP region {{.tailscale_derp_region_id}} - {{.derp_change_kind}}"
+                "{{with .derp_change_fields}} ({{.}}){{end}}`",
+                "maxLines": 100,
+                "tagKeys": "tailscale_derp_region_id,derp_change_kind",
+            },
+        },
+    }
+
+
 def _build_leaf(node, flat_rows=None, controls=()):
     """Build one leaf TabDef into a TabsLayoutTab (or, for a flat preview, append
     its rows to flat_rows with the tab title prefixed onto each row title)."""
@@ -263,6 +295,15 @@ def build(spec, flat=False, only=None, folder=None):
     # so this must run AFTER them, not before.
     variables = build_variables(spec)
 
+    annotations = annotation_layers()
+    derp_panels = [
+        element["spec"]["id"]
+        for element in builder.ELEMENTS.values()
+        if element["spec"]["title"] in {LATENCY_PANEL, DEVICES_PANEL}
+    ]
+    if derp_panels:
+        annotations.append(derp_annotation(derp_panels))
+
     doc_spec = {
         "title": spec.title,
         "description": spec.description,
@@ -280,7 +321,7 @@ def build(spec, flat=False, only=None, folder=None):
             "hideTimepicker": False,
             "fiscalYearStartMonth": 0,
         },
-        "annotations": annotation_layers(),
+        "annotations": annotations,
         "links": [builder.dashboard_link(spec.sibling_title, spec.sibling, spec.link_vars)],
         "variables": variables,
         "elements": builder.ELEMENTS,

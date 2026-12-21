@@ -834,7 +834,7 @@ var DocPIIFilterCategory = metricdoc.Metric{
 // docs generator.
 func Catalog() []metricdoc.Metric {
 	return []metricdoc.Metric{
-		DocUp, DocCoordinationLeader, DocCoordinationHandovers, DocUpdateAvailable, DocOrganizationTailnetsCount, DocAPIRequests, DocAPIRetries, DocAPIDuration, DocAPIRateLimitWait, DocAPIRateLimitUtilization,
+		DocUp, DocDERPLastSuccess, DocDERPRefreshSuccess, DocCoordinationLeader, DocCoordinationHandovers, DocUpdateAvailable, DocOrganizationTailnetsCount, DocAPIRequests, DocAPIRetries, DocAPIDuration, DocAPIRateLimitWait, DocAPIRateLimitUtilization,
 		DocRuntimeGoroutines, DocRuntimeGomaxprocs,
 		DocRuntimeMemoryLimit, DocRuntimeHeapAlloc, DocRuntimeHeapSys, DocRuntimeHeapInuse, DocRuntimeStackInuse, DocRuntimeMemSys,
 		DocRuntimeHeapObjects, DocRuntimeGCNextTarget, DocRuntimeGCCPUFraction,
@@ -882,7 +882,7 @@ var DocConfigAdvisory = metricdoc.LogEvent{
 
 // LogCatalog returns the log events the app layer emits.
 func LogCatalog() []metricdoc.LogEvent {
-	return []metricdoc.LogEvent{DocConfigAdvisory}
+	return []metricdoc.LogEvent{DocConfigAdvisory, DocDERPChange}
 }
 
 // Capability-matrix metric source names (#425/#430). The matrix itself is built
@@ -935,3 +935,21 @@ var (
 func CapabilityCatalog() []metricdoc.Metric {
 	return []metricdoc.Metric{DocCapabilityStatus, DocCapabilityScopeSatisfied}
 }
+
+// Public DERP inventory signals belong to the process provider.
+var (
+	DocDERPLastSuccess = metricdoc.Metric{
+		Name: "tailscale2otel.derp.inventory.last_success_timestamp", Unit: "s", Instrument: metricdoc.Gauge, Group: GroupSelfObs,
+		Description: "Unix seconds of the last accepted public DERP map, or zero before the first success.",
+		TimeSource:  metricdoc.TimestampPersistedObservation,
+	}
+	DocDERPRefreshSuccess = metricdoc.Metric{
+		Name: "tailscale2otel.derp.inventory.refresh_success", Unit: "1", Instrument: metricdoc.Gauge, Group: GroupSelfObs,
+		Description: "One if the latest daily public DERP refresh succeeded, zero on failure.",
+	}
+	DocDERPChange = metricdoc.LogEvent{
+		Name: "tailscale2otel.derp.inventory.change", Severity: "INFO", Group: GroupSelfObs,
+		Description: "Public map change by stable region ID: added, changed (name, code or coordinates), or confirmed_absent after two valid omissions.",
+		Attributes:  []string{semconv.AttrDERPRegionID, "derp.change.kind", "derp.change.fields"},
+	}
+)

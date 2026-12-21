@@ -607,6 +607,56 @@ def tab_health_runtime(scope):
             6,
         ),
     ]
+    public_derp = [
+        (
+            panel(
+                "Public DERP map age and refresh success",
+                "timeseries",
+                [
+                    prom_t(
+                        'label_replace(time() - (tailscale2otel_derp_inventory_last_success_timestamp_seconds > 0), "signal", "age", "", "") or '
+                        'label_replace(tailscale2otel_derp_inventory_refresh_success_ratio, "signal", "success", "", "")',
+                        legend="{{signal}} {{instance}}",
+                    )
+                ],
+                unit="s",
+                custom=ts_custom(),
+                options=ts_opts(),
+                overrides=[
+                    {
+                        "matcher": {"id": "byRegexp", "options": "^success"},
+                        "properties": [
+                            {"id": "unit", "value": "percentunit"},
+                            {"id": "min", "value": 0},
+                            {"id": "max", "value": 1},
+                            {"id": "custom.axisPlacement", "value": "right"},
+                        ],
+                    }
+                ],
+                novalue="Requires public_derp.enabled on the active exporter.",
+                desc="Age starts with the first accepted public map. The right axis shows whether the latest daily refresh succeeded (100%) or failed (0%). Check the process log for the error category.",
+            ),
+            24,
+            6,
+        ),
+        (
+            panel(
+                "Public DERP inventory changes",
+                "logs",
+                [
+                    loki_t(
+                        '{service_name="tailscale2otel"} | event_name=`tailscale2otel.derp.inventory.change`',
+                        maxlines=100,
+                    )
+                ],
+                options=logs_opts(),
+                novalue="No changes in range. The first successful refresh sets a silent baseline.",
+                desc="Expand a line for the public region ID and changed fields. Two valid omissions confirm absence from the public map. This does not establish which relays a tailnet uses.",
+            ),
+            24,
+            7,
+        ),
+    ]
     # Startup advisories are written to the process log before OTLP logging exists, so
     # this event is the only queryable copy; the Overview "Config warnings" stat is the count.
     config_advisories = [
@@ -641,4 +691,5 @@ def tab_health_runtime(scope):
         row("TLS certificate", tls),
         row("Flow-store persistence", flowstore, collapse=True),
         row("Config advisories", config_advisories),
+        row("Public DERP inventory", public_derp, collapse=True),
     ]

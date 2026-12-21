@@ -121,3 +121,20 @@ func TestTailnetSecretOverlayIsNotReportedUnknown(t *testing.T) {
 		t.Fatal("ordinary unknown variable was not reported")
 	}
 }
+
+func TestPublicDERPOptIn(t *testing.T) {
+	file := writeTemp(t, "provider: headscale\nheadscale:\n  url: https://headscale.invalid\n  api_key: test-only\n")
+	cfg, err := config.Load(file)
+	if err != nil || cfg.PublicDERP.Enabled {
+		t.Fatalf("expected public inventory disabled by default, error = %v", err)
+	}
+	t.Setenv("TS2OTEL_PUBLIC_DERP__ENABLED", "true")
+	t.Setenv("TS2OTEL_PUBLIC_DERP__DEFAULT_MAP_TAILNETS", "one.example,two.example")
+	cfg, err = config.Load(file)
+	if err != nil || !cfg.PublicDERP.Enabled {
+		t.Fatalf("public inventory environment opt-in failed, error = %v", err)
+	}
+	if got := cfg.PublicDERP.DefaultMapTailnets; len(got) != 2 || got[0] != "one.example" || got[1] != "two.example" {
+		t.Fatalf("default map scopes = %v", got)
+	}
+}

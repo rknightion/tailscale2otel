@@ -273,9 +273,14 @@ Type `string`, for example `devices`.
 Registered collector name on scrape metrics, availability metrics and scrape spans.
 Type `string`, for example `devices`.
 
+### `tailscale.derp.match`
+
+Match state of a reported region name against the effective public DERP inventory.
+Type `string`, for example `active`.
+
 ### `tailscale.derp.region_id`
 
-Numeric DERP region ID read from a relayed flow underlay endpoint.
+Numeric DERP region ID on relayed flows, public map events and uniquely matched device rollups.
 Type `string`, for example `4`.
 
 ### `tailscale.drop.reason`
