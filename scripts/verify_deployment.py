@@ -4,11 +4,9 @@
 # ///
 """Post-deployment smoke verification: compare what is DEPLOYED with what this repo ships.
 
-Read-only by default and by design. It never pushes, never mutates, and never prints
-tenant data — see "Sanitization" below. `gcx resources push` is additive, so nothing in
-the normal workflow ever deletes a rule that was removed from the repo: an orphan keeps
-evaluating on the stack forever, firing against an expression nobody maintains. Finding
-those is the main reason this exists.
+The verifier reads Grafana and prints a sanitised comparison. `gcx resources push` is
+additive, so an orphaned rule keeps evaluating on the stack after it is removed from the
+repo. The comparison identifies rules that still need to be removed from the stack.
 
 Usage:
     uv run --locked python scripts/verify_deployment.py
@@ -24,11 +22,12 @@ Exit codes:
 Requires `gcx` on PATH and an authenticated context (`gcx config check --context <name>`). Only stdlib
 Python is used; there is no network access except through gcx itself.
 
-Sanitization. The pulled resources are written to a temporary directory that is deleted
-unless --keep is passed, and only rule NAMES (the repo's own `ts2o-*` uids), counts, and
-field names are ever printed. Rule expressions, annotations, folder UIDs, datasource UIDs
-and every other pulled value stay out of stdout, because this output is meant to be safe
-to paste into an issue. --keep writes the same sanitized comparison, not the raw pull.
+Retention. The verifier removes the temporary raw pull on completion, failure or
+interruption with Ctrl+C. --keep DIR saves only the sanitised comparison as
+DIR/verify-summary.json after both pulls complete, even when the comparison finds drift.
+The comparison contains the context name, verification counts, managed rule names
+and the names of changed fields. Pulled expressions, annotation values and identifiers
+such as folder and datasource UIDs are excluded from the comparison.
 """
 
 import argparse
@@ -189,18 +188,18 @@ def main():
         help="gcx context to use (or TS2OTEL_GCX_CONTEXT)",
     )
     ap.add_argument("--json", action="store_true", help="emit a machine-readable summary")
-    ap.add_argument("--keep", metavar="DIR", help="retain the sanitized comparison in DIR")
+    ap.add_argument(
+        "--keep",
+        metavar="DIR",
+        help="save only verify-summary.json in DIR",
+    )
     args = ap.parse_args()
 
     ctx = check_gcx(args.context)
     shipped = load_shipped()
 
-    workdir = tempfile.mkdtemp(prefix="ts2o-verify-")
-    try:
+    with tempfile.TemporaryDirectory(prefix="ts2o-verify-") as workdir:
         deployed = pull_deployed(workdir, ctx)
-    finally:
-        if not args.keep:
-            shutil.rmtree(workdir, ignore_errors=True)
 
     missing = sorted(set(shipped) - set(deployed))
     orphaned = sorted(set(deployed) - set(shipped))
