@@ -1112,8 +1112,9 @@ even though the tailnet side of the configuration is correct.
 
 **VIP services.** Enable `collectors.services.collect_hosts`, `cardinality.per_entity.service`
 and device collection. Compare total and eligible nodes within one tailnet, provider and service.
-The [Tailscale API](https://api.tailscale.com/api/v2?outputOpenapiSchema=true) identifies each
-host by `stableNodeID`. It must be `approved:auto` or `approved:manual`, configured `ready` and
+The exporter uses `stableNodeID` from the [Tailscale API schema](https://api.tailscale.com/api/v2?outputOpenapiSchema=true)
+and falls back to a string `nodeId` when the stable ID is empty or absent.
+Each eligible host must be `approved:auto` or `approved:manual`, configured `ready` and
 online (`connectedToControl` on the matching device). Zero includes an explicit empty host list.
 One means no backup. Restore at least two and check the eligible line rises again.
 [Service host status](https://tailscale.com/docs/features/tailscale-services) cannot prove

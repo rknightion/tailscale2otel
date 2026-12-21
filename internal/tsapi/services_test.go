@@ -88,10 +88,13 @@ func TestServiceHosts_Decodes(t *testing.T) {
 			http.Error(w, "bad path: "+r.URL.Path, http.StatusNotFound)
 			return
 		}
-		// The real API wire field is stableNodeID (OAS ServiceHostInfo), not nodeId (#72).
 		_, _ = w.Write([]byte(`{"hosts":[
 		  {"stableNodeID":"n72PkCQgkF11CNTRL","approvalLevel":"approved:auto","configured":"ready"},
-		  {"stableNodeID":"nzesx9PCUy11CNTRL","approvalLevel":"pending","configured":"pending"}
+		  {"stableNodeID":"nzesx9PCUy11CNTRL","approvalLevel":"pending","configured":"pending"},
+		  {"nodeId":"nExampleHost","approvalLevel":"approved:manual","configured":"ready"},
+		  {"stableNodeID":"nPrimary","nodeId":"nOther"},
+		  {"nodeId":42},
+		  {}
 		]}`))
 	}))
 	defer srv.Close()
@@ -100,8 +103,14 @@ func TestServiceHosts_Decodes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ServiceHosts: %v", err)
 	}
-	if len(hosts) != 2 {
-		t.Fatalf("len = %d, want 2", len(hosts))
+	wantIDs := []string{"n72PkCQgkF11CNTRL", "nzesx9PCUy11CNTRL", "nExampleHost", "nPrimary", "", ""}
+	if len(hosts) != len(wantIDs) {
+		t.Fatalf("len = %d, want %d", len(hosts), len(wantIDs))
+	}
+	for i, want := range wantIDs {
+		if hosts[i].NodeID != want {
+			t.Errorf("host[%d] node ID = %q, want %q", i, hosts[i].NodeID, want)
+		}
 	}
 	if hosts[0].NodeID != "n72PkCQgkF11CNTRL" || hosts[0].ApprovalLevel != "approved:auto" || hosts[0].Configured != "ready" {
 		t.Errorf("host[0] = %+v", hosts[0])

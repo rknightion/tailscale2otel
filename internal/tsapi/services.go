@@ -49,10 +49,10 @@ type serviceHostsResponse struct {
 }
 
 type serviceHost struct {
-	// The OAS ServiceHostInfo schema names this wire field stableNodeID, not
-	// nodeId; encoding/json only does case-insensitive matching, so json:"nodeId"
-	// never matched and NodeID always decoded empty (#72).
-	NodeID        string `json:"stableNodeID"`
+	// ServiceHostInfo specifies stableNodeID. Some responses use the device
+	// inventory's nodeId instead. Only a string can serve as that join key.
+	StableNodeID  string `json:"stableNodeID"`
+	NodeID        any    `json:"nodeId"`
 	ApprovalLevel string `json:"approvalLevel"`
 	Configured    string `json:"configured"`
 }
@@ -83,7 +83,11 @@ func (c *Client) ServiceHosts(ctx context.Context, name string) ([]ServiceHost, 
 	}
 	out := make([]ServiceHost, 0, len(wire.Hosts))
 	for _, h := range wire.Hosts {
-		out = append(out, ServiceHost(h))
+		id := h.StableNodeID
+		if id == "" {
+			id, _ = h.NodeID.(string)
+		}
+		out = append(out, ServiceHost{NodeID: id, ApprovalLevel: h.ApprovalLevel, Configured: h.Configured})
 	}
 	return out, nil
 }
