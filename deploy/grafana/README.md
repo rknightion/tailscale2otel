@@ -1,38 +1,35 @@
 # tailscale2otel Grafana dashboards
 
-This directory contains the two generated Grafana 13+ dashboards shipped with tailscale2otel:
+Both dashboards use the Grafana 13+ v2 schema. The [operator guide](../../docs/dashboards.md)
+covers navigation, data sources and importing the generated files.
 
-| Dashboard | UID | File | Use it for |
-| --- | --- | --- | --- |
-| Tailscale2OTel — Tailnet | `tailscale2otel-tailnet` | `tailscale2otel-tailnet.json` | Devices, network, security, and policy |
-| Tailscale2OTel — Exporter health | `tailscale2otel-health` | `tailscale2otel-health.json` | Collection, ingestion, delivery, runtime, and cost |
+- [Tailnet](tailscale2otel-tailnet.json) covers devices, traffic, security, policy and
+  [Aperture usage](../../docs/dashboards.md#aperture-usage-and-gateway-health).
+- [Exporter health](tailscale2otel-health.json) covers the telemetry pipeline, runtime,
+  cost and Aperture diagnostics. The [Infrastructure preflight](../../docs/dashboards.md#infrastructure-preflight)
+  lists the external scrape and probe jobs that make the Infrastructure tab visible.
 
-The dashboards use Grafana's v2 schema. The operator guide owns the exact Grafana-version,
-import-path, datasource, and OTLP-to-Prometheus naming contracts; read
-[docs/dashboards.md](../../docs/dashboards.md) before importing them.
+## Generate and preview
 
-Both dashboards are generated from `gen/build.py` and `gen/dashboards.py`. Edit the generator, not
-the JSON. From the repository root, run `just gen-dashboards`. It rebuilds both dashboards
-and then the alert rules, which resolve each panel by title.
+Edit the layout in [gen/dashboards.py](gen/dashboards.py) and panels in [gen/tabs](gen/tabs).
+Run `just gen-dashboards` from the repository root to regenerate both JSON files and the
+alert rules that resolve panels by title.
 
-For a focused preview of one dashboard or tab:
+Use the dashboard key and tab title together for a focused preview. Both dashboards have
+an Aperture tab. From the repository root, preview the usage panels with the following command.
 
 ```sh
-uv run --locked python gen/build.py --dashboard tailnet --tab "Network & Flows" --out /tmp/tailnet-network.json
+uv run --locked python deploy/grafana/gen/build.py --dashboard tailnet --tab Aperture --out /tmp/tailnet-aperture.json
 ```
 
 ## Publishing and importing
 
-This repository publishes dashboard changes through `.github/workflows/grafana-sync.yml` into the
-Grafana GitSync source. Do not push repository-owned dashboards directly with `gcx`; an API push is
-an out-of-band edit that leaves the repository and Grafana disagreeing.
-
-For your own deployment, follow the supported import paths in the
-[operator guide](../../docs/dashboards.md#importing). Repository publication remains different:
+This repository publishes both dashboards through `.github/workflows/grafana-sync.yml` into
+the Grafana GitSync source. Direct API pushes with `gcx` can be overwritten at the next sync.
+Use the workflow to publish repository changes.
 
 ```sh
 gh workflow run grafana-sync.yml
 ```
 
-The operator guide also owns datasource-variable and normalized-query-name details, avoiding a
-second near-verbatim contract in this generator-oriented README.
+For your own deployment, follow the [import instructions](../../docs/dashboards.md#importing).
