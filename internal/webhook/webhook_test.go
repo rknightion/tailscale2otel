@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"go.opentelemetry.io/otel/codes"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
@@ -638,7 +639,7 @@ func webhookSpanNames(spans []sdktrace.ReadOnlySpan) []string {
 }
 
 // TestWebhookHandle_EmitsSpan verifies that a configured tracer yields one
-// server span named "webhook.receive" per request, regardless of outcome.
+// server span named "POST /webhook" per request, regardless of outcome.
 // An unsigned body is rejected — that's fine, the span still emits.
 func TestWebhookHandle_EmitsSpan(t *testing.T) {
 	sr := tracetest.NewSpanRecorder()
@@ -655,9 +656,10 @@ func TestWebhookHandle_EmitsSpan(t *testing.T) {
 	s.handle(rw, req)
 
 	spans := sr.Ended()
-	if len(spans) == 0 || spans[len(spans)-1].Name() != "webhook.receive" {
-		t.Fatalf("got %v, want a span named webhook.receive", webhookSpanNames(spans))
+	if len(spans) != 1 || spans[0].Name() != "POST /webhook" {
+		t.Fatalf("got %v, want one POST /webhook span", webhookSpanNames(spans))
 	}
+	assertWebhookSpan(t, spans[0], rw.Code)
 }
 
 // TestWebhookHandle_RequestDurationCarriesExemplar is the #367 acceptance test
@@ -753,7 +755,7 @@ func TestHandler_InflightNetsToZeroAfterCompletion(t *testing.T) {
 }
 
 // TestWebhookHandle_EmitsSpanOnReject verifies that the span is emitted and
-// marked Error when signature verification fails.
+// records signature rejection as a 401 with an unset server span status.
 func TestWebhookHandle_EmitsSpanOnReject(t *testing.T) {
 	sr := tracetest.NewSpanRecorder()
 	tp := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(sr))
@@ -769,9 +771,10 @@ func TestWebhookHandle_EmitsSpanOnReject(t *testing.T) {
 	}
 
 	spans := sr.Ended()
-	if len(spans) == 0 || spans[len(spans)-1].Name() != "webhook.receive" {
-		t.Fatalf("got %v, want a span named webhook.receive", webhookSpanNames(spans))
+	if len(spans) != 1 || spans[0].Name() != "POST /webhook" {
+		t.Fatalf("got %v, want one POST /webhook span", webhookSpanNames(spans))
 	}
+	assertWebhookSpan(t, spans[0], resp.StatusCode)
 }
 
 func TestEventStore_NilIsNoOp(t *testing.T) {
@@ -867,5 +870,20 @@ func TestEventStore_LongMessageIsTruncated(t *testing.T) {
 	}
 	if len(got.Details) >= len(huge) {
 		t.Errorf("stored details len = %d, want less than the original %d", len(got.Details), len(huge))
+	}
+}
+
+func assertWebhookSpan(t *testing.T, span sdktrace.ReadOnlySpan, status int) {
+	t.Helper()
+	attrs := make(map[string]any)
+	for _, attr := range span.Attributes() {
+		attrs[string(attr.Key)] = attr.Value.AsInterface()
+	}
+	if attrs["http.request.method"] != "POST" || attrs["http.route"] != "/webhook" ||
+		attrs["tailscale2otel.receiver"] != "webhook" || attrs["http.response.status_code"] != int64(status) {
+		t.Fatalf("HTTP attributes do not describe the response %d: %v", status, attrs)
+	}
+	if span.Status().Code != codes.Unset || attrs["error.type"] != nil {
+		t.Errorf("server rejection has error status or type: %v %v", span.Status(), attrs["error.type"])
 	}
 }

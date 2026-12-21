@@ -294,14 +294,14 @@ func TestProcessPerConnectionLog(t *testing.T) {
 	if lr.Attrs[semconv.SourceAddress] != "100.64.0.1" {
 		t.Fatalf("source.address = %q, want 100.64.0.1", lr.Attrs[semconv.SourceAddress])
 	}
-	if lr.Attrs[semconv.SourcePort] != "443" {
-		t.Fatalf("source.port = %q, want 443", lr.Attrs[semconv.SourcePort])
+	if lr.Attrs[semconv.SourcePort] != int64(443) {
+		t.Fatalf("source.port = %v, want integer 443", lr.Attrs[semconv.SourcePort])
 	}
 	if lr.Attrs[semconv.DestinationAddress] != "100.64.0.2" {
 		t.Fatalf("destination.address = %q, want 100.64.0.2", lr.Attrs[semconv.DestinationAddress])
 	}
-	if lr.Attrs[semconv.DestinationPort] != "51820" {
-		t.Fatalf("destination.port = %q, want 51820", lr.Attrs[semconv.DestinationPort])
+	if lr.Attrs[semconv.DestinationPort] != int64(51820) {
+		t.Fatalf("destination.port = %v, want integer 51820", lr.Attrs[semconv.DestinationPort])
 	}
 	if lr.Attrs[semconv.NetworkTransport] != "tcp" {
 		t.Fatalf("network.transport = %q, want tcp", lr.Attrs[semconv.NetworkTransport])
