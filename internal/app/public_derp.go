@@ -187,13 +187,15 @@ func (p *publicInventory) refresh(ctx context.Context, client *http.Client, stor
 	if category != "" {
 		return category
 	}
+	// The public map has no publication time. Date changes at the successful
+	// read, before comparison and checkpoint I/O, like the freshness gauge.
+	now := time.Now().UTC()
 	events := p.regions.compare(next)
 	data, err := json.Marshal(next)
 	if err != nil || len(data) > maxDERPBody {
 		return "state_size"
 	}
 	key := collector.PublicDERPCheckpointPrefix + base64.RawURLEncoding.EncodeToString(data)
-	now := time.Now().UTC()
 	var deletes []string
 	if p.key != "" && p.key != key {
 		deletes = []string{p.key}
@@ -214,6 +216,7 @@ func (p *publicInventory) refresh(ctx context.Context, client *http.Client, stor
 	index := next.nameIndex()
 	p.index.Store(&index)
 	for _, event := range events {
+		event.Timestamp = now
 		e.LogEvent(event)
 	}
 	return ""
