@@ -21,7 +21,7 @@ const (
 	comparableMetric = "tailscale.devices.public_address.comparable"
 )
 
-// Serialise the fake's call accounting while exercising the real worker pool.
+// Protect the fake's call accounting while exercising the real worker pool.
 type addressSource struct {
 	*fakeAPI
 	mu sync.Mutex

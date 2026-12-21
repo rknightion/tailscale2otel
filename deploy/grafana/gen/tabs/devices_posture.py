@@ -424,6 +424,8 @@ def tab_devices_posture(scope):
         ),
     ]
 
+    changes = "increase(tailscale_devices_public_address_changes_total[$__rate_interval])"
+    comparable = lot("tailscale_devices_public_address_comparable_ratio", WIN_SLOW)
     addresses = [
         (
             panel(
@@ -431,13 +433,9 @@ def tab_devices_posture(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "increase(tailscale_devices_public_address_changes_total[$__rate_interval])",
-                        legend="Changes {{tailscale_tailnet}} {{tailscale2otel_provider}}",
-                    ),
-                    prom_t(
-                        lot("tailscale_devices_public_address_comparable_ratio", WIN_SLOW),
-                        refid="B",
-                        legend="Comparable {{tailscale_tailnet}} {{tailscale2otel_provider}}",
+                        f'label_replace({changes}, "measure", "Changes", "", "") or '
+                        f'label_replace({comparable}, "measure", "Comparable", "", "")',
+                        legend="{{measure}} {{tailscale_tailnet}} {{tailscale2otel_provider}}",
                     ),
                 ],
                 unit="short",

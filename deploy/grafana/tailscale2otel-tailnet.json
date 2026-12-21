@@ -7527,32 +7527,10 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "increase(tailscale_devices_public_address_changes_total{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval])",
+                        "expr": "label_replace(increase(tailscale_devices_public_address_changes_total{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]), \"measure\", \"Changes\", \"\", \"\") or label_replace(last_over_time(tailscale_devices_public_address_comparable_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]), \"measure\", \"Comparable\", \"\", \"\")",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "Changes {{tailscale_tailnet}} {{tailscale2otel_provider}}",
-                        "format": "time_series"
-                      }
-                    }
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "B",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "version": "v0",
-                      "group": "",
-                      "datasource": {
-                        "name": "${ds_prometheus}"
-                      },
-                      "spec": {
-                        "expr": "last_over_time(tailscale_devices_public_address_comparable_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h])",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "Comparable {{tailscale_tailnet}} {{tailscale2otel_provider}}",
+                        "legendFormat": "{{measure}} {{tailscale_tailnet}} {{tailscale2otel_provider}}",
                         "format": "time_series"
                       }
                     }
