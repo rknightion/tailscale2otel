@@ -914,6 +914,7 @@ _SENTINEL_ORDER = [
     "has_peerstatus",
     "has_public_address_comparisons",
     "has_aperture",
+    "has_aperture_receiver",
 ]
 
 # --- scopes (#526) ----------------------------------------------------------

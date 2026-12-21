@@ -131,6 +131,10 @@ Non-mechanisable invariants to preserve:
   self-contained (no CDN/external assets) for air-gapped tailnets.
 - Lab Kubernetes uses the tailnet-proxied context; do not probe AWS SSO routinely (direct EKS
   context only for explicit ServiceAccount impersonation or RBAC proofs).
+- When the lab needs a new `:main` image before the hourly check, wait for successful main CI
+  and edge publication. In the authorised lab infrastructure checkout, run
+  `gh workflow run tailscale2otel.yml --ref main`. Verify the chart revision and both running
+  image digests. A successful workflow can leave the old build in place.
 
 ## Repo-specific tracking and review
 

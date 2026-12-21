@@ -149,6 +149,8 @@ def tab_health_ingestion(scope):
     # each tab's rows gate on their own declaration (probed live, #526).
     sentinel("has_selfobs", "tailscale2otel_series_active", scope)
     sentinel("has_webhook", "tailscale_webhook_events_total", scope)
+    # The receiver publishes zero in flight even before the first delivery.
+    sentinel("has_aperture_receiver", "tailscale_aperture_inflight", scope)
     sentinel("has_recv_dur", "tailscale_stream_request_duration_seconds_count", scope)
     sentinel("has_ingest", "tailscale2otel_ingest_records_total", scope)
     # Moved from tabs/events.py (#526 decision 9, final piece): gates "Audit pipeline
@@ -729,6 +731,87 @@ def tab_health_ingestion(scope):
             7,
         ),
     ]
+    latency_axis = [
+        {
+            "matcher": {"id": "byRegexp", "options": ".+ latency$"},
+            "properties": [
+                {"id": "unit", "value": "s"},
+                {"id": "custom.axisPlacement", "value": "right"},
+            ],
+        }
+    ]
+    aperture = [
+        (
+            panel(
+                "Aperture deliveries/s",
+                "timeseries",
+                [
+                    named_series(
+                        {
+                            "accepted": f"sum(rate(tailscale_aperture_requests_total[{RI}]))",
+                            "replays": f"sum(rate(tailscale_aperture_duplicates_total[{RI}]))",
+                        }
+                    ),
+                    prom_t(
+                        f"sum by (reason) (rate(tailscale_aperture_rejected_total[{RI}]))",
+                        legend="rejected {{reason}}",
+                    ),
+                ],
+                unit="cps",
+                custom=ts_custom(),
+                options=ts_opts(placement="right"),
+                desc="POST /aperture-events counts unique completions as accepted. Replays "
+                "are suppressed and rejections are grouped by reason. Select All tailnets "
+                "for these process-wide totals. Rates need at least two samples.",
+                late_slot=5,
+            ),
+            10,
+            7,
+        ),
+        (
+            panel(
+                "Aperture in-flight requests & latency",
+                "timeseries",
+                [
+                    prom_t("sum(tailscale_aperture_inflight)", legend="in flight"),
+                    latency_series(
+                        lambda q: hq(q, "tailscale_aperture_request_duration_seconds"), " latency"
+                    ),
+                ],
+                unit="short",
+                custom=ts_custom(),
+                options=ts_opts(placement="right"),
+                overrides=latency_axis,
+                desc="Requests in progress across receivers (left) and handling time in "
+                "seconds (right). An idle receiver reports zero in flight. Latency "
+                "percentiles need completed requests in the rate window.",
+                late_slot=6,
+            ),
+            9,
+            7,
+        ),
+        (
+            panel(
+                "Time since last Aperture completion",
+                "stat",
+                [
+                    prom_t(
+                        "clamp_min(time() - max(tailscale_aperture_last_received_timestamp_seconds), 0)",
+                        instant=True,
+                    )
+                ],
+                unit="s",
+                options=stat_opts(),
+                novalue="No unique receipt seen",
+                desc="Time since any reporting receiver last accepted a unique completion. "
+                "Replays and rejections do not refresh it. A receiver restart clears its "
+                "receipt time until the next acceptance.",
+                late_slot=7,
+            ),
+            5,
+            7,
+        ),
+    ]
     # --- receiver-level health (both stream and webhook receivers), moved
     # from tabs/events.py.
     #
@@ -762,19 +845,11 @@ def tab_health_ingestion(scope):
                 unit="short",
                 custom=ts_custom(),
                 options=ts_opts(placement="right"),
-                overrides=[
-                    {
-                        "matcher": {"id": "byRegexp", "options": "p(50|95|99) latency"},
-                        "properties": [
-                            {"id": "unit", "value": "s"},
-                            {"id": "custom.axisPlacement", "value": "right"},
-                        ],
-                    }
-                ],
+                overrides=latency_axis,
                 desc="Requests currently being handled by the stream/webhook receivers (left "
                 "axis) — a sustained non-zero value means the receiver is backed up. "
-                "Stream (HEC) receiver request-handling latency quantiles ride the right "
-                "axis (s); webhook has no equivalent latency histogram.",
+                "Stream (HEC) handling latency is on the right axis (s). See Receiver "
+                "loss detail for webhook latency.",
             ),
             12,
             7,
@@ -898,6 +973,7 @@ def tab_health_ingestion(scope):
                         "sum by (source) ("
                         f'label_replace(rate(tailscale_stream_rejected_total[{RI}]), "source", "stream", "", "") or '
                         f'label_replace(rate(tailscale_webhook_rejected_total[{RI}]), "source", "webhook", "", "") or '
+                        f'label_replace(rate(tailscale_aperture_rejected_total[{RI}]), "source", "aperture", "", "") or '
                         f'label_replace(rate(tailscale2otel_objectstore_skipped_total[{RI}]), "source", "objectstore", "", "")'
                         ")",
                         legend="rejected {{source}}",
@@ -919,10 +995,10 @@ def tab_health_ingestion(scope):
                     }
                 ],
                 desc="Records accepted across every ingestion path, by source and signal, beside "
-                "rejections and skips from every path on the same axis (left, cps). A source "
-                "missing from the rejected series is a source that has never rejected "
-                "anything, not one failing silently — the receivers are independently "
-                "optional. Object-store contributes its skipped-object count, which includes "
+                "rejections and skips on the same axis (left, cps). The aperture/completion "
+                "series and aperture bytes count unique accepted deliveries. Missing rejection "
+                "data can also mean a receiver is idle or disabled. Object-store contributes "
+                "its skipped-object count, which includes "
                 "per-cycle budget skips as well as faults. Decoded payload bytes accepted, "
                 "by source, ride the right axis (Bps).",
             ),
@@ -1365,6 +1441,7 @@ def tab_health_ingestion(scope):
         row("Per-entity subrequest fan-out", subreq, collapse=True),
         row("Stream ingestion", stream, present="has_stream"),
         row("Webhook ingestion", webhook, present="has_webhook"),
+        row("Aperture webhook - POST /aperture-events", aperture, present="has_aperture_receiver"),
         row("Receiver health", receiver, present="has_recv_dur"),
         # Collapsed: opened once receiver health or volume points at loss.
         row("Receiver loss detail", recvloss, collapse=True),

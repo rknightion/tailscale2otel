@@ -8315,12 +8315,304 @@
           }
         }
       },
+      "panel-10005": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10005,
+          "title": "Aperture deliveries/s",
+          "description": "POST /aperture-events counts unique completions as accepted. Replays are suppressed and rejections are grouped by reason. Select All tailnets for these process-wide totals. Rates need at least two samples.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(sum(rate(tailscale_aperture_requests_total{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval])), \"dashboard_series\", \"accepted\", \"\", \"\") or label_replace(sum(rate(tailscale_aperture_duplicates_total{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval])), \"dashboard_series\", \"replays\", \"\", \"\")",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "{{dashboard_series}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "B",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "sum by (reason) (rate(tailscale_aperture_rejected_total{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "rejected {{reason}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "right",
+                  "showLegend": true,
+                  "calcs": []
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                },
+                "annotations": {
+                  "lines": {
+                    "width": 0
+                  },
+                  "regions": {
+                    "opacity": 0
+                  }
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "cps",
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 1,
+                    "fillOpacity": 15,
+                    "showPoints": "never",
+                    "gradientMode": "opacity",
+                    "axisPlacement": "auto"
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-10006": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10006,
+          "title": "Aperture in-flight requests & latency",
+          "description": "Requests in progress across receivers (left) and handling time in seconds (right). An idle receiver reports zero in flight. Latency percentiles need completed requests in the rate window.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "sum(tailscale_aperture_inflight{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"})",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "in flight",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "B",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(histogram_quantile(0.5, sum by (le) (rate(tailscale_aperture_request_duration_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))), \"dashboard_series\", \"p50\", \"\", \"\") or label_replace(histogram_quantile(0.95, sum by (le) (rate(tailscale_aperture_request_duration_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))), \"dashboard_series\", \"p95\", \"\", \"\") or label_replace(histogram_quantile(0.99, sum by (le) (rate(tailscale_aperture_request_duration_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))), \"dashboard_series\", \"p99\", \"\", \"\")",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "{{dashboard_series}} latency",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "right",
+                  "showLegend": true,
+                  "calcs": []
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                },
+                "annotations": {
+                  "lines": {
+                    "width": 0
+                  },
+                  "regions": {
+                    "opacity": 0
+                  }
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 1,
+                    "fillOpacity": 15,
+                    "showPoints": "never",
+                    "gradientMode": "opacity",
+                    "axisPlacement": "auto"
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": ".+ latency$"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "s"
+                      },
+                      {
+                        "id": "custom.axisPlacement",
+                        "value": "right"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-10007": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10007,
+          "title": "Time since last Aperture completion",
+          "description": "Time since any reporting receiver last accepted a unique completion. Replays and rejections do not refresh it. A receiver restart clears its receipt time until the next acceptance.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "clamp_min(time() - max(tailscale_aperture_last_received_timestamp_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}), 0)",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "colorMode": "none",
+                "graphMode": "none",
+                "textMode": "auto",
+                "justifyMode": "auto"
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "s",
+                  "noValue": "No unique receipt seen"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
       "panel-83": {
         "kind": "Panel",
         "spec": {
           "id": 83,
           "title": "Receiver in-flight & latency (stream)",
-          "description": "Requests currently being handled by the stream/webhook receivers (left axis) \u2014 a sustained non-zero value means the receiver is backed up. Stream (HEC) receiver request-handling latency quantiles ride the right axis (s); webhook has no equivalent latency histogram.",
+          "description": "Requests currently being handled by the stream/webhook receivers (left axis) \u2014 a sustained non-zero value means the receiver is backed up. Stream (HEC) handling latency is on the right axis (s). See Receiver loss detail for webhook latency.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -8483,7 +8775,7 @@
                   {
                     "matcher": {
                       "id": "byRegexp",
-                      "options": "p(50|95|99) latency"
+                      "options": ".+ latency$"
                     },
                     "properties": [
                       {
@@ -8905,7 +9197,7 @@
         "spec": {
           "id": 88,
           "title": "Ingest records/s & rejections/s & bytes/s by source",
-          "description": "Records accepted across every ingestion path, by source and signal, beside rejections and skips from every path on the same axis (left, cps). A source missing from the rejected series is a source that has never rejected anything, not one failing silently \u2014 the receivers are independently optional. Object-store contributes its skipped-object count, which includes per-cycle budget skips as well as faults. Decoded payload bytes accepted, by source, ride the right axis (Bps).",
+          "description": "Records accepted across every ingestion path, by source and signal, beside rejections and skips on the same axis (left, cps). The aperture/completion series and aperture bytes count unique accepted deliveries. Missing rejection data can also mean a receiver is idle or disabled. Object-store contributes its skipped-object count, which includes per-cycle budget skips as well as faults. Decoded payload bytes accepted, by source, ride the right axis (Bps).",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -8946,7 +9238,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "sum by (source) (label_replace(rate(tailscale_stream_rejected_total{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]), \"source\", \"stream\", \"\", \"\") or label_replace(rate(tailscale_webhook_rejected_total{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]), \"source\", \"webhook\", \"\", \"\") or label_replace(rate(tailscale2otel_objectstore_skipped_total{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]), \"source\", \"objectstore\", \"\", \"\"))",
+                        "expr": "sum by (source) (label_replace(rate(tailscale_stream_rejected_total{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]), \"source\", \"stream\", \"\", \"\") or label_replace(rate(tailscale_webhook_rejected_total{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]), \"source\", \"webhook\", \"\", \"\") or label_replace(rate(tailscale_aperture_rejected_total{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]), \"source\", \"aperture\", \"\", \"\") or label_replace(rate(tailscale2otel_objectstore_skipped_total{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]), \"source\", \"objectstore\", \"\", \"\"))",
                         "instant": false,
                         "range": true,
                         "legendFormat": "rejected {{source}}",
@@ -19206,6 +19498,76 @@
                               {
                                 "kind": "RowsLayoutRow",
                                 "spec": {
+                                  "title": "Aperture webhook - POST /aperture-events",
+                                  "collapse": false,
+                                  "layout": {
+                                    "kind": "GridLayout",
+                                    "spec": {
+                                      "items": [
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 0,
+                                            "y": 0,
+                                            "width": 10,
+                                            "height": 7,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-10005"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 10,
+                                            "y": 0,
+                                            "width": 9,
+                                            "height": 7,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-10006"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 19,
+                                            "y": 0,
+                                            "width": 5,
+                                            "height": 7,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-10007"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "conditionalRendering": {
+                                    "kind": "ConditionalRenderingGroup",
+                                    "spec": {
+                                      "visibility": "show",
+                                      "condition": "and",
+                                      "items": [
+                                        {
+                                          "kind": "ConditionalRenderingVariable",
+                                          "spec": {
+                                            "variable": "has_aperture_receiver",
+                                            "operator": "matches",
+                                            "value": ".+"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "RowsLayoutRow",
+                                "spec": {
                                   "title": "Receiver health",
                                   "collapse": false,
                                   "layout": {
@@ -19918,6 +20280,38 @@
                                 "spec": {
                                   "query": "label_values(tailscale2otel_ingest_records_total{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}, __name__)",
                                   "refId": "has_ingest"
+                                }
+                              },
+                              "current": {
+                                "text": "",
+                                "value": ""
+                              },
+                              "options": [],
+                              "multi": false,
+                              "includeAll": false,
+                              "allowCustomValue": false,
+                              "refresh": "onDashboardLoad",
+                              "regex": "",
+                              "skipUrlSync": true,
+                              "sort": "disabled"
+                            }
+                          },
+                          {
+                            "kind": "QueryVariable",
+                            "spec": {
+                              "name": "has_aperture_receiver",
+                              "label": "has_aperture_receiver",
+                              "hide": "hideVariable",
+                              "query": {
+                                "kind": "DataQuery",
+                                "version": "v0",
+                                "group": "",
+                                "datasource": {
+                                  "name": "${ds_prometheus}"
+                                },
+                                "spec": {
+                                  "query": "label_values(tailscale_aperture_inflight{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}, __name__)",
+                                  "refId": "has_aperture_receiver"
                                 }
                               },
                               "current": {

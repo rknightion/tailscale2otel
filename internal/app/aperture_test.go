@@ -23,6 +23,8 @@ import (
 
 func TestApertureCompletion(t *testing.T) {
 	cfg := config.Default()
+	// Business accounting remains available without receiver diagnostics.
+	cfg.SelfObservability.Enabled = false
 	cfg.Admin.Enabled = true
 	cfg.Admin.LandingPage = false
 	cfg.Admin.Auth.Token = "synthetic-admin"
@@ -119,23 +121,110 @@ func TestApertureCompletion(t *testing.T) {
 
 const apertureDelivery = `{"metadata":{"stage":"post_complete","events":["entire_request"],"request_id":"synthetic"},"estimated_cost":{"dollars":1}}`
 
-func TestApertureStandby(t *testing.T) {
+func TestApertureIngestion(t *testing.T) {
 	cfg := config.Default()
 	cfg.Admin.Enabled = true
 	cfg.Admin.LandingPage = false
-	cfg.Coordination.Mode = "kubernetes"
 	cfg.Aperture.Enabled = true
 	cfg.Aperture.Token = "synthetic-hook"
 	rec := telemetrytest.New()
 	a := &App{cfg: cfg, procEmitter: rec.Emitter()}
 	handler := a.buildAdminServer().Handler
-	r := httptest.NewRequest("POST", "/aperture-events", strings.NewReader(apertureDelivery))
-	r.Header.Set("Authorization", "Bearer synthetic-hook")
-	w := httptest.NewRecorder()
-	handler.ServeHTTP(w, r)
-	if w.Code != 503 || len(rec.LogRecords()) != 0 || len(rec.MetricNames()) != 0 {
-		t.Fatalf("standby returned %d, emitted %d logs and %d metrics, want 503 and no telemetry",
-			w.Code, len(rec.LogRecords()), len(rec.MetricNames()))
+	send := func(method, auth, body string, want int) {
+		t.Helper()
+		r := httptest.NewRequest(method, "/aperture-events", strings.NewReader(body))
+		r.Header.Set("Authorization", auth)
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Fatalf("HTTP %d, want %d", w.Code, want)
+		}
+	}
+	check := func(name string, want float64, attrs map[string]string) {
+		t.Helper()
+		pts := rec.MetricPoints(name)
+		if len(pts) != 1 || pts[0].Value != want || !maps.Equal(pts[0].Attrs, attrs) {
+			t.Errorf("%s = %+v, want %v with labels %v", name, pts, want, attrs)
+		}
+	}
+	const auth = "Bearer synthetic-hook"
+	check("tailscale.aperture.inflight", 0, nil)
+	send("GET", auth, "", 405)
+	send("POST", "Bearer private-token", apertureDelivery, 401)
+	send("POST", auth, strings.Repeat(" ", 65537), 413)
+	send("POST", auth, "private-malformed", 400)
+	want := map[string]float64{"method": 1, "unauthorized": 1, "too_large": 1, "invalid_body": 1}
+	got := map[string]float64{}
+	for _, p := range rec.MetricPoints("tailscale.aperture.rejected") {
+		if len(p.Attrs) != 1 {
+			t.Fatalf("unexpected rejection labels %v", p.Attrs)
+		}
+		got[p.Attrs["reason"]] = p.Value
+	}
+	if !maps.Equal(got, want) || len(rec.LogRecords()) != 0 {
+		t.Errorf("unexpected rejection diagnostics %v", got)
+	}
+	for _, name := range []string{"tailscale2otel.ingest.records", "tailscale2otel.ingest.size", "tailscale.aperture.last_received_timestamp", "tailscale.aperture.requests"} {
+		if len(rec.MetricPoints(name)) != 0 {
+			t.Errorf("rejection emitted %s", name)
+		}
+	}
+	send("POST", auth, apertureDelivery, 204)
+	send("POST", auth, apertureDelivery+" ", 204)
+	check("tailscale2otel.ingest.records", 1, map[string]string{"source": "aperture", "signal": "completion"})
+	check("tailscale2otel.ingest.size", float64(len(apertureDelivery)), map[string]string{"source": "aperture"})
+	check("tailscale.aperture.duplicates", 1, nil)
+	check("tailscale.aperture.inflight", 0, nil)
+	if pts := rec.MetricPoints("tailscale.aperture.request.duration"); len(pts) != 1 || pts[0].Count != 6 || len(pts[0].Attrs) != 0 {
+		t.Errorf("request durations = %+v, want six observations", pts)
+	}
+	logs := rec.LogRecords()
+	if len(logs) != 1 {
+		t.Fatalf("want one unique completion, got %d", len(logs))
+	}
+	check("tailscale.aperture.last_received_timestamp", float64(logs[0].Timestamp.Unix()), nil)
+	if len(rec.MetricPoints("tailscale2otel.ingest.event.age")) != 0 {
+		t.Fatal("receipt time is not an upstream event time")
+	}
+	telemetrytest.AssertCatalogAttrs(t, rec, aperture.Catalog(), aperture.LogCatalog())
+}
+
+func TestApertureStandby(t *testing.T) {
+	for _, enabled := range []bool{false, true} {
+		cfg := config.Default()
+		cfg.SelfObservability.Enabled = enabled
+		cfg.Admin.Enabled = true
+		cfg.Admin.LandingPage = false
+		cfg.Coordination.Mode = "kubernetes"
+		cfg.Aperture.Enabled = true
+		cfg.Aperture.Token = "synthetic-hook"
+		rec := telemetrytest.New()
+		a := &App{cfg: cfg, procEmitter: rec.Emitter()}
+		handler := a.buildAdminServer().Handler
+		r := httptest.NewRequest("POST", "/aperture-events", strings.NewReader(apertureDelivery))
+		r.Header.Set("Authorization", "Bearer synthetic-hook")
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		if w.Code != 503 || len(rec.LogRecords()) != 0 {
+			t.Fatalf("standby returned %d and emitted %d logs, want 503 and no logs", w.Code, len(rec.LogRecords()))
+		}
+		if !enabled {
+			if names := rec.MetricNames(); len(names) != 0 {
+				t.Fatalf("diagnostics disabled, unexpected metrics %v", names)
+			}
+			continue
+		}
+		pts := rec.MetricPoints("tailscale.aperture.rejected")
+		if len(pts) != 1 || pts[0].Value != 1 || !maps.Equal(pts[0].Attrs, map[string]string{"reason": "inactive"}) {
+			t.Errorf("standby rejection = %v, want one inactive rejection", pts)
+		}
+		for _, name := range rec.MetricNames() {
+			switch name {
+			case "tailscale.aperture.inflight", "tailscale.aperture.rejected", "tailscale.aperture.request.duration":
+			default:
+				t.Errorf("unexpected accounting on standby: %s", name)
+			}
+		}
 	}
 }
 

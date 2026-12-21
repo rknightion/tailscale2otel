@@ -21,6 +21,7 @@ var allIngestSources = []string{
 	semconv.IngestSourcePoll,
 	semconv.IngestSourceStream,
 	semconv.IngestSourceWebhook,
+	semconv.IngestSourceAperture,
 	semconv.IngestSourceObjectStore,
 }
 

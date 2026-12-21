@@ -48,7 +48,7 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 
 | surface | signals | visualized | alertable | recorded | drives a variable |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| operational | 288 | 287 | 69 | 11 | 51 |
+| operational | 293 | 292 | 69 | 11 | 52 |
 | self_obs | 109 | 109 | 44 | 9 | 10 |
 
 ## Operational signals
@@ -103,7 +103,12 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale.acl.validation.test_failures` | metric | `tailscale_acl_validation_test_failures_ratio` | visualized |  |
 | `tailscale.acl.validation.warnings` | metric | `tailscale_acl_validation_warnings_ratio` | visualized |  |
 | `tailscale.acl.wildcard_rules` | metric | `tailscale_acl_wildcard_rules_ratio` | visualized |  |
+| `tailscale.aperture.duplicates` | metric | `tailscale_aperture_duplicates_total` | visualized |  |
 | `tailscale.aperture.estimated_cost` | metric | `tailscale_aperture_estimated_cost_total` | visualized |  |
+| `tailscale.aperture.inflight` | metric | `tailscale_aperture_inflight` | visualized, drives_a_variable |  |
+| `tailscale.aperture.last_received_timestamp` | metric | `tailscale_aperture_last_received_timestamp_seconds` | visualized |  |
+| `tailscale.aperture.rejected` | metric | `tailscale_aperture_rejected_total` | visualized |  |
+| `tailscale.aperture.request.duration` | metric | `tailscale_aperture_request_duration_seconds` | visualized |  |
 | `tailscale.aperture.requests` | metric | `tailscale_aperture_requests_total` | visualized, drives_a_variable |  |
 | `tailscale.aperture.tokens` | metric | `tailscale_aperture_tokens_total` | visualized |  |
 | `tailscale.config.audit.changes` | metric | `tailscale_config_audit_changes_total` | visualized, alertable, drives_a_variable |  |

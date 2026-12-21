@@ -184,12 +184,8 @@ const (
 	MetricIngressWALExpiredEntries     = "tailscale2otel.ingress_wal.expired.entries"
 )
 
-// Ingestion-volume self-observability metric names. Emitted (via an app-built
-// closure) at each ingestion-path boundary so an operator can attribute log/DPM
-// cost to poll vs stream vs webhook and to flow vs audit. Note the per-path
-// receivers also emit domain counters (tailscale.stream.records,
-// tailscale.webhook.events); these tailscale2otel.* counters are the unified,
-// cross-path cost view.
+// Ingestion-volume self-observability metrics compare accepted records by
+// source and signal, alongside receiver counters such as tailscale.aperture.requests.
 const (
 	MetricIngestRecords = "tailscale2otel.ingest.records"
 	// MetricIngestBytes is named ".ingest.size" (not ".ingest.bytes") so the "By"
@@ -678,18 +674,14 @@ var (
 	}
 )
 
-// Ingestion-volume descriptors. ingest.records counts records accepted at each
-// ingestion-path boundary (post intra-source overlap de-dup for poll; as-received
-// for stream/webhook/objectstore). ingest.bytes is the decompressed/decoded
-// payload size and is emitted for stream, webhook, and objectstore only (poll has
-// no wire body to measure); objectstore's figure is the decompressed object size,
-// not the compressed bytes it actually read off the bucket (#450).
+// Ingestion-volume descriptors. Aperture counts records and bytes only for
+// unique admitted completions. Poll has no wire body to measure.
 var (
 	DocIngestRecords = metricdoc.Metric{
 		Name:        MetricIngestRecords,
 		Unit:        semconv.UnitRecords,
 		Instrument:  metricdoc.Counter,
-		Description: "Records accepted per ingestion path and signal type. `source`=poll|stream|webhook|objectstore, `signal`=flow|audit|webhook. The unified cross-path ingestion-volume view (the per-path receivers also expose domain counters).",
+		Description: "Records accepted per ingestion path and signal type. `source`=poll|stream|webhook|objectstore|aperture, `signal`=flow|audit|webhook|k8s_audit|completion. Aperture counts each admitted completion once per replay window. The unified cross-path ingestion-volume view (the per-path receivers also expose domain counters).",
 		Attributes:  []string{semconv.AttrIngestSource, semconv.AttrIngestSignal},
 		Group:       GroupSelfObs,
 	}
@@ -697,7 +689,7 @@ var (
 		Name:        MetricIngestBytes,
 		Unit:        semconv.UnitBytes,
 		Instrument:  metricdoc.Counter,
-		Description: "Decompressed/decoded payload bytes received per ingestion path, by `source`=stream|webhook|objectstore; the poll path has no wire body to measure and emits none. For objectstore this is the decompressed object size (matching stream/webhook's meaning), NOT the compressed bytes actually read from the bucket — see tailscale2otel.objectstore.bytes for that. Note: ingress bytes do not directly drive Grafana Cloud cost — see export.datapoints/export.log_records for that.",
+		Description: "Decompressed/decoded payload bytes received per ingestion path, by `source`=stream|webhook|objectstore|aperture. Aperture counts the JSON body of each unique accepted completion. The poll path emits no byte count. For objectstore this is the decompressed object size (matching stream/webhook's meaning), NOT the compressed bytes actually read from the bucket — see tailscale2otel.objectstore.bytes for that. Note: ingress bytes do not directly drive Grafana Cloud cost — see export.datapoints/export.log_records for that.",
 		Attributes:  []string{semconv.AttrIngestSource},
 		Group:       GroupSelfObs,
 	}

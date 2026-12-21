@@ -207,18 +207,21 @@ class DenseAnnotationLegibilityTest(unittest.TestCase):
             for e in health.values()
             if e["spec"]["vizConfig"]["group"] == "annolist"
         ]
-        peers = {
+        reserved = {
             "Peers by last observed protocol": 2,
             "Hybrid share of known protocols": 3,
             "Known protocol coverage": 4,
+            "Aperture deliveries/s": 5,
+            "Aperture in-flight requests & latency": 6,
+            "Time since last Aperture completion": 7,
         }
-        for title, slot in peers.items():
+        for title, slot in reserved.items():
             ids = [e["spec"]["id"] for e in health.values() if e["spec"]["title"] == title]
             self.assertEqual(ids, [BUILD.builder.LATE_ID_BASE + slot])
         rest = [
             e["spec"]["id"]
             for e in health.values()
-            if e["spec"]["vizConfig"]["group"] != "annolist" and e["spec"]["title"] not in peers
+            if e["spec"]["vizConfig"]["group"] != "annolist" and e["spec"]["title"] not in reserved
         ]
         self.assertEqual(late, [BUILD.builder.LATE_ID_BASE + 1])
         self.assertEqual(sorted(rest), list(range(1, len(rest) + 1)))

@@ -3,6 +3,8 @@ import json
 import unittest
 from pathlib import Path
 
+from test_query_budget import _collect_leaf_tabs, _refs
+
 ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -85,6 +87,83 @@ class IngestFreshnessArtifactsTest(unittest.TestCase):
             rule = all_rules[uid]
             self.assertTrue(rule["paused"])
             self.assertIn(metric, rules.rule_expr(rule))
+
+
+class ApertureIngestionTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        doc = dashboard.build(dashboard.dashboards.HEALTH)
+        cls.tab = next(
+            t["spec"] for t in _collect_leaf_tabs(doc) if t["spec"]["title"] == "Ingestion"
+        )
+        cls.rows = cls.tab["layout"]["spec"]["rows"]
+        cls.panels = doc["spec"]["elements"]
+
+    def queries(self, row):
+        return [
+            q["spec"]["query"]["spec"]
+            for name in _refs(row)
+            for q in self.panels[name]["spec"]["data"]["spec"]["queries"]
+        ]
+
+    def test_aperture_receiver_visible_before_first_delivery(self):
+        matching = [r for r in self.rows if "POST /aperture-events" in r["spec"]["title"]]
+        self.assertEqual(len(matching), 1)
+        row = matching[0]
+        self.assertFalse(row["spec"]["collapse"])
+        group = row["spec"]["conditionalRendering"]["spec"]
+        self.assertEqual(group["visibility"], "show")
+        self.assertEqual(len(group["items"]), 1)
+        gate = group["items"][0]["spec"]
+        self.assertEqual((gate["operator"], gate["value"]), ("matches", ".+"))
+        sentinel = next(
+            v["spec"] for v in self.tab["variables"] if v["spec"]["name"] == gate["variable"]
+        )
+        # Zero in flight is still present. No HEC, HMAC or successful POST is required.
+        self.assertEqual(
+            sentinel["query"]["spec"]["query"],
+            'label_values(tailscale_aperture_inflight{tailscale_tailnet=~"$tailnet", '
+            'tailscale2otel_provider=~"$provider"}, __name__)',
+        )
+        queries = self.queries(row)
+        expressions = " ".join(q["expr"] for q in queries)
+        for metric in (
+            "requests_total",
+            "duplicates_total",
+            "rejected_total",
+            "inflight",
+            "request_duration_seconds_bucket",
+            "last_received_timestamp_seconds",
+        ):
+            self.assertIn(
+                f'tailscale_aperture_{metric}{{tailscale_tailnet=~"$tailnet"', expressions
+            )
+        self.assertIn("sum by (reason)", expressions)
+        self.assertIn("rejected {{reason}}", [q["legendFormat"] for q in queries])
+        self.assertNotIn("vector(0)", expressions)
+        age = next(q for q in queries if "last_received_timestamp_seconds" in q["expr"])
+        self.assertTrue(age["instant"])
+        self.assertIn("time() - max(", age["expr"])
+        age_stat = next(
+            self.panels[name]["spec"]["vizConfig"]["spec"]
+            for name in _refs(row)
+            if self.panels[name]["spec"]["vizConfig"]["group"] == "stat"
+        )
+        self.assertEqual(age_stat["fieldConfig"]["defaults"]["noValue"], "No unique receipt seen")
+
+    def test_cross_source_volume_includes_aperture_losses(self):
+        row = next(r for r in self.rows if r["spec"]["title"] == "Ingestion volume")
+        queries = {q["legendFormat"]: q["expr"] for q in self.queries(row)}
+        accepted = queries["accepted {{source}}/{{signal}}"]
+        self.assertIn("sum by (source, signal) (rate(tailscale2otel_ingest_records_total", accepted)
+        self.assertIn(
+            "sum by (source) (rate(tailscale2otel_ingest_size_bytes_total",
+            queries["bytes {{source}}"],
+        )
+        rejected = queries["rejected {{source}}"]
+        self.assertIn("rate(tailscale_aperture_rejected_total", rejected)
+        self.assertIn('"source", "aperture"', rejected)
+        self.assertNotIn("duplicates_total", rejected)
 
 
 class CapacityPanelSeparationTest(unittest.TestCase):
