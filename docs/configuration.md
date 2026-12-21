@@ -1546,6 +1546,14 @@ and underlying storage or backups may retain their bytes. Expiry is checked at r
 continuously. The default `ingress_wal.acknowledge_data_at_rest: false` leaves the advisory enabled;
 setting it to `true` only suppresses the advisory and does not change storage or retention.
 
+With tracing enabled, the WAL stores the local receiver trace ID, span ID and sampled bit
+in a 25-byte prefix. It stores no trace headers, trace state or baggage. The
+`ingress.replay` span starts a new trace and links to that receiver span, even after
+a restart. Replayed logs carry the replay span IDs. The first durable receipt wins
+when a sender retries a pending body. Trace delivery is independent of the WAL
+acknowledgement. Existing version 1 entries replay without links. Drain version 2
+entries before downgrading to an exporter that only reads version 1.
+
 Replay is at-least-once. A crash after applying an envelope and before the local completion commit
 can replay the whole body on restart, so exported data and the metrics and log records derived from
 it can be emitted twice. The in-memory apply progress and cross-source deduplication sets are rebuilt
