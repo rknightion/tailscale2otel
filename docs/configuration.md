@@ -1788,6 +1788,11 @@ Publish only the exact path over HTTPS to Aperture, for example through a privat
 reverse proxy to the loopback admin listener. Keep the admin UI private. Disable
 request body and authorisation header logging at the proxy.
 
+With `coordination.mode: kubernetes`, route the hook only to the active leader.
+The admin listener also runs on standbys. Authenticated deliveries return 503
+during standby, promotion or after leadership loss. Those deliveries do not
+count towards usage or reserve a request ID, so you can retry on the leader.
+
 In the [Aperture configuration](https://tailscale.com/docs/aperture/how-to/build-custom-webhook),
 add a named entry under `hooks` with the HTTPS `url` ending in `/aperture-events`
 and set `apikey` to the same token. Leave the default bearer authentication in place.

@@ -432,7 +432,7 @@ func (a *App) buildAdminServer() *http.Server {
 	mux := http.NewServeMux()
 	auth := a.newAdminAuthGate()
 	if a.cfg.Aperture.Enabled {
-		mux.Handle("/aperture-events", aperture.New(a.cfg.Aperture.Token.Reveal(), a.procEmitter))
+		mux.Handle("/aperture-events", aperture.New(a.cfg.Aperture.Token.Reveal(), a.procEmitter, a.admitAperture))
 	}
 	registerProbes(mux, a.readyz)
 	if a.cfg.Admin.LandingPage {
@@ -560,4 +560,25 @@ func (a *App) runAdmin(ctx context.Context) {
 		// apparently-healthy process #306 is about.
 		a.recordComponentStop(appcatalog.ComponentAdmin, err)
 	}
+}
+
+// admitAperture checks the active callback, since the leader status can
+// precede fencing. Only the final dedup and accounting run under the lock.
+func (a *App) admitAperture(account func()) bool {
+	if a.cfg.Coordination.Mode == "kubernetes" {
+		a.coordinationMu.RLock()
+		defer a.coordinationMu.RUnlock()
+		if a.apertureDone == nil {
+			return false
+		}
+		select {
+		case <-a.apertureDone:
+			return false
+		default:
+		}
+	}
+	if account != nil {
+		account()
+	}
+	return true
 }

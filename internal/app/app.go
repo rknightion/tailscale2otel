@@ -185,6 +185,7 @@ type App struct {
 	coordinationMu     sync.RWMutex
 	coordinationStatus coordination.Status
 	coordinationParent context.Context
+	apertureDone       <-chan struct{} // guarded by coordinationMu, nil until promotion succeeds
 	checkpointFatal    <-chan error
 }
 
@@ -927,6 +928,13 @@ func (a *App) runActive(ctx context.Context, startAdmin bool) error {
 			a.logger.Error("close flow stores", "error", err)
 		}
 	}()
+	// The admin mux is already serving in Kubernetes. Publish the fenced
+	// runtime only after checkpoint reload and initialisation have succeeded.
+	if a.cfg.Coordination.Mode == "kubernetes" && a.cfg.Aperture.Enabled {
+		a.coordinationMu.Lock()
+		a.apertureDone = ctx.Done()
+		a.coordinationMu.Unlock()
+	}
 	if startAdmin && a.adminSrv != nil {
 		go a.runAdmin(ctx) //nolint:gosec // G118 false positive: runAdmin's only context.Background is the bounded graceful-shutdown context
 	}
@@ -1121,6 +1129,10 @@ func (a *App) runActive(ctx context.Context, startAdmin bool) error {
 	}
 
 	<-ctx.Done()
+	// Join admitted Aperture accounting before flushing the process emitter.
+	a.coordinationMu.Lock()
+	a.apertureDone = nil
+	a.coordinationMu.Unlock()
 	// client-go cancels the leader callback context before invoking
 	// OnStoppedLeading. Emit the stepped-down transition here, while the OTLP
 	// pipeline is still alive, rather than after its final flush.

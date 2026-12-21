@@ -37,7 +37,9 @@ type estimate struct {
 }
 
 // New returns a process-wide receiver with its own bearer credential and replay window.
-func New(token string, emitter telemetry.Emitter) http.Handler {
+// admit(nil) checks availability. For a valid delivery admit runs the supplied
+// accounting function synchronously if still active, or returns false.
+func New(token string, emitter telemetry.Emitter, admit func(func()) bool) http.Handler {
 	seen := dedup.New(4096)
 	slots := make(chan struct{}, 16)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -49,6 +51,10 @@ func New(token string, emitter telemetry.Emitter) http.Handler {
 		if token == "" || len(r.Header.Values("Authorization")) != 1 ||
 			subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+token)) != 1 {
 			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		if !admit(nil) {
+			w.WriteHeader(http.StatusServiceUnavailable)
 			return
 		}
 		select {
@@ -73,8 +79,13 @@ func New(token string, emitter telemetry.Emitter) http.Handler {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
-		if seen.Add(event.Metadata.RequestID) {
-			event.emit(emitter, time.Now())
+		if !admit(func() {
+			if seen.Add(event.Metadata.RequestID) {
+				event.emit(emitter, time.Now())
+			}
+		}) {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
