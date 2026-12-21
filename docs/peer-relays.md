@@ -85,7 +85,53 @@ current before interpreting a missing time series as a discovery problem.
 [Tailscale PeerRelay addressing](https://tailscale.com/docs/kubernetes-operator/peer-relay#static-endpoints) ·
 [Prometheus staleness](https://prometheus.io/docs/prometheus/latest/querying/basics/#staleness)
 
-## Grafana queries
+## Use the Grafana dashboard
+
+For OTLP, open **Tailscale2OTel / Tailnet → Network & service telemetry → Node Metrics**
+and expand **PeerRelay replica coverage and traffic**. Select the Prometheus data source
+that receives the exporter metrics and the desired replica inventory.
+
+Publish a `peerrelay_expected_replica` gauge with value `1` for each desired replica.
+Build this inventory from your deployment configuration, such as the planned pod
+ordinals for `PeerRelay.spec.replicas`. Keep it independent of the current scrape targets.
+Send the complete inventory to the data source on each refresh. The following example
+uses the Prometheus exposition format.
+
+```text
+# TYPE peerrelay_expected_replica gauge
+peerrelay_expected_replica{peerrelay_group="example",tailscale_tailnet="example.net",tailscale2otel_provider="tailscale",tailscale_node="relay-0"} 1
+peerrelay_expected_replica{peerrelay_group="example",tailscale_tailnet="example.net",tailscale2otel_provider="tailscale",tailscale_node="relay-1"} 1
+```
+
+Use a stable `peerrelay_group` for the replica set. Match `tailscale_tailnet` and
+`tailscale2otel_provider` to the exported labels, and match each `tailscale_node` to its
+configured target alias. Use one authoritative exporter per tailnet and provider in the selected
+data scope. Give each replica a unique alias within that scope. Keep the exporter and inventory
+series visible under the same dashboard filters.
+
+The row uses a 180-second freshness window for the inventory, target health and the
+node-metrics collector's last completed run. Keep the collector, export and inventory refresh
+cadences within that budget and leave `self_observability.enabled` on. If the inventory is
+unavailable, the row has no replica counts. If only collection is stale, the desired count
+remains visible and observed and healthy read **Unknown**.
+
+- **Expected** counts the desired aliases. **Observed** counts those with a single fresh
+  scrape result and includes failed scrapes. **Healthy** counts successful scrapes.
+- **Missing** means a desired alias has no fresh health sample while the collector is current.
+  **Down** means a fresh scrape failed. **Duplicate** means multiple fresh scrape series use
+  the same alias. A duplicate contributes only to the expected count.
+- Compare **Observed forwarded bytes/s** with the scrape state to identify an idle replica.
+  A measured zero means idle traffic. A healthy replica without enough counter samples has
+  no rate.
+- **Share of observed traffic** compares only measurable traffic from healthy expected
+  replicas within each relay group. A lone measured replica can account for 100%. A group
+  has no share values when its measured total is zero.
+
+Keep the Grafana Prometheus data source scrape interval aligned with the metric export
+cadence so `$__rate_interval` includes enough counter samples. For native ServiceMonitor
+scrapes, use the Prometheus queries below.
+
+## PromQL examples
 
 Use a data source scoped to one cluster and one scrape owner. For the Prometheus example, verify
 that your active targets carry `ts_proxy_type`, `ts_proxy_parent_name` and a stable `pod` label.
@@ -173,23 +219,3 @@ forwarding drop counter nor a capacity denominator. An uneven distribution or a 
 `connecting` count warrants investigation. Quantifying saturation requires independent resource
 or network measurements such as CPU throttling or socket drops.
 [Tailscale drop counters](https://tailscale.com/docs/reference/tailscale-client-metrics#dropped-packets)
-
-## Assessment and dashboard work
-
-The [synthetic scrape fixture](https://github.com/rknightion/tailscale2otel/blob/main/internal/collector/nodemetrics/peerrelay_test.go)
-exercises two HTTP targets through `node_metrics`. It checks a 900-to-100 byte increment over
-the same interval, an idle relay that stays healthy, an HTTP failure that reports zero health,
-a failed discovery refresh that retains targets, and a successful refresh that omits an expected
-replica. It covers exporter observations. Kubernetes reconciliation, ingestion and dashboard
-rendering need their own deployment or integration checks.
-
-Extend the existing [Node Metrics dashboard section](https://github.com/rknightion/tailscale2otel/blob/main/deploy/grafana/gen/tabs/nodemetrics.py)
-with expected, observed and healthy replicas alongside per-replica traffic share. Keep the panel
-queries scoped to one scrape owner. Use a Grafana v2 row for the relay panels, showing unknown
-coverage when inventory or source freshness is unavailable. Deliver it through the repository's
-Grafana GitSync. Defer exporter Kubernetes discovery while ServiceMonitor and reachable static
-URLs meet the operator's needs. If neither is viable for a deployment with changing pod addresses,
-start with read-only namespace-scoped Services, EndpointSlices and Pods. Add cluster-scoped
-read-only PeerRelay access only if that component also reads the desired inventory. Use
-`get`, `list` and `watch` for the discovery resources.
-[Grafana dashboard schema v2](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/dashboard/#use-the-v2-schema)

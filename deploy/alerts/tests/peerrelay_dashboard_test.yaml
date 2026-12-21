@@ -1,0 +1,326 @@
+{
+  "rule_files": [],
+  "evaluation_interval": "1m",
+  "tests": [
+    {
+      "name": "PeerRelay replica coverage and traffic",
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "tailscale2otel_scrape_last_timestamp_seconds{instance=\"primary\",job=\"exporter\",tailscale2otel_provider=\"tailscale\",tailscale_collector=\"nodemetrics\",tailscale_tailnet=\"fixture\"}",
+          "values": "0+60x4"
+        },
+        {
+          "series": "tailscale2otel_scrape_last_timestamp_seconds{instance=\"primary\",job=\"exporter\",tailscale2otel_provider=\"headscale\",tailscale_collector=\"nodemetrics\",tailscale_tailnet=\"fixture\"}",
+          "values": "0x4"
+        },
+        {
+          "series": "tailscale2otel_scrape_last_timestamp_seconds{instance=\"primary\",job=\"exporter\",tailscale2otel_provider=\"tailscale\",tailscale_collector=\"nodemetrics\",tailscale_tailnet=\"other-fixture\"}",
+          "values": "0+60x4"
+        },
+        {
+          "series": "peerrelay_expected_replica{peerrelay_group=\"edge\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-a\",tailscale_tailnet=\"fixture\"}",
+          "values": "1x4"
+        },
+        {
+          "series": "peerrelay_expected_replica{peerrelay_group=\"edge\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-b\",tailscale_tailnet=\"fixture\"}",
+          "values": "1x4"
+        },
+        {
+          "series": "peerrelay_expected_replica{peerrelay_group=\"edge\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-c\",tailscale_tailnet=\"fixture\"}",
+          "values": "1x4"
+        },
+        {
+          "series": "peerrelay_expected_replica{peerrelay_group=\"edge\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-d\",tailscale_tailnet=\"fixture\"}",
+          "values": "1x4"
+        },
+        {
+          "series": "peerrelay_expected_replica{peerrelay_group=\"edge\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-e\",tailscale_tailnet=\"fixture\"}",
+          "values": "1x4"
+        },
+        {
+          "series": "peerrelay_expected_replica{peerrelay_group=\"edge\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-f\",tailscale_tailnet=\"fixture\"}",
+          "values": "1x4"
+        },
+        {
+          "series": "peerrelay_expected_replica{peerrelay_group=\"edge\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-g\",tailscale_tailnet=\"fixture\"}",
+          "values": "1x4"
+        },
+        {
+          "series": "peerrelay_expected_replica{instance=\"inventory-standby\",peerrelay_group=\"edge\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-a\",tailscale_tailnet=\"fixture\"}",
+          "values": "1x4"
+        },
+        {
+          "series": "peerrelay_expected_replica{peerrelay_group=\"idle\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-idle\",tailscale_tailnet=\"fixture\"}",
+          "values": "1x4"
+        },
+        {
+          "series": "peerrelay_expected_replica{peerrelay_group=\"empty\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-none\",tailscale_tailnet=\"fixture\"}",
+          "values": "1x4"
+        },
+        {
+          "series": "peerrelay_expected_replica{peerrelay_group=\"expired\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-expired\",tailscale_tailnet=\"fixture\"}",
+          "values": "1 _ _ _ _"
+        },
+        {
+          "series": "peerrelay_expected_replica{peerrelay_group=\"stalled\",tailscale2otel_provider=\"headscale\",tailscale_node=\"relay-a\",tailscale_tailnet=\"fixture\"}",
+          "values": "1x4"
+        },
+        {
+          "series": "peerrelay_expected_replica{peerrelay_group=\"other-group\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-a\",tailscale_tailnet=\"other-fixture\"}",
+          "values": "1x4"
+        },
+        {
+          "series": "tailscale_node_up_ratio{instance=\"primary\",job=\"exporter\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-a\",tailscale_tailnet=\"fixture\"}",
+          "values": "1x4"
+        },
+        {
+          "series": "tailscale_node_up_ratio{instance=\"primary\",job=\"exporter\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-b\",tailscale_tailnet=\"fixture\"}",
+          "values": "1x4"
+        },
+        {
+          "series": "tailscale_node_up_ratio{instance=\"primary\",job=\"exporter\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-c\",tailscale_tailnet=\"fixture\"}",
+          "values": "0x4"
+        },
+        {
+          "series": "tailscale_node_up_ratio{instance=\"primary\",job=\"exporter\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-d\",tailscale_tailnet=\"fixture\"}",
+          "values": "1 _ _ _ _"
+        },
+        {
+          "series": "tailscale_node_up_ratio{instance=\"primary\",job=\"exporter\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-e\",tailscale_tailnet=\"fixture\"}",
+          "values": "1x4"
+        },
+        {
+          "series": "tailscale_node_up_ratio{instance=\"primary\",job=\"exporter\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-f\",tailscale_tailnet=\"fixture\"}",
+          "values": "1x4"
+        },
+        {
+          "series": "tailscale_node_up_ratio{instance=\"duplicate\",job=\"exporter\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-f\",tailscale_tailnet=\"fixture\"}",
+          "values": "0x4"
+        },
+        {
+          "series": "tailscale_node_up_ratio{instance=\"primary\",job=\"exporter\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-g\",tailscale_tailnet=\"fixture\"}",
+          "values": "1x4"
+        },
+        {
+          "series": "tailscale_node_up_ratio{instance=\"primary\",job=\"exporter\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-idle\",tailscale_tailnet=\"fixture\"}",
+          "values": "1x4"
+        },
+        {
+          "series": "tailscale_node_up_ratio{instance=\"primary\",job=\"exporter\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-expired\",tailscale_tailnet=\"fixture\"}",
+          "values": "1x4"
+        },
+        {
+          "series": "tailscale_node_up_ratio{instance=\"primary\",job=\"exporter\",tailscale2otel_provider=\"headscale\",tailscale_node=\"relay-a\",tailscale_tailnet=\"fixture\"}",
+          "values": "1x4"
+        },
+        {
+          "series": "tailscale_node_up_ratio{instance=\"primary\",job=\"exporter\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-a\",tailscale_tailnet=\"other-fixture\"}",
+          "values": "1x4"
+        },
+        {
+          "series": "tailscale_node_peer_relay_io_bytes_total{instance=\"primary\",job=\"exporter\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-a\",tailscale_peer_relay_transport_in=\"udp4\",tailscale_peer_relay_transport_out=\"udp4\",tailscale_tailnet=\"fixture\"}",
+          "values": "0+1800x4"
+        },
+        {
+          "series": "tailscale_node_peer_relay_io_bytes_total{instance=\"primary\",job=\"exporter\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-a\",tailscale_peer_relay_transport_in=\"udp6\",tailscale_peer_relay_transport_out=\"udp4\",tailscale_tailnet=\"fixture\"}",
+          "values": "0+3600x4"
+        },
+        {
+          "series": "tailscale_node_peer_relay_io_bytes_total{instance=\"old-exporter\",job=\"exporter\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-a\",tailscale_peer_relay_transport_in=\"udp4\",tailscale_peer_relay_transport_out=\"udp4\",tailscale_tailnet=\"fixture\"}",
+          "values": "0+60000x4"
+        },
+        {
+          "series": "tailscale_node_peer_relay_io_bytes_total{instance=\"primary\",job=\"exporter\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-b\",tailscale_peer_relay_transport_in=\"udp4\",tailscale_peer_relay_transport_out=\"udp4\",tailscale_tailnet=\"fixture\"}",
+          "values": "0+600x4"
+        },
+        {
+          "series": "tailscale_node_peer_relay_io_bytes_total{instance=\"primary\",job=\"exporter\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-c\",tailscale_peer_relay_transport_in=\"udp4\",tailscale_peer_relay_transport_out=\"udp4\",tailscale_tailnet=\"fixture\"}",
+          "values": "0+60000x4"
+        },
+        {
+          "series": "tailscale_node_peer_relay_io_bytes_total{instance=\"primary\",job=\"exporter\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-d\",tailscale_peer_relay_transport_in=\"udp4\",tailscale_peer_relay_transport_out=\"udp4\",tailscale_tailnet=\"fixture\"}",
+          "values": "0+60000x4"
+        },
+        {
+          "series": "tailscale_node_peer_relay_io_bytes_total{instance=\"primary\",job=\"exporter\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-e\",tailscale_peer_relay_transport_in=\"udp4\",tailscale_peer_relay_transport_out=\"udp4\",tailscale_tailnet=\"fixture\"}",
+          "values": "0x4"
+        },
+        {
+          "series": "tailscale_node_peer_relay_io_bytes_total{instance=\"primary\",job=\"exporter\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-f\",tailscale_peer_relay_transport_in=\"udp4\",tailscale_peer_relay_transport_out=\"udp4\",tailscale_tailnet=\"fixture\"}",
+          "values": "0+60000x4"
+        },
+        {
+          "series": "tailscale_node_peer_relay_io_bytes_total{instance=\"duplicate\",job=\"exporter\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-f\",tailscale_peer_relay_transport_in=\"udp4\",tailscale_peer_relay_transport_out=\"udp4\",tailscale_tailnet=\"fixture\"}",
+          "values": "0+60000x4"
+        },
+        {
+          "series": "tailscale_node_peer_relay_io_bytes_total{instance=\"primary\",job=\"exporter\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-idle\",tailscale_peer_relay_transport_in=\"udp4\",tailscale_peer_relay_transport_out=\"udp4\",tailscale_tailnet=\"fixture\"}",
+          "values": "0x4"
+        },
+        {
+          "series": "tailscale_node_peer_relay_io_bytes_total{instance=\"primary\",job=\"exporter\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-expired\",tailscale_peer_relay_transport_in=\"udp4\",tailscale_peer_relay_transport_out=\"udp4\",tailscale_tailnet=\"fixture\"}",
+          "values": "0+60000x4"
+        },
+        {
+          "series": "tailscale_node_peer_relay_io_bytes_total{instance=\"primary\",job=\"exporter\",tailscale2otel_provider=\"headscale\",tailscale_node=\"relay-a\",tailscale_peer_relay_transport_in=\"udp4\",tailscale_peer_relay_transport_out=\"udp4\",tailscale_tailnet=\"fixture\"}",
+          "values": "0+60000x4"
+        },
+        {
+          "series": "tailscale_node_peer_relay_io_bytes_total{instance=\"primary\",job=\"exporter\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-a\",tailscale_peer_relay_transport_in=\"udp4\",tailscale_peer_relay_transport_out=\"udp4\",tailscale_tailnet=\"other-fixture\"}",
+          "values": "0+60000x4"
+        },
+        {
+          "series": "up{instance=\"native\",pod=\"relay-g\",ts_proxy_parent_name=\"edge\",ts_proxy_type=\"peerrelay\"}",
+          "values": "1x4"
+        },
+        {
+          "series": "tailscaled_peer_relay_forwarded_bytes_total{instance=\"native\",pod=\"relay-g\",ts_proxy_parent_name=\"edge\",ts_proxy_type=\"peerrelay\"}",
+          "values": "0+60000x4"
+        },
+        {
+          "series": "tailscaled_peer_relay_forwarded_bytes_total{instance=\"primary\",job=\"exporter\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-g\",tailscale_tailnet=\"fixture\"}",
+          "values": "0+60000x4"
+        }
+      ],
+      "promql_expr_test": [
+        {
+          "expr": "label_replace(count by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group) ((max by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group, tailscale_node) ((peerrelay_expected_replica{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"} and (time() - timestamp(peerrelay_expected_replica{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"}) < 180)) == 1))), \"peerrelay_coverage\", \"Expected\", \"__name__\", \".*\") or label_replace(count by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group) ((((max by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group, tailscale_node) ((peerrelay_expected_replica{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"} and (time() - timestamp(peerrelay_expected_replica{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"}) < 180)) == 1)) and on (tailscale_tailnet, tailscale2otel_provider) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_collector=\"nodemetrics\"} < 180)) and on (tailscale_tailnet, tailscale2otel_provider, tailscale_node) ((tailscale_node_up_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"} and (time() - timestamp(tailscale_node_up_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}) < 180)) unless on (tailscale_tailnet, tailscale2otel_provider, tailscale_node) (count by (tailscale_tailnet, tailscale2otel_provider, tailscale_node) ((tailscale_node_up_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"} and (time() - timestamp(tailscale_node_up_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}) < 180))) > 1)))) or (count by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group) (((max by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group, tailscale_node) ((peerrelay_expected_replica{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"} and (time() - timestamp(peerrelay_expected_replica{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"}) < 180)) == 1)) and on (tailscale_tailnet, tailscale2otel_provider) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_collector=\"nodemetrics\"} < 180))) * 0) or (count by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group) ((max by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group, tailscale_node) ((peerrelay_expected_replica{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"} and (time() - timestamp(peerrelay_expected_replica{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"}) < 180)) == 1)) unless on (tailscale_tailnet, tailscale2otel_provider) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_collector=\"nodemetrics\"} < 180)) * 0 - 1), \"peerrelay_coverage\", \"Observed\", \"__name__\", \".*\") or label_replace(count by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group) ((((max by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group, tailscale_node) ((peerrelay_expected_replica{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"} and (time() - timestamp(peerrelay_expected_replica{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"}) < 180)) == 1)) and on (tailscale_tailnet, tailscale2otel_provider) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_collector=\"nodemetrics\"} < 180)) and on (tailscale_tailnet, tailscale2otel_provider, tailscale_node) (((tailscale_node_up_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"} and (time() - timestamp(tailscale_node_up_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}) < 180)) unless on (tailscale_tailnet, tailscale2otel_provider, tailscale_node) (count by (tailscale_tailnet, tailscale2otel_provider, tailscale_node) ((tailscale_node_up_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"} and (time() - timestamp(tailscale_node_up_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}) < 180))) > 1)) == 1))) or (count by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group) (((max by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group, tailscale_node) ((peerrelay_expected_replica{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"} and (time() - timestamp(peerrelay_expected_replica{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"}) < 180)) == 1)) and on (tailscale_tailnet, tailscale2otel_provider) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_collector=\"nodemetrics\"} < 180))) * 0) or (count by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group) ((max by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group, tailscale_node) ((peerrelay_expected_replica{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"} and (time() - timestamp(peerrelay_expected_replica{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"}) < 180)) == 1)) unless on (tailscale_tailnet, tailscale2otel_provider) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_collector=\"nodemetrics\"} < 180)) * 0 - 1), \"peerrelay_coverage\", \"Healthy\", \"__name__\", \".*\")",
+          "eval_time": "4m",
+          "exp_samples": [
+            {
+              "labels": "{peerrelay_coverage=\"Expected\",peerrelay_group=\"edge\",tailscale2otel_provider=\"tailscale\",tailscale_tailnet=\"fixture\"}",
+              "value": 7
+            },
+            {
+              "labels": "{peerrelay_coverage=\"Expected\",peerrelay_group=\"idle\",tailscale2otel_provider=\"tailscale\",tailscale_tailnet=\"fixture\"}",
+              "value": 1
+            },
+            {
+              "labels": "{peerrelay_coverage=\"Expected\",peerrelay_group=\"empty\",tailscale2otel_provider=\"tailscale\",tailscale_tailnet=\"fixture\"}",
+              "value": 1
+            },
+            {
+              "labels": "{peerrelay_coverage=\"Expected\",peerrelay_group=\"stalled\",tailscale2otel_provider=\"headscale\",tailscale_tailnet=\"fixture\"}",
+              "value": 1
+            },
+            {
+              "labels": "{peerrelay_coverage=\"Observed\",peerrelay_group=\"edge\",tailscale2otel_provider=\"tailscale\",tailscale_tailnet=\"fixture\"}",
+              "value": 5
+            },
+            {
+              "labels": "{peerrelay_coverage=\"Observed\",peerrelay_group=\"idle\",tailscale2otel_provider=\"tailscale\",tailscale_tailnet=\"fixture\"}",
+              "value": 1
+            },
+            {
+              "labels": "{peerrelay_coverage=\"Observed\",peerrelay_group=\"empty\",tailscale2otel_provider=\"tailscale\",tailscale_tailnet=\"fixture\"}",
+              "value": 0
+            },
+            {
+              "labels": "{peerrelay_coverage=\"Observed\",peerrelay_group=\"stalled\",tailscale2otel_provider=\"headscale\",tailscale_tailnet=\"fixture\"}",
+              "value": -1
+            },
+            {
+              "labels": "{peerrelay_coverage=\"Healthy\",peerrelay_group=\"edge\",tailscale2otel_provider=\"tailscale\",tailscale_tailnet=\"fixture\"}",
+              "value": 4
+            },
+            {
+              "labels": "{peerrelay_coverage=\"Healthy\",peerrelay_group=\"idle\",tailscale2otel_provider=\"tailscale\",tailscale_tailnet=\"fixture\"}",
+              "value": 1
+            },
+            {
+              "labels": "{peerrelay_coverage=\"Healthy\",peerrelay_group=\"empty\",tailscale2otel_provider=\"tailscale\",tailscale_tailnet=\"fixture\"}",
+              "value": 0
+            },
+            {
+              "labels": "{peerrelay_coverage=\"Healthy\",peerrelay_group=\"stalled\",tailscale2otel_provider=\"headscale\",tailscale_tailnet=\"fixture\"}",
+              "value": -1
+            }
+          ]
+        },
+        {
+          "expr": "(((max by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group, tailscale_node) ((peerrelay_expected_replica{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"} and (time() - timestamp(peerrelay_expected_replica{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"}) < 180)) == 1)) and on (tailscale_tailnet, tailscale2otel_provider) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_collector=\"nodemetrics\"} < 180)) * on (tailscale_tailnet, tailscale2otel_provider, tailscale_node) group_left() max by (tailscale_tailnet, tailscale2otel_provider, tailscale_node) (((tailscale_node_up_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"} and (time() - timestamp(tailscale_node_up_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}) < 180)) unless on (tailscale_tailnet, tailscale2otel_provider, tailscale_node) (count by (tailscale_tailnet, tailscale2otel_provider, tailscale_node) ((tailscale_node_up_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"} and (time() - timestamp(tailscale_node_up_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}) < 180))) > 1)))) or ((((max by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group, tailscale_node) ((peerrelay_expected_replica{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"} and (time() - timestamp(peerrelay_expected_replica{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"}) < 180)) == 1)) and on (tailscale_tailnet, tailscale2otel_provider) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_collector=\"nodemetrics\"} < 180)) * 2) and on (tailscale_tailnet, tailscale2otel_provider, tailscale_node) (count by (tailscale_tailnet, tailscale2otel_provider, tailscale_node) ((tailscale_node_up_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"} and (time() - timestamp(tailscale_node_up_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}) < 180))) > 1)) or (((max by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group, tailscale_node) ((peerrelay_expected_replica{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"} and (time() - timestamp(peerrelay_expected_replica{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"}) < 180)) == 1)) and on (tailscale_tailnet, tailscale2otel_provider) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_collector=\"nodemetrics\"} < 180)) * -1)",
+          "eval_time": "4m",
+          "exp_samples": [
+            {
+              "labels": "{peerrelay_group=\"edge\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-a\",tailscale_tailnet=\"fixture\"}",
+              "value": 1
+            },
+            {
+              "labels": "{peerrelay_group=\"edge\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-b\",tailscale_tailnet=\"fixture\"}",
+              "value": 1
+            },
+            {
+              "labels": "{peerrelay_group=\"edge\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-c\",tailscale_tailnet=\"fixture\"}",
+              "value": 0
+            },
+            {
+              "labels": "{peerrelay_group=\"edge\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-d\",tailscale_tailnet=\"fixture\"}",
+              "value": -1
+            },
+            {
+              "labels": "{peerrelay_group=\"edge\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-e\",tailscale_tailnet=\"fixture\"}",
+              "value": 1
+            },
+            {
+              "labels": "{peerrelay_group=\"edge\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-f\",tailscale_tailnet=\"fixture\"}",
+              "value": 2
+            },
+            {
+              "labels": "{peerrelay_group=\"edge\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-g\",tailscale_tailnet=\"fixture\"}",
+              "value": 1
+            },
+            {
+              "labels": "{peerrelay_group=\"idle\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-idle\",tailscale_tailnet=\"fixture\"}",
+              "value": 1
+            },
+            {
+              "labels": "{peerrelay_group=\"empty\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-none\",tailscale_tailnet=\"fixture\"}",
+              "value": -1
+            }
+          ]
+        },
+        {
+          "expr": "(((max by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group, tailscale_node) ((peerrelay_expected_replica{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"} and (time() - timestamp(peerrelay_expected_replica{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"}) < 180)) == 1)) and on (tailscale_tailnet, tailscale2otel_provider) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_collector=\"nodemetrics\"} < 180)) * on (tailscale_tailnet, tailscale2otel_provider, tailscale_node) group_left() sum by (tailscale_tailnet, tailscale2otel_provider, tailscale_node) (rate(tailscale_node_peer_relay_io_bytes_total{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}[3m]) and ignoring (tailscale_peer_relay_transport_in, tailscale_peer_relay_transport_out) (((tailscale_node_up_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"} and (time() - timestamp(tailscale_node_up_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}) < 180)) unless on (tailscale_tailnet, tailscale2otel_provider, tailscale_node) (count by (tailscale_tailnet, tailscale2otel_provider, tailscale_node) ((tailscale_node_up_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"} and (time() - timestamp(tailscale_node_up_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}) < 180))) > 1)) == 1)))",
+          "eval_time": "4m",
+          "exp_samples": [
+            {
+              "labels": "{peerrelay_group=\"edge\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-a\",tailscale_tailnet=\"fixture\"}",
+              "value": 90
+            },
+            {
+              "labels": "{peerrelay_group=\"edge\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-b\",tailscale_tailnet=\"fixture\"}",
+              "value": 10
+            },
+            {
+              "labels": "{peerrelay_group=\"edge\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-e\",tailscale_tailnet=\"fixture\"}",
+              "value": 0
+            },
+            {
+              "labels": "{peerrelay_group=\"idle\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-idle\",tailscale_tailnet=\"fixture\"}",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "expr": "(((max by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group, tailscale_node) ((peerrelay_expected_replica{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"} and (time() - timestamp(peerrelay_expected_replica{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"}) < 180)) == 1)) and on (tailscale_tailnet, tailscale2otel_provider) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_collector=\"nodemetrics\"} < 180)) * on (tailscale_tailnet, tailscale2otel_provider, tailscale_node) group_left() sum by (tailscale_tailnet, tailscale2otel_provider, tailscale_node) (rate(tailscale_node_peer_relay_io_bytes_total{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}[3m]) and ignoring (tailscale_peer_relay_transport_in, tailscale_peer_relay_transport_out) (((tailscale_node_up_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"} and (time() - timestamp(tailscale_node_up_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}) < 180)) unless on (tailscale_tailnet, tailscale2otel_provider, tailscale_node) (count by (tailscale_tailnet, tailscale2otel_provider, tailscale_node) ((tailscale_node_up_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"} and (time() - timestamp(tailscale_node_up_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}) < 180))) > 1)) == 1))) / on (tailscale_tailnet, tailscale2otel_provider, peerrelay_group) group_left() (sum by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group) ((((max by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group, tailscale_node) ((peerrelay_expected_replica{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"} and (time() - timestamp(peerrelay_expected_replica{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"}) < 180)) == 1)) and on (tailscale_tailnet, tailscale2otel_provider) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_collector=\"nodemetrics\"} < 180)) * on (tailscale_tailnet, tailscale2otel_provider, tailscale_node) group_left() sum by (tailscale_tailnet, tailscale2otel_provider, tailscale_node) (rate(tailscale_node_peer_relay_io_bytes_total{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}[3m]) and ignoring (tailscale_peer_relay_transport_in, tailscale_peer_relay_transport_out) (((tailscale_node_up_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"} and (time() - timestamp(tailscale_node_up_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}) < 180)) unless on (tailscale_tailnet, tailscale2otel_provider, tailscale_node) (count by (tailscale_tailnet, tailscale2otel_provider, tailscale_node) ((tailscale_node_up_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"} and (time() - timestamp(tailscale_node_up_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\".*\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}) < 180))) > 1)) == 1)))) > 0)",
+          "eval_time": "4m",
+          "exp_samples": [
+            {
+              "labels": "{peerrelay_group=\"edge\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-a\",tailscale_tailnet=\"fixture\"}",
+              "value": 0.9
+            },
+            {
+              "labels": "{peerrelay_group=\"edge\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-b\",tailscale_tailnet=\"fixture\"}",
+              "value": 0.1
+            },
+            {
+              "labels": "{peerrelay_group=\"edge\",tailscale2otel_provider=\"tailscale\",tailscale_node=\"relay-e\",tailscale_tailnet=\"fixture\"}",
+              "value": 0
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
