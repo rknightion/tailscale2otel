@@ -348,7 +348,8 @@ def tab_tailnet_overview(scope):
             thresholds=thr([(None, "red"), (1, "green")]),
             options=stat_opts(color="background"),
             desc="Whether the exporter process feeding this dashboard is reporting alive. "
-            "Down means every panel here is stale, not that the tailnet is quiet.",
+            "Use Exporter health → Data pipeline → Collection to check for missing data. "
+            "Infrastructure shows independent scrapes and probes when configured.",
         ),
         panel(
             "Collectors OK (summary)",
@@ -423,6 +424,24 @@ def tab_tailnet_overview(scope):
             desc="Combined tailnet event rate — configuration-audit events and network "
             "flows. The audit line is broken down by action and origin in the row "
             "below.",
+        ),
+        panel(
+            "Aperture completions/min · all tailnets",
+            "timeseries",
+            [
+                prom_t(
+                    f"60 * sum(rate(tailscale_aperture_requests_total[{RI}]))",
+                    legend="completions/min",
+                )
+            ],
+            unit="short",
+            custom=ts_custom(),
+            options=ts_opts(),
+            novalue="No Aperture webhook samples",
+            desc="Accepted completions across the selected exporters. Open Aperture for "
+            "tokens, cost, model mix and gateway outcomes. Exporter health → Ingestion "
+            "shows webhook delivery and replay problems.",
+            late_slot=40,
         ),
         panel(
             "Devices online over time",
@@ -861,7 +880,7 @@ def tab_tailnet_overview(scope):
         autogrid_row("Exporter health", exporter),
         autogrid_row("Activity", activity),
         autogrid_row("Audit & event rates", rates),
-        autogrid_row("Capabilities", capabilities),
+        autogrid_row("Tailnet features & settings", capabilities),
         # gated, below the always-on stack
         autogrid_row("Exporter degradation detail", degraded, present="is_degraded"),
         row("MSP / multi-tailnet summary", msp, present="has_multitailnet"),

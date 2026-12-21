@@ -201,7 +201,11 @@ def _build_leaf(node, flat_rows=None, controls=()):
     """Build one leaf TabDef into a TabsLayoutTab (or, for a flat preview, append
     its rows to flat_rows with the tab title prefixed onto each row title)."""
     rows = node.build(builder.tab_scope(node.title))
-    scoped = tab_controls(node.title) + builder.registered_sentinels(builder.tab_scope(node.title))
+    # Aperture uses dashboard controls on Tailnet and tab controls on Health.
+    # Never shadow a shared selector with a second copy on the leaf.
+    inherited = {c["spec"]["name"] for c in controls}
+    scoped = [c for c in tab_controls(node.title) if c["spec"]["name"] not in inherited]
+    scoped += builder.registered_sentinels(builder.tab_scope(node.title))
     visible = list(controls) + scoped
     refs = []
 
@@ -223,11 +227,7 @@ def _build_leaf(node, flat_rows=None, controls=()):
         if isinstance(q, dict):
             # Dropdown option queries keep their explicit one-way dependencies
             # (host -> OS); adding all sibling filters creates a variable cycle.
-            scope_names = (
-                names
-                if v["spec"]["name"].startswith(("has_", "pii_"))
-                else {c["spec"]["name"] for c in controls}
-            )
+            scope_names = names if v["spec"]["name"].startswith(("has_", "pii_")) else inherited
             q["spec"]["query"] = scope_promql(q["spec"]["query"], scope_names - {v["spec"]["name"]})
     if flat_rows is not None:
         for r in rows:
@@ -332,13 +332,11 @@ def build(spec, flat=False, only=None, folder=None):
     for v in variables:
         q = v["spec"].get("query")
         if isinstance(q, dict):
-            # Tailnet/provider enumerate the selectable universe independently;
-            # mutually scoping their options would introduce a dependency cycle.
-            scope_names = (
-                names - {"tailnet", "provider"}
-                if v["spec"]["name"] in {"tailnet", "provider"}
-                else names - {v["spec"]["name"]}
-            )
+            # Enumerate options independently. A tailnet filter here would
+            # drop process collectors (Aperture and local peer status).
+            scope_names = names - {v["spec"]["name"]}
+            if v["spec"]["name"] in {"tailnet", "provider", "collector"}:
+                scope_names -= {"tailnet", "provider"}
             q["spec"]["query"] = scope_promql(q["spec"]["query"], scope_names)
     meta = {"name": spec.uid}
     if folder:

@@ -23,7 +23,7 @@ DNS = '{job="tailscale2otel-gateway-dns"}'
 HTTPS = '{job="tailscale2otel-gateway-https"}'
 PROBES = '{job=~"tailscale2otel-gateway-(dns|https)"}'
 
-REPLICA = "{{cluster}} {{namespace}} {{pod}} {{instance}}"
+REPLICA = "{{cluster}} {{namespace}} {{instance}}"
 GATEWAY = "{{cluster}} {{job}}"
 
 
@@ -55,7 +55,7 @@ def _status(slot, title, expr, legend, desc, mappings=UP_MAP):
             mappings=mappings,
             thresholds=thr([(None, "red"), (1, "green")]),
             options=stat_opts(text="value_and_name"),
-            novalue="No observation",
+            novalue="No recent scrape sample",
             desc=desc,
             late_slot=slot,
         ),
@@ -122,7 +122,7 @@ def tab_infrastructure(scope):
             53,
             "Sidecar health messages",
             f"tailscaled_health_messages{SIDECAR}",
-            "{{type}} " + REPLICA,
+            REPLICA,
             "short",
             "Number of active health messages reported by each sidecar. Check the affected sidecar for details.",
             width=12,
@@ -133,9 +133,8 @@ def tab_infrastructure(scope):
                 "stat",
                 [prom_t(f"tailscaled_home_derp_region_id{SIDECAR}", legend=REPLICA, instant=True)],
                 unit="none",
-                decimals=0,
                 options=stat_opts(text="value_and_name"),
-                novalue="No observation",
+                novalue="No sidecar region reported",
                 desc="Numeric ID of the preferred Tailscale relay region for each reporting sidecar.",
                 late_slot=54,
             ),
@@ -204,10 +203,9 @@ def tab_infrastructure(scope):
                     )
                 ],
                 unit="none",
-                decimals=0,
                 mappings=vmap({"0": {"text": "No response", "color": "text", "index": 0}}),
                 options=stat_opts(text="value_and_name"),
-                novalue="No observation",
+                novalue="No HTTPS probe response recorded",
                 desc="Highest current HTTP status code among collected HTTPS probes. Zero means the probe received no HTTP response.",
                 late_slot=61,
             ),

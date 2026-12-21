@@ -292,7 +292,26 @@ def _log_event():
             ("flow", "tailscale.network.flow"),
             ("posture", "tailscale.device.posture"),
             ("key expiring", "tailscale.key.expiring"),
-            ("webhook", "tailscale.webhook.*"),
+            ("webhook", "tailscale[.]webhook[.].+"),
+            (
+                "webhook configuration",
+                "tailscale[.](webhooks[.]snapshot|webhook_endpoints[.]event_mismatch)",
+            ),
+            (
+                "device changes",
+                "tailscale[.]device[.](change|key_expiring|tailnet_lock_error|attribute[.]expiring)",
+            ),
+            ("failing assertions", "tailscale[.]device[.]posture[.]failing_assertions"),
+            ("ACL policy", "tailscale[.]acl[.].+"),
+            ("invites", "tailscale[.](device_invite|user_invite[.].+)"),
+            ("credentials", "tailscale[.](key[.].+|keys[.]assignments[.]changed|oauth_app[.]info)"),
+            ("Kubernetes", "tailscale[.]k8s[.].+"),
+            ("PAM", "tailscale[.]pam[.].+"),
+            (
+                "configuration snapshots",
+                "tailscale[.](dns|settings|posture_integrations)[.]snapshot",
+            ),
+            ("log stream errors", "tailscale[.]logstream[.]error"),
         ],
         "All",
         ".+",
@@ -353,11 +372,8 @@ TAB_CONTROLS = {
     "Audit Trail": (_log_event,),
     # -- tailscale2otel-health ---------------------------------------------
     #
-    # The health dashboard keeps five controls at dashboard level. These three
-    # are read by exactly one of its tabs each, so they live there instead of
-    # widening that bar. Each arrived with a panel that #526 moved onto this
-    # dashboard from one where the variable was global — a query keeps its
-    # `$var` reference when it moves, and the variable does not follow it.
+    # Supply less common controls on the tabs that use them. Tailnet already
+    # declares provider and log_filter globally, so Aperture inherits both there.
     "Aperture": (_provider, _log_filter),
     "Ingestion": (_provider,),  # the audit-pipeline rows, ex-Events & Logs
     "Delivery": (_log_filter,),  # the SIEM delivery-error log panel

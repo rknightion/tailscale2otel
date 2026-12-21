@@ -401,8 +401,7 @@ def tab_policy_identity(scope):
                 novalue="No per-key scope series. Prerequisites: collectors.keys.enabled and "
                 "cardinality.per_entity.key. See " + CFG_DOC,
                 desc="Top-N keys by how many scopes they carry — the configuration view of scope "
-                "sprawl. Excludes the raw key ID; whether a given breadth is too much for "
-                "its purpose is a Security & Audit question.",
+                "sprawl. See Identity & Keys to review which grants may be too broad.",
             ),
             24,
             7,

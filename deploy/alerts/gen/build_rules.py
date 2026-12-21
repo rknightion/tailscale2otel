@@ -1793,7 +1793,7 @@ def groups():
             "Devices have tailnet-lock errors",
             "tailscale_tailnet_lock_errors_ratio > 0 — one or more devices have a non-empty tailnet-lock "
             "error (e.g. an unsigned node); a signing node must sign the affected keys. See the Tailnet "
-            "lock row on the Security & Audit tab.",
+            "lock row on Risk & ACL.",
             domain="security",
             paused=False,
             policy="optional",
@@ -1811,7 +1811,7 @@ def groups():
             "warning",
             "Configuration-audit event carried an error",
             "A tailscale.config.audit log was emitted at WARN (the change carried an error) in the last "
-            "10m. Inspect the Configuration audit row on the Security & Audit tab.",
+            "10m. Inspect the Configuration audit row on Audit Trail.",
             ds=LOKI,
             domain="security",
             paused=False,
@@ -2086,7 +2086,7 @@ def groups():
             "warning",
             "The tailnet policy has unrestricted (wide-open) rules",
             "sum(tailscale_acl_unrestricted_rules_ratio) > 0 — one or more ACL grants/rules are "
-            "unrestricted (e.g. * to *). Review the ACL hygiene row on the Security & Audit tab.",
+            "unrestricted (e.g. * to *). Review the ACL risk indicators on Risk & ACL.",
             domain="security",
             paused=False,
             policy="optional",
@@ -2155,7 +2155,7 @@ def groups():
             "warning",
             "A user role was changed",
             "An audit event changed a user's role (e.g. member -> admin/owner) — a privilege change worth "
-            "reviewing. Break down by actor on the Security & Audit tab.",
+            "reviewing. Break down by actor on Audit Trail.",
             domain="security",
             paused=True,
             policy="optional",
@@ -2216,7 +2216,7 @@ def groups():
             "A credential holds the unrestricted `all` scope",
             "A credential grants the `all` scope — unrestricted read AND write across the entire "
             "tailnet, including APIs Tailscale adds in future. This is the maximum blast radius a "
-            "credential can have. Review the credential scopes table on the Policy & Config tab and "
+            "credential can have. Review credential scopes on Identity & Credentials and "
             "scope it down; `all:read` is the least-privilege equivalent for a read-only integration.",
             domain="security",
             hygiene=True,

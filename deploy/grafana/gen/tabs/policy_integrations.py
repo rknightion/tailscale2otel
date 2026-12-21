@@ -688,9 +688,8 @@ def tab_policy_integrations(scope):
                 "so the age column beside it goes stale only when syncing stops entirely and "
                 "stays perfectly fresh through an integration that fails every single run. "
                 "The raw error text is deliberately never emitted as a label, so read the "
-                "provider's own console for what actually broke. Age is repeated here from "
-                "the Security & Audit staleness view so both halves of the pair are on one "
-                "row.",
+                "provider's own console for what actually broke. Compare the error flag "
+                "with the age of the last attempt on this row.",
             ),
             24,
             7,

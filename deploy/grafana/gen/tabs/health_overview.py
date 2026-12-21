@@ -88,7 +88,9 @@ def tab_health_overview(scope):
                 mappings=UP_MAP,
                 thresholds=thr([(None, "red"), (1, "green")]),
                 options=stat_opts(color="background"),
-                desc="Whether the process itself is reporting alive (tailscale2otel.up).",
+                desc="Whether the exporter is sending a heartbeat. Compare with Infrastructure "
+                "for independent scrapes and probes. For a missing feature, start with "
+                "Data pipeline → Collection → Capability & scope preflight.",
             ),
             4,
             5,

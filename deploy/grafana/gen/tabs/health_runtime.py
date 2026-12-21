@@ -617,7 +617,7 @@ def tab_health_runtime(scope):
                 options=ts_opts(),
                 overrides=[
                     {
-                        "matcher": {"id": "byRegexp", "options": "^success"},
+                        "matcher": {"id": "byRegexp", "options": "^success .*$"},
                         "properties": [
                             {"id": "unit", "value": "percentunit"},
                             {"id": "min", "value": 0},

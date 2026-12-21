@@ -132,8 +132,8 @@ def tab_policy_access(scope):
                 ],
                 unit="short",
                 options=bargauge_opts(),
-                desc="Auto-approver entries by kind (routes / exit node). Inventory only — "
-                "whether an auto-approver is too permissive is a Security & Audit question.",
+                desc="Auto-approver entries for routes and exit nodes. See Risk & ACL "
+                "to check for overly broad access.",
             ),
             12,
             5,

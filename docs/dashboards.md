@@ -104,7 +104,7 @@ targets at collection time.
 | `tailscale2otel-gateway-https` | Run an HTTPS probe. Also collect `probe_http_status_code` and `probe_ssl_earliest_cert_expiry` for response and certificate panels. |
 
 Keep `cluster`, `namespace` and `instance` consistent between each probe result and its `up`
-series. Keep `pod` on replica scrapes and `type`, `path` and `reason` on the relevant sidecar
+series. Keep a unique instance per replica and retain `path` and `reason` on the relevant sidecar
 series. External jobs are independent of the **Tailnet** selector. Clear **Instance / environment**
 filters if they select labels missing from external jobs.
 

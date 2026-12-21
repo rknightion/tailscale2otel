@@ -186,7 +186,8 @@ def series_specs(doc):
             if legend in by_name_unit:
                 return by_name_unit[legend]
             for rx, u in by_regexp_unit:
-                if rx.match(legend):
+                # Grafana anchors bare field matchers at both ends.
+                if rx.fullmatch(legend):
                     return u
             return base_unit
 
@@ -332,6 +333,23 @@ class DerivationSanityTest(unittest.TestCase):
 class UnitFamilyConsistencyTest(unittest.TestCase):
     def setUp(self):
         self.doc = dashboard.build_family()
+
+    def test_right_axes_match_full_series_names(self):
+        panels = {p["spec"]["title"]: p["spec"] for p in self.doc["spec"]["elements"].values()}
+        for title, legend in (
+            ("Aperture gateway metrics poll health", "staleness exporter / replica"),
+            ("Aperture gateway metric inventory", "samples exporter / replica"),
+            ("Public DERP map age and refresh success", "success replica"),
+        ):
+            with self.subTest(title=title):
+                config = panels[title]["vizConfig"]["spec"]["fieldConfig"]
+                (matcher,) = (
+                    override["matcher"]
+                    for override in config["overrides"]
+                    if {"id": "custom.axisPlacement", "value": "right"} in override["properties"]
+                )
+                self.assertEqual(matcher["id"], "byRegexp")
+                self.assertIsNotNone(re.fullmatch(matcher["options"], legend))
 
     def test_the_scan_examines_a_reasonable_number_of_series(self):
         n = sum(1 for _ in series_specs(self.doc))

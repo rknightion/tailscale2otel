@@ -627,7 +627,8 @@
       "surface": "operational",
       "dispositions": [
         "visualized",
-        "alertable"
+        "alertable",
+        "drives_a_variable"
       ]
     },
     {
@@ -657,7 +658,8 @@
       "surface": "operational",
       "dispositions": [
         "visualized",
-        "alertable"
+        "alertable",
+        "drives_a_variable"
       ]
     },
     {
@@ -1502,7 +1504,8 @@
       "prom_name": "tailscale_key_allowed_tags_ratio",
       "surface": "operational",
       "dispositions": [
-        "visualized"
+        "visualized",
+        "drives_a_variable"
       ]
     },
     {
@@ -1522,7 +1525,8 @@
       "prom_name": "tailscale_key_preauthorized_ratio",
       "surface": "operational",
       "dispositions": [
-        "visualized"
+        "visualized",
+        "drives_a_variable"
       ]
     },
     {
@@ -1532,7 +1536,8 @@
       "surface": "operational",
       "dispositions": [
         "visualized",
-        "alertable"
+        "alertable",
+        "drives_a_variable"
       ],
       "note": "#526 wave 2/3: panel scheduled on tailnet/Security \u0026 Audit \u003e Identity \u0026 Keys - ALERTABLE-ONLY today."
     },
@@ -1553,7 +1558,8 @@
       "surface": "operational",
       "dispositions": [
         "visualized",
-        "alertable"
+        "alertable",
+        "drives_a_variable"
       ],
       "note": "#526 wave 2/3: panel scheduled on tailnet/Security \u0026 Audit \u003e Identity \u0026 Keys - ALERTABLE-ONLY today."
     },
@@ -1867,7 +1873,8 @@
       "prom_name": "tailscale_node_derp_home_region_ratio",
       "surface": "operational",
       "dispositions": [
-        "visualized"
+        "visualized",
+        "drives_a_variable"
       ]
     },
     {
@@ -1877,7 +1884,8 @@
       "surface": "operational",
       "dispositions": [
         "visualized",
-        "alertable"
+        "alertable",
+        "drives_a_variable"
       ]
     },
     {
@@ -1896,7 +1904,8 @@
       "prom_name": "tailscale_node_packets_total",
       "surface": "operational",
       "dispositions": [
-        "visualized"
+        "visualized",
+        "drives_a_variable"
       ],
       "note": "Packet counterpart of the visualized tailscale.node.io / tailscale.node.peer_relay.io byte counters; kept for ad-hoc PromQL rather than doubling every traffic panel."
     },
@@ -1907,7 +1916,8 @@
       "surface": "operational",
       "dispositions": [
         "visualized",
-        "alertable"
+        "alertable",
+        "drives_a_variable"
       ]
     },
     {
@@ -1917,7 +1927,8 @@
       "surface": "operational",
       "dispositions": [
         "visualized",
-        "alertable"
+        "alertable",
+        "drives_a_variable"
       ]
     },
     {
@@ -1926,7 +1937,8 @@
       "prom_name": "tailscale_node_peer_relay_io_bytes_total",
       "surface": "operational",
       "dispositions": [
-        "visualized"
+        "visualized",
+        "drives_a_variable"
       ]
     },
     {
@@ -1935,7 +1947,8 @@
       "prom_name": "tailscale_node_peer_relay_packets_total",
       "surface": "operational",
       "dispositions": [
-        "visualized"
+        "visualized",
+        "drives_a_variable"
       ],
       "note": "Packet counterpart of the visualized tailscale.node.io / tailscale.node.peer_relay.io byte counters; kept for ad-hoc PromQL rather than doubling every traffic panel."
     },
@@ -2477,7 +2490,8 @@
       "prom_name": "tailscale_stream_decode_errors_total",
       "surface": "operational",
       "dispositions": [
-        "visualized"
+        "visualized",
+        "drives_a_variable"
       ]
     },
     {
@@ -2507,7 +2521,8 @@
       "dispositions": [
         "visualized",
         "alertable",
-        "recorded"
+        "recorded",
+        "drives_a_variable"
       ]
     },
     {
@@ -2693,7 +2708,8 @@
       "dispositions": [
         "visualized",
         "alertable",
-        "recorded"
+        "recorded",
+        "drives_a_variable"
       ]
     },
     {
@@ -2703,7 +2719,8 @@
       "surface": "operational",
       "dispositions": [
         "visualized",
-        "alertable"
+        "alertable",
+        "drives_a_variable"
       ]
     },
     {
@@ -2780,7 +2797,8 @@
       "surface": "self_obs",
       "dispositions": [
         "visualized",
-        "alertable"
+        "alertable",
+        "drives_a_variable"
       ]
     },
     {
@@ -2936,7 +2954,8 @@
       "surface": "self_obs",
       "dispositions": [
         "visualized",
-        "alertable"
+        "alertable",
+        "drives_a_variable"
       ]
     },
     {
@@ -2946,7 +2965,8 @@
       "surface": "self_obs",
       "dispositions": [
         "visualized",
-        "alertable"
+        "alertable",
+        "drives_a_variable"
       ]
     },
     {
@@ -3385,7 +3405,8 @@
       "surface": "operational",
       "dispositions": [
         "visualized",
-        "alertable"
+        "alertable",
+        "drives_a_variable"
       ]
     },
     {
@@ -3394,7 +3415,8 @@
       "prom_name": "tailscale2otel_nodemetrics_discovery_targets",
       "surface": "operational",
       "dispositions": [
-        "visualized"
+        "visualized",
+        "drives_a_variable"
       ]
     },
     {
@@ -3413,7 +3435,8 @@
       "prom_name": "tailscale2otel_nodemetrics_scrape_failures_total",
       "surface": "operational",
       "dispositions": [
-        "visualized"
+        "visualized",
+        "drives_a_variable"
       ]
     },
     {

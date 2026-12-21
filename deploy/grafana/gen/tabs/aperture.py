@@ -227,7 +227,7 @@ def tab_aperture(scope):
                 options=ts_opts(placement="right"),
                 overrides=[
                     {
-                        "matcher": {"id": "byRegexp", "options": "^samples "},
+                        "matcher": {"id": "byRegexp", "options": "^samples .*$"},
                         "properties": [{"id": "custom.axisPlacement", "value": "right"}],
                     },
                 ],
@@ -259,7 +259,7 @@ def tab_aperture(scope):
                 options=ts_opts(placement="right"),
                 overrides=[
                     {
-                        "matcher": {"id": "byRegexp", "options": "^staleness "},
+                        "matcher": {"id": "byRegexp", "options": "^staleness .*$"},
                         "properties": [
                             {"id": "unit", "value": "s"},
                             {"id": "custom.axisPlacement", "value": "right"},

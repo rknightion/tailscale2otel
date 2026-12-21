@@ -48,8 +48,8 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 
 | surface | signals | visualized | alertable | recorded | drives a variable |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| operational | 308 | 307 | 73 | 12 | 53 |
-| self_obs | 109 | 109 | 43 | 9 | 10 |
+| operational | 308 | 307 | 73 | 12 | 73 |
+| self_obs | 109 | 109 | 43 | 9 | 13 |
 
 ## Operational signals
 
@@ -119,10 +119,10 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale.aperture.inflight` | metric | `tailscale_aperture_inflight` | visualized, drives_a_variable |  |
 | `tailscale.aperture.last_received_timestamp` | metric | `tailscale_aperture_last_received_timestamp_seconds` | visualized |  |
 | `tailscale.aperture.model.requests` | metric | `tailscale_aperture_model_requests_total` | visualized, drives_a_variable |  |
-| `tailscale.aperture.quota.buckets` | metric | `tailscale_aperture_quota_buckets_ratio` | visualized, alertable |  |
+| `tailscale.aperture.quota.buckets` | metric | `tailscale_aperture_quota_buckets_ratio` | visualized, alertable, drives_a_variable |  |
 | `tailscale.aperture.quota.paused` | metric | `tailscale_aperture_quota_paused_ratio` | visualized |  |
 | `tailscale.aperture.rejected` | metric | `tailscale_aperture_rejected_total` | visualized, alertable, recorded |  |
-| `tailscale.aperture.request.duration` | metric | `tailscale_aperture_request_duration_seconds` | visualized, alertable |  |
+| `tailscale.aperture.request.duration` | metric | `tailscale_aperture_request_duration_seconds` | visualized, alertable, drives_a_variable |  |
 | `tailscale.aperture.requests` | metric | `tailscale_aperture_requests_total` | visualized, drives_a_variable |  |
 | `tailscale.aperture.tokens` | metric | `tailscale_aperture_tokens_total` | visualized |  |
 | `tailscale.app_connector.apps` | metric | `tailscale_app_connector_apps_ratio` | visualized |  |
@@ -208,12 +208,12 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale.k8s.api.sensitive_reads` | metric | `tailscale_k8s_api_sensitive_reads_total` | visualized, drives_a_variable | Reads of secrets, service accounts and RBAC objects, charted by resource, namespace and user agent. A strong alerting candidate, but deliberately NOT wired to a rule: a useful threshold depends on the cluster's own baseline, and an arbitrary one would page on normal operator traffic. |
 | `tailscale.k8s.schema_drift` | metric | `tailscale_k8s_schema_drift_total` | visualized, alertable, drives_a_variable | Guards an explicitly BETA upstream schema with no version field. Charted as a rate plus a range stat whose thresholds treat any drift as red, since a healthy feed reports nothing at all. Watch it after upgrading the operator or the recorder. |
 | `tailscale.k8s.session.started` | metric | `tailscale_k8s_session_started_total` | visualized, drives_a_variable | Terminal sessions derived from .cast headers. Fires once at session start; session completeness is not observable from the bucket, so there is no duration metric to visualize alongside it. |
-| `tailscale.key.allowed_tags` | metric | `tailscale_key_allowed_tags_ratio` | visualized |  |
+| `tailscale.key.allowed_tags` | metric | `tailscale_key_allowed_tags_ratio` | visualized, drives_a_variable |  |
 | `tailscale.key.expiry` | metric | `tailscale_key_expiry_seconds` | visualized, alertable, drives_a_variable |  |
-| `tailscale.key.preauthorized` | metric | `tailscale_key_preauthorized_ratio` | visualized |  |
-| `tailscale.key.scope_class` | metric | `tailscale_key_scope_class_ratio` | visualized, alertable | #526 wave 2/3: panel scheduled on tailnet/Security & Audit > Identity & Keys - ALERTABLE-ONLY today. |
+| `tailscale.key.preauthorized` | metric | `tailscale_key_preauthorized_ratio` | visualized, drives_a_variable |  |
+| `tailscale.key.scope_class` | metric | `tailscale_key_scope_class_ratio` | visualized, alertable, drives_a_variable | #526 wave 2/3: panel scheduled on tailnet/Security & Audit > Identity & Keys - ALERTABLE-ONLY today. |
 | `tailscale.key.scopes` | metric | `tailscale_key_scopes_ratio` | visualized, drives_a_variable |  |
-| `tailscale.key.tag_scope` | metric | `tailscale_key_tag_scope_ratio` | visualized, alertable | #526 wave 2/3: panel scheduled on tailnet/Security & Audit > Identity & Keys - ALERTABLE-ONLY today. |
+| `tailscale.key.tag_scope` | metric | `tailscale_key_tag_scope_ratio` | visualized, alertable, drives_a_variable | #526 wave 2/3: panel scheduled on tailnet/Security & Audit > Identity & Keys - ALERTABLE-ONLY today. |
 | `tailscale.keys.age` | metric | `tailscale_keys_age_seconds` | visualized |  |
 | `tailscale.keys.assignments.assigned` | metric | `tailscale_keys_assignments_assigned_ratio` | visualized |  |
 | `tailscale.keys.assignments.reported` | metric | `tailscale_keys_assignments_reported_ratio` | visualized |  |
@@ -246,14 +246,14 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale.network.store.dropped` | metric | `tailscale_network_store_dropped_total` | visualized |  |
 | `tailscale.network.unique.dst_peers` | metric | `tailscale_network_unique_dst_peers` | visualized, alertable, drives_a_variable |  |
 | `tailscale.network.unique.dst_ports` | metric | `tailscale_network_unique_dst_ports` | visualized |  |
-| `tailscale.node.derp.home_region` | metric | `tailscale_node_derp_home_region_ratio` | visualized |  |
-| `tailscale.node.health_messages` | metric | `tailscale_node_health_messages_ratio` | visualized, alertable |  |
+| `tailscale.node.derp.home_region` | metric | `tailscale_node_derp_home_region_ratio` | visualized, drives_a_variable |  |
+| `tailscale.node.health_messages` | metric | `tailscale_node_health_messages_ratio` | visualized, alertable, drives_a_variable |  |
 | `tailscale.node.io` | metric | `tailscale_node_io_bytes_total` | visualized, drives_a_variable |  |
-| `tailscale.node.packets` | metric | `tailscale_node_packets_total` | visualized | Packet counterpart of the visualized tailscale.node.io / tailscale.node.peer_relay.io byte counters; kept for ad-hoc PromQL rather than doubling every traffic panel. |
-| `tailscale.node.packets.dropped` | metric | `tailscale_node_packets_dropped_total` | visualized, alertable |  |
-| `tailscale.node.peer_relay.endpoints` | metric | `tailscale_node_peer_relay_endpoints_ratio` | visualized, alertable |  |
-| `tailscale.node.peer_relay.io` | metric | `tailscale_node_peer_relay_io_bytes_total` | visualized |  |
-| `tailscale.node.peer_relay.packets` | metric | `tailscale_node_peer_relay_packets_total` | visualized | Packet counterpart of the visualized tailscale.node.io / tailscale.node.peer_relay.io byte counters; kept for ad-hoc PromQL rather than doubling every traffic panel. |
+| `tailscale.node.packets` | metric | `tailscale_node_packets_total` | visualized, drives_a_variable | Packet counterpart of the visualized tailscale.node.io / tailscale.node.peer_relay.io byte counters; kept for ad-hoc PromQL rather than doubling every traffic panel. |
+| `tailscale.node.packets.dropped` | metric | `tailscale_node_packets_dropped_total` | visualized, alertable, drives_a_variable |  |
+| `tailscale.node.peer_relay.endpoints` | metric | `tailscale_node_peer_relay_endpoints_ratio` | visualized, alertable, drives_a_variable |  |
+| `tailscale.node.peer_relay.io` | metric | `tailscale_node_peer_relay_io_bytes_total` | visualized, drives_a_variable |  |
+| `tailscale.node.peer_relay.packets` | metric | `tailscale_node_peer_relay_packets_total` | visualized, drives_a_variable | Packet counterpart of the visualized tailscale.node.io / tailscale.node.peer_relay.io byte counters; kept for ad-hoc PromQL rather than doubling every traffic panel. |
 | `tailscale.node.service.io` | metric | `tailscale_node_service_io_bytes_total` | visualized, drives_a_variable |  |
 | `tailscale.node.up` | metric | `tailscale_node_up_ratio` | visualized, alertable, drives_a_variable |  |
 | `tailscale.oauth_app.node_attributes` | metric | `tailscale_oauth_app_node_attributes_ratio` | visualized |  |
@@ -311,10 +311,10 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale.setting.enabled` | metric | `tailscale_setting_enabled_ratio` | visualized, alertable |  |
 | `tailscale.setting.route_selection` | metric | `tailscale_setting_route_selection_ratio` | visualized |  |
 | `tailscale.setting.users_external_tailnets_role` | metric | `tailscale_setting_users_external_tailnets_role_ratio` | visualized |  |
-| `tailscale.stream.decode_errors` | metric | `tailscale_stream_decode_errors_total` | visualized |  |
+| `tailscale.stream.decode_errors` | metric | `tailscale_stream_decode_errors_total` | visualized, drives_a_variable |  |
 | `tailscale.stream.inflight` | metric | `tailscale_stream_inflight` | visualized |  |
 | `tailscale.stream.records` | metric | `tailscale_stream_records_total` | visualized, drives_a_variable |  |
-| `tailscale.stream.rejected` | metric | `tailscale_stream_rejected_total` | visualized, alertable, recorded |  |
+| `tailscale.stream.rejected` | metric | `tailscale_stream_rejected_total` | visualized, alertable, recorded, drives_a_variable |  |
 | `tailscale.stream.request.duration` | metric | `tailscale_stream_request_duration_seconds` | visualized, alertable, drives_a_variable |  |
 | `tailscale.stream.skipped` | metric | `tailscale_stream_skipped_total` | visualized, alertable |  |
 | `tailscale.subnet_routes.advertised` | metric | `tailscale_subnet_routes_advertised` | visualized |  |
@@ -333,8 +333,8 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale.webhook.duplicates` | metric | `tailscale_webhook_duplicates_total` | visualized |  |
 | `tailscale.webhook.events` | metric | `tailscale_webhook_events_total` | visualized, alertable, drives_a_variable |  |
 | `tailscale.webhook.inflight` | metric | `tailscale_webhook_inflight` | visualized |  |
-| `tailscale.webhook.rejected` | metric | `tailscale_webhook_rejected_total` | visualized, alertable, recorded |  |
-| `tailscale.webhook.request.duration` | metric | `tailscale_webhook_request_duration_seconds` | visualized, alertable |  |
+| `tailscale.webhook.rejected` | metric | `tailscale_webhook_rejected_total` | visualized, alertable, recorded, drives_a_variable |  |
+| `tailscale.webhook.request.duration` | metric | `tailscale_webhook_request_duration_seconds` | visualized, alertable, drives_a_variable |  |
 | `tailscale.webhook.schema_drift` | metric | `tailscale_webhook_schema_drift_total` | visualized, alertable |  |
 | `tailscale.webhook_endpoint.age` | metric | `tailscale_webhook_endpoint_age_seconds` | visualized |  |
 | `tailscale.webhook_endpoint.subscriptions` | metric | `tailscale_webhook_endpoint_subscriptions_ratio` | visualized |  |
@@ -342,10 +342,10 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale.webhook_endpoints.desired_unrecognized` | metric | `tailscale_webhook_endpoints_desired_unrecognized_ratio` | visualized, alertable |  |
 | `tailscale.webhook_endpoints.event_desired_covered` | metric | `tailscale_webhook_endpoints_event_desired_covered_ratio` | visualized, alertable |  |
 | `tailscale.webhook_endpoints.event_subscriptions` | metric | `tailscale_webhook_endpoints_event_subscriptions_ratio` | visualized, alertable |  |
-| `tailscale2otel.nodemetrics.discovery.success` | metric | `tailscale2otel_nodemetrics_discovery_success_ratio` | visualized, alertable |  |
-| `tailscale2otel.nodemetrics.discovery.targets` | metric | `tailscale2otel_nodemetrics_discovery_targets` | visualized |  |
+| `tailscale2otel.nodemetrics.discovery.success` | metric | `tailscale2otel_nodemetrics_discovery_success_ratio` | visualized, alertable, drives_a_variable |  |
+| `tailscale2otel.nodemetrics.discovery.targets` | metric | `tailscale2otel_nodemetrics_discovery_targets` | visualized, drives_a_variable |  |
 | `tailscale2otel.nodemetrics.metric_names.dropped` | metric | `tailscale2otel_nodemetrics_metric_names_dropped_total` | visualized, alertable |  |
-| `tailscale2otel.nodemetrics.scrape.failures` | metric | `tailscale2otel_nodemetrics_scrape_failures_total` | visualized |  |
+| `tailscale2otel.nodemetrics.scrape.failures` | metric | `tailscale2otel_nodemetrics_scrape_failures_total` | visualized, drives_a_variable |  |
 | `tailscale2otel.objectstore.backlog` | metric | `tailscale2otel_objectstore_backlog_ratio` | visualized, alertable, recorded |  |
 | `tailscale2otel.objectstore.bytes` | metric | `tailscale2otel_objectstore_bytes_total` | visualized |  |
 | `tailscale2otel.objectstore.cursor.age` | metric | `tailscale2otel_objectstore_cursor_age_seconds` | visualized |  |
@@ -372,7 +372,7 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale2otel.derp.inventory.change` | log_event | `event_name="tailscale2otel.derp.inventory.change"` | visualized |  |
 | `process.cpu.time` | metric | `process_cpu_time_seconds_total` | visualized | #526 wave 2/3: panel scheduled on health/Runtime (Go runtime). |
 | `process.uptime` | metric | `process_uptime_seconds` | visualized | #526 wave 2/3: panel scheduled on health/Runtime (Go runtime). |
-| `tailscale2otel.admin.auth.rejected` | metric | `tailscale2otel_admin_auth_rejected_total` | visualized, alertable |  |
+| `tailscale2otel.admin.auth.rejected` | metric | `tailscale2otel_admin_auth_rejected_total` | visualized, alertable, drives_a_variable |  |
 | `tailscale2otel.annotation.degraded` | metric | `tailscale2otel_annotation_degraded_ratio` | visualized | #526 wave 2/3: panel scheduled on health/Delivery (annotations). |
 | `tailscale2otel.annotation.dropped` | metric | `tailscale2otel_annotation_dropped_total` | visualized | #526 wave 2/3: panel scheduled on health/Delivery (annotations). |
 | `tailscale2otel.annotation.published` | metric | `tailscale2otel_annotation_published_total` | visualized | #526 wave 2/3: panel scheduled on health/Delivery (annotations). |
@@ -388,8 +388,8 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale2otel.capability.status` | metric | `tailscale2otel_capability_status_ratio` | visualized |  |
 | `tailscale2otel.checkpoint.disk.size` | metric | `tailscale2otel_checkpoint_disk_size_bytes` | visualized |  |
 | `tailscale2otel.checkpoint.persist.age` | metric | `tailscale2otel_checkpoint_persist_age_seconds` | visualized, alertable |  |
-| `tailscale2otel.checkpoint.persist.errors` | metric | `tailscale2otel_checkpoint_persist_errors_total` | visualized, alertable |  |
-| `tailscale2otel.component.errors` | metric | `tailscale2otel_component_errors_total` | visualized, alertable |  |
+| `tailscale2otel.checkpoint.persist.errors` | metric | `tailscale2otel_checkpoint_persist_errors_total` | visualized, alertable, drives_a_variable |  |
+| `tailscale2otel.component.errors` | metric | `tailscale2otel_component_errors_total` | visualized, alertable, drives_a_variable |  |
 | `tailscale2otel.config.valid` | metric | `tailscale2otel_config_valid_ratio` | visualized, alertable |  |
 | `tailscale2otel.config.warnings` | metric | `tailscale2otel_config_warnings_ratio` | visualized, alertable |  |
 | `tailscale2otel.coordination.handovers` | metric | `tailscale2otel_coordination_handovers_total` | visualized, alertable |  |
