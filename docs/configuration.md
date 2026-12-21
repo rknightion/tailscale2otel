@@ -1780,7 +1780,7 @@ relevant log collector(s) to `source: stream` so each log type is ingested by ex
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `aperture.enabled` | `false` | Accept `POST /aperture-events` on the admin listener. Requires `admin.enabled: true`. |
-| `aperture.token` | `""` | Required when enabled. Set a dedicated random bearer token via `TS2OTEL_APERTURE__TOKEN`. Keep it separate from the admin token. Restart after rotation. |
+| `aperture.token` | `""` | Required when enabled. Set a dedicated random bearer token without whitespace via `TS2OTEL_APERTURE__TOKEN`. Keep it separate from the admin token. Restart after rotation. |
 
 Enable the receiver with `TS2OTEL_APERTURE__ENABLED=true`. In Helm set
 `config.aperture.enabled` and supply the token environment variable from a Secret.
