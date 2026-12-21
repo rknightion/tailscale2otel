@@ -600,6 +600,31 @@ def rule_expr(rule):
     return rule["_prom"]["expr"]
 
 
+_RECEIVER_REJECTIONS = {
+    "stream": "tailscale_stream_rejected_total",
+    "webhook": "tailscale_webhook_rejected_total",
+    "aperture": "tailscale_aperture_rejected_total",
+}
+
+_INGEST_REJECTIONS = _RECEIVER_REJECTIONS | {
+    "objectstore": 'tailscale2otel_objectstore_skipped_total{reason!="recorder_pending"}',
+}
+
+_RECEIVER_DURATION_BUCKETS = {
+    "stream": "tailscale_stream_request_duration_seconds_bucket",
+    "webhook": "tailscale_webhook_request_duration_seconds_bucket",
+    "aperture": "tailscale_aperture_request_duration_seconds_bucket",
+}
+
+
+def _rates_by_source(selectors, window):
+    """Keep independently enabled receivers separate when their labels coincide."""
+    return " or ".join(
+        f'label_replace(rate({selector}[{window}]), "source", "{source}", "", "")'
+        for source, selector in selectors.items()
+    )
+
+
 def _path_byte_fraction(path, win="10m"):
     """Fleet fraction of bytes carried over `path`, robust to asymmetric inbound-/outbound-only series.
 
@@ -1019,21 +1044,22 @@ def groups():
         alert(
             "ts2o-metric-cardinality-capped",
             "Metric cardinality capped",
-            "max(tailscale2otel_series_overflowing_ratio)",
+            'count(count by (__name__) ({otel_metric_overflow="true", __name__=~"tailscale.*"}))',
             "gt",
             0,
             "5m",
             "warning",
             "A tailscale2otel metric hit the per-metric series cap",
-            "tailscale2otel_series_overflowing_ratio > 0 — one or more metrics are overflowing the "
-            "per-metric series cap (cardinality.metric_limit); excess series are collapsed into "
-            "otel_metric_overflow, i.e. SILENT per-series loss. Usually ephemeral source_port. Raise "
-            "metric_limit or lower flow cardinality.",
+            "The backend is receiving SDK overflow points. The configured per-metric series cap "
+            "folds excess series into otel_metric_overflow, so their individual values are no "
+            "longer distinguishable. Inspect the affected families and their label values on the "
+            "Cost & Cardinality tab.",
             domain="observability",
             paused=False,
+            instant=True,
             policy="optional",
             runbook="cardinality-and-series-budget",
-            panel="Metrics overflowing now",
+            panel="Overflowing families",
         ),
         alert(
             "ts2o-series-budget-high",
@@ -2605,36 +2631,58 @@ def groups():
         alert(
             "ts2o-receiver-rejections",
             "Receiver rejecting ingest",
-            "(sum(rate(tailscale_stream_rejected_total[10m])) or vector(0)) + "
-            "(sum(rate(tailscale_webhook_rejected_total[10m])) or vector(0))",
+            f"sum by (source) ({_rates_by_source(_RECEIVER_REJECTIONS, '10m')})",
             "gt",
             0,
             "10m",
             "warning",
-            "Stream/webhook receiver is rejecting inbound ingest",
-            "The stream or webhook receiver is rejecting inbound events (spoofed/oversized/decode errors) "
-            "— investigate the sender or HEC/webhook config.",
+            "The {{ $labels.source }} receiver is rejecting inbound ingest",
+            "Check the sender and the rejection reason for the {{ $labels.source }} endpoint. "
+            "Look for authentication, payload size and decoding errors.",
             domain="infra",
             paused=True,
+            instant=True,
             policy="optional",
             runbook="ingest-receivers",
-            panel="Receiver rejected/s (stream + webhook)",
+            panel="Receiver rejected/s",
         ),
         alert(
             "ts2o-receiver-latency-high",
             "Receiver request latency high (p99)",
-            "histogram_quantile(0.99, sum by (le) (rate(tailscale_stream_request_duration_seconds_bucket[10m])))",
+            "histogram_quantile(0.99, sum by (source, le) "
+            f"({_rates_by_source(_RECEIVER_DURATION_BUCKETS, '10m')})) >= 0",
             "gt",
             5,
             "10m",
             "warning",
-            "Stream-receiver p99 request latency is above 5s",
-            "p99 stream-receiver request latency above 5s — receiver backpressure.",
+            "The {{ $labels.source }} receiver p99 request latency is above 5s",
+            "Check in-flight work and the delivery path for the {{ $labels.source }} receiver.",
             domain="observability",
             paused=True,
+            instant=True,
             policy="optional",
             runbook="ingest-receivers",
-            panel="Receiver in-flight & latency (stream)",
+            panel="Receiver p99 latency by source",
+        ),
+        alert(
+            "ts2o-aperture-quota-low",
+            "Aperture quota low",
+            'sum(tailscale_aperture_quota_buckets_ratio{balance_band=~"low|depleted"} '
+            "and on (job, instance) "
+            '(tailscale2otel_scrape_success_ratio{tailscale_collector="aperturequota"} == 1))',
+            "gt",
+            0,
+            "10m",
+            "advisory",
+            "An Aperture quota bucket has less than 20% remaining",
+            "Check the remaining allowance and refill schedule in the Aperture admin dashboard. "
+            "This rule only evaluates quota reads that report the remaining balance.",
+            domain="observability",
+            paused=True,
+            instant=True,
+            policy="optional",
+            runbook="aperture-quotas",
+            panel="Aperture quota buckets by balance band",
         ),
         alert(
             "ts2o-ingest-data-stale",
@@ -3600,16 +3648,10 @@ def groups():
         record(
             "ts2o-rec-ingest-rejected-by-source",
             "tailscale2otel:ingest_rejected:rate5m",
-            "sum by (source, tailscale_tailnet) ("
-            'label_replace(rate(tailscale_stream_rejected_total[5m]), "source", "stream", "", "") or '
-            'label_replace(rate(tailscale_webhook_rejected_total[5m]), "source", "webhook", "", "") or '
-            'label_replace(rate(tailscale2otel_objectstore_skipped_total[5m]), "source", "objectstore", "", "")'
-            ")",
-            "Rejection rate unified across ingestion paths, which otherwise use three differently-"
-            "named metrics and cannot be compared on one panel. Uses the label_replace + `or` union "
-            "rather than addition for the same reason the path-fraction helper does: `+` is a "
-            "one-to-one join that silently drops any source present in only one of the operands, "
-            "which is the normal case here since receivers are independently optional.",
+            f"sum by (source, tailscale_tailnet) ({_rates_by_source(_INGEST_REJECTIONS, '5m')})",
+            "Rejections per second for each configured stream, webhook, Aperture or object-store "
+            "source. The union preserves each source when the others are absent. An empty recorder "
+            "placeholder waiting for data is excluded from the rejection rate.",
             domain="observability",
             paused=True,
         ),

@@ -20,7 +20,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "sum by (source, tailscale_tailnet) (label_replace(rate(tailscale_stream_rejected_total[5m]), \"source\", \"stream\", \"\", \"\") or label_replace(rate(tailscale_webhook_rejected_total[5m]), \"source\", \"webhook\", \"\", \"\") or label_replace(rate(tailscale2otel_objectstore_skipped_total[5m]), \"source\", \"objectstore\", \"\", \"\"))",
+          "expr": "sum by (source, tailscale_tailnet) (label_replace(rate(tailscale_stream_rejected_total[5m]), \"source\", \"stream\", \"\", \"\") or label_replace(rate(tailscale_webhook_rejected_total[5m]), \"source\", \"webhook\", \"\", \"\") or label_replace(rate(tailscale_aperture_rejected_total[5m]), \"source\", \"aperture\", \"\", \"\") or label_replace(rate(tailscale2otel_objectstore_skipped_total{reason!=\"recorder_pending\"}[5m]), \"source\", \"objectstore\", \"\", \"\"))",
           "instant": false,
           "intervalMs": 1000,
           "maxDataPoints": 43200,

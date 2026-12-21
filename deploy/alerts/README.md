@@ -95,7 +95,7 @@ Datasource UIDs are the portable Grafana Cloud defaults (`grafanacloud-prom` /
 `infra` / `observability`); rules not worthy of automatic investigation
 (non-critical, non-paging, non-security) also carry `skipinvestigation: "true"`
 so IRM routing / auto-investigation stays focused. The generated set currently
-has **125 alert rules + 23 recording rules** across five groups (`-health`,
+has **126 alert rules + 23 recording rules** across five groups (`-health`,
 `-security`, `-integrations`, `-network`, `-recording`); the tables below are an
 illustrative guide - `gen/build_rules.py` is the source of truth.
 
@@ -138,7 +138,7 @@ semantics:
 |---|---|---|---|---|
 | `coverage_critical` | `Alerting` | `Alerting` | absence **is** the fault | 1 |
 | `core` | `NoData` | `Error` | always emitted while the exporter runs | 10 |
-| `optional` | `Ok` | `Error` | legitimately absent (gated collector, optional source, a counter that has not incremented) | 88 |
+| `optional` | `Ok` | `Error` | legitimately absent (gated collector, optional source, a counter that has not incremented) | 89 |
 | `advisory` | `Ok` | `Ok` | hygiene; neither absence nor a transient error is actionable | 26 |
 
 Before this, *every* rule was fail-open on error, so a broken datasource read
@@ -146,7 +146,7 @@ as "healthy" across the whole pack. Only the `advisory` class still is, and that
 is a per-rule decision.
 
 **Every alert also carries a `runbook_url` annotation** pointing at a section of
-[`docs/runbooks.md`](../../docs/runbooks.md), and 118 of the 125 carry the
+[`docs/runbooks.md`](../../docs/runbooks.md), and 119 of the 126 carry the
 `__dashboardUid__`/`__panelId__` annotation pair for their canonical panel in the
 generated flagship dashboard. Both are resolved and validated **at generation
 time**: an unknown runbook slug, an unreferenced runbook section, a missing panel
@@ -204,7 +204,7 @@ uv run --locked python -m unittest discover -s deploy/alerts/gen -t deploy/alert
 | `CollectorScrapeStale` | warning | ✅ on | a collector hasn't completed a scrape in >1h (wedged; success gauge can stay stale at 1) |
 | `CollectorScrapeErrorRateHigh` | warning | ✅ on | `rate(scrape_errors_total[5m]) > 0` per collector for 15m - catches a **flapping** collector, whose last-scrape success gauge reads `1` at every evaluation so `CollectorScrapeFailing` never fires |
 | `OTLPExportFailures` | warning | ✅ on | `rate(export_failures_total[10m]) > 0` by `error_type` for 15m - the OTEL SDK's global error handler is seeing export failures; broader than `ExportFailures` (which reads the per-signal export decorators) |
-| `MetricCardinalityCapped` | warning | ✅ on | `series_overflowing_ratio` > 0 → a metric is collapsing excess series (silent per-series loss) |
+| `MetricCardinalityCapped` | warning | ✅ on | a metric family has an SDK overflow series with `otel_metric_overflow="true"` |
 | `SeriesBudgetHigh` | warning | ✅ on | a metric's active-series / `series_limit` headroom ratio > 0.8 (approaching its cap) |
 | `TailscaleAPIAuthFailing` | critical | ✅ on | API returns 401/403 → credentials broken, all polling fails |
 | `TailscaleAPIRateLimited` | warning | ⏸ off | API returns 429 (throttled) |
@@ -265,6 +265,9 @@ uv run --locked python -m unittest discover -s deploy/alerts/gen -t deploy/alert
 | `LogStreamStalled` | warning | ⏸ off | a configured stream has no delivery activity for >1h |
 | `LogStreamBackpressure` | info | ⏸ off | delivery requests hitting the max body size |
 | `LogStreamSpoofedEntries` | warning | ⏸ off | log entries rejected as spoofed |
+| `ReceiverRejectingIngest` | warning | ⏸ off | one receiver keeps rejecting requests, grouped by stream, signed webhook or Aperture |
+| `ReceiverRequestLatencyHighP99` | warning | ⏸ off | one receiver's p99 request handling time exceeds 5s |
+| `ApertureQuotaLow` | advisory | ⏸ off | a successful Aperture quota scrape reports a low or depleted balance |
 | `AcceptedIngestDataStale` | warning | ⏸ off | newest accepted event timestamp is >1h old; enable only for source/signal pairs expected to be continuous |
 | `ObjectStoreFeedUndecodable` | critical | ✅ on | one or more whole objects decoded zero records with at least one row failing - a broken feed (wrong framing), not a few bad rows |
 | `ObjectStoreGapAging` | warning | ⏸ off | oldest failed-and-awaiting-retry object gap > 24h - tune to the bucket's own retention |
@@ -315,7 +318,7 @@ uv run --locked python -m unittest discover -s deploy/alerts/gen -t deploy/alert
 | `tailscale2otel:sli_freshness:ratio` | ✅ on | freshness SLI (collection current) - consumed by `SLOFreshnessFastBurn` |
 | `tailscale2otel:sli_delivery:ratio` | ✅ on | delivery SLI (backend accepting) - consumed by `SLODeliveryFastBurn` |
 | `tailscale2otel:ingest_records:rate5m` | ⏸ off | accepted records/s by source, signal **and tailnet** - the cross-source comparison (poll vs HEC vs webhook vs object store) |
-| `tailscale2otel:ingest_rejected:rate5m` | ⏸ off | rejections/s unified across the three ingestion paths, which use three differently-named metrics |
+| `tailscale2otel:ingest_rejected:rate5m` | ⏸ off | rejections/s by source for stream, signed webhook, Aperture and object store |
 | `tailscale2otel:ingest_freshness:by_tailnet` | ⏸ off | seconds since the newest accepted event per source/signal/tailnet - the per-tailnet companion to the fleet-wide freshness rule |
 
 > **Heads-up on recording rules:** Grafana-managed recording rules need the
@@ -347,16 +350,15 @@ which take the same spec.
 Wire the `severity` label into your notification policy. The closed set is
 `critical` / `warning` / `info` / `advisory`, enforced by `alert()` in
 `gen/build_rules.py` -- a value outside it is a build error rather than a rule
-that silently routes nowhere. `advisory` is used as a severity by 10 rules; treat it
-as non-paging, like `info`.
+that silently routes nowhere. `advisory` is used as a severity by 11 rules. Treat
+the `advisory` and `info` severities as non-paging.
 
-Note that "advisory" names two independent things in this pack and they do not
-line up: the **severity label** above (10 rules) and the **evaluation policy**
+The pack uses "advisory" for the **severity label** above (11 rules) and the
+**evaluation policy**
 `advisory` in `gen/build_rules.py`'s POLICY table (26 rules), which sets
 noDataState/execErrState to Ok/Ok because neither absence nor a transient error
-is actionable for that rule. A rule can carry `policy="advisory"` while
-reporting `severity="warning"`, and most of the 26 do. Counting one and
-reporting the other is an easy mistake to make.
+is actionable for that rule. A rule can carry `policy="advisory"` and report
+`severity="warning"`, and most of the 26 do.
 
 Thresholds, `for:` windows and the enabled/paused split all live in
 `gen/build_rules.py`.
