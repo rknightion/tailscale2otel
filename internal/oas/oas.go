@@ -2,22 +2,16 @@
 // $ref resolution, bounded to the subset needed for drift detection and
 // schema-driven fuzz testing.
 //
-// Only GET operations are modeled WITH SCHEMAS (Spec.Ops) — schemas exist to
-// drive decode drift and fuzz, and only GETs have a consumed response body.
-// Spec.AllOperations (inventory.go) separately indexes EVERY operation of every
-// verb by id/method/path, with no schema, for new-operation detection.
+// Spec.Ops supplies GET responses to schema-driven fuzz and additions reports.
+// The compatibility classifier also models the read-only policy validation
+// POST through Spec.ModeledOperation. AllOperations indexes every verb by
+// id, method and path for new-operation detection.
 //
 // $ref resolution is cycle-safe via a visited set and a hard depth cap
 // (maxRefDepth).
 //
-// Consequence of GET-only, and why it is not fixed by widening Ops: a CONSUMED
-// operation that is not a GET gets no drift coverage at all. Widening Ops would
-// give every write operation a schema nothing asks for, and the fuzz/decode
-// harnesses are built on Ops being the set of things with a consumed response
-// body. Instead Classify REPORTS the gap (OperationUnmodeled, Warning) rather
-// than skipping it in silence, which is what it did before #432. Today the
-// nearest candidate is validateAndTestPolicyFile — a read-only POST
-// dispositioned `implement`, not `consumed`.
+// Operations outside this set produce an OperationUnmodeled warning when
+// listed as consumed. The parser never sends requests.
 package oas
 
 import (
@@ -25,6 +19,10 @@ import (
 	"fmt"
 	"strings"
 )
+
+// PolicyValidationID names the read-only POST that accepts the current policy
+// document and returns validation results without saving changes.
+const PolicyValidationID = "validateAndTestPolicyFile"
 
 // maxRefDepth is the maximum $ref-follow depth before we stop descending and
 // leave sub-schema Properties/Items nil. This breaks self-referential cycles
@@ -43,20 +41,34 @@ const MaxRefDepth = maxRefDepth
 // Ops is GET-only by design (see the package doc). For the every-verb operation
 // census used by new-operation detection, call AllOperations.
 type Spec struct {
-	Ops        map[string]Operation    // key = operationId; GET only
-	components map[string]rawSchema    // unexported; raw components.schemas for resolution
-	parameters map[string]rawSchema    // unexported; raw components.parameters for resolution
-	allOps     map[string]OperationRef // unexported; every verb, id/method/path only
+	policyValidation *Operation
+	Ops              map[string]Operation    // key = operationId; GET only
+	components       map[string]rawSchema    // unexported; raw components.schemas for resolution
+	parameters       map[string]rawSchema    // unexported; raw components.parameters for resolution
+	allOps           map[string]OperationRef // unexported; every verb, id/method/path only
 }
 
-// Operation is a parsed GET operation from the OpenAPI spec.
+// ModeledOperation returns a schema for compatibility checks. The dedicated
+// POST stays outside Ops so GET discovery and fuzzing retain their scope.
+func (s *Spec) ModeledOperation(id string) (Operation, bool) {
+	if id == PolicyValidationID {
+		if s.policyValidation == nil {
+			return Operation{}, false
+		}
+		return *s.policyValidation, true
+	}
+	op, ok := s.Ops[id]
+	return op, ok
+}
+
+// Operation is a parsed read operation from the OpenAPI spec.
 //
 // Everything below the response body — parameters, success statuses, media types
 // — is the request surface added by #432. See surface.go for why each dimension
 // is here and what the vendored spec actually contains.
 type Operation struct {
 	ID     string
-	Method string // always "get"
+	Method string // "get" or "post"
 	// Path is the templated path the operation lives at. Carried so a drift
 	// report can say WHERE a change is, which is the evidence a maintainer needs
 	// to check it upstream.
@@ -65,8 +77,7 @@ type Operation struct {
 	// $ref-resolved and sorted by (In, Name).
 	Parameters []Param
 	// RequestRequired is the required fields of
-	// requestBody.content["application/json"].schema. Latent while every consumed
-	// operation is a GET; see TestVendoredSpec_NoConsumedOperationHasARequestBody.
+	// requestBody.content["application/json"].schema.
 	RequestRequired []string
 	// RequestMediaTypes is the sorted media types the request body accepts.
 	RequestMediaTypes []string
@@ -83,17 +94,11 @@ type Operation struct {
 // Schema is a resolved subset of JSON Schema. Refs are followed at parse time.
 // Fields not present in the source document are left as zero values.
 //
-// The COMPOSITION keywords anyOf/oneOf/allOf remain intentionally unmodeled: a
-// node using only those resolves to Type "object" with a nil Properties (or to the
-// empty Schema for a bare anyOf). This is by design — drift on those loosely-typed
-// fields does not break our decoders, which read them as json.RawMessage /
-// map[string]any. In the vendored spec they are also nearly unreachable: `oneOf`
-// appears once (a POST request body) and `allOf` once (VIPServiceInfoPut,
-// referenced only from a PUT request body), and ParseSpec keeps GET operations
-// only, so neither is reachable at all. `anyOf` appears on audit old/new and the
-// posture attribute map, which are deliberately decoded loosely. Synthesized fuzz
-// bodies therefore cannot vary those shapes; cover them with hand-written payloads
-// instead. An empty Properties on an object is not a parser bug.
+// Composition keywords (anyOf, oneOf, allOf) remain unmodeled. A change
+// within the validation request's oneOf alternatives requires manual review.
+// The audit old/new values and the posture attribute map use anyOf and are
+// deliberately decoded loosely. Cover these cases with hand-written payloads
+// because synthesized fuzz bodies cannot vary those shapes.
 //
 // additionalProperties IS modeled (see AdditionalProperties): the spec uses it for
 // real typed maps that consumed GETs return — SplitDns, DnsConfiguration.splitDNS,
@@ -160,10 +165,18 @@ func ParseSpec(jsonBytes []byte) (*Spec, error) {
 		return nil, fmt.Errorf("oas: unmarshal paths: %w", err)
 	}
 
+	validation := spec.allOps[PolicyValidationID]
 	for path, pathItemRaw := range paths {
 		var pathItem map[string]json.RawMessage
 		if err := json.Unmarshal(pathItemRaw, &pathItem); err != nil {
 			continue
+		}
+
+		if validation.Method == "post" && validation.Path == path {
+			op, err := parseOperation(pathItem["post"], "post", path, pathItem["parameters"], spec)
+			if err == nil && op != nil && op.ID == PolicyValidationID {
+				spec.policyValidation = op
+			}
 		}
 
 		opRaw, hasGet := pathItem["get"]
@@ -171,7 +184,7 @@ func ParseSpec(jsonBytes []byte) (*Spec, error) {
 			continue
 		}
 
-		op, err := parseOperation(opRaw, path, pathItem["parameters"], spec)
+		op, err := parseOperation(opRaw, "get", path, pathItem["parameters"], spec)
 		if err != nil || op == nil {
 			continue
 		}
@@ -217,11 +230,11 @@ func parseComponents(doc map[string]json.RawMessage, kind string) (map[string]ra
 	return result, nil
 }
 
-// parseOperation parses a single GET operation JSON blob into an Operation.
+// parseOperation parses a single operation JSON blob into an Operation.
 // path is the templated path it lives at and pathItemParams is the path item's
 // own `parameters` array, which applies to every operation beneath it.
 // Returns nil, nil if the operation has no operationId (skip it).
-func parseOperation(opRaw json.RawMessage, path string, pathItemParams json.RawMessage, spec *Spec) (*Operation, error) {
+func parseOperation(opRaw json.RawMessage, method, path string, pathItemParams json.RawMessage, spec *Spec) (*Operation, error) {
 	components := spec.components
 
 	var opMap map[string]json.RawMessage
@@ -240,7 +253,7 @@ func parseOperation(opRaw json.RawMessage, path string, pathItemParams json.RawM
 
 	op := &Operation{
 		ID:     opID,
-		Method: "get",
+		Method: method,
 		Path:   path,
 	}
 

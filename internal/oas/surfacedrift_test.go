@@ -297,10 +297,8 @@ func TestClassify_ResponseMediaTypeDrift(t *testing.T) {
 	})
 }
 
-// The latent request-body dimension. #432 asked for it on "the safe consumed
-// POST" (validateAndTestPolicyFile), which is dispositioned `implement`, not
-// `consumed` — so this is exercised on a synthetic operation and guarded for real
-// by TestVendoredSpec_NoConsumedOperationHasARequestBody.
+// Use a synthetic request with required fields. The upstream validation
+// endpoint instead describes two alternative payloads using oneOf.
 func TestClassify_RequestBodyDrift(t *testing.T) {
 	withBody := replaceOnce(surfaceSpec,
 		`"operationId": "listTailnetDevices",`,
@@ -327,8 +325,7 @@ func TestClassify_RequestBodyDrift(t *testing.T) {
 
 // A consumed operation that neither spec models gets ZERO drift coverage, and
 // before #432 that was silent: Classify's `if !inOld { continue }` skipped it.
-// Spec.Ops is GET-only, so the day validateAndTestPolicyFile (a POST) is flipped
-// from `implement` to `consumed`, this is what says so.
+// The synthetic devices-only spec omits the validation POST.
 func TestClassify_ConsumedOperationAbsentFromBothSpecs(t *testing.T) {
 	spec, err := oas.ParseSpec([]byte(surfaceSpec))
 	if err != nil {

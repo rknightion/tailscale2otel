@@ -656,8 +656,8 @@
       "id": "validateAndTestPolicyFile",
       "method": "post",
       "path": "/tailnet/{tailnet}/acl/validate",
-      "disposition": "implement",
-      "note": "read-only POST (validates/tests a policy file, never saves); being wired up as the acl-validate signal"
+      "disposition": "consumed",
+      "note": "ValidatePolicyFile posts the fetched policy without saving it. The ACL collector reports validation status and bounded counts."
     },
     {
       "id": "validateAwsExternalId",

@@ -68,8 +68,8 @@ const (
 	// RequestMediaTypeAdded means the request body accepts a new media type.
 	RequestMediaTypeAdded ChangeKind = "request_media_type_added"
 	// OperationUnmodeled means a consumed operation is absent from the modeled
-	// operation set of one or both specs, so it has NO drift coverage. Spec.Ops is
-	// GET-only, so this is what fires the day a consumed operation is not a GET.
+	// operation set of one or both specs, so it has NO drift coverage. The
+	// operation inventory still tracks its method and path.
 	OperationUnmodeled ChangeKind = "operation_unmodeled"
 )
 
@@ -197,8 +197,8 @@ func Classify(old, new *Spec, opIDs []string) []Change {
 	var changes []Change
 
 	for _, id := range opIDs {
-		oldOp, inOld := old.Ops[id]
-		newOp, inNew := new.Ops[id]
+		oldOp, inOld := old.ModeledOperation(id)
+		newOp, inNew := new.ModeledOperation(id)
 
 		// where names the operation for a human. Prefer the candidate's path; fall
 		// back to the baseline's when the operation has been removed.
@@ -230,16 +230,13 @@ func Classify(old, new *Spec, opIDs []string) []Change {
 		}
 
 		if !inOld {
-			// Absent from the baseline's modeled operations, so there is nothing to
-			// diff against and this operation has NO drift coverage. Spec.Ops is
-			// GET-only by design, so a consumed operation of any other verb lands
-			// here — silently, until #432 made it a reported change. See the
-			// package doc for why widening Ops is not the fix.
+			// Flag any consumed endpoint missing from the model, even when
+			// both specifications omit it.
 			detail := fmt.Sprintf("consumed operation %q is not modeled in the baseline spec, "+
 				"so it has no schema, parameter or media-type drift coverage", id)
 			if !inNew {
-				detail = fmt.Sprintf("consumed operation %q is modeled in neither spec "+
-					"(Spec.Ops is GET-only), so it has no drift coverage at all", id)
+				detail = fmt.Sprintf("consumed operation %q is modeled in neither spec, "+
+					"so it has no drift coverage at all", id)
 			}
 			emit(OperationUnmodeled, detail)
 			continue

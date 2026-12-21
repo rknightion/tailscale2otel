@@ -15,6 +15,7 @@ import (
 
 	"github.com/rknightion/tailscale2otel/v5/internal/collector"
 	"github.com/rknightion/tailscale2otel/v5/internal/collector/objectstore"
+	"github.com/rknightion/tailscale2otel/v5/internal/ingest"
 	"github.com/rknightion/tailscale2otel/v5/internal/k8saudit"
 	"github.com/rknightion/tailscale2otel/v5/internal/s3"
 	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
@@ -22,15 +23,18 @@ import (
 
 func TestCollectRecorderPlaceholderAcrossRestart(t *testing.T) {
 	for _, trial := range []struct {
-		name     string
-		lookback time.Duration
+		name           string
+		lookback       time.Duration
+		startOffset    time.Duration
+		timestampField string
 	}{
-		{"within overlap", time.Hour},
-		{"past overlap", 5 * time.Second},
+		{"within overlap with older header", time.Hour, 0, `"timestamp":%d,`},
+		{"past overlap without header timestamp", 5 * time.Second, 123 * time.Millisecond, ""},
+		{"within overlap with conflicting header timestamp", time.Hour, 456 * time.Millisecond, `"TiMeStAmP":1,`},
 	} {
 		t.Run(trial.name, func(t *testing.T) {
 			clock := time.Date(2026, 7, 21, 12, 0, 30, 0, time.UTC)
-			start := clock.Add(-20 * time.Second)
+			start := clock.Add(-20*time.Second + trial.startOffset)
 			castKey := "recorder/" + start.Format(time.RFC3339Nano) + ".cast"
 			emptyEventKey := "recorder/events/" + clock.Add(-15*time.Second).Format(time.RFC3339Nano) + ".event"
 			eventAt := clock.Add(5 * time.Second)
@@ -39,7 +43,9 @@ func TestCollectRecorderPlaceholderAcrossRestart(t *testing.T) {
 				sessionMetric = "tailscale.k8s.session.started"
 				sessionLog    = "tailscale.k8s.session"
 			)
-			header := fmt.Sprintf(`{"version":2,"width":80,"height":24,"timestamp":%d,"kubernetes":{"Namespace":"example","SessionType":"exec"}}`, start.Unix())
+			timestampField := strings.ReplaceAll(trial.timestampField, "%d", fmt.Sprint(start.Unix()))
+			header := `{"version":2,"width":80,"height":24,` + timestampField +
+				`"kubernetes":{"Namespace":"example","SessionType":"exec"}}`
 
 			var mu sync.Mutex
 			objects := map[string]string{castKey: "", emptyEventKey: ""}
@@ -95,6 +101,7 @@ func TestCollectRecorderPlaceholderAcrossRestart(t *testing.T) {
 				t.Fatal(err)
 			}
 			checkpoint := filepath.Join(t.TempDir(), "checkpoint.json")
+			var accepted []ingest.AcceptedEvent
 			restart := func() *objectstore.Collector {
 				t.Helper()
 				cp, err := collector.NewFileStore(checkpoint)
@@ -105,6 +112,8 @@ func TestCollectRecorderPlaceholderAcrossRestart(t *testing.T) {
 					cp, objectstore.Options{
 						Layout: objectstore.LayoutRecorder, Lookback: trial.lookback,
 						Now: func() time.Time { return clock }, MaxObjects: 2,
+						LogMaxRecordAge: 6 * time.Hour,
+						OnAccepted:      func(event ingest.AcceptedEvent) { accepted = append(accepted, event) },
 						Scope: objectstore.CheckpointScope{
 							Provider: "tailscale", Tailnet: "example.com", Signal: "k8s_audit",
 							Feed: objectstore.FeedID("example recorder feed"),
@@ -144,6 +153,7 @@ func TestCollectRecorderPlaceholderAcrossRestart(t *testing.T) {
 
 			clock = clock.Add(2 * time.Minute)
 			swap(castKey, header+"\n"+`[1,"o","synthetic frame"]`+"\n")
+			accepted = nil
 			recovered := collect(restart())
 			points := recovered.MetricPoints(sessionMetric)
 			if len(points) != 1 || points[0].Value != 1 || points[0].Attrs["tailscale.k8s.session_type"] != "exec" {
@@ -152,6 +162,9 @@ func TestCollectRecorderPlaceholderAcrossRestart(t *testing.T) {
 			logs := recovered.LogRecords()
 			if len(logs) != 1 || logs[0].EventName != sessionLog || !logs[0].Timestamp.Equal(start) {
 				t.Fatalf("populated recording after restart produced logs %v, want one session start at %v", logs, start)
+			}
+			if len(accepted) == 0 || !accepted[0].EventTime.Equal(start) || !accepted[0].CaptureTime.Equal(start) {
+				t.Fatalf("accepted timestamps = %v, want event and capture times from the .cast key at %v", accepted, start)
 			}
 
 			// Later uploads replace the object in place. Neither a new frame nor a restart

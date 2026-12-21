@@ -205,7 +205,7 @@ func TestProcessSession_EmitsSessionSignals(t *testing.T) {
 		t.Fatalf("DecodeCastHeader: %v", err)
 	}
 	rec := telemetrytest.New()
-	NewProcessor().ProcessSession(h, rec.Emitter())
+	NewProcessor().ProcessSession(h, time.Unix(h.Timestamp, 0).UTC(), rec.Emitter())
 	pts := rec.MetricPoints("tailscale.k8s.session.started")
 	if len(pts) != 1 {
 		t.Fatalf("session.started points = %d, want 1", len(pts))

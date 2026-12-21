@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"sort"
 
+	"github.com/rknightion/tailscale2otel/v5/internal/oas"
 	"github.com/rknightion/tailscale2otel/v5/internal/tsapi"
 )
 
@@ -70,14 +71,14 @@ func ByID(id string) (Op, bool) {
 	return Op{}, false
 }
 
-// ConsumedOpIDs returns every operationId in Manifest, for use as the default
-// -ops filter in tools/apidrift.
+// ConsumedOpIDs lists the decoder manifest and the read-only validation POST
+// for drift checks. The live and fuzz harnesses continue to use only GETs.
 func ConsumedOpIDs() []string {
-	ids := make([]string, len(Manifest))
-	for i, op := range Manifest {
-		ids[i] = op.ID
+	ids := make([]string, 0, len(Manifest)+1)
+	for _, op := range Manifest {
+		ids = append(ids, op.ID)
 	}
-	return ids
+	return append(ids, oas.PolicyValidationID)
 }
 
 // DecodeReport is the result of a Decode call.

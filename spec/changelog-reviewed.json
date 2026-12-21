@@ -1449,8 +1449,8 @@
     },
     "changelog:2026-08-03-client": {
       "title": "Tailscale v1.102.1",
-      "verdict": "parked",
-      "note": "new tailscaled_serve_{inbound,outbound}_bytes_total client metrics; already forwarded verbatim by the node_metrics passthrough, so no signal is lost. Curating them into a first-class tailscale.node.serve.io (as the sibling tailscaled_{inbound,outbound}_bytes_total families are) is deferred until a real sample exists: the series are labeled by Tailscale Service name and the label KEY is not in the HELP text. Probed all 39 lab nodes 2026-08-10 — 8 expose :5252/metrics, 7 declare the family with zero samples, and the nodes that actually host Tailscale Services (the k8s operator ingress proxies) run 1.98.9, which predates the metric and exposes no metrics endpoint. Nothing else in the entry is an observability surface (CLI, TLS renewal, per-platform fixes)."
+      "verdict": "adopted",
+      "note": "Node metrics now map both Serve byte counters to tailscale.node.service.io (3393e3c2). The Service throughput row uses the curated stream alone to avoid double counting. Idle services may supply no samples."
     },
     "changelog:2026-08-19-client": {
       "title": "Tailscale v1.102.3",
@@ -1464,8 +1464,11 @@
     },
     "changelog:2026-09-23-improved-posture-status": {
       "title": "View device posture status",
-      "verdict": "not-relevant",
-      "note": "Admin-console UI change only. The vendored spec exposes no per-device posture evaluation or assertion-result endpoint (only /posture/integrations), so there is nothing new to poll; per-device posture attribute values are already exported by the posture collector (TSO-0039)."
+      "verdict": "adopted",
+      "note": "The rich device response exposes posture verdicts. The posture dashboard reports server failures, transitions and time in failure. Missing verdicts remain distinct from compliance. No extra endpoint is needed.",
+      "follow_up_issues": [
+        1516
+      ]
     },
     "changelog:2026-09-10-client": {
       "title": "Tailscale v1.102.4",
@@ -1485,7 +1488,7 @@
     "changelog:2026-10-19-magicroute-beta": {
       "title": "MagicRoute",
       "verdict": "adopted",
-      "note": "The settings collector already exports magicroute through tailscale.setting.route_selection (84ab7ca). Check whether approved backup routers are online.",
+      "note": "The route selection setting identifies MagicRoute. Subnet panels and failover alerts check online, approved alternatives. Candidate counts alone cannot demonstrate which router a packet used.",
       "follow_up_issues": [
         1512
       ]
@@ -1493,7 +1496,7 @@
     "changelog:2026-10-08-device-posture-failures": {
       "title": "Device Posture Monitoring and Alerts",
       "verdict": "adopted",
-      "note": "The devices collector exports per-device posture verdicts (0326885). Console badges and client messages add no separate signal. Assess compliance trends and recovery time from existing verdicts.",
+      "note": "The posture dashboard shows coverage, new failures, recoveries and estimated time in failure. Missing observations limit that estimate. Notifications on individual clients have no separate input.",
       "follow_up_issues": [
         1516
       ]
@@ -1506,17 +1509,20 @@
     "changelog:2026-12-16-google-secops-logstreaming": {
       "title": "Log streaming integration with Google SecOps",
       "verdict": "not-relevant",
-      "note": "An additional destination for existing flow and audit logs adds no new event fields for this receiver. Check destination type coverage separately from event fields.",
+      "note": "The destination adds no event fields. The Google SecOps wire value remains unverified. Unrecognised destinations report unknown and the API drift check flags new enum values.",
       "follow_up_issues": [
-        1515
+        1515,
+        1561
       ]
     },
     "changelog:2026-12-11-client": {
       "title": "Tailscale v1.106.5",
-      "verdict": "parked",
-      "note": "LastProtocol is peer state from local client status. The exporter does not poll that interface. Assess coverage from one observer.",
+      "verdict": "adopted",
+      "note": "The opt-in Linux observer counts LastProtocol by class. Health panels show the share with known history separately from adoption. Daemon restarts and a change of observer can reset coverage.",
       "follow_up_issues": [
-        1513
+        1513,
+        1546,
+        1547
       ]
     },
     "changelog:2026-12-02-client": {
@@ -1526,24 +1532,28 @@
     },
     "changelog:2026-12-02-kubernetes-operator": {
       "title": "Tailscale Kubernetes Operator v1.106.3",
-      "verdict": "parked",
-      "note": "PeerRelay metrics can be scraped through the operator ServiceMonitor. Defer dedicated discovery until there is a need beyond existing Prometheus scraping. Check whether the existing scrape path can show missing relays.",
+      "verdict": "adopted",
+      "note": "PeerRelay panels use expected replica inventory and a single scrape owner to show missing, failed and idle replicas alongside traffic share. Address family and load balancer reachability require separate network evidence.",
       "follow_up_issues": [
-        1514
+        1514,
+        1549
       ]
     },
     "changelog:2026-11-25-derp-24-honolulu-decomission": {
       "title": "DERP server decommission for Honolulu",
       "verdict": "not-relevant",
-      "note": "The region retirement changes the DERP inventory without adding a new signal. Assess how map changes affect connectivity.",
+      "note": "Region retirement changes the public map. The DERP dashboard separates retired regions from active matches and can overlay map changes on device latency. A map change alone cannot prove a connectivity impact.",
       "follow_up_issues": [
-        1518
+        1518,
+        1551,
+        1552,
+        1553
       ]
     },
     "changelog:2026-11-19-crowdstrike-ng-siem-logstreaming": {
       "title": "Log streaming integration with CrowdStrike Falcon Next-Gen SIEM",
       "verdict": "not-relevant",
-      "note": "An additional destination for existing flow and audit logs adds no new event fields for this receiver. Check destination type coverage separately from event fields.",
+      "note": "The event format is unchanged. The destination allowlist recognises crowdstrike and the drift check watches for new values.",
       "follow_up_issues": [
         1515
       ]
@@ -1551,18 +1561,237 @@
     "changelog:2026-11-05-ip-attribute-ga": {
       "title": "Public IP address device posture attribute",
       "verdict": "rejected",
-      "note": "Do not add a dedicated public address label. It would disclose device addresses and increase cardinality. Assess aggregate changes without exposing addresses.",
+      "note": "Dedicated address labels would disclose personal data and increase cardinality. The opt-in comparison panel uses only aggregate change and coverage counts. Address visibility can vary by device and API caller.",
       "follow_up_issues": [
-        1517
+        1517,
+        1534
       ]
     },
     "changelog:2026-11-05-mumbai": {
       "title": "DERP server location and IP address changes for India",
       "verdict": "not-relevant",
-      "note": "The location and addresses changed within the same DERP region. No new metric or attribute is needed. Assess how map changes affect connectivity.",
+      "note": "The region ID stayed the same. The optional public map inventory and dashboard annotations show regional changes. Correlation with device reports needs a verified default map.",
       "follow_up_issues": [
-        1518
+        1518,
+        1551,
+        1552,
+        1553
       ]
+    },
+    "changelog:2026-07-28-client": {
+      "title": "Tailscale v1.98.10",
+      "verdict": "not-relevant",
+      "note": "SSH permission and username checks change client enforcement. Device version inventory can track rollout. No new audit field identifies those checks."
+    },
+    "changelog:2026-07-29-tailnet-creation-api": {
+      "title": "Tailnet creation API",
+      "verdict": "adopted",
+      "note": "Organisation discovery (882b4cf2) counts the tailnets returned by the list endpoint. Creation and deletion are writes. The inventory panel shows roster size independently of configured runtimes."
+    },
+    "changelog:2026-08-04-client": {
+      "title": "Tailscale v1.102.2",
+      "verdict": "not-relevant",
+      "note": "The Funnel connection fix changes client behaviour. Neither device availability nor flow counts establish that a public Funnel URL is reachable."
+    },
+    "changelog:2026-08-07-container": {
+      "title": "Tailscale container image v1.102.2",
+      "verdict": "not-relevant",
+      "note": "Dependency updates add no container metric, event or control plane field."
+    },
+    "changelog:2026-08-07-tsrecorder": {
+      "title": "Tailscale tsrecorder v1.102.2",
+      "verdict": "adopted",
+      "note": "The object store reader retries empty recording placeholders across restarts (4af0f796). Only a populated cast header can establish a session start. Pending objects appear in gap monitoring."
+    },
+    "changelog:2026-08-11-kubernetes-operator": {
+      "title": "Tailscale Kubernetes Operator v1.102.2",
+      "verdict": "adopted",
+      "note": "PeerRelay panels compare expected replicas with scrape health and observed traffic. The operator and cluster own CR status, address family, certificate renewal and workload identity configuration. The exporter does not inspect Kubernetes credentials.",
+      "follow_up_issues": [
+        1514,
+        1549
+      ]
+    },
+    "changelog:2026-08-18-tailnet-list-pagination": {
+      "title": "Tailnet list API pagination",
+      "verdict": "adopted",
+      "note": "OrganizationTailnets requests 100 rows per page, follows the cursor to exhaustion and rejects repeated cursors (882b4cf2). The fleet dashboard counts the resulting roster. An incomplete page traversal is a discovery error."
+    },
+    "changelog:2026-08-19-container": {
+      "title": "Tailscale container image v1.102.3",
+      "verdict": "not-relevant",
+      "note": "The boot timeout is a container setting. Kubernetes startup probes can detect a stalled start. A tailnet inventory poll cannot distinguish that timeout from other causes of absence."
+    },
+    "changelog:2026-08-19-kubernetes-operator": {
+      "title": "Tailscale Kubernetes Operator v1.102.3",
+      "verdict": "not-relevant",
+      "note": "Load balancer checks and zone placement are cloud infrastructure data. Relay scrape health and traffic share can highlight missing or idle replicas but cannot prove UDP reachability from each zone.",
+      "follow_up_issues": [
+        1549
+      ]
+    },
+    "changelog:2026-08-25-aperture-ga": {
+      "title": "Aperture by Tailscale GA",
+      "verdict": "adopted",
+      "note": "The completion webhook provides aggregate usage and estimated cost. Gateway metrics cover activity, HTTP and hook outcomes. The Aperture tab and receiver alerts expose delivery health. These inputs cannot reconstruct prompts, tool permissions or purchases.",
+      "follow_up_issues": [
+        1576,
+        1596,
+        1601
+      ]
+    },
+    "changelog:2026-09-17-kubernetes-operator": {
+      "title": "Tailscale Kubernetes Operator v1.102.4",
+      "verdict": "not-relevant",
+      "note": "Filtering spurious ProxyGroup reconcile events changes controller work. No new tailnet telemetry identifies a suppressed reconcile."
+    },
+    "changelog:2026-09-22-github-action": {
+      "title": "Tailscale GitHub Action v4.2.0",
+      "verdict": "not-relevant",
+      "note": "Binary caching and log grouping affect the GitHub Actions runner. They have no corresponding exporter signal."
+    },
+    "changelog:2026-09-24-container": {
+      "title": "Tailscale container image v1.102.5",
+      "verdict": "not-relevant",
+      "note": "Status reconnection after a slow consumer is a container behaviour change. Device online state cannot attribute an outage to this code path."
+    },
+    "changelog:2026-09-29-pam": {
+      "title": "Tailscale PAM",
+      "verdict": "not-relevant",
+      "note": "PAM session counters and durations measure service access. The browser now shares an authenticated device across tabs. Neither tab counts nor sign-in prompts are reported by the session API."
+    },
+    "changelog:2026-10-05-client": {
+      "title": "Tailscale v1.102.5",
+      "verdict": "not-relevant",
+      "note": "The Linux status client reconnects after falling behind. This release adds no reconnect reason to the device API."
+    },
+    "changelog:2026-10-06-declarative-node-sharing-alpha": {
+      "title": "Declarative node sharing",
+      "verdict": "adopted",
+      "note": "Policy telemetry reports grants referencing external tailnets and peer additions and removals. The ACL dashboard and optional peer-added alert expose new relationships. Effective access also depends on the other tailnet.",
+      "follow_up_issues": [
+        1523
+      ]
+    },
+    "changelog:2026-10-13-container": {
+      "title": "Tailscale container image v1.104.1",
+      "verdict": "not-relevant",
+      "note": "This container release updates dependencies without adding telemetry."
+    },
+    "changelog:2026-10-13-kubernetes-operator": {
+      "title": "Tailscale Kubernetes Operator v1.104.1",
+      "verdict": "not-relevant",
+      "note": "Relay scrape and throughput panels already show replica health. Custom UDP ports, ACME account sharing, proxy rollouts and pull secrets require cluster or network evidence. No new input is exposed to the existing collectors.",
+      "follow_up_issues": [
+        1549
+      ]
+    },
+    "changelog:2026-10-14-switch-idp-ga": {
+      "title": "Self-serve identity provider changes GA",
+      "verdict": "not-relevant",
+      "note": "The owner can change identity provider in the console. The release exposes no new provider-switch field. A change in user population alone cannot establish a migration."
+    },
+    "changelog:2026-10-21-client": {
+      "title": "Tailscale v1.104.2",
+      "verdict": "not-relevant",
+      "note": "Certificate trust, DNS, reconnect and user interface fixes add no control plane fields. Fleet versions show rollout, while configured resolvers alone cannot establish the local resolver state."
+    },
+    "changelog:2026-10-28-client": {
+      "title": "Tailscale v1.104.4",
+      "verdict": "not-relevant",
+      "note": "The SSH and Serve fixes change local checks and resource limits. Use fleet versions for rollout. No new audit events distinguish affected connections."
+    },
+    "changelog:2026-11-02-client": {
+      "title": "Tailscale v1.104.5",
+      "verdict": "not-relevant",
+      "note": "Client networking, SSH session handling and installer fixes add no session termination reason to the export formats."
+    },
+    "changelog:2026-11-10-client": {
+      "title": "Tailscale v1.104.6",
+      "verdict": "not-relevant",
+      "note": "The fixes concern dormant sockets, standby and local DNS transitions. Inventory and DNS configuration cannot distinguish these transient client failures."
+    },
+    "changelog:2026-11-12-client": {
+      "title": "Tailscale v1.104.7",
+      "verdict": "not-relevant",
+      "note": "The TLS library update changes client compatibility with middleboxes. Existing fleet versions identify rollout, with no new handshake result reported in tailnet inventory."
+    },
+    "changelog:2026-11-12-container": {
+      "title": "Tailscale container image v1.104.7",
+      "verdict": "not-relevant",
+      "note": "Only linked libraries changed. No new telemetry source appears."
+    },
+    "changelog:2026-11-12-kubernetes-operator": {
+      "title": "Tailscale Kubernetes Operator v1.104.7",
+      "verdict": "not-relevant",
+      "note": "The proxy now derives identity from the connection source. Audit request counts remain applicable. Reconstructing caller identity from forwarded headers would contradict that trust boundary."
+    },
+    "changelog:2026-11-13-terraform-provider": {
+      "title": "Tailscale Terraform Provider v0.30.0",
+      "verdict": "adopted",
+      "note": "The settings collector reads route_selection from the control plane regardless of provisioning tool. The subnet dashboard and failover alerts cover available backup capacity. Terraform state adds no required input.",
+      "follow_up_issues": [
+        1512
+      ]
+    },
+    "changelog:2026-12-02-container": {
+      "title": "Tailscale container image v1.106.3",
+      "verdict": "not-relevant",
+      "note": "The new /livez and /readyz endpoints belong to the individual container. Use workload probes to check them. Scrape success alone cannot establish certificate readiness or effective forwarding."
+    },
+    "changelog:2026-12-02-tsrecorder": {
+      "title": "Tailscale tsrecorder v1.106.3",
+      "verdict": "adopted",
+      "note": "The reader retries empty cast keys and accepts the first populated session header once across restarts (4af0f796). Gap age and backlog alerts expose stalled ingestion. A checkpoint does not indicate session completion."
+    },
+    "changelog:2026-12-03-client": {
+      "title": "Tailscale v1.106.4",
+      "verdict": "rejected",
+      "note": "Protocol represents an active connection only. Folding it into a last-observed measure would bias coverage towards active peers. The observer uses LastProtocol from v1.106.5 and counts missing values as unknown.",
+      "follow_up_issues": [
+        1513,
+        1546,
+        1547
+      ]
+    },
+    "changelog:2026-12-04-kubernetes-operator": {
+      "title": "Tailscale Kubernetes Operator v1.106.4",
+      "verdict": "not-relevant",
+      "note": "Private image pulls and preservation of ServiceAccount metadata concern Kubernetes reconciliation. Cluster events already expose pull failures. Secret contents have no role in the exporter."
+    },
+    "changelog:2026-12-04-tsrecorder": {
+      "title": "Tailscale tsrecorder v1.106.4",
+      "verdict": "adopted",
+      "note": "The recording object key supplies the session start time for Kubernetes session logs and ingestion freshness. This avoids trusting stale or missing header timestamps. Recording IDs and destination claims are unnecessary for the session count."
+    },
+    "changelog:2026-12-08-services-permissions": {
+      "title": "User Roles for Tailscale Services",
+      "verdict": "not-relevant",
+      "note": "Expanded role permissions add no Service field. Role inventory and change alerts cover assignments. Service panels and alerts cover eligible hosts. These cannot attest which actor approved an individual host.",
+      "follow_up_issues": [
+        1521,
+        1524
+      ]
+    },
+    "changelog:2026-12-11-container": {
+      "title": "Tailscale container image v1.106.5",
+      "verdict": "not-relevant",
+      "note": "The base image update changes bundled OS packages. Container vulnerability inventory requires image metadata beyond the reported Tailscale client version."
+    },
+    "changelog:2026-12-11-kubernetes-operator": {
+      "title": "Tailscale Kubernetes Operator v1.106.5",
+      "verdict": "not-relevant",
+      "note": "The operator image base changed. Cluster image inventory is the source for patch status. No new relay or controller signal was added."
+    },
+    "changelog:2026-12-14-client": {
+      "title": "Tailscale v1.106.6",
+      "verdict": "not-relevant",
+      "note": "The IPv4-only MagicSock fix corrects a client error message. It introduces no new connectivity measurement."
+    },
+    "changelog:2026-12-16-client": {
+      "title": "Tailscale v1.106.7",
+      "verdict": "not-relevant",
+      "note": "The Android startup fix adds no field capable of distinguishing an app crash from another offline device."
     }
   }
 }

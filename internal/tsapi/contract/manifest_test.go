@@ -37,7 +37,7 @@ func TestManifest_EveryIDExistsInVendoredOAS(t *testing.T) {
 		t.Fatalf("ParseSpec: %v", err)
 	}
 	for _, id := range contract.ConsumedOpIDs() {
-		if _, ok := s.Ops[id]; !ok {
+		if _, ok := s.ModeledOperation(id); !ok {
 			t.Errorf("manifest op %q not found in vendored OAS — wrong operationId?", id)
 		}
 	}

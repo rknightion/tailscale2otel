@@ -30,6 +30,13 @@ type RecordTimestamps struct {
 	CaptureTime time.Time
 }
 
+// RecordSource carries the observation clock and the recorder's start time when
+// available from a validated .cast object key.
+type RecordSource struct {
+	Now           time.Time
+	RecordingTime time.Time
+}
+
 // PreparedRecord is one decoded record whose row-local outcome can be committed
 // after every row in the containing object has prepared successfully. Commit is
 // infallible and is the first point at which a signal adapter may touch shared
@@ -50,7 +57,7 @@ type PreparedRecord interface {
 // returned with it.
 type SignalProcessor interface {
 	Signal() string
-	PrepareRecord(context.Context, []byte, time.Time) (PreparedRecord, error)
+	PrepareRecord(context.Context, []byte, RecordSource) (PreparedRecord, error)
 }
 
 type flowSignal struct {
@@ -68,13 +75,13 @@ func (*flowSignal) Signal() string { return semconv.IngestSignalFlow }
 func (s *flowSignal) PrepareRecord(
 	_ context.Context,
 	line []byte,
-	now time.Time,
+	source RecordSource,
 ) (PreparedRecord, error) {
 	var record flowlog.FlowLog
 	if err := json.Unmarshal(line, &record); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrRecordDecode, err)
 	}
-	violations := flowlog.Validate(record, flowlog.ValidationOptions{Now: func() time.Time { return now }})
+	violations := flowlog.Validate(record, flowlog.ValidationOptions{Now: func() time.Time { return source.Now }})
 	if len(violations) != 0 {
 		return invalidFlowRecord{violations: violations},
 			fmt.Errorf("%w: %d violation(s)", ErrRecordInvalid, len(violations))
@@ -112,7 +119,7 @@ func (*auditSignal) Signal() string { return semconv.IngestSignalAudit }
 func (s *auditSignal) PrepareRecord(
 	_ context.Context,
 	line []byte,
-	_ time.Time,
+	_ RecordSource,
 ) (PreparedRecord, error) {
 	var event audit.Event
 	if err := json.Unmarshal(line, &event); err != nil {
@@ -161,9 +168,9 @@ type k8sAuditSignal struct {
 // Unlike the flow and audit signals, this one is handed two DIFFERENT record
 // shapes on the same feed. tsrecorder writes .event objects (one API request
 // each) and .cast objects (one terminal session each) into the same bucket, and
-// <stableID> varies per recorder replica so no prefix separates them. Crucially,
-// PrepareRecord receives only the record BYTES — never the object key — so the
-// two cannot be told apart by filename and are discriminated by content instead.
+// <stableID> varies per recorder replica so no prefix separates them. The
+// adapter discriminates the two by content and uses the .cast key's parsed
+// timestamp for session starts when available.
 func NewK8sAuditSignal(proc *k8saudit.Processor) SignalProcessor {
 	return &k8sAuditSignal{proc: proc}
 }
@@ -173,7 +180,7 @@ func (*k8sAuditSignal) Signal() string { return semconv.IngestSignalK8sAudit }
 func (s *k8sAuditSignal) PrepareRecord(
 	_ context.Context,
 	line []byte,
-	_ time.Time,
+	source RecordSource,
 ) (PreparedRecord, error) {
 	// An asciinema frame is accepted and does nothing. Returning ErrRecordDecode
 	// here instead would turn every line of terminal output in a long session
@@ -187,7 +194,11 @@ func (s *k8sAuditSignal) PrepareRecord(
 		return acceptedK8sAuditRecord{proc: s.proc, obj: obj}, nil
 	}
 	if hdr, err := k8saudit.DecodeCastHeader(line); err == nil {
-		return acceptedK8sSessionRecord{proc: s.proc, hdr: hdr}, nil
+		at := source.RecordingTime
+		if at.IsZero() && hdr.Timestamp != 0 {
+			at = time.Unix(hdr.Timestamp, 0).UTC()
+		}
+		return acceptedK8sSessionRecord{proc: s.proc, hdr: hdr, at: at}, nil
 	}
 	return nil, fmt.Errorf("%w: neither an audit event nor a cast header", ErrRecordDecode)
 }
@@ -208,15 +219,12 @@ func (r acceptedK8sAuditRecord) Commit(e telemetry.Emitter) RecordTimestamps {
 type acceptedK8sSessionRecord struct {
 	proc *k8saudit.Processor
 	hdr  k8saudit.CastHeader
+	at   time.Time
 }
 
 func (r acceptedK8sSessionRecord) Commit(e telemetry.Emitter) RecordTimestamps {
-	r.proc.ProcessSession(r.hdr, e)
-	if r.hdr.Timestamp == 0 {
-		return RecordTimestamps{}
-	}
-	at := time.Unix(r.hdr.Timestamp, 0).UTC()
-	return RecordTimestamps{EventTime: at, CaptureTime: at}
+	r.proc.ProcessSession(r.hdr, r.at, e)
+	return RecordTimestamps{EventTime: r.at, CaptureTime: r.at}
 }
 
 // castFrameRecord is one line of terminal output: recognized, deliberately
