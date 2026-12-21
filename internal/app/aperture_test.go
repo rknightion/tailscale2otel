@@ -107,3 +107,25 @@ func TestApertureCompletion(t *testing.T) {
 	assertCounters(3, 0.1592, map[string]float64{"input": 126, "output": 49, "cached": 8, "reasoning": 2})
 	telemetrytest.AssertCatalogAttrs(t, rec, aperture.Catalog(), aperture.LogCatalog())
 }
+
+const apertureDelivery = `{"metadata":{"stage":"post_complete","events":["entire_request"],"request_id":"synthetic"},"estimated_cost":{"dollars":1}}`
+
+func TestApertureStandby(t *testing.T) {
+	cfg := config.Default()
+	cfg.Admin.Enabled = true
+	cfg.Admin.LandingPage = false
+	cfg.Coordination.Mode = "kubernetes"
+	cfg.Aperture.Enabled = true
+	cfg.Aperture.Token = "synthetic-hook"
+	rec := telemetrytest.New()
+	a := &App{cfg: cfg, procEmitter: rec.Emitter()}
+	handler := a.buildAdminServer().Handler
+	r := httptest.NewRequest("POST", "/aperture-events", strings.NewReader(apertureDelivery))
+	r.Header.Set("Authorization", "Bearer synthetic-hook")
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, r)
+	if w.Code != 503 || len(rec.LogRecords()) != 0 || len(rec.MetricNames()) != 0 {
+		t.Fatalf("standby returned %d, emitted %d logs and %d metrics, want 503 and no telemetry",
+			w.Code, len(rec.LogRecords()), len(rec.MetricNames()))
+	}
+}
