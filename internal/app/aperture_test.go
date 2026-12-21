@@ -29,7 +29,7 @@ func TestApertureCompletion(t *testing.T) {
 	cfg.Admin.LandingPage = false
 	cfg.Admin.Auth.Token = "synthetic-admin"
 	rec := telemetrytest.New()
-	a := &App{cfg: cfg, procEmitter: rec.Emitter()}
+	a := &App{cfg: cfg, procEmitter: rec.Emitter(), apertureDone: t.Context().Done()}
 	handler := a.buildAdminServer().Handler
 	const auth = "Bearer synthetic-hook"
 	const body = `{
@@ -128,7 +128,7 @@ func TestApertureIngestion(t *testing.T) {
 	cfg.Aperture.Enabled = true
 	cfg.Aperture.Token = "synthetic-hook"
 	rec := telemetrytest.New()
-	a := &App{cfg: cfg, procEmitter: rec.Emitter()}
+	a := &App{cfg: cfg, procEmitter: rec.Emitter(), apertureDone: t.Context().Done()}
 	handler := a.buildAdminServer().Handler
 	send := func(method, auth, body string, want int) {
 		t.Helper()
@@ -229,11 +229,19 @@ func TestApertureStandby(t *testing.T) {
 }
 
 func TestAperturePromotion(t *testing.T) {
+	testApertureLifetime(t, "kubernetes")
+}
+
+func TestApertureSingletonShutdown(t *testing.T) {
+	testApertureLifetime(t, "none")
+}
+
+func testApertureLifetime(t *testing.T, mode string) {
 	synctest.Test(t, func(t *testing.T) {
 		cfg := config.Default()
 		cfg.Admin.Enabled = true
 		cfg.Admin.LandingPage = false
-		cfg.Coordination.Mode = "kubernetes"
+		cfg.Coordination.Mode = mode
 		cfg.Aperture.Enabled = true
 		cfg.Aperture.Token = "synthetic-hook"
 		cfg.SelfObservability.Enabled = false
@@ -260,26 +268,30 @@ func TestAperturePromotion(t *testing.T) {
 			}
 		}
 		check("Bearer wrong", 401)
-		a.observeCoordination(coordination.Status{State: coordination.StateLeader})
-		check(auth, 503)
-		failed := errors.New("reload failed")
-		store.reload = func(context.Context) error {
+		start := func(ctx context.Context) error { return a.runActive(ctx, false) }
+		if mode == "kubernetes" {
+			a.observeCoordination(coordination.Status{State: coordination.StateLeader})
 			check(auth, 503)
-			return failed
-		}
-		if err := a.runPromoted(t.Context()); !errors.Is(err, failed) {
-			t.Fatal(err)
-		}
-		check(auth, 503)
-		if len(rec.MetricPoints("tailscale.aperture.requests")) != 0 {
-			t.Fatal("accounted before promotion")
-		}
+			failed := errors.New("reload failed")
+			store.reload = func(context.Context) error {
+				check(auth, 503)
+				return failed
+			}
+			if err := a.runPromoted(t.Context()); !errors.Is(err, failed) {
+				t.Fatal(err)
+			}
+			check(auth, 503)
+			if len(rec.MetricPoints("tailscale.aperture.requests")) != 0 {
+				t.Fatal("accounted before promotion")
+			}
 
-		store.reload = func(context.Context) error { return nil }
+			store.reload = func(context.Context) error { return nil }
+			start = a.runPromoted
+		}
 		ctx, cancel := context.WithCancel(t.Context())
 		defer cancel()
 		done := make(chan error, 1)
-		go func() { done <- a.runPromoted(ctx) }()
+		go func() { done <- start(ctx) }()
 		synctest.Wait()
 		check(auth, 204)
 		check(auth, 204)
@@ -302,7 +314,7 @@ func TestAperturePromotion(t *testing.T) {
 		if _, err := io.WriteString(writer, strings.Replace(apertureDelivery, "synthetic", "late", 1)); err != nil {
 			t.Fatal(err)
 		}
-		// Hold EOF until shutdown to prove client I/O cannot delay demotion.
+		// Hold EOF through shutdown. A slow upload must not delay the flush.
 		cancel()
 		check(auth, 503)
 		if err := <-done; err != nil {
@@ -312,7 +324,7 @@ func TestAperturePromotion(t *testing.T) {
 			t.Fatal(err)
 		}
 		if got := <-response; got != 503 {
-			t.Errorf("demoted during body read: got %d, want 503", got)
+			t.Errorf("stopped during body read: got %d, want 503", got)
 		}
 		check(auth, 503)
 		assertOne()

@@ -185,7 +185,7 @@ type App struct {
 	coordinationMu     sync.RWMutex
 	coordinationStatus coordination.Status
 	coordinationParent context.Context
-	apertureDone       <-chan struct{} // guarded by coordinationMu, nil until promotion succeeds
+	apertureDone       <-chan struct{} // guarded by coordinationMu, nil outside the active runtime
 	checkpointFatal    <-chan error
 }
 
@@ -928,9 +928,9 @@ func (a *App) runActive(ctx context.Context, startAdmin bool) error {
 			a.logger.Error("close flow stores", "error", err)
 		}
 	}()
-	// The admin mux is already serving in Kubernetes. Publish the fenced
-	// runtime only after checkpoint reload and initialisation have succeeded.
-	if a.cfg.Coordination.Mode == "kubernetes" && a.cfg.Aperture.Enabled {
+	// Publish the active lifetime before starting the singleton listener.
+	// In Kubernetes the mux is already serving, but promotion is now complete.
+	if a.cfg.Aperture.Enabled {
 		a.coordinationMu.Lock()
 		a.apertureDone = ctx.Done()
 		a.coordinationMu.Unlock()
