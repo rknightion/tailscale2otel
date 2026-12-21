@@ -1,0 +1,139 @@
+rule_files:
+  - ../prometheus/tailscale2otel.rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: Aperture alone records rejections and fires the receiver alert
+    interval: 1m
+    input_series:
+      - series: 'tailscale_aperture_rejected_total{job="tailscale2otel",reason="invalid_body"}'
+        values: '0+60x20'
+    promql_expr_test:
+      - expr: 'tailscale2otel:ingest_rejected:rate5m'
+        eval_time: 20m
+        exp_samples:
+          - labels: 'tailscale2otel:ingest_rejected:rate5m{domain="observability",service="tailscale2otel",source="aperture"}'
+            value: 1
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ReceiverRejectingIngest
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              domain: infra
+              service: tailscale2otel
+              skipinvestigation: "true"
+              source: aperture
+            exp_annotations:
+              summary: "The aperture receiver is rejecting inbound ingest"
+              runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#ingest-receivers"
+
+  - name: existing ingestion sources retain their recorded rates without Aperture
+    interval: 1m
+    input_series:
+      - series: 'tailscale_stream_rejected_total{job="tailscale2otel",reason="invalid_body"}'
+        values: '0+60x20'
+      - series: 'tailscale_webhook_rejected_total{job="tailscale2otel",reason="unauthorized"}'
+        values: '0+120x20'
+      - series: 'tailscale2otel_objectstore_skipped_total{job="tailscale2otel",reason="invalid_body",tailscale_tailnet="fixture"}'
+        values: '0+180x20'
+    promql_expr_test:
+      - expr: 'tailscale2otel:ingest_rejected:rate5m'
+        eval_time: 20m
+        exp_samples:
+          - labels: 'tailscale2otel:ingest_rejected:rate5m{domain="observability",service="tailscale2otel",source="stream"}'
+            value: 1
+          - labels: 'tailscale2otel:ingest_rejected:rate5m{domain="observability",service="tailscale2otel",source="webhook"}'
+            value: 2
+          - labels: 'tailscale2otel:ingest_rejected:rate5m{domain="observability",service="tailscale2otel",source="objectstore",tailscale_tailnet="fixture"}'
+            value: 3
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ReceiverRejectingIngest
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              domain: infra
+              service: tailscale2otel
+              skipinvestigation: "true"
+              source: stream
+            exp_annotations:
+              summary: "The stream receiver is rejecting inbound ingest"
+              runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#ingest-receivers"
+          - exp_labels:
+              severity: warning
+              domain: infra
+              service: tailscale2otel
+              skipinvestigation: "true"
+              source: webhook
+            exp_annotations:
+              summary: "The webhook receiver is rejecting inbound ingest"
+              runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#ingest-receivers"
+
+  - name: receiver latency keeps slow Aperture independent of a busy fast stream
+    interval: 1m
+    input_series:
+      - series: 'tailscale_aperture_request_duration_seconds_bucket{le="5"}'
+        values: '0+0x20'
+      - series: 'tailscale_aperture_request_duration_seconds_bucket{le="10"}'
+        values: '0+1x20'
+      - series: 'tailscale_aperture_request_duration_seconds_bucket{le="+Inf"}'
+        values: '0+1x20'
+      - series: 'tailscale_stream_request_duration_seconds_bucket{le="5"}'
+        values: '0+1000x20'
+      - series: 'tailscale_stream_request_duration_seconds_bucket{le="10"}'
+        values: '0+1000x20'
+      - series: 'tailscale_stream_request_duration_seconds_bucket{le="+Inf"}'
+        values: '0+1000x20'
+      - series: 'tailscale_webhook_request_duration_seconds_bucket{le="5"}'
+        values: '5+0x20'
+      - series: 'tailscale_webhook_request_duration_seconds_bucket{le="10"}'
+        values: '5+0x20'
+      - series: 'tailscale_webhook_request_duration_seconds_bucket{le="+Inf"}'
+        values: '5+0x20'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ReceiverRequestLatencyHighP99
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              domain: observability
+              service: tailscale2otel
+              skipinvestigation: "true"
+              source: aperture
+            exp_annotations:
+              summary: "The aperture receiver p99 request latency is above 5s"
+              runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#ingest-receivers"
+
+  - name: a cardinality estimate alone cannot fire the SDK overflow alert
+    interval: 1m
+    input_series:
+      - series: 'tailscale2otel_series_overflowing_ratio{metric_name="tailscale.test.requests"}'
+        values: '1+0x20'
+      - series: 'tailscale_test_requests_total{otel_metric_overflow="false"}'
+        values: '1+0x20'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: MetricCardinalityCapped
+        exp_alerts: []
+
+  - name: an exported zero-valued overflow point fires even if the estimate is zero
+    interval: 1m
+    input_series:
+      - series: 'tailscale2otel_series_overflowing_ratio{metric_name="tailscale.test.requests"}'
+        values: '0+0x20'
+      - series: 'tailscale_test_requests_total{otel_metric_overflow="true"}'
+        values: '0+0x20'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: MetricCardinalityCapped
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              domain: observability
+              service: tailscale2otel
+              skipinvestigation: "true"
+            exp_annotations:
+              summary: "A tailscale2otel metric hit the per-metric series cap"
+              runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#cardinality-and-series-budget"
