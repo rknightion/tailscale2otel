@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -100,9 +101,9 @@ func TestPublicDERPRunRejectsRedirect(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		ctx, cancel := context.WithCancel(t.Context())
 		defer cancel()
-		calls := 0
+		var calls atomic.Int32
 		transport := derpResponse(func(req *http.Request) *http.Response {
-			calls++
+			calls.Add(1)
 			if deadline, ok := req.Context().Deadline(); !ok || time.Until(deadline) != 5*time.Second {
 				t.Error("expected five-second request deadline")
 			}
@@ -116,13 +117,13 @@ func TestPublicDERPRunRejectsRedirect(t *testing.T) {
 		}
 		time.Sleep(24*time.Hour - time.Second)
 		synctest.Wait()
-		if calls != 1 {
-			t.Fatalf("followed redirect or retried early: %d requests", calls)
+		if got := calls.Load(); got != 1 {
+			t.Fatalf("followed redirect or retried early: %d requests", got)
 		}
 		time.Sleep(time.Second)
 		synctest.Wait()
-		if calls != 2 {
-			t.Fatalf("daily refresh: got %d requests, want 2", calls)
+		if got := calls.Load(); got != 2 {
+			t.Fatalf("daily refresh: got %d requests, want 2", got)
 		}
 	})
 }

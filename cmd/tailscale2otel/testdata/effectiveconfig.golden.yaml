@@ -1361,6 +1361,9 @@
 - key: provider
   value: tailscale
   provenance: default
+- key: public_derp.enabled
+  value: false
+  provenance: default
 - key: resource.attributes
   value: {}
   provenance: default

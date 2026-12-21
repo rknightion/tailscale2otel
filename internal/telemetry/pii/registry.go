@@ -209,6 +209,8 @@ var nonIdentifier = map[string]bool{
 	// estate, not anything about this tailnet — the same non-identifier reasoning
 	// as tailscale.derp.region above, which is the region NAME from a different API.
 	"tailscale.derp.region_id": true,
+	// Public inventory emits fixed change kinds and field names only.
+	"derp.change.kind": true, "derp.change.fields": true,
 	"tailscale.derp.preferred": true, "tailscale.device_invite.accepted": true,
 	"tailscale.device_invite.allow_exit_node": true, "tailscale.device_invite.multi_use": true,
 	"tailscale.client_version": true, "tailscale.tag": true, "tailscale.connectivity.capability": true,

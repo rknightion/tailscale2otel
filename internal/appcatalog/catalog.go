@@ -941,6 +941,7 @@ var (
 	DocDERPLastSuccess = metricdoc.Metric{
 		Name: "tailscale2otel.derp.inventory.last_success_timestamp", Unit: "s", Instrument: metricdoc.Gauge, Group: GroupSelfObs,
 		Description: "Unix seconds of the last accepted public DERP map, or zero before the first success.",
+		TimeSource:  metricdoc.TimestampPersistedObservation,
 	}
 	DocDERPRefreshSuccess = metricdoc.Metric{
 		Name: "tailscale2otel.derp.inventory.refresh_success", Unit: "1", Instrument: metricdoc.Gauge, Group: GroupSelfObs,
