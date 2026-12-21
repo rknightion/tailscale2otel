@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/rknightion/tailscale2otel/v5/internal/httpguard"
 	"github.com/rknightion/tailscale2otel/v5/internal/safefile"
 	logs "go.opentelemetry.io/proto/otlp/collector/logs/v1"
 	metrics "go.opentelemetry.io/proto/otlp/collector/metrics/v1"
@@ -269,6 +270,10 @@ func (t *validatingACKTransport) RoundTrip(req *http.Request) (*http.Response, e
 // WithHTTPClient bypasses SDK client construction. Reproduce its effective
 // timeout and TLS sources here; request headers, URL, retry and serialization
 // remain owned by the SDK. Per-signal options have already been resolved.
+//
+// Redirects are not followed: every OTLP/HTTP signal sends to the configured
+// endpoint only, and a 3xx response is a failed export. The acknowledgement
+// guard applies to metrics and logs.
 func guardedHTTPClient(opts Options, signal string) (*http.Client, error) {
 	timeout := 10 * time.Second
 	for _, key := range []string{"OTEL_EXPORTER_OTLP_TIMEOUT", "OTEL_EXPORTER_OTLP_" + strings.ToUpper(signal) + "_TIMEOUT"} {
@@ -307,7 +312,10 @@ func guardedHTTPClient(opts Options, signal string) (*http.Client, error) {
 	} else if opts.DynamicHeaders != nil {
 		base = &dynamicHeaderTransport{base: transport, headers: opts.DynamicHeaders}
 	}
-	return &http.Client{Transport: &validatingACKTransport{base: base, signal: signal}, Timeout: timeout}, nil
+	if signal != "traces" {
+		base = &validatingACKTransport{base: base, signal: signal}
+	}
+	return httpguard.NoRedirectClient(&http.Client{Transport: base, Timeout: timeout}), nil
 }
 
 func ackEnvTLS(signal string) (*tls.Config, error) {
