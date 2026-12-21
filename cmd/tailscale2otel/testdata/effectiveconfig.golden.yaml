@@ -41,8 +41,23 @@
 - key: admin.tls.key_file
   value: ""
   provenance: default
+- key: aperture.agent_observability
+  value: false
+  provenance: default
 - key: aperture.enabled
   value: false
+  provenance: default
+- key: aperture.metrics_url
+  value: ""
+  provenance: default
+- key: aperture.models
+  value: []
+  provenance: default
+- key: aperture.providers
+  value: []
+  provenance: default
+- key: aperture.quotas_url
+  value: ""
   provenance: default
 - key: aperture.token
   secret: true
@@ -595,6 +610,9 @@
 - key: collectors.node_metrics.metric_deny
   value: []
   provenance: default
+- key: collectors.node_metrics.native_histograms
+  value: false
+  provenance: default
 - key: collectors.node_metrics.targets
   value: []
   provenance: default
@@ -932,6 +950,9 @@
   provenance: default
 - key: headscale.max_response_bytes
   value: 4194304
+  provenance: default
+- key: headscale.propagate_trace_context
+  value: false
   provenance: default
 - key: headscale.url
   value: ""
