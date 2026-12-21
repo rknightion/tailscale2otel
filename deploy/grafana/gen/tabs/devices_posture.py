@@ -164,6 +164,10 @@ def tab_devices_posture(scope):
     sentinel("has_device_flags", "tailscale_device_blocks_incoming_connections_ratio", scope)
     sentinel("has_key_expiry_hist", "tailscale_devices_key_expiry_days_count", scope)
     sentinel("has_posture", "tailscale_device_posture_ratio", scope)
+    # Both host identity labels can be filtered while fleet totals remain available.
+    sentinel(
+        "has_public_address_comparisons", "tailscale_devices_public_address_comparable_ratio", scope
+    )
     pii_sentinel(
         "pii_perdevice",
         f'({PII}{{category="hostnames"}} == 0) and ignoring(category) ({PII}{{category="node_ids"}} == 0)',
@@ -564,6 +568,6 @@ def tab_devices_posture(scope):
         # full-width barchart) — AutoGrid would flatten it to equal cells, so this row
         # keeps its explicit widths.
         row("Key-expiry distribution", keylife, present="has_key_expiry_hist"),
-        row("Public address comparisons", addresses, present="has_posture"),
+        row("Public address comparisons", addresses, present="has_public_address_comparisons"),
         row("Device posture", posture, present="has_posture", hide_when=["pii_perdevice"]),
     ]

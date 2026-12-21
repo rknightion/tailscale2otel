@@ -998,7 +998,8 @@
       "prom_name": "tailscale_devices_public_address_comparable_ratio",
       "surface": "operational",
       "dispositions": [
-        "visualized"
+        "visualized",
+        "drives_a_variable"
       ]
     },
     {

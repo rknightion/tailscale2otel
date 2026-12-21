@@ -32799,7 +32799,7 @@
                                         {
                                           "kind": "ConditionalRenderingVariable",
                                           "spec": {
-                                            "variable": "has_posture",
+                                            "variable": "has_public_address_comparisons",
                                             "operator": "matches",
                                             "value": ".+"
                                           }
@@ -33093,6 +33093,38 @@
                                 "spec": {
                                   "query": "query_result((tailscale2otel_pii_filter_category_ratio{category=\"hostnames\", tailscale2otel_provider=~\"$provider\"} == 0) and ignoring(category) (tailscale2otel_pii_filter_category_ratio{category=\"node_ids\", tailscale2otel_provider=~\"$provider\"} == 0))",
                                   "refId": "pii_perdevice"
+                                }
+                              },
+                              "current": {
+                                "text": "",
+                                "value": ""
+                              },
+                              "options": [],
+                              "multi": false,
+                              "includeAll": false,
+                              "allowCustomValue": false,
+                              "refresh": "onDashboardLoad",
+                              "regex": "",
+                              "skipUrlSync": true,
+                              "sort": "disabled"
+                            }
+                          },
+                          {
+                            "kind": "QueryVariable",
+                            "spec": {
+                              "name": "has_public_address_comparisons",
+                              "label": "has_public_address_comparisons",
+                              "hide": "hideVariable",
+                              "query": {
+                                "kind": "DataQuery",
+                                "version": "v0",
+                                "group": "",
+                                "datasource": {
+                                  "name": "${ds_prometheus}"
+                                },
+                                "spec": {
+                                  "query": "label_values(tailscale_devices_public_address_comparable_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}, __name__)",
+                                  "refId": "has_public_address_comparisons"
                                 }
                               },
                               "current": {

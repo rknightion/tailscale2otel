@@ -48,7 +48,7 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 
 | surface | signals | visualized | alertable | recorded | drives a variable |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| operational | 279 | 278 | 69 | 11 | 48 |
+| operational | 279 | 278 | 69 | 11 | 49 |
 | self_obs | 106 | 106 | 44 | 9 | 10 |
 
 ## Operational signals
@@ -156,7 +156,7 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale.devices.posture.names_dropped` | metric | `tailscale_devices_posture_names_dropped_ratio` | visualized |  |
 | `tailscale.devices.posture_compliance.failed` | metric | `tailscale_devices_posture_compliance_failed_ratio` | visualized |  |
 | `tailscale.devices.public_address.changes` | metric | `tailscale_devices_public_address_changes_total` | visualized |  |
-| `tailscale.devices.public_address.comparable` | metric | `tailscale_devices_public_address_comparable_ratio` | visualized |  |
+| `tailscale.devices.public_address.comparable` | metric | `tailscale_devices_public_address_comparable_ratio` | visualized, drives_a_variable |  |
 | `tailscale.devices.ssh_enabled` | metric | `tailscale_devices_ssh_enabled_ratio` | visualized |  |
 | `tailscale.devices.untagged` | metric | `tailscale_devices_untagged_ratio` | visualized |  |
 | `tailscale.dns.magic_dns` | metric | `tailscale_dns_magic_dns_ratio` | visualized |  |
