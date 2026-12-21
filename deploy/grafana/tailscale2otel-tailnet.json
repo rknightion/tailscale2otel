@@ -21673,10 +21673,10 @@
           }
         }
       },
-      "panel-10006": {
+      "panel-10010": {
         "kind": "Panel",
         "spec": {
-          "id": 10006,
+          "id": 10010,
           "title": "Observed federated identities",
           "description": "Zero means this caller saw no federated identities. One reading per exporter stream. Caller visibility may vary. When empty: check that the keys collector successfully listed keys in the last 15 minutes. Missing, stale or denied reads are unavailable.",
           "links": [],
@@ -21740,10 +21740,10 @@
           }
         }
       },
-      "panel-10007": {
+      "panel-10011": {
         "kind": "Panel",
         "spec": {
-          "id": 10007,
+          "id": 10011,
           "title": "Observed federated identities by scope class",
           "description": "Reported grants for observed identities. Unknown means no scopes reported. One reading per exporter stream. Caller visibility may vary. When empty: check that the keys collector successfully listed keys in the last 15 minutes. Missing, stale or denied reads are unavailable.",
           "links": [],
@@ -21806,10 +21806,10 @@
           }
         }
       },
-      "panel-10008": {
+      "panel-10012": {
         "kind": "Panel",
         "spec": {
-          "id": 10008,
+          "id": 10012,
           "title": "Observed federated identity age (p50)",
           "description": "Median creation age across dated observations in the last 15 minutes. One reading per exporter stream. Caller visibility may vary. When empty: check that the keys collector successfully listed keys in the last 15 minutes. Missing, stale or denied reads are unavailable.",
           "links": [],
@@ -38169,7 +38169,7 @@
                                           "spec": {
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-10006"
+                                              "name": "panel-10010"
                                             }
                                           }
                                         },
@@ -38178,7 +38178,7 @@
                                           "spec": {
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-10007"
+                                              "name": "panel-10011"
                                             }
                                           }
                                         },
@@ -38187,7 +38187,7 @@
                                           "spec": {
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-10008"
+                                              "name": "panel-10012"
                                             }
                                           }
                                         }
