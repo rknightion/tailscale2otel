@@ -741,6 +741,29 @@ def hq(q, metric, by="", win=RI):
     return f"histogram_quantile({q}, sum by ({grp}) (rate({metric}_bucket[{win}])))"
 
 
+def named_series(expressions, suffix=""):
+    """Union aggregate vectors with shared units and a common legend suffix.
+
+    Aggregation must have removed any existing dashboard_series label. A unique
+    label per branch prevents 'or' dropping series with identical group labels.
+    """
+    return prom_t(
+        " or ".join(
+            f'label_replace({expr}, "dashboard_series", "{name}", "", "")'
+            for name, expr in expressions.items()
+        ),
+        legend="{{dashboard_series}}" + suffix,
+    )
+
+
+def latency_series(quantile, suffix=""):
+    """Keep the median and both tail percentiles in one range request."""
+    return named_series(
+        {"p50": quantile("0.5"), "p95": quantile("0.95"), "p99": quantile("0.99")},
+        suffix,
+    )
+
+
 def age_percentiles(metric):
     """Keep both age percentiles in one request, with distinct series for the union."""
     return prom_t(

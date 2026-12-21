@@ -20,6 +20,7 @@ from builder import (
     WIN_SLOW,
     autogrid_row,
     hq,
+    latency_series,
     lot,
     organize,
     panel,
@@ -252,20 +253,10 @@ def tab_health_overview(scope):
             "Export latency by signal (summary)",
             "timeseries",
             [
-                prom_t(
-                    hq("0.5", "tailscale2otel_export_duration_seconds", by="signal"),
-                    legend="p50 {{signal}}",
-                ),
-                prom_t(
-                    hq("0.95", "tailscale2otel_export_duration_seconds", by="signal"),
-                    legend="p95 {{signal}}",
-                    refid="B",
-                ),
-                prom_t(
-                    hq("0.99", "tailscale2otel_export_duration_seconds", by="signal"),
-                    legend="p99 {{signal}}",
-                    refid="C",
-                ),
+                latency_series(
+                    lambda q: hq(q, "tailscale2otel_export_duration_seconds", by="signal"),
+                    " {{signal}}",
+                )
             ],
             unit="s",
             custom=ts_custom(),

@@ -44,7 +44,9 @@ from builder import (
     bargauge_opts,
     heatmap_opts,
     hq,
+    latency_series,
     lot,
+    named_series,
     organize,
     panel,
     prom_t,
@@ -215,23 +217,13 @@ def tab_health_collection(scope):
         "Scrape duration p50/p95/p99 by collector",
         "timeseries",
         [
-            prom_t(
-                "histogram_quantile(0.5, sum by (le, tailscale_collector) "
-                f"(rate(tailscale2otel_scrape_duration_histogram_seconds_bucket{cf}[{RI}])))",
-                legend="p50 {{tailscale_collector}}",
-            ),
-            prom_t(
-                "histogram_quantile(0.95, sum by (le, tailscale_collector) "
-                f"(rate(tailscale2otel_scrape_duration_histogram_seconds_bucket{cf}[{RI}])))",
-                legend="p95 {{tailscale_collector}}",
-                refid="B",
-            ),
-            prom_t(
-                "histogram_quantile(0.99, sum by (le, tailscale_collector) "
-                f"(rate(tailscale2otel_scrape_duration_histogram_seconds_bucket{cf}[{RI}])))",
-                legend="p99 {{tailscale_collector}}",
-                refid="C",
-            ),
+            latency_series(
+                lambda q: (
+                    f"histogram_quantile({q}, sum by (le, tailscale_collector) "
+                    f"(rate(tailscale2otel_scrape_duration_histogram_seconds_bucket{cf}[{RI}])))"
+                ),
+                " {{tailscale_collector}}",
+            )
         ],
         unit="s",
         custom=ts_custom(),
@@ -457,20 +449,10 @@ def tab_health_collection(scope):
         "API latency p50/p95/p99 by endpoint",
         "timeseries",
         [
-            prom_t(
-                hq("0.5", "tailscale2otel_api_duration_seconds", by="endpoint"),
-                legend="p50 {{endpoint}}",
-            ),
-            prom_t(
-                hq("0.95", "tailscale2otel_api_duration_seconds", by="endpoint"),
-                legend="p95 {{endpoint}}",
-                refid="B",
-            ),
-            prom_t(
-                hq("0.99", "tailscale2otel_api_duration_seconds", by="endpoint"),
-                legend="p99 {{endpoint}}",
-                refid="C",
-            ),
+            latency_series(
+                lambda q: hq(q, "tailscale2otel_api_duration_seconds", by="endpoint"),
+                " {{endpoint}}",
+            )
         ],
         unit="s",
         custom=ts_custom(),
@@ -484,15 +466,12 @@ def tab_health_collection(scope):
                 "API 429 / retries",
                 "timeseries",
                 [
-                    prom_t(
-                        f'sum(rate(tailscale2otel_api_requests_total{{http_response_status_code="429"}}[{RI}]))',
-                        legend="429/s",
-                    ),
-                    prom_t(
-                        f"sum(rate(tailscale2otel_api_retries_total[{RI}]))",
-                        legend="retries/s",
-                        refid="B",
-                    ),
+                    named_series(
+                        {
+                            "429/s": f'sum(rate(tailscale2otel_api_requests_total{{http_response_status_code="429"}}[{RI}]))',
+                            "retries/s": f"sum(rate(tailscale2otel_api_retries_total[{RI}]))",
+                        }
+                    )
                 ],
                 unit="cps",
                 novalue="0",
@@ -535,20 +514,12 @@ def tab_health_collection(scope):
                 "Rate-limiter wait p50/p95/p99 by endpoint",
                 "timeseries",
                 [
-                    prom_t(
-                        hq("0.5", "tailscale2otel_api_rate_limit_wait_seconds", by="endpoint"),
-                        legend="p50 {{endpoint}}",
-                    ),
-                    prom_t(
-                        hq("0.95", "tailscale2otel_api_rate_limit_wait_seconds", by="endpoint"),
-                        legend="p95 {{endpoint}}",
-                        refid="B",
-                    ),
-                    prom_t(
-                        hq("0.99", "tailscale2otel_api_rate_limit_wait_seconds", by="endpoint"),
-                        legend="p99 {{endpoint}}",
-                        refid="C",
-                    ),
+                    latency_series(
+                        lambda q: hq(
+                            q, "tailscale2otel_api_rate_limit_wait_seconds", by="endpoint"
+                        ),
+                        " {{endpoint}}",
+                    )
                 ],
                 unit="s",
                 custom=ts_custom(),
@@ -564,15 +535,12 @@ def tab_health_collection(scope):
                 "Time waiting vs time on the wire",
                 "timeseries",
                 [
-                    prom_t(
-                        f"sum(rate(tailscale2otel_api_rate_limit_wait_seconds_sum[{RI}]))",
-                        legend="rate-limiter wait",
-                    ),
-                    prom_t(
-                        f"sum(rate(tailscale2otel_api_duration_seconds_sum[{RI}]))",
-                        legend="API request time",
-                        refid="B",
-                    ),
+                    named_series(
+                        {
+                            "rate-limiter wait": f"sum(rate(tailscale2otel_api_rate_limit_wait_seconds_sum[{RI}]))",
+                            "API request time": f"sum(rate(tailscale2otel_api_duration_seconds_sum[{RI}]))",
+                        }
+                    )
                 ],
                 unit="none",
                 custom=dict(ts_custom(), axisLabel="seconds per second"),
@@ -759,20 +727,10 @@ def tab_health_collection(scope):
         "Pull-endpoint scrape duration p50/p95/p99 by outcome",
         "timeseries",
         [
-            prom_t(
-                hq("0.5", "tailscale2otel_metrics_scrape_duration_seconds", by="outcome"),
-                legend="p50 {{outcome}}",
-            ),
-            prom_t(
-                hq("0.95", "tailscale2otel_metrics_scrape_duration_seconds", by="outcome"),
-                legend="p95 {{outcome}}",
-                refid="B",
-            ),
-            prom_t(
-                hq("0.99", "tailscale2otel_metrics_scrape_duration_seconds", by="outcome"),
-                legend="p99 {{outcome}}",
-                refid="C",
-            ),
+            latency_series(
+                lambda q: hq(q, "tailscale2otel_metrics_scrape_duration_seconds", by="outcome"),
+                " {{outcome}}",
+            )
         ],
         unit="s",
         custom=ts_custom(),
@@ -927,15 +885,12 @@ def tab_health_collection(scope):
                 "rDNS lookup hit-rate",
                 "timeseries",
                 [
-                    prom_t(
-                        f'sum(rate(tailscale_rdns_cache_lookups_total{{result=~"hit|stale"}}[{RI}])) / clamp_min(sum(rate(tailscale_rdns_cache_lookups_total[{RI}])), 1)',
-                        legend="cache-served",
-                    ),
-                    prom_t(
-                        f'sum(rate(tailscale_rdns_cache_lookups_total{{result="stale"}}[{RI}])) / clamp_min(sum(rate(tailscale_rdns_cache_lookups_total[{RI}])), 1)',
-                        legend="of which stale",
-                        refid="B",
-                    ),
+                    named_series(
+                        {
+                            "cache-served": f'sum(rate(tailscale_rdns_cache_lookups_total{{result=~"hit|stale"}}[{RI}])) / clamp_min(sum(rate(tailscale_rdns_cache_lookups_total[{RI}])), 1)',
+                            "of which stale": f'sum(rate(tailscale_rdns_cache_lookups_total{{result="stale"}}[{RI}])) / clamp_min(sum(rate(tailscale_rdns_cache_lookups_total[{RI}])), 1)',
+                        }
+                    )
                 ],
                 unit="percentunit",
                 custom=ts_custom(),
@@ -988,15 +943,12 @@ def tab_health_collection(scope):
                 "rDNS cache overflows vs lookups/s",
                 "timeseries",
                 [
-                    prom_t(
-                        f"sum(rate(tailscale_rdns_cache_overflows_total[{RI}]))",
-                        legend="overflows/s",
-                    ),
-                    prom_t(
-                        f"sum(rate(tailscale_rdns_cache_lookups_total[{RI}]))",
-                        legend="lookups/s (accepted)",
-                        refid="B",
-                    ),
+                    named_series(
+                        {
+                            "overflows/s": f"sum(rate(tailscale_rdns_cache_overflows_total[{RI}]))",
+                            "lookups/s (accepted)": f"sum(rate(tailscale_rdns_cache_lookups_total[{RI}]))",
+                        }
+                    )
                 ],
                 unit="cps",
                 custom=ts_custom(),
