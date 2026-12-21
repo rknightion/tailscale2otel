@@ -139,16 +139,18 @@ type lister interface {
 
 // Collector reports Tailscale key inventory on each tick.
 type Collector struct {
-	api             lister
-	interval        time.Duration
-	expiryWarn      time.Duration
-	logMaxRecordAge time.Duration
-	now             func() time.Time
-	perEntity       bool
-	expiryLogMode   string // "daily" (default) | "always" | "off"
-	expiryState     map[string]expiryState
-	lifecycleState  map[string]lifecycleState
-	scopeLogs       *collector.StateLogGate[string]
+	assignmentCoverage bool
+	assignments        map[string]tsapi.KeyAssignments
+	api                lister
+	interval           time.Duration
+	expiryWarn         time.Duration
+	logMaxRecordAge    time.Duration
+	now                func() time.Time
+	perEntity          bool
+	expiryLogMode      string // "daily" (default) | "always" | "off"
+	expiryState        map[string]expiryState
+	lifecycleState     map[string]lifecycleState
+	scopeLogs          *collector.StateLogGate[string]
 	// evidence holds the lifecycle watermarks across restarts.
 	evidence collector.CheckpointStore
 	// tracker records this collector's per-operation availability for the admin
@@ -162,8 +164,8 @@ type Option func(*Collector)
 
 // WithPerEntity controls whether the per-key gauges (tailscale.key.expiry,
 // tailscale.key.scopes, tailscale.key.preauthorized) are emitted. The default
-// is true; false (cardinality.per_entity.key) emits only the aggregate
-// tailscale.keys.count rollup. The expiry-warning log event is unaffected (it
+// is true; false (cardinality.per_entity.key) emits only aggregate
+// metrics. The expiry-warning log event is unaffected (it
 // always fires within expiryWarn).
 func WithPerEntity(enabled bool) Option {
 	return func(c *Collector) { c.perEntity = enabled }
@@ -231,18 +233,19 @@ func New(api lister, interval, expiryWarn time.Duration, now func() time.Time, o
 		now = time.Now
 	}
 	c := &Collector{
-		api:             api,
-		gauges:          telemetry.NewGaugeSnapshotBuilder(),
-		interval:        interval,
-		expiryWarn:      expiryWarn,
-		logMaxRecordAge: collector.DefaultLogMaxRecordAge,
-		now:             now,
-		perEntity:       true,
-		expiryLogMode:   expiryLogModeDaily,
-		expiryState:     make(map[string]expiryState),
-		lifecycleState:  make(map[string]lifecycleState),
-		scopeLogs:       collector.NewStateLogGate[string](),
-		evidence:        collector.NewMemoryStore(),
+		assignmentCoverage: true,
+		api:                api,
+		gauges:             telemetry.NewGaugeSnapshotBuilder(),
+		interval:           interval,
+		expiryWarn:         expiryWarn,
+		logMaxRecordAge:    collector.DefaultLogMaxRecordAge,
+		now:                now,
+		perEntity:          true,
+		expiryLogMode:      expiryLogModeDaily,
+		expiryState:        make(map[string]expiryState),
+		lifecycleState:     make(map[string]lifecycleState),
+		scopeLogs:          collector.NewStateLogGate[string](),
+		evidence:           collector.NewMemoryStore(),
 	}
 	for _, o := range opts {
 		o(c)
@@ -309,6 +312,12 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 	// scope_denied, not disabled.
 	apistate.Observe(e, c.tracker, c.Name(), opListTailnetKeys, apistate.Disposition{}, err, c.now())
 	if err != nil {
+		// Retire stale coverage without losing the last comparison baseline.
+		if c.assignmentCoverage {
+			e.GaugeSnapshot(docReturned.Name, docReturned.Unit, docReturned.Description, nil)
+			e.GaugeSnapshot(docReported.Name, docReported.Unit, docReported.Description, nil)
+			e.GaugeSnapshot(docAssigned.Name, docAssigned.Unit, docAssigned.Description, nil)
+		}
 		return fmt.Errorf("keys: list: %w", err)
 	}
 
@@ -537,6 +546,9 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 		}
 	}
 
+	if c.assignmentCoverage {
+		c.emitAssignments(ks, now, e)
+	}
 	c.gauges.Flush(e)
 	return c.persistLifecycleMarks(createdMark, revokedMark, newCreatedMark, newRevokedMark)
 }
@@ -701,5 +713,53 @@ func WithEvidenceStore(store collector.CheckpointStore) Option {
 		if store != nil {
 			c.evidence = store
 		}
+	}
+}
+
+// WithAssignmentCoverage disables assignment signals for providers such as
+// Headscale that have no registration assignment field.
+func WithAssignmentCoverage(enabled bool) Option {
+	return func(c *Collector) { c.assignmentCoverage = enabled }
+}
+
+func (c *Collector) emitAssignments(ks []tsapi.Key, now time.Time, e telemetry.Emitter) {
+	current := make(map[string]tsapi.KeyAssignments)
+	var returned, reported, assigned, changed int
+	for i := range ks {
+		k := &ks[i]
+		// The inventory classifier also accepts a missing type for legacy keys.
+		// Only explicit auth records establish assignment coverage.
+		if k.Type != typeAuth {
+			continue
+		}
+		returned++
+		n, ok := k.Assignments.Count()
+		if !ok {
+			continue
+		}
+		reported++
+		if n > 0 {
+			assigned++
+		}
+		if k.ID != "" {
+			current[k.ID] = k.Assignments
+		}
+	}
+	for id, attrs := range current {
+		if attrs.Changed(c.assignments[id]) {
+			changed++
+		}
+	}
+	c.assignments = current
+	c.gauges.Add(docReturned.Name, docReturned.Unit, docReturned.Description, float64(returned), nil)
+	c.gauges.Add(docReported.Name, docReported.Unit, docReported.Description, float64(reported), nil)
+	c.gauges.Add(docAssigned.Name, docAssigned.Unit, docAssigned.Description, float64(assigned), nil)
+	if changed > 0 {
+		e.LogEvent(telemetry.Event{
+			Name: docAssignmentsChanged.Name, Severity: telemetry.SeverityInfo,
+			Timestamp: now, ObservedTimestamp: now,
+			Body:  "Auth key registration assignments changed",
+			Attrs: telemetry.Attrs{attrChangedKeys: changed},
+		})
 	}
 }

@@ -2,8 +2,8 @@
   "alert_rules": 125,
   "collectors": 17,
   "dashboards": 2,
-  "log_events": 33,
-  "metrics": 347,
+  "log_events": 34,
+  "metrics": 350,
   "panel_linked_alert_rules": 118,
   "recording_rules": 23
 }

@@ -1,9 +1,13 @@
 package tsapi
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
+	"maps"
 	"net/url"
 	"path"
+	"strings"
 	"time"
 )
 
@@ -15,6 +19,7 @@ import (
 // tracked separately (roadmap A5).
 type Key struct {
 	ID          string
+	Assignments KeyAssignments `json:"-"`
 	Description string
 	// Type is the wire keyType: "auth" | "client" | "api" (| "federated").
 	Type   string
@@ -79,10 +84,11 @@ type wireKey struct {
 	Capabilities struct {
 		Devices struct {
 			Create struct {
-				Reusable      bool     `json:"reusable"`
-				Ephemeral     bool     `json:"ephemeral"`
-				Preauthorized bool     `json:"preauthorized"`
-				Tags          []string `json:"tags"`
+				NodeAttributes json.RawMessage `json:"nodeAttributes"`
+				Reusable       bool            `json:"reusable"`
+				Ephemeral      bool            `json:"ephemeral"`
+				Preauthorized  bool            `json:"preauthorized"`
+				Tags           []string        `json:"tags"`
 			} `json:"create"`
 		} `json:"devices"`
 	} `json:"capabilities"`
@@ -99,6 +105,7 @@ func (c *Client) KeysRich(ctx context.Context) ([]Key, error) {
 	for _, k := range wire.Keys {
 		out = append(out, Key{
 			ID:            k.ID,
+			Assignments:   KeyAssignments{values: decodeKeyAssignmentMap(k.Capabilities.Devices.Create.NodeAttributes)},
 			Description:   k.Description,
 			Type:          k.KeyType,
 			Scopes:        k.Scopes,
@@ -127,4 +134,43 @@ func (c *Client) keysURL() string {
 	q.Set("all", "true")
 	u.RawQuery = q.Encode()
 	return u.String()
+}
+
+// KeyAssignments keeps registration attributes private to the decoder. Its zero
+// value means the API did not supply a usable map.
+type KeyAssignments struct{ values map[string]any }
+
+// Count reports the entry count and whether the map was reported.
+func (a KeyAssignments) Count() (int, bool) { return len(a.values), a.values != nil }
+
+// Changed compares known maps without exposing names or values to the collector.
+func (a KeyAssignments) Changed(previous KeyAssignments) bool {
+	return a.values != nil && previous.values != nil && !maps.Equal(a.values, previous.values)
+}
+
+func decodeKeyAssignmentMap(raw json.RawMessage) map[string]any {
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	var attrs map[string]any
+	if err := decoder.Decode(&attrs); err != nil {
+		return nil
+	}
+	for name, value := range attrs {
+		if !strings.HasPrefix(name, "custom:") || name == "custom:" {
+			return nil
+		}
+		switch value := value.(type) {
+		case string, bool:
+		case json.Number:
+			// Keep plain integer tokens exact, including integers beyond
+			// float64 precision. Alternate number spellings are unreported
+			// to avoid a lossy comparison.
+			if strings.ContainsAny(value.String(), ".eE") {
+				return nil
+			}
+		default:
+			return nil
+		}
+	}
+	return attrs
 }
