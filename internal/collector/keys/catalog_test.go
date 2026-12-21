@@ -22,6 +22,7 @@ func TestCatalogMatchesEmitted(t *testing.T) {
 	now := time.Date(2024, 6, 6, 12, 0, 0, 0, time.UTC)
 	rec := telemetrytest.New()
 	c := keys.New(&fakeLister{keys: []tsapi.Key{
+		{ID: "f1", Type: "federated", Created: now.Add(-time.Hour)},
 		// Auth key expiring within the 24h warn window => drives key.expiry,
 		// key.preauthorized AND the key.expiring WARN log.
 		{ID: "k1", Description: "ci runner", Type: "auth", Reusable: true, Preauthorized: true, Expires: now.Add(1 * time.Hour)},
