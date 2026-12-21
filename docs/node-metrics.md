@@ -16,8 +16,11 @@ need, and how to point the scraper at them.
 These per-node metrics are **separate** from the tailnet-wide signals `tailscale2otel` derives from
 the Tailscale API/log stream. They come straight off each host's `tailscaled` daemon and describe
 that node's own data plane (throughput, dropped packets, routes, DERP/peer-relay state). The
-scraper forwards them **verbatim** - they are *not* renamed into the curated `tailscale.*`
-namespace.
+scraper forwards raw metrics under their original names and derives additional
+[`tailscale.node.*` metrics](#curated-metrics) from selected families.
+
+For replica coverage and forwarded traffic on Kubernetes, see
+[Monitor Kubernetes peer relays](peer-relays.md).
 
 ---
 
@@ -185,6 +188,13 @@ collectors:
 Native `tailscaled` endpoints are **plain HTTP** - leave all the auth/TLS fields unset and the
 scrape is a plain `GET` with no added headers.
 
+Each static target is identified by its normalised URL and effective instance. The effective
+instance is the configured `instance` or the URL's host, including any port in the URL.
+Configuration validation rejects two static entries with the same identity. Two entries for
+the same URL with different effective instances are scraped separately, so summing their
+counters can double-count traffic. Configure one entry per endpoint to avoid duplicate
+traffic series.
+
 ### Dynamic discovery first run {#dynamic-discovery-first-run}
 
 For a fleet that changes over time, the scraper can discover targets from the Tailscale devices
@@ -239,12 +249,12 @@ Before the first refresh and scrape, make sure both sides are ready:
 
 The first collection tick performs a discovery refresh immediately; later refreshes use
 `discovery.interval` (default `5m`), independently of the scrape `interval`. The active set is
-the union of static and discovered targets. Static entries are kept first, and a discovered URL
-that is already present in `targets` is dropped, so the static target's labels, credentials, and
-TLS settings win and the endpoint is not scraped twice. If a refresh fails, the previous active
-set is retained and discovery retries on the next collection tick. With the discovery-only YAML
-above, `tailscale2otel.nodemetrics.discovery.targets` is therefore the number of discovered
-targets after a successful refresh.
+the union of static and discovered targets. The scraper skips a discovered target whose URL
+exactly matches a static target's URL. The static target keeps its labels, credentials and TLS
+settings. If a refresh fails, the scraper retains the previous active set and retries discovery
+on the next collection tick. With the discovery-only YAML above,
+`tailscale2otel.nodemetrics.discovery.targets` counts discovered targets after a successful
+refresh.
 
 After the first successful refresh and scrape, use this Grafana Explore query to require a
 successful discovery, a non-empty discovered target set, target health, and at least one forwarded
@@ -324,8 +334,9 @@ the first scrape.
 
 ### What the scraper emits
 
-- **Verbatim series.** Each scraped `tailscaled` metric is re-emitted with its **original name and
-  labels preserved** (not renamed into `tailscale.*`).
+- **Forwarded series.** The scraper keeps the original `tailscaled` metric names. The raw
+  series keep their source labels subject to the configured label filter and reserved node
+  identity label.
 - **Counters → deltas, gauges → gauges.** Cumulative counters (and histogram/summary components)
   are converted to monotonic deltas across scrapes; gauges are forwarded as gauges.
 - **Per-target `tailscale.node.up`.** A health gauge (→ `tailscale_node_up_ratio`) is emitted per
@@ -341,12 +352,10 @@ the first scrape.
 
 ### Curated metrics
 
-On top of the verbatim forward, the scraper emits a small set of **curated**, first-class metrics
-derived from specific `tailscaled` families. These are the catalog-documented `tailscale.node.*`
-series that dashboards and alerts build on, with stable OTel-native attributes instead of the raw
-per-node label spellings. Curation is **purely additive**: the raw `tailscaled_*` series is still
-forwarded byte-for-byte exactly as above - the curated series are emitted *in addition*, never
-instead.
+The scraper derives curated `tailscale.node.*` metrics from selected `tailscaled` families.
+Dashboards and alerts use these catalogued metrics and their stable OpenTelemetry attributes.
+The curated series are available alongside raw `tailscaled_*` series when raw forwarding
+is allowed.
 
 | Source family | Curated metric | Attributes |
 |---|---|---|
@@ -354,9 +363,9 @@ instead.
 | `tailscaled_serve_inbound_bytes_total` / `tailscaled_serve_outbound_bytes_total` | `tailscale.node.service.io` (`By`) | `network.io.direction`, `tailscale.service.name` (a `svc:` name; any other value folds to `__other__`) |
 | `tailscaled_inbound_packets_total` / `tailscaled_outbound_packets_total` | `tailscale.node.packets` (`{packet}`) | `network.io.direction`, `tailscale.path` |
 | `tailscaled_inbound_dropped_packets_total` / `tailscaled_outbound_dropped_packets_total` | `tailscale.node.packets.dropped` (`{packet}`) | `network.io.direction`, `tailscale.drop.reason` |
-| `tailscaled_peer_relay_forwarded_bytes_total` | `tailscale.node.peer_relay.io` (`By`) | - |
-| `tailscaled_peer_relay_forwarded_packets_total` | `tailscale.node.peer_relay.packets` (`{packet}`) | - |
-| `tailscaled_peer_relay_endpoints` | `tailscale.node.peer_relay.endpoints` | - |
+| `tailscaled_peer_relay_forwarded_bytes_total` | `tailscale.node.peer_relay.io` (`By`) | `tailscale.peer_relay.transport_in`, `tailscale.peer_relay.transport_out` |
+| `tailscaled_peer_relay_forwarded_packets_total` | `tailscale.node.peer_relay.packets` (`{packet}`) | `tailscale.peer_relay.transport_in`, `tailscale.peer_relay.transport_out` |
+| `tailscaled_peer_relay_endpoints` | `tailscale.node.peer_relay.endpoints` | `tailscale.peer_relay.state` |
 | `tailscaled_health_messages` | `tailscale.node.health_messages` | `tailscale.health.type` |
 | `tailscaled_home_derp_region_id` | `tailscale.node.derp.home_region` (value = region ID) | - |
 
@@ -372,10 +381,9 @@ semi-trusted tailnet-member nodes. `tailscale.health.type` is passed through as-
 code-defined in `tailscaled`, not free text). The raw forwarded series keep their **original,
 unfolded** `path`/`reason` values - folding applies only to the curated copy.
 
-**Counters share the delta.** A curated counter (`tailscale.node.io`, `.packets`,
-`.packets.dropped`, `.peer_relay.*`) consumes the **same** per-scrape delta the raw forward
-computes for its source series - including counter-reset detection and stale-baseline eviction - so
-there is no second baseline and no double-counting.
+**Counters share the delta.** The scraper computes one delta for each scraped counter series
+and uses it for both the raw and curated outputs. Use one metric family per traffic total,
+because summing both counts the same traffic twice.
 
 **Filters bypass curation.** The `metric_allow` / `metric_deny` / `drop_labels` passthrough filters
 apply **only to the raw forward**. Curated metrics are catalog metrics, not passthrough, so they are

@@ -426,8 +426,11 @@ idles silently on tailnets without the feature. Use
 to control the per-app gauges and `tailscale.oauth_app.info` events. The fleet count includes
 every app. The age histogram includes only apps with a creation timestamp.
 
-App names follow `pii_filter.free_text_details`. The collector compares redirect URI and allowed
-node attribute sets for changes and exports their counts. Client secrets are never decoded.
+App names follow `pii_filter.free_text_details`. The collector counts configured redirect URIs
+and compares them as a set between polls. A URI replacement can trigger a `redirect_uris` change
+in `tailscale.oauth_app.info` even when the count stays the same. Allowed node attributes also
+have a count and set-based change detection. The URI and node attribute values stay out of
+metrics and logs. Client secrets are never decoded.
 
 <!-- BEGIN GENERATED: metrics groups="OAuth Apps" -->
 | OTEL name | Unit | Instrument | Prometheus (normalized) name | Key attributes | Description |
@@ -903,10 +906,10 @@ port, the required ACL grant, and per-target auth/TLS), see
 
 Key behavior:
 
-- **Verbatim forwarding.** Each scraped `tailscaled` series is re-emitted with its **original
-  metric name and original labels preserved** - these are *not* renamed into the curated
-  `tailscale.*` namespace and are *not* subject to our semconv naming. (Grafana Cloud's standard
-  OTLP→Prometheus normalization still applies on ingest.)
+- **Forwarded and curated series.** Forwarded `tailscaled` series keep their original
+  metric names. Grafana Cloud applies its standard OTLP-to-Prometheus normalisation on ingest.
+  The scraper also derives curated `tailscale.node.*` metrics from selected families. See the
+  [curated mappings](node-metrics.md#curated-metrics).
 - **An added `tailscale_node` label.** Every forwarded series gains a `tailscale_node` label
   (OTEL attribute `tailscale.node`) identifying the scraped node, so you can distinguish series
   across targets. It is deliberately **not** called `instance`: on Grafana Cloud the OTLP→Prometheus
@@ -919,10 +922,11 @@ Key behavior:
   per target with the `tailscale_node` label, reporting whether the last scrape of that node succeeded.
 - **Cardinality controls (optional).** `collectors.node_metrics.metric_allow` / `metric_deny`
   (anchored regexes on the forwarded metric **name**, allow-then-deny) and `drop_labels` (label keys
-  stripped from every forwarded series) trim the verbatim stream. They never affect
-  `tailscale.node.up` or the `tailscale2otel.nodemetrics.discovery.*` gauges, and the `tailscale_node`
-  label is never dropped. The scraper also enforces per-target `max_response_bytes` / `max_samples`
-  limits, while dynamic discovery is bounded by `discovery.max_targets`.
+  stripped from forwarded series) apply to raw forwarding. The `tailscale_node` label stays
+  on forwarded series. Curated metrics, `tailscale.node.up` and the
+  `tailscale2otel.nodemetrics.discovery.*` gauges are independent of these filters. The scraper
+  also enforces per-target `max_response_bytes` / `max_samples` limits, while dynamic discovery
+  is bounded by `discovery.max_targets`.
 
 Node identity is carried as **labels** (notably `tailscale_node`) on the forwarded series, **not** as
 OTEL Resource attributes. This keeps the forwarded metrics queryable alongside the rest of the

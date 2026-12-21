@@ -51,10 +51,11 @@ collectors:
 A scrape of the shared metrics Service address can reach different backends between requests.
 Use per-replica targets so a stable identity tracks one counter and one scrape outcome. Check
 Prometheus active targets for a single endpoint per replica, including on dual-stack clusters.
-The exporter deduplicates overlapping static and discovered targets at the same URL, with the
-static entry taking precedence. Different URLs for the same pod and separate collectors can
-still double-count. Exclude these replicas from other scrape jobs and from the exporter's
-broader tailnet discovery when Prometheus already scrapes them.
+A static entry takes precedence over a discovered target at the same URL. Two static entries
+with different effective instances scrape that URL separately and can double-count traffic.
+Different URLs for the same pod and separate collectors can also double-count. Exclude these
+replicas from other scrape jobs and from the exporter's broader tailnet discovery when
+Prometheus already scrapes them.
 [Prometheus jobs and instances](https://prometheus.io/docs/concepts/jobs_instances/) ·
 [Prometheus active targets API](https://prometheus.io/docs/prometheus/latest/querying/api/#targets)
 
