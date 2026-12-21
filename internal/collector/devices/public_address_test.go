@@ -53,6 +53,10 @@ func TestPublicAddressComparison(t *testing.T) {
 	}{
 		{"first", v4, v6, 0, 0},
 		{"equivalent", "::ffff:192.0.2.1", "2001:0db8:0:0:0:0:0:1", 2, 0},
+		{"typed", map[string]any{"type": "IpAddr", "value": v4}, map[string]any{"type": "IpAddr", "value": v6}, 2, 0},
+		{"typed rotation", map[string]any{"type": "IpAddr", "value": other}, map[string]any{"type": "IpAddr", "value": "::ffff:192.0.2.1"}, 2, 2},
+		{"wrong type", map[string]any{"type": "Text", "value": v4}, map[string]any{"type": "IpAddr", "value": false}, 0, 0},
+		{"new baseline", v4, v6, 0, 0},
 		{"rotate", other, "2001:db8::2", 2, 2},
 		{"shared", other, other, 2, 1},
 		{"missing", nil, v4, 1, 1},
@@ -111,7 +115,7 @@ func TestPublicAddressComparison(t *testing.T) {
 		if len(api.postureIDs) != attempts {
 			t.Fatalf("%s: unexpected posture request count", step.name)
 		}
-		if step.name == "rotate" && len(rec.LogRecords()) != 0 {
+		if (step.name == "rotate" || step.name == "typed rotation") && len(rec.LogRecords()) != 0 {
 			t.Fatal("address-only rotation emitted a device event")
 		}
 		for metric, want := range map[string]int{changesMetric: step.changes, comparableMetric: step.comparable} {

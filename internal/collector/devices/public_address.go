@@ -44,6 +44,10 @@ func (c *Collector) stripPublicAddress(id string, data tsapi.DeviceAttributes, c
 		delete(data.Expiries, publicAddressKey)
 	}
 	if c.addresses != nil && id != "" {
+		// The posture API can wrap the address in a typed attribute.
+		if attr, ok := raw.(map[string]any); ok && attr["type"] == "IpAddr" {
+			raw = attr["value"]
+		}
 		value, _ := raw.(string)
 		if addr, err := netip.ParseAddr(value); err == nil && addr.Zone() == "" {
 			mac := hmac.New(sha256.New, c.addresses.key[:])
