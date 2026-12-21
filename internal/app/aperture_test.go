@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/rknightion/tailscale2otel/v5/internal/aperture"
 	"github.com/rknightion/tailscale2otel/v5/internal/config"
@@ -66,6 +67,7 @@ func TestApertureCompletion(t *testing.T) {
 	if len(rec.LogRecords()) != 0 || len(rec.MetricNames()) != 0 {
 		t.Fatal("rejected deliveries emitted telemetry")
 	}
+	before := time.Now()
 	send("POST", auth, body, 204)
 	send("POST", auth, strings.Replace(body, "123", "456", 1), 204)
 	send("POST", auth, `{"metadata":{"stage":"post_complete","events":["entire_request"],"request_id":"second"},"estimated_cost":{"usage":{"output_tokens":null}}}`, 204)
@@ -95,6 +97,9 @@ func TestApertureCompletion(t *testing.T) {
 		t.Fatalf("completion fields or replay mismatch: %+v", logs)
 	}
 	for _, l := range logs {
+		if l.Timestamp.Before(before) || l.Timestamp.After(time.Now()) {
+			t.Fatalf("completion timestamp %v outside webhook receipt window", l.Timestamp)
+		}
 		if l.EventName != "tailscale.aperture.completed" || l.Body != "Aperture request completed" {
 			t.Fatalf("unexpected event: %+v", l)
 		}

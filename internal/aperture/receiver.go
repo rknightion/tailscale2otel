@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/rknightion/tailscale2otel/v5/internal/dedup"
 	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
@@ -73,7 +74,7 @@ func New(token string, emitter telemetry.Emitter) http.Handler {
 			return
 		}
 		if seen.Add(event.Metadata.RequestID) {
-			event.emit(emitter)
+			event.emit(emitter, time.Now())
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
@@ -109,7 +110,7 @@ func (c completion) tokens() map[string]*int64 {
 	return map[string]*int64{"input": u.Input, "output": u.Output, "cached": u.Cached, "reasoning": u.Reasoning}
 }
 
-func (c completion) emit(e telemetry.Emitter) {
+func (c completion) emit(e telemetry.Emitter, received time.Time) {
 	attrs := telemetry.Attrs{}
 	e.Counter(requests.Name, requests.Unit, requests.Description, 1, nil)
 	for kind, n := range c.tokens() {
@@ -122,5 +123,8 @@ func (c completion) emit(e telemetry.Emitter) {
 		attrs["estimated_dollars"] = *d
 		e.Counter(cost.Name, cost.Unit, cost.Description, *d, nil)
 	}
-	e.LogEvent(telemetry.Event{Name: completed.Name, Body: "Aperture request completed", Severity: telemetry.SeverityInfo, Attrs: attrs})
+	e.LogEvent(telemetry.Event{
+		Name: completed.Name, Body: "Aperture request completed", Severity: telemetry.SeverityInfo,
+		Timestamp: received, Attrs: attrs,
+	})
 }
