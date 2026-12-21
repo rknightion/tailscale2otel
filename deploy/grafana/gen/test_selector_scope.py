@@ -228,7 +228,7 @@ def violations(doc):
                         labels = match.group("labels") or ""
                         process_health = metric.startswith("tailscale2otel_scrape_") and any(
                             f'tailscale_collector="{collector}"' in labels
-                            for collector in ("peerstatus", "aperturequota")
+                            for collector in ("peerstatus", "aperturequota", "aperturemetrics")
                         )
                         if process_health or expected_process_owned(metric):
                             if "tailscale_tailnet" in labels:

@@ -214,6 +214,18 @@ class DenseAnnotationLegibilityTest(unittest.TestCase):
             "Aperture deliveries/s": 5,
             "Aperture in-flight requests & latency": 6,
             "Time since last Aperture completion": 7,
+            "Aperture quota buckets by balance band": 8,
+            "Aperture paused quota buckets": 9,
+            "Aperture quota poll success": 10,
+            "Aperture quota poll staleness": 11,
+            "Aperture completions/s by model and provider": 12,
+            "Aperture completion logs": 13,
+            "Aperture inference traces": 14,
+            "Receiver p99 latency by source": 15,
+            "Recorder placeholders awaiting data": 16,
+            "Receiver delivery & replay traces": 17,
+            "Aperture gateway metric inventory": 18,
+            "Aperture gateway metrics poll health": 19,
         }
         for title, slot in reserved.items():
             ids = [e["spec"]["id"] for e in health.values() if e["spec"]["title"] == title]

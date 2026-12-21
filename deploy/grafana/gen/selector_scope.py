@@ -161,7 +161,7 @@ def scope_promql(expr, variables):
             # Process collectors share scrape metrics with per-tailnet collectors.
             if label == "tailscale_tailnet" and any(
                 f'tailscale_collector="{collector}"' in labels
-                for collector in ("peerstatus", "aperturequota")
+                for collector in ("peerstatus", "aperturequota", "aperturemetrics")
             ):
                 continue
             matcher = f'{label}=~"${variable}"'

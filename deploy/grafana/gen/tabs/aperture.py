@@ -23,7 +23,8 @@ def tab_aperture(scope):
     raw_sentinel(
         "has_aperture_features",
         "query_result(count(tailscale_aperture_inflight or tailscale_aperture_requests_total "
-        'or tailscale2otel_scrape_success_ratio{tailscale_collector="aperturequota"}))',
+        'or tailscale2otel_scrape_success_ratio{tailscale_collector="aperturequota"} '
+        'or tailscale2otel_scrape_success_ratio{tailscale_collector="aperturemetrics"}))',
         DASHBOARD,
     )
     sentinel(
@@ -32,6 +33,11 @@ def tab_aperture(scope):
         scope,
     )
     sentinel("has_aperture_models", "tailscale_aperture_model_requests_total", scope)
+    sentinel(
+        "has_aperture_gateway",
+        'tailscale2otel_scrape_success_ratio{tailscale_collector="aperturemetrics"}',
+        scope,
+    )
     sentinel("has_aperture", "tailscale_aperture_requests_total", scope)
     usage = [
         (
@@ -192,6 +198,73 @@ def tab_aperture(scope):
             7,
         ),
     ]
+    gateway = [
+        (
+            panel(
+                "Aperture gateway metric inventory",
+                "timeseries",
+                [
+                    prom_t(
+                        "tailscale_aperture_gateway_families_ratio",
+                        legend="families {{job}} / {{instance}}",
+                    ),
+                    prom_t(
+                        "tailscale_aperture_gateway_samples_ratio",
+                        legend="samples {{job}} / {{instance}}",
+                    ),
+                ],
+                unit="short",
+                custom=ts_custom(),
+                options=ts_opts(placement="right"),
+                overrides=[
+                    {
+                        "matcher": {"id": "byRegexp", "options": "^samples "},
+                        "properties": [{"id": "custom.axisPlacement", "value": "right"}],
+                    },
+                ],
+                novalue="No successful Aperture metrics scrape in view",
+                desc="Metric families exposed by the gateway (left) and decoded sample points "
+                "(right) per collector. Each histogram or summary contributes one point "
+                "per series. A successful empty scrape reports zero.",
+                late_slot=18,
+            ),
+            12,
+            7,
+        ),
+        (
+            panel(
+                "Aperture gateway metrics poll health",
+                "timeseries",
+                [
+                    prom_t(
+                        'tailscale2otel_scrape_success_ratio{tailscale_collector="aperturemetrics"}',
+                        legend="success {{job}} / {{instance}}",
+                    ),
+                    prom_t(
+                        'tailscale2otel_scrape_staleness_seconds{tailscale_collector="aperturemetrics"}',
+                        legend="staleness {{job}} / {{instance}}",
+                    ),
+                ],
+                unit="percentunit",
+                custom=ts_custom(),
+                options=ts_opts(placement="right"),
+                overrides=[
+                    {
+                        "matcher": {"id": "byRegexp", "options": "^staleness "},
+                        "properties": [
+                            {"id": "unit", "value": "s"},
+                            {"id": "custom.axisPlacement", "value": "right"},
+                        ],
+                    },
+                ],
+                desc="Last scrape outcome (left) and elapsed time since the last successful "
+                "read (right). A failure can indicate a gateway, transport or access problem.",
+                late_slot=19,
+            ),
+            12,
+            7,
+        ),
+    ]
     model = [
         (
             panel(
@@ -258,6 +331,7 @@ def tab_aperture(scope):
     return [
         row("Aperture completions", usage, present="has_aperture"),
         row("Quota balances & poll health", quota, present="has_aperture_quota"),
+        row("Gateway metrics scrape", gateway, present="has_aperture_gateway"),
         row("Usage by model & provider", model, present="has_aperture_models"),
         row(
             "Completion logs & inference traces", correlation, present="has_aperture", collapse=True

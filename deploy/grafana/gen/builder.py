@@ -919,6 +919,7 @@ _SENTINEL_ORDER = [
     "has_aperture_quota",
     "has_aperture_models",
     "has_node_histograms",
+    "has_aperture_gateway",
 ]
 
 # --- scopes (#526) ----------------------------------------------------------
