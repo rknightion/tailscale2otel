@@ -47,6 +47,11 @@ const (
 	// histogram across every key with a known Created timestamp, not a
 	// per-entity series.
 	MetricKeysAge = "tailscale.keys.age"
+
+	// Federated identities are reported only as bounded aggregates.
+	MetricFederatedObserved = "tailscale.keys.federated.observed"
+	MetricFederatedByClass  = "tailscale.keys.federated.by_class"
+	MetricFederatedAge      = "tailscale.keys.federated.age"
 )
 
 // Attribute keys emitted by this collector.
@@ -80,14 +85,13 @@ const (
 	tagScopeRestricted = "restricted" // one or more allowed tags constrain the credential
 )
 
-// keyType values mirror the API's keyType enum (federated is out of scope; see
-// roadmap A5). "unknown" is a defensive fallback for an unrecognized/empty type
-// with no auth capabilities.
+// Only explicit wire types identify federated credentials.
 const (
-	typeAuth    = "auth"
-	typeClient  = "client"
-	typeAPI     = "api"
-	typeUnknown = "unknown"
+	typeAuth      = "auth"
+	typeClient    = "client"
+	typeAPI       = "api"
+	typeFederated = "federated"
+	typeUnknown   = "unknown"
 )
 
 // auth_kind sub-classifies auth keys (preserved from the pre-A1 tailscale.key.type
@@ -162,9 +166,8 @@ type Option func(*Collector)
 
 // WithPerEntity controls whether the per-key gauges (tailscale.key.expiry,
 // tailscale.key.scopes, tailscale.key.preauthorized) are emitted. The default
-// is true; false (cardinality.per_entity.key) emits only the aggregate
-// tailscale.keys.count rollup. The expiry-warning log event is unaffected (it
-// always fires within expiryWarn).
+// is true; false (cardinality.per_entity.key) retains aggregate metrics
+// and expiry warnings. Federated identities always use aggregate metrics only.
 func WithPerEntity(enabled bool) Option {
 	return func(c *Collector) { c.perEntity = enabled }
 }
@@ -225,7 +228,7 @@ func WithAPIState(t *apistate.Tracker) Option { return func(c *Collector) { c.tr
 // default (300s) via DefaultInterval. now defaults to time.Now when nil
 // (inject a fixed clock for deterministic tests). expiryWarn is the lead time
 // within which an upcoming key expiry triggers a warning log event. Per-key
-// gauges are emitted by default; pass WithPerEntity(false) to emit only counts.
+// gauges are emitted by default; pass WithPerEntity(false) to suppress them.
 func New(api lister, interval, expiryWarn time.Duration, now func() time.Time, opts ...Option) *Collector {
 	if now == nil {
 		now = time.Now
@@ -314,6 +317,8 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 
 	now := c.now()
 	counts := make(map[countKey]int)
+	federated := 0
+	byClass := make(map[tsscope.Class]int)
 	byOwner := make(map[ownerKey]int)
 	currentExpiring := make(map[string]struct{})
 	currentKeys := make(map[string]struct{}, len(ks))
@@ -331,6 +336,19 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 		k := ks[i]
 		typ, authKind := classify(k)
 		revoked := !k.Revoked.IsZero()
+		counts[countKey{typ: typ, authKind: authKind, revoked: revoked, invalid: k.Invalid}]++
+
+		// Keep federated records out of owner breakdowns, per-key gauges,
+		// lifecycle state and all logs, even with per-entity output enabled.
+		if typ == typeFederated {
+			federated++
+			class := tsscope.Classify(k.Scopes)
+			if class == tsscope.ClassNone {
+				class = "unknown"
+			}
+			byClass[class]++
+			continue
+		}
 
 		// Keys expose source lifecycle timestamps, so these transitions can be
 		// reported without treating a snapshot boundary as an inferred event.
@@ -365,7 +383,6 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 			c.lifecycleState[k.ID] = state
 		}
 
-		counts[countKey{typ: typ, authKind: authKind, revoked: revoked, invalid: k.Invalid}]++
 		if k.UserID != "" {
 			byOwner[ownerKey{owner: k.UserID, typ: typ}]++
 		}
@@ -505,6 +522,12 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 		}
 	}
 
+	c.gauges.Add(docFederatedObserved.Name, docFederatedObserved.Unit, docFederatedObserved.Description, float64(federated), nil)
+	for class, n := range byClass {
+		c.gauges.Add(docFederatedByClass.Name, docFederatedByClass.Unit, docFederatedByClass.Description,
+			float64(n), telemetry.Attrs{attrScopeClass: string(class)})
+	}
+
 	for key, n := range counts {
 		c.gauges.Add(docKeysCount.Name, docKeysCount.Unit, docKeysCount.Description,
 			float64(n), telemetry.Attrs{
@@ -534,6 +557,10 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 		if secs, ok := entityage.Seconds(ks[i].Created, now); ok {
 			e.Histogram(docKeysAge.Name, docKeysAge.Unit, docKeysAge.Description,
 				secs, entityage.BucketsSeconds(), nil)
+			if ks[i].Type == typeFederated {
+				e.Histogram(docFederatedAge.Name, docFederatedAge.Unit, docFederatedAge.Description,
+					secs, entityage.BucketsSeconds(), nil)
+			}
 		}
 	}
 
@@ -663,8 +690,8 @@ func classify(k tsapi.Key) (typ, authKind string) {
 	switch k.Type {
 	case typeClient:
 		return typeClient, authKindNone
-	case typeAPI:
-		return typeAPI, authKindNone
+	case typeAPI, typeFederated:
+		return k.Type, authKindNone
 	case typeAuth, "":
 		return typeAuth, authKindOf(k)
 	default:

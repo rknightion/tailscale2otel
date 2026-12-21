@@ -48,7 +48,7 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 
 | surface | signals | visualized | alertable | recorded | drives a variable |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| operational | 275 | 274 | 69 | 11 | 49 |
+| operational | 278 | 277 | 69 | 11 | 49 |
 | self_obs | 106 | 106 | 44 | 9 | 10 |
 
 ## Operational signals
@@ -190,6 +190,9 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale.keys.age` | metric | `tailscale_keys_age_seconds` | visualized |  |
 | `tailscale.keys.by_owner` | metric | `tailscale_keys_by_owner_ratio` | visualized |  |
 | `tailscale.keys.count` | metric | `tailscale_keys_count_ratio` | visualized |  |
+| `tailscale.keys.federated.age` | metric | `tailscale_keys_federated_age_seconds` | visualized |  |
+| `tailscale.keys.federated.by_class` | metric | `tailscale_keys_federated_by_class_ratio` | visualized |  |
+| `tailscale.keys.federated.observed` | metric | `tailscale_keys_federated_observed_ratio` | visualized |  |
 | `tailscale.logstream.bytes_sent` | metric | `tailscale_logstream_bytes_sent_total` | visualized |  |
 | `tailscale.logstream.configured` | metric | `tailscale_logstream_configured_ratio` | visualized, drives_a_variable |  |
 | `tailscale.logstream.destination.configured` | metric | `tailscale_logstream_destination_configured_ratio` | visualized |  |

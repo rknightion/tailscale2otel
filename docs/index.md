@@ -31,7 +31,7 @@ Helm, and a local binary; it states the expected first result for each route.
   prebuilt binary for Linux, macOS and Windows.
 - **[Configuration](configuration.md)** - every key, its default, and the `TS2OTEL_*`
   environment variable that overrides it.
-- **[Metrics catalog](metrics.md)** - all 348 metrics and 33 log-event types,
+- **[Metrics catalog](metrics.md)** - all 351 metrics and 33 log-event types,
   with their OTLP→Prometheus names.
 
 </div>
