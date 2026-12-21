@@ -14,6 +14,9 @@ const FlowReplayCheckpointPrefix = FlowCheckpointName + "/replay/seen/"
 // Keeping every seen, scan and gap row of one feed together preserves the
 // transaction boundary their collector relies on.
 func ShardKey(key string) string {
+	if strings.HasPrefix(key, PublicDERPCheckpointPrefix) {
+		return "public_derp"
+	}
 	parts := strings.Split(key, "/")
 	for i := 0; i+5 < len(parts); i++ {
 		if parts[i] == "objectstore" && parts[i+1] == "v1" {
@@ -40,3 +43,6 @@ func isCheckpointCollectorNamespace(part string) bool {
 		return false
 	}
 }
+
+// PublicDERPCheckpointPrefix groups the changing public inventory into one process shard.
+const PublicDERPCheckpointPrefix = "public_derp/v1/"

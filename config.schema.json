@@ -3419,6 +3419,24 @@
       ],
       "type": "string"
     },
+    "public_derp": {
+      "additionalProperties": false,
+      "properties": {
+        "default_map_tailnets": {
+          "description": "Configured Tailscale tailnets confirmed to use the default public map. TS2OTEL_PUBLIC_DERP__DEFAULT_MAP_TAILNETS",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "enabled": {
+          "default": false,
+          "description": "Monitor public DERP inventory changes. TS2OTEL_PUBLIC_DERP__ENABLED",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
     "resource": {
       "additionalProperties": false,
       "properties": {

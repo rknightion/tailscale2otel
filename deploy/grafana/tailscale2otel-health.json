@@ -14893,6 +14893,175 @@
         "kind": "Panel",
         "spec": {
           "id": 156,
+          "title": "Public DERP map age and refresh success",
+          "description": "Age starts with the first accepted public map. The right axis shows whether the latest daily refresh succeeded (100%) or failed (0%). Check the process log for the error category.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(time() - (tailscale2otel_derp_inventory_last_success_timestamp_seconds > 0), \"signal\", \"age\", \"\", \"\") or label_replace(tailscale2otel_derp_inventory_refresh_success_ratio, \"signal\", \"success\", \"\", \"\")",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "{{signal}} {{instance}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true,
+                  "calcs": []
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                },
+                "annotations": {
+                  "lines": {
+                    "width": 0
+                  },
+                  "regions": {
+                    "opacity": 0
+                  }
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "s",
+                  "noValue": "Requires public_derp.enabled on the active exporter.",
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 1,
+                    "fillOpacity": 15,
+                    "showPoints": "never",
+                    "gradientMode": "opacity",
+                    "axisPlacement": "auto"
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "^success"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "percentunit"
+                      },
+                      {
+                        "id": "min",
+                        "value": 0
+                      },
+                      {
+                        "id": "max",
+                        "value": 1
+                      },
+                      {
+                        "id": "custom.axisPlacement",
+                        "value": "right"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-157": {
+        "kind": "Panel",
+        "spec": {
+          "id": 157,
+          "title": "Public DERP inventory changes",
+          "description": "Expand a line for the public region ID and changed fields. Two valid omissions confirm absence from the public map. This does not establish which relays a tailnet uses.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_loki}"
+                      },
+                      "spec": {
+                        "expr": "{service_name=\"tailscale2otel\"} | event_name=`tailscale2otel.derp.inventory.change`",
+                        "queryType": "range",
+                        "maxLines": 100,
+                        "legendFormat": ""
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "logs",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "showTime": true,
+                "showLabels": false,
+                "wrapLogMessage": true,
+                "prettifyLogMessage": false,
+                "enableLogDetails": true,
+                "dedupStrategy": "none",
+                "sortOrder": "Descending"
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "noValue": "No changes in range. The first successful refresh sets a silent baseline."
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-158": {
+        "kind": "Panel",
+        "spec": {
+          "id": 158,
           "title": "Config advisories",
           "description": "One WARN line per configuration advisory (config.Warnings()), emitted once at startup as soon as the OTLP log pipeline is up, so it appears at each process start. The text names the setting and what to change; the Overview Config warnings stat is the live count.",
           "links": [],
@@ -14950,10 +15119,10 @@
           }
         }
       },
-      "panel-157": {
+      "panel-159": {
         "kind": "Panel",
         "spec": {
-          "id": 157,
+          "id": 159,
           "title": "Metrics over cardinality cap",
           "description": "Metric families that exceeded the configured per-metric series cap and are now collapsing excess series into one otel_metric_overflow series \u2014 SILENT per-series detail loss. >0 means raise metric_limit or lower flow cardinality (ephemeral source_port is the biggest driver).",
           "links": [],
@@ -15042,10 +15211,10 @@
           }
         }
       },
-      "panel-158": {
+      "panel-160": {
         "kind": "Panel",
         "spec": {
-          "id": 158,
+          "id": 160,
           "title": "Busiest metric \u2014 % of cap",
           "description": "Highest per-metric active-series count as a fraction of the configured tailscale2otel_series_limit, for observed reporters only. Capacity is uncertain when a visible reporter lacks a positive limit; completely missing reporters cannot be detected.",
           "links": [],
@@ -15140,10 +15309,10 @@
           }
         }
       },
-      "panel-159": {
+      "panel-161": {
         "kind": "Panel",
         "spec": {
-          "id": 159,
+          "id": 161,
           "title": "Total active series",
           "description": "Sum of active series across all tailscale2otel metrics (a proxy for ingest cost).",
           "links": [],
@@ -15206,10 +15375,10 @@
           }
         }
       },
-      "panel-160": {
+      "panel-162": {
         "kind": "Panel",
         "spec": {
-          "id": 160,
+          "id": 162,
           "title": "Metric families tracked",
           "description": "Distinct metric_name values in the active-series reports, deduplicated across reporters and runtimes. Scoped to the selected tailnets, not per runtime. All includes all tailnet runtimes and process reporters without a tailnet label. Counts reports visible to this instant query, not a latest-state inventory; Total active series separately sums reporter series counts as a cost proxy.",
           "links": [],
@@ -15272,10 +15441,10 @@
           }
         }
       },
-      "panel-161": {
+      "panel-163": {
         "kind": "Panel",
         "spec": {
-          "id": 161,
+          "id": 163,
           "title": "Series cap utilization over time (top $topn)",
           "description": "Per-metric utilization of the configured series cap over time, top-N. Watch the flow families. Observed reporters only; a visible reporter without a positive limit makes capacity uncertain, and completely missing reporters cannot be detected.",
           "links": [],
@@ -15358,10 +15527,10 @@
           }
         }
       },
-      "panel-162": {
+      "panel-164": {
         "kind": "Panel",
         "spec": {
-          "id": 162,
+          "id": 164,
           "title": "Flow series: raw vs bounded rollup",
           "description": "Reported active-series counts for raw and bounded-rollup flow families. Compare raw counts with the configured limit exported as tailscale2otel_series_limit; cardinality.metric_limit <= 0 means unlimited, with no limit gauge emitted. When raw families overflow a positive cap, use the ROLLUP talker panels on the Network tab.",
           "links": [],
@@ -15440,10 +15609,10 @@
           }
         }
       },
-      "panel-163": {
+      "panel-165": {
         "kind": "Panel",
         "spec": {
-          "id": 163,
+          "id": 165,
           "title": "__other__ rollup share",
           "description": "Fraction of rollup bytes folded into the bounded __other__ bucket. High = many small talkers.",
           "links": [],
@@ -15535,10 +15704,10 @@
           }
         }
       },
-      "panel-164": {
+      "panel-166": {
         "kind": "Panel",
         "spec": {
-          "id": 164,
+          "id": 166,
           "title": "Flow log records dropped/s",
           "description": "Flow LOG records suppressed by the per-window volume guard (collectors.flowlogs.max_log_records_per_window). Metrics are never dropped, only logs.",
           "links": [],
@@ -15617,10 +15786,10 @@
           }
         }
       },
-      "panel-165": {
+      "panel-167": {
         "kind": "Panel",
         "spec": {
-          "id": 165,
+          "id": 167,
           "title": "Dedup set size",
           "description": "Keys held in each cross-source de-duplication set (a count).",
           "links": [],
@@ -15699,10 +15868,10 @@
           }
         }
       },
-      "panel-166": {
+      "panel-168": {
         "kind": "Panel",
         "spec": {
-          "id": 166,
+          "id": 168,
           "title": "Dedup evictions/s",
           "description": "Steady-state evictions are normal: dedup keys are effectively unique, so a full set evicts one key per insert forever even when healthy. Only evictions approaching a set's capacity within one poll interval indicate real overlap loss (boundary double-counting).",
           "links": [],
@@ -15781,10 +15950,10 @@
           }
         }
       },
-      "panel-167": {
+      "panel-169": {
         "kind": "Panel",
         "spec": {
-          "id": 167,
+          "id": 169,
           "title": "Series limit",
           "description": "Configured positive per-metric series limit (cardinality.metric_limit), exported as tailscale2otel_series_limit. A value <= 0 configures unlimited mode and the limit gauge is not emitted; absence can also mean self-observability is unavailable. Maximum observed positive limit, not proof of full reporter coverage. A visible reporter without a positive limit suppresses this aggregate as uncertain.",
           "links": [],
@@ -15848,10 +16017,10 @@
           }
         }
       },
-      "panel-168": {
+      "panel-170": {
         "kind": "Panel",
         "spec": {
-          "id": 168,
+          "id": 170,
           "title": "Overflowing now",
           "description": "Sum of reported per-family overflow indicators across process/runtime reporters. Zero means observed reporters reported zero, not that missing reporters are healthy. Coverage of partial or entirely missing reporters remains unknown. Replicas can report the same family; this is not a distinct-family inventory. >0 means reported detail loss under a configured positive series cap.",
           "links": [],
@@ -15940,10 +16109,10 @@
           }
         }
       },
-      "panel-169": {
+      "panel-171": {
         "kind": "Panel",
         "spec": {
-          "id": 169,
+          "id": 171,
           "title": "Per-metric utilization (top-N)",
           "description": "Per-metric active-series count divided by the series limit \u2014 utilization as a fraction. 1.0 = at cap relative to the maximum observed positive limit. Uses / on() group_left() for the aggregate limit. Observed reporters only: a visible reporter without a positive limit makes capacity uncertain; completely missing reporters cannot be detected.",
           "links": [],
@@ -16044,10 +16213,10 @@
           }
         }
       },
-      "panel-170": {
+      "panel-172": {
         "kind": "Panel",
         "spec": {
-          "id": 170,
+          "id": 172,
           "title": "Overflowing families",
           "description": "Metric families with otel_metric_overflow=true series visible to the instant query. Compare with Metrics overflowing now: backend Prometheus names differ from self-reported metric_name values, and the sources can disagree because of lookback, ingestion delay, or reporter scope. Neither inventory replaces the other.",
           "links": [],
@@ -16135,10 +16304,10 @@
           }
         }
       },
-      "panel-171": {
+      "panel-173": {
         "kind": "Panel",
         "spec": {
-          "id": 171,
+          "id": 173,
           "title": "Metrics overflowing now",
           "description": "Metric families whose last observed sample within the lookback window indicates overflow (overflowing_ratio == 1) for at least one process/runtime reporter. Reported families vary with enabled collectors and reporters; this is not a live backend inventory. Overflow indicates detail loss under a configured positive series cap. Compare with Overflowing families: self-reported metric_name values differ from backend Prometheus names, and the sources can disagree because of lookback, ingestion delay, or reporter scope. Neither inventory replaces the other.",
           "links": [],
@@ -16226,10 +16395,10 @@
           }
         }
       },
-      "panel-172": {
+      "panel-174": {
         "kind": "Panel",
         "spec": {
-          "id": 172,
+          "id": 174,
           "title": "Active series by group",
           "description": "Reported active-series counts summed by metric_group across process/runtime reporters over the lookback window \u2014 a cost-driver view, not a live backend inventory. Groups reflect logical metric domains and vary with enabled collectors and reporting replicas.",
           "links": [],
@@ -16307,10 +16476,10 @@
           }
         }
       },
-      "panel-173": {
+      "panel-175": {
         "kind": "Panel",
         "spec": {
-          "id": 173,
+          "id": 175,
           "title": "Active series by metric family",
           "description": "Top-$topn metric families by active-series count, using the maximum reported count per family across visible reporters.",
           "links": [],
@@ -16401,10 +16570,10 @@
           }
         }
       },
-      "panel-174": {
+      "panel-176": {
         "kind": "Panel",
         "spec": {
-          "id": 174,
+          "id": 176,
           "title": "Ingest vs export cost (per minute)",
           "description": "Exported datapoints, exported log records and per-source ingested records, all per minute. Rising DPM driven by a single source \u2192 check that group in 'Active series by group'.",
           "links": [],
@@ -16527,10 +16696,10 @@
           }
         }
       },
-      "panel-175": {
+      "panel-177": {
         "kind": "Panel",
         "spec": {
-          "id": 175,
+          "id": 177,
           "title": "Forwarded metric-name drops/s by reason",
           "description": "Samples dropped because their metric NAME had not been seen before and the distinct-name budget (node_metrics.max_distinct_metrics, default 2000) was already exhausted. Targets choose their own names and each new one creates a permanent instrument, so the budget is a hard bound on a node-controlled input. Read the drop rate against the active uncataloged series count on the right axis: that is the population the budget governs. Sustained drops mean raising max_distinct_metrics or tightening metric_allow/metric_deny.",
           "links": [],
@@ -16649,10 +16818,10 @@
           }
         }
       },
-      "panel-176": {
+      "panel-178": {
         "kind": "Panel",
         "spec": {
-          "id": 176,
+          "id": 178,
           "title": "Metric names dropped over the window",
           "description": "Total forwarded samples lost to the distinct-name budget over the dashboard's time range. Any non-zero value means a scrape target is presenting more distinct metric names than the budget allows.",
           "links": [],
@@ -20542,7 +20711,47 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
+                                              "name": "panel-158"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "RowsLayoutRow",
+                                "spec": {
+                                  "title": "Public DERP inventory",
+                                  "collapse": true,
+                                  "layout": {
+                                    "kind": "GridLayout",
+                                    "spec": {
+                                      "items": [
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 0,
+                                            "y": 0,
+                                            "width": 24,
+                                            "height": 6,
+                                            "element": {
+                                              "kind": "ElementReference",
                                               "name": "panel-156"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 0,
+                                            "y": 6,
+                                            "width": 24,
+                                            "height": 7,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-157"
                                             }
                                           }
                                         }
@@ -20582,32 +20791,6 @@
                                             "height": 5,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-157"
-                                            }
-                                          }
-                                        },
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 6,
-                                            "y": 0,
-                                            "width": 6,
-                                            "height": 5,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-158"
-                                            }
-                                          }
-                                        },
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 12,
-                                            "y": 0,
-                                            "width": 6,
-                                            "height": 5,
-                                            "element": {
-                                              "kind": "ElementReference",
                                               "name": "panel-159"
                                             }
                                           }
@@ -20615,7 +20798,7 @@
                                         {
                                           "kind": "GridLayoutItem",
                                           "spec": {
-                                            "x": 18,
+                                            "x": 6,
                                             "y": 0,
                                             "width": 6,
                                             "height": 5,
@@ -20628,13 +20811,39 @@
                                         {
                                           "kind": "GridLayoutItem",
                                           "spec": {
+                                            "x": 12,
+                                            "y": 0,
+                                            "width": 6,
+                                            "height": 5,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-161"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 18,
+                                            "y": 0,
+                                            "width": 6,
+                                            "height": 5,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-162"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
                                             "x": 0,
                                             "y": 5,
                                             "width": 6,
                                             "height": 5,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-167"
+                                              "name": "panel-169"
                                             }
                                           }
                                         },
@@ -20647,7 +20856,7 @@
                                             "height": 5,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-168"
+                                              "name": "panel-170"
                                             }
                                           }
                                         },
@@ -20660,7 +20869,7 @@
                                             "height": 5,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-169"
+                                              "name": "panel-171"
                                             }
                                           }
                                         }
@@ -20687,7 +20896,7 @@
                                             "height": 6,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-170"
+                                              "name": "panel-172"
                                             }
                                           }
                                         },
@@ -20700,7 +20909,7 @@
                                             "height": 6,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-171"
+                                              "name": "panel-173"
                                             }
                                           }
                                         }
@@ -20727,7 +20936,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-172"
+                                              "name": "panel-174"
                                             }
                                           }
                                         },
@@ -20740,7 +20949,7 @@
                                             "height": 9,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-173"
+                                              "name": "panel-175"
                                             }
                                           }
                                         }
@@ -20767,7 +20976,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-161"
+                                              "name": "panel-163"
                                             }
                                           }
                                         }
@@ -20794,7 +21003,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-174"
+                                              "name": "panel-176"
                                             }
                                           }
                                         }
@@ -20838,7 +21047,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-175"
+                                              "name": "panel-177"
                                             }
                                           }
                                         },
@@ -20851,7 +21060,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-176"
+                                              "name": "panel-178"
                                             }
                                           }
                                         }
@@ -20878,7 +21087,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-162"
+                                              "name": "panel-164"
                                             }
                                           }
                                         },
@@ -20891,7 +21100,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-163"
+                                              "name": "panel-165"
                                             }
                                           }
                                         },
@@ -20904,7 +21113,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-164"
+                                              "name": "panel-166"
                                             }
                                           }
                                         }
@@ -20931,7 +21140,7 @@
                                             "height": 6,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-165"
+                                              "name": "panel-167"
                                             }
                                           }
                                         },
@@ -20944,7 +21153,7 @@
                                             "height": 6,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-166"
+                                              "name": "panel-168"
                                             }
                                           }
                                         }

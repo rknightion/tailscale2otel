@@ -91,6 +91,7 @@ func TestWeaverSemconvMatchesCatalogAndAttrs(t *testing.T) {
 		{string(tsemconv.TailscaleCapabilityKey), semconv.AttrCapability},
 		{string(tsemconv.TailscaleCollectorKey), semconv.AttrCollector},
 		{string(tsemconv.TailscaleDerpRegionIDKey), semconv.AttrDERPRegionID},
+		{string(tsemconv.TailscaleDerpMatchKey), semconv.AttrDERPMatch},
 		{string(tsemconv.TailscaleDropReasonKey), semconv.AttrDropReason},
 		{string(tsemconv.TailscaleDstNodeKey), semconv.AttrDstNode},
 		{string(tsemconv.TailscaleDstOsKey), semconv.AttrDstOS},

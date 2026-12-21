@@ -24,6 +24,7 @@ import (
 // mostly-empty struct, silently corrupting the value, so Load rejects it outright
 // instead (see structSliceEnvKeys).
 var listEnvKeys = map[string]bool{
+	"public_derp.default_map_tailnets":               true,
 	"headscale.ip_prefixes":                          true,
 	"tailscale.auth.oauth.scopes":                    true,
 	"collectors.devices.attribute_namespaces":        true,

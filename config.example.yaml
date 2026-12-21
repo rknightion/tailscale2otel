@@ -789,6 +789,11 @@ resource:
   attributes: {}                       # custom Resource attributes, e.g. { deploy.team: platform }. Max 32 entries, 128-byte keys and 256-byte values. Keys starting with service. and signal identity keys are reserved. FILE-ONLY (maps aren't settable via env)
   from_env: false                      # also read OTEL_RESOURCE_ATTRIBUTES / OTEL_SERVICE_NAME, filtered by the same rules. Off by default: it hands the ambient environment a channel onto a per-series label surface. TS2OTEL_RESOURCE__FROM_ENV
 
+# Anonymous daily download of Tailscale’s public relay map. Independent of device collection.
+public_derp:
+  enabled: false                       # Monitor public DERP inventory changes. TS2OTEL_PUBLIC_DERP__ENABLED
+  default_map_tailnets: []             # Configured Tailscale tailnets confirmed to use the default public map. TS2OTEL_PUBLIC_DERP__DEFAULT_MAP_TAILNETS
+
 # ── Version checks (OPTIONAL: outbound "is a newer release available?" checks) ──
 # Both sub-checks make external HTTPS calls and are fail-open (a failed/blocked fetch
 # emits no comparison metric); the admin status page reports the blocked state. Disable

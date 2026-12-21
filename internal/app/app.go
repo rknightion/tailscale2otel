@@ -48,10 +48,11 @@ const autoConfigureTimeout = 30 * time.Second
 
 // App is the assembled, runnable service.
 type App struct {
-	cfg       *config.Config
-	version   string       // injected build version, for the status page
-	startTime time.Time    // process start, for uptime on the status page
-	tracer    trace.Tracer // process-global tracer; each runtime uses its own provider tracer
+	derpInventory publicInventory
+	cfg           *config.Config
+	version       string       // injected build version, for the status page
+	startTime     time.Time    // process start, for uptime on the status page
+	tracer        trace.Tracer // process-global tracer; each runtime uses its own provider tracer
 
 	// runtimes is the per-tailnet collection machinery (one element per tailnet,
 	// always >=1). Each owns its emitter (stamps tailscale.tailnet on every signal),
@@ -759,6 +760,7 @@ func (a *App) addRuntimeConfigured(
 		a.webhookDedups[configuredName] = webhookDedup
 	}
 	newRuntime(rt, runtimeDeps{
+		derpInventory: &a.derpInventory,
 		cfg:           a.cfg,
 		logger:        a.logger,
 		store:         a.store,
@@ -1050,6 +1052,13 @@ func (a *App) runActive(ctx context.Context, startAdmin bool) error {
 	// dropped when a.shutdown() tears down the exporters first (#53, and #121's
 	// "join receivers before closing rdns" criterion).
 	var receiverWG sync.WaitGroup
+	if a.cfg.PublicDERP.Enabled {
+		store := a.evidenceStore
+		if a.checkpointEffective == "kubernetes" {
+			store = a.store
+		}
+		receiverWG.Go(func() { a.derpInventory.run(ctx, store, a.procEmitter, a.logger, interval, nil) })
+	}
 	// Non-nil only when the ingress WAL's startup drain failed permanently; it
 	// joins the return so the process still exits non-zero, as it did when the
 	// drain ran inline and returned from here directly.

@@ -52,6 +52,7 @@ PROCESS_OWNED_FAMILIES = (
     "tailscale2otel_component_",
     "tailscale2otel_config_",
     "tailscale2otel_coordination_",
+    "tailscale2otel_derp_inventory_",
     "tailscale2otel_ingress_wal_",
     "tailscale2otel_metrics_",
     "tailscale2otel_pii_",
@@ -234,6 +235,9 @@ def violations(doc):
                         for label, var in expected.items():
                             if f'{label}=~"${var}"' not in labels:
                                 offenders.append((identity, metric, var, labels))
+                elif ds == "${ds_loki}" and "tailscale2otel.derp.inventory.change" in expr:
+                    if "tailscale_tailnet" in expr or "tailscale2otel_provider" in expr:
+                        offenders.append((identity, ds, "public inventory", expr))
                 elif ds == "${ds_loki}" and "tailscale2otel.config.advisory" not in expr:
                     for label, var in (
                         ("tailscale_tailnet", "tailnet"),

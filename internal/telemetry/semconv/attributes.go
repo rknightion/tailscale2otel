@@ -138,7 +138,10 @@ const TailscaleCapabilityKey = attribute.Key("tailscale.capability")
 // TailscaleCollectorKey is tailscale.collector: Registered collector name on scrape metrics, availability metrics and scrape spans.
 const TailscaleCollectorKey = attribute.Key("tailscale.collector")
 
-// TailscaleDerpRegionIDKey is tailscale.derp.region_id: Numeric DERP region ID read from a relayed flow underlay endpoint.
+// TailscaleDerpMatchKey is tailscale.derp.match: Match state of a reported region name against the effective public DERP inventory.
+const TailscaleDerpMatchKey = attribute.Key("tailscale.derp.match")
+
+// TailscaleDerpRegionIDKey is tailscale.derp.region_id: Numeric DERP region ID on relayed flows, public map events and uniquely matched device rollups.
 const TailscaleDerpRegionIDKey = attribute.Key("tailscale.derp.region_id")
 
 // TailscaleDropReasonKey is tailscale.drop.reason: Bounded admit-set of packet drop reasons on curated node metrics.

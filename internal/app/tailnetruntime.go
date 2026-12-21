@@ -115,6 +115,7 @@ func (a *App) runtimeConfiguredName(rt *tailnetRuntime) string {
 // runtimeDeps carries the process-level dependencies a runtime needs at build
 // time but does not own.
 type runtimeDeps struct {
+	derpInventory *publicInventory
 	cfg           *config.Config
 	logger        *slog.Logger
 	store         collector.CheckpointStore

@@ -22,6 +22,7 @@ was called "-overview" in the first place.
 import collections
 
 from tabs.cardinality import tab_cardinality
+from tabs.derp_regions import tab_derp_regions
 from tabs.devices_connectivity import tab_devices_connectivity
 from tabs.devices_inventory import tab_devices_inventory
 from tabs.devices_posture import tab_devices_posture
@@ -106,6 +107,7 @@ TAILNET = DashboardSpec(
             (
                 TabDef("Network & Flows", tab_network, None),
                 TabDef("Node Metrics", tab_nodemetrics, "has_nodemetrics"),
+                TabDef("DERP regions", tab_derp_regions, "has_derp_rollup"),
             ),
         ),
         DomainDef(

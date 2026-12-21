@@ -1,4 +1,4 @@
-"""Deployment isolation contracts over actual rendered Node Metrics queries."""
+"""Deployment isolation contracts over rendered Node Metrics and DERP queries."""
 
 import json
 import re
@@ -9,26 +9,30 @@ import build
 from test_query_budget import _collect_leaf_tabs, _refs
 
 
-def node_queries(doc):
-    (tab,) = [t for t in _collect_leaf_tabs(doc) if t["spec"]["title"] == "Node Metrics"]
-    for ref in sorted(_refs(tab["spec"]["layout"])):
+def network_queries(doc):
+    refs = [
+        ref
+        for tab in _collect_leaf_tabs(doc)
+        if tab["spec"]["title"] in {"Node Metrics", "DERP regions"}
+        for ref in _refs(tab["spec"]["layout"])
+    ]
+    for ref in sorted(refs):
         panel = doc["spec"]["elements"][ref]["spec"]
         for query in panel["data"]["spec"]["queries"]:
             yield panel["title"], query["spec"]["query"]["spec"]["expr"]
 
 
-# These are vector selectors, not grouping labels or function names. Match each
-# occurrence, including deployment inventory and the collector clock used with it.
+# Ignore quoted label names in label_replace. Include inventory and the collector clock.
 PEERRELAY_INPUTS = {"peerrelay_expected_replica", "tailscale2otel_scrape_last_timestamp_seconds"}
 SELECTOR = re.compile(
-    r"\b((?:tailscaled_|tailscale_node_|tailscale_derp_region_|tailscale2otel_nodemetrics_)"
+    r'(?<!")\b((?:tailscaled_|tailscale_node_|tailscale_derp_region_|tailscale2otel_nodemetrics_)'
     r"[a-z_]+|" + "|".join(sorted(PEERRELAY_INPUTS)) + r")\b(\{[^}]*\})?"
 )
 
 
 class NodeMetricsScopeTest(unittest.TestCase):
     def test_every_vector_selector_scopes_both_deployment_controls(self):
-        queries = list(node_queries(build.build_family()))
+        queries = list(network_queries(build.build_family()))
         self.assertGreater(len(queries), 30)
         for title, expr in queries:
             selectors = list(SELECTOR.finditer(expr))
@@ -46,7 +50,7 @@ class NodeMetricsScopeTest(unittest.TestCase):
         )
         queried = {
             m.group(1)
-            for _, expr in node_queries(build.build_family())
+            for _, expr in network_queries(build.build_family())
             for m in SELECTOR.finditer(expr)
         }
         self.assertEqual(queried, set(json.loads(path.read_text())) | PEERRELAY_INPUTS)

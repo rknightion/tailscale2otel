@@ -1,8 +1,49 @@
-# Assessing DERP inventory changes
+# Monitoring public DERP inventory
 
-The public DERP map can put a change in device latency in context. This assessment
-covers a test-only prototype for detecting changes in the public map and matching
-them to the exporter’s existing device observations.
+Enable [public relay inventory](configuration.md#public_derp-public-relay-inventory)
+to see map age, refresh status and changes under
+**Exporter health > Runtime & capacity > Runtime > Public DERP inventory**.
+The first successful refresh establishes a silent baseline. Expand a change
+in Grafana to see its region ID, kind and changed fields. A public map
+change alone cannot establish a change in the relays your devices use.
+
+The active exporter rejects redirects, responses over 256 KiB and maps with
+more than 256 regions. The request times out after five seconds. On failure,
+check the error category in the process log. Map age keeps growing until the
+next successful refresh. A missing age series with a failed refresh means the
+exporter has no successful timestamp yet.
+
+The exporter keeps up to four earlier names per region while tracking it.
+The baseline and pending omissions use `checkpoint.evidence_store` with
+the configured checkpoint file. Use a persistent writable volume for
+restart continuity. Memory storage or a fallback to memory starts afresh
+after each restart. With `checkpoint.store: kubernetes`, the active replica
+uses a shared checkpoint shard so the next leader can resume.
+
+## Compare inventory changes with latency
+
+Open **Tailnet > Network & service telemetry > DERP regions**. The tab appears
+when the devices collector reports region rollups. Keep
+[`cardinality.derp_region_rollup`](configuration.md#top-level-cardinality-keys) enabled.
+Each region has a minimum-latency series and a reporting-device count.
+Select a single tailnet and check both series around the time of a change.
+
+In the dashboard annotation controls, turn on **Public DERP map changes**.
+The overlay uses the selected Loki data source and shows the time the
+exporter observed each change, the region ID, and any changed fields. The
+events apply across tailnet selections. Widen the dashboard time range if
+the event predates the visible interval. If the marker is missing, check
+that the same Loki data source shows **Public DERP inventory changes** on
+the exporter health dashboard in the same time range.
+[Grafana Loki annotations](https://grafana.com/docs/grafana/latest/datasources/loki/annotations/)
+
+For [verified default maps](#matching-device-reports), compare the same
+**ID** series before and after each event. Only active matches form an ID
+series. A rename can keep that series continuous. An overlap, ambiguous
+name or retirement leaves a gap in the comparison. The tab shows those
+reports separately by name and match state. Tailnets without matching
+keep their ordinary name series. Public events alone cannot establish
+the cause of a latency change or identify a private relay.
 
 ## Which map to use
 
@@ -17,7 +58,7 @@ Honolulu, ID 24, on 25 November 2026. [Tailscale DERP reference](https://tailsca
 [Retirement announcement](https://tailscale.com/changelog/#2026-11-25-service)
 
 One public read on 20 December 2026 returned 15,523 body bytes for 27 regions and 93
-relay nodes. Start with one request every 24 hours per enabled exporter process,
+relay nodes. The exporter makes one request every 24 hours per active process,
 shared across tailnets, with a five-second timeout and a 256 KiB body cap. At that
 observed size, steady-state polling would transfer about 0.47 MB of response bodies
 per process per 30 days. A daily schedule normally discovers additions and changes
@@ -31,6 +72,44 @@ external maps, local files and its embedded DERP server, or remove the public
 inventory entirely. A custom-tailnet comparison needs an explicitly supplied
 effective map for that scope. [Tailscale custom maps and availability](https://tailscale.com/docs/reference/derp-servers#customize-your-derp-map) ·
 [Headscale DERP configuration](https://headscale.net/stable/ref/derp/)
+
+## Matching device reports
+
+If you have verified that a tailnet uses the public default map, list its
+exact configured name from `tailscale.tailnet` or `tailnets[].name`. For
+the default tailnet placeholder, use the quoted value `"-"` only if you
+have verified the account's default tailnet. Check this again when changing
+credentials. There is no wildcard or automatic policy detection.
+
+```yaml
+public_derp:
+  enabled: true
+  default_map_tailnets: ["example.com"]
+```
+
+Keep the devices collector and `cardinality.derp_region_rollup` enabled.
+Leave custom maps out of the list. Headscale, unlisted tailnets and polls
+before a successful refresh or after a failed refresh keep name-only rollups.
+
+The three `tailscale.derp.region.*` gauges keep the reported name and values.
+When matching is enabled, `tailscale.derp.match` describes each report.
+Only unique matches carry `tailscale.derp.region_id`.
+
+| Match | Meaning |
+| --- | --- |
+| `active` | One reported name for this current ID, including a retained earlier name. |
+| `overlap` | More than one name for this active ID in the poll. Keep counts separate. |
+| `pending` | The ID was absent from one valid map. |
+| `retired` | The device still reports an ID absent from two consecutive valid maps. |
+| `ambiguous` | Multiple IDs claim this exact name. |
+| `unknown` | No retained name matches. |
+
+For comparisons, filter on `tailscale_derp_match="active"` and group by
+tailnet and `tailscale_derp_region_id`. Each ID keeps its four most recent
+distinct earlier names. Retired IDs stay in the checkpoint for up to seven
+successful refreshes including confirmation, with a limit of 256 retired IDs.
+Expired names lose their historical association. A reappearing ID becomes
+active again.
 
 ## What comparisons can show
 
@@ -77,36 +156,6 @@ can bracket a failure. Two consistent, valid but incomplete upstream snapshots
 can still look like a retirement. Label the event as a confirmed absence from
 the public map and show when the map was last refreshed.
 
-## Implementation work
-
-1. Add an opt-in public inventory poller with a fixed anonymous URL, independent of
-   device collection. Limit delivery to the elected collector where high
-   availability is enabled. Reuse the last good map on failures, surface
-   freshness and bounded error categories, and cap and persist baseline and
-   alias history where restart continuity is needed. Replay transport, restart
-   and repeated-omission behaviour with a fake upstream.
-2. Gate fleet correlation by known effective map scope. Register bounded
-   OpenTelemetry change events carrying the public region ID, change kind and
-   changed fields, plus map freshness. Keep hostnames, endpoint addresses,
-   coordinates, raw maps and device identifiers out of new telemetry. Keep
-   public names and codes in event details only if needed. For any new per-region
-   metrics, budget the series by stable public region ID and cap the inventory
-   and lifetime alias set. Preserve the existing name-labelled metric series.
-   Prove private maps and ambiguous or overlapping aliases cannot produce false
-   matches or device counts. [Prometheus label guidance](https://prometheus.io/docs/practices/instrumentation/#do-not-overuse-labels) ·
-   [OpenTelemetry cardinality limits](https://opentelemetry.io/docs/specs/otel/metrics/sdk/#cardinality-limits)
-3. Generate a Grafana v2 network dashboard view with public-map events from OTLP
-   logs, using a Loki annotation query if the log data source is configured.
-   Keep change fields out of Loki index labels. Show freshness, minimum latency,
-   reporting-device counts and preferred counts together so you can compare
-   equivalent time windows. Distinguish absent, retired and unresolved data.
-   Verify the generated dashboard and a local OTLP replay before publication
-   through the repository’s Grafana Git Sync workflow. [Loki annotations](https://grafana.com/docs/grafana/latest/datasources/loki/annotations/) ·
-   [Loki label guidance](https://grafana.com/docs/loki/latest/get-started/labels/) ·
-   [Grafana v2 annotation schema](https://grafana.com/docs/grafana/latest/as-code/observability-as-code/schema-v2/annotations-schema/)
-
-Follow-up delivery is tracked from [#1518 (DERP region change and connectivity assessment)](https://github.com/rknightion/tailscale2otel/issues/1518).
-The [prototype tests](https://github.com/rknightion/tailscale2otel/blob/main/internal/collector/devices/derp_inventory_test.go)
-replay synthetic maps against loopback HTTP and make no tenant or backend calls.
-The prototype keeps state in memory. Delivery still needs proof of restart
-continuity, effective-map discovery, production scheduling and the Grafana query.
+The [synthetic device replay](https://github.com/rknightion/tailscale2otel/blob/main/internal/collector/devices/derp_inventory_test.go)
+illustrates the limits of matching device reports to public regions. The
+inventory monitor leaves device latency and preferred counts unchanged.

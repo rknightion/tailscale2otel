@@ -66,6 +66,69 @@ class AnnotationLayerContractTest(unittest.TestCase):
         self.assertTrue(all(tag.startswith("rule:") for tag in query["tags"]))
 
 
+class DERPAnnotationsTest(unittest.TestCase):
+    def test_public_changes_annotate_only_derp_history(self):
+        doc = BUILD.build(BUILD.dashboards.TAILNET)
+        (layer,) = [
+            layer["spec"]
+            for layer in doc["spec"]["annotations"]
+            if layer["spec"]["name"] == "Public DERP map changes"
+        ]
+        self.assertFalse(layer["enable"])
+        self.assertFalse(layer["hide"])
+        self.assertFalse(layer["filter"]["exclude"])
+        panels = [doc["spec"]["elements"][f"panel-{id_}"]["spec"] for id_ in layer["filter"]["ids"]]
+        expected = {
+            "Best latency per DERP region": ("tailscale_derp_region_latency_min_seconds", "s"),
+            "Devices per DERP region": ("tailscale_derp_region_devices_ratio", "short"),
+        }
+        self.assertCountEqual([panel["title"] for panel in panels], expected.keys())
+        for panel in panels:
+            with self.subTest(panel=panel["title"]):
+                metric, unit = expected[panel["title"]]
+                viz = panel["vizConfig"]
+                self.assertEqual(viz["group"], "timeseries")
+                self.assertEqual(viz["spec"]["fieldConfig"]["defaults"]["unit"], unit)
+                (target,) = panel["data"]["spec"]["queries"]
+                query = target["spec"]["query"]["spec"]
+                self.assertTrue(query["range"])
+                self.assertIn(metric, query["expr"])
+                self.assertIn('tailscale_derp_match="active"', query["expr"])
+                self.assertIn('tailscale_derp_region_id!=""', query["expr"])
+                self.assertIn('tailscale_derp_match!="active"', query["expr"])
+                self.assertIn("timestamp(", query["expr"])
+                self.assertIn("max without (tailscale_derp_region)", query["expr"])
+                self.assertFalse(viz["spec"]["fieldConfig"]["defaults"]["custom"]["spanNulls"])
+        self.assertEqual(layer["query"]["group"], "loki")
+        self.assertEqual(layer["query"]["datasource"], {"name": "${ds_loki}"})
+        # Loki's annotation plugin reads the flattened legacy fields. The log
+        # selector is intentionally process-scoped even when a tailnet is selected.
+        expr = layer["legacyOptions"]["expr"]
+        self.assertTrue(
+            expr.startswith(
+                '{service_name="tailscale2otel"} | event_name=`tailscale2otel.derp.inventory.change`'
+            )
+        )
+        self.assertIn("{{.tailscale_derp_region_id}}", expr)
+        self.assertIn("{{.derp_change_kind}}", expr)
+        self.assertIn(".derp_change_fields", expr)
+        self.assertNotIn("$tailnet", expr)
+        self.assertNotIn("$provider", expr)
+        self.assertEqual(layer["legacyOptions"]["maxLines"], 100)
+
+    def test_dashboards_without_derp_history_omit_the_layer(self):
+        for doc in (
+            BUILD.build(BUILD.dashboards.HEALTH),
+            BUILD.build(BUILD.dashboards.TAILNET, only="Overview"),
+        ):
+            self.assertFalse(
+                any(
+                    layer["spec"]["query"]["group"] == "loki"
+                    for layer in doc["spec"]["annotations"]
+                )
+            )
+
+
 class DenseAnnotationLegibilityTest(unittest.TestCase):
     """#1211: dense stored point annotations must not paint over the series.
 

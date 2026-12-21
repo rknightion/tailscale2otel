@@ -1007,10 +1007,11 @@ region legitimately exceeds 150 ms in some places.
 **Not legitimate.** A *rise* in relay share on a fleet that previously went direct. That points at a
 firewall change (UDP 41641 blocked, or outbound UDP restricted) rather than at Tailscale.
 
-**First step.** On `tailscale2otel-tailnet`'s **Fleet & Network > Node Metrics** tab: **Fleet DERP
-share (now)** and **Traffic mix by path (direct / DERP / peer-relay)**, then **Best latency per DERP
-region**. **Hard-NAT %** is on the **Fleet & Network > Devices > Connectivity & Routing** tab. All of
-these need the node-metrics scraper - with it disabled the series are absent and nothing fires.
+**First step.** In **Tailnet > Network & service telemetry > DERP regions**, compare minimum
+latency with the reporting device count and [public map change markers](derp-inventory.md#compare-inventory-changes-with-latency).
+For relay traffic, check **Fleet DERP share (now)** and **Traffic mix by path (direct / DERP / peer-relay)**
+in **Node Metrics** with the node-metrics scraper enabled. For NAT, check **Hard-NAT %** in
+**Fleet operations > Connectivity & Routing**. The DERP and NAT views use the devices collector.
 
 **Resolved when.** The relay share returns to its baseline. Note the baseline is fleet-specific: pick
 a threshold from your own history rather than assuming 50% is meaningful for you.

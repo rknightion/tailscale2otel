@@ -165,17 +165,12 @@ const (
 	// Only physical traffic has a path at all; the overlay traffic types describe
 	// what the tailnet carried rather than how, and carry the attribute not at all.
 	AttrPath = "tailscale.path"
-	// AttrDERPRegionID is the NUMERIC DERP region a relayed flow was carried
-	// through, read from the port field beside the 127.3.3.40 relay marker. Present
-	// only when AttrPath is PathDERP; a direct path omits it entirely rather than
-	// carrying a sentinel.
-	//
-	// Deliberately NOT the same attribute as tailscale.derp.region on the devices
-	// collector's latency metrics: that one is keyed by region NAME ("Frankfurt"),
-	// because the devices API reports names. The two cannot be joined — the API
-	// exposes no DERP map (it 404s), so there is nothing to translate an ID into a
-	// name with. Sharing one attribute key would put two vocabularies under it.
+	// AttrDERPRegionID carries the numeric region from the relay marker on
+	// physical DERP flows. Opted-in device rollups also carry it for unique
+	// map matches. The original report name stays in tailscale.derp.region.
 	AttrDERPRegionID = "tailscale.derp.region_id"
+	// AttrDERPMatch distinguishes active and unresolved public map matches.
+	AttrDERPMatch = "tailscale.derp.match"
 	// AttrDropReason is why a packet was dropped on the curated
 	// tailscale.node.packets.dropped counter (from the scraped `reason` label),
 	// folded to a bounded admit-set (unrecognized -> DropReasonOther) since

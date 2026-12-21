@@ -385,6 +385,7 @@ type Collector struct {
 	perEntity             bool
 	derpLatency           bool
 	derpRollup            bool
+	derpInventory         func() map[string]DERPMatch
 	collectConnectivity   bool
 	// geo supplies country/continent for a device's public magicsock endpoint;
 	// nil disables the fleet-geography gauge entirely.
@@ -519,6 +520,18 @@ func WithDERPLatency(enabled bool) Option {
 // tailscale.devices.count rollup, dropping the per-device series.
 func WithPerEntity(enabled bool) Option {
 	return func(c *Collector) { c.perEntity = enabled }
+}
+
+// DERPMatch identifies a name in a single effective DERP map snapshot.
+// Ambiguous names have no ID.
+type DERPMatch struct {
+	ID, State string
+}
+
+// WithDERPInventory supplies a read-only name index once per rollup.
+// A nil index leaves the original name-only series intact.
+func WithDERPInventory(snapshot func() map[string]DERPMatch) Option {
+	return func(c *Collector) { c.derpInventory = snapshot }
 }
 
 // WithDerpRegionRollup controls whether the tailnet-wide per-DERP-region rollup
@@ -1949,8 +1962,35 @@ func (c *Collector) emitDERPRollup(devs []tsapi.RichDevice) {
 			}
 		}
 	}
+	var index map[string]DERPMatch
+	if c.derpInventory != nil {
+		index = c.derpInventory()
+	}
+	// A device can report multiple names for one ID. Preserve both rollups
+	// and withhold comparison rather than double-counting reporters.
+	reports := make(map[string]int)
+	if index != nil {
+		for region := range byRegion {
+			if id := index[region].ID; id != "" {
+				reports[id]++
+			}
+		}
+	}
 	for region, a := range byRegion {
 		attrs := telemetry.Attrs{attrDERPRegion: region}
+		if index != nil {
+			match, ok := index[region]
+			if !ok {
+				match.State = "unknown"
+			}
+			if match.ID != "" {
+				attrs[semconv.AttrDERPRegionID] = match.ID
+				if match.State == "active" && reports[match.ID] > 1 {
+					match.State = "overlap"
+				}
+			}
+			attrs[semconv.AttrDERPMatch] = match.State
+		}
 		c.gsb.Add(docDerpRegionLatencyMin.Name, docDerpRegionLatencyMin.Unit, docDerpRegionLatencyMin.Description,
 			a.minMs/1000, attrs)
 		c.gsb.Add(docDerpRegionDevices.Name, docDerpRegionDevices.Unit, docDerpRegionDevices.Description,
