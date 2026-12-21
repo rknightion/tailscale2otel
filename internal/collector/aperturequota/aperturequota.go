@@ -19,7 +19,7 @@ import (
 
 const (
 	opQuotas = "aperture_quotas"
-	maxBody  = 1 << 20 // 1 MiB, including unrecognised fields.
+	maxBody  = 1 << 20 // 1 MiB, including unknown fields.
 )
 
 type statusError int
@@ -106,7 +106,7 @@ func (c *Collector) Collect(ctx context.Context, emitter telemetry.Emitter) erro
 }
 
 // Decode only the fields needed for bucket counts. Upstream names can contain
-// a login or node ID and are neither materialised nor put on signals.
+// a login or node ID, so the decoder skips them.
 type snapshot struct {
 	Buckets []bucket
 }
@@ -144,7 +144,7 @@ func (c *Collector) read(ctx context.Context) (snapshot, error) {
 		if ctx.Err() != nil {
 			return snapshot{}, ctx.Err()
 		}
-		return snapshot{}, errors.New("Aperture quota request failed")
+		return snapshot{}, errors.New("request to the Aperture quota endpoint failed")
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
@@ -163,10 +163,10 @@ func (c *Collector) read(ctx context.Context) (snapshot, error) {
 		if errors.Is(err, jsonbudget.ErrTooLarge) || errors.Is(err, jsonbudget.ErrTooComplex) {
 			return snapshot{}, err
 		}
-		return snapshot{}, errors.New("Aperture quota response could not be decoded")
+		return snapshot{}, errors.New("could not decode Aperture quota response")
 	}
 	if body.Buckets == nil {
-		return snapshot{}, errors.New("Aperture quota response is missing the bucket list")
+		return snapshot{}, errors.New("missing bucket list in Aperture quota response")
 	}
 	return body, nil
 }
