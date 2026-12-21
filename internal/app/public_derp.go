@@ -179,7 +179,7 @@ func (p *publicInventory) refresh(ctx context.Context, client *http.Client, stor
 		deletes = []string{p.key}
 	}
 	if ctx.Err() != nil {
-		return "cancelled"
+		return "canceled"
 	}
 	// Built-in stores update their in-memory keys even if the subsequent
 	// write fails. Track that key so the next batch replaces it.

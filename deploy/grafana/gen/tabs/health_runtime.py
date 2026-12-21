@@ -620,38 +620,33 @@ def tab_health_runtime(scope):
     public_derp = [
         (
             panel(
-                "Public DERP map age",
+                "Public DERP map age and refresh success",
                 "timeseries",
                 [
                     prom_t(
-                        "time() - (tailscale2otel_derp_inventory_last_success_timestamp_seconds > 0)",
-                        legend="{{instance}}",
+                        'label_replace(time() - (tailscale2otel_derp_inventory_last_success_timestamp_seconds > 0), "signal", "age", "", "") or '
+                        'label_replace(tailscale2otel_derp_inventory_refresh_success_ratio, "signal", "success", "", "")',
+                        legend="{{signal}} {{instance}}",
                     )
                 ],
                 unit="s",
                 custom=ts_custom(),
                 options=ts_opts(),
-                novalue="Enable public_derp.enabled and wait for a successful refresh.",
-                desc="Time since the active exporter last accepted the public map. Refreshes daily across all tailnets.",
-            ),
-            12,
-            6,
-        ),
-        (
-            panel(
-                "Public DERP refresh success",
-                "timeseries",
-                [
-                    prom_t(
-                        "tailscale2otel_derp_inventory_refresh_success_ratio", legend="{{instance}}"
-                    )
+                overrides=[
+                    {
+                        "matcher": {"id": "byRegexp", "options": "^success"},
+                        "properties": [
+                            {"id": "unit", "value": "percentunit"},
+                            {"id": "min", "value": 0},
+                            {"id": "max", "value": 1},
+                            {"id": "custom.axisPlacement", "value": "right"},
+                        ],
+                    }
                 ],
-                custom=ts_custom(),
-                options=ts_opts(),
                 novalue="Requires public_derp.enabled on the active exporter.",
-                desc="One for a successful refresh, zero for a failure. Check the process log for the error category.",
+                desc="Age starts with the first accepted public map. The right axis shows whether the latest daily refresh succeeded (100%) or failed (0%). Check the process log for the error category.",
             ),
-            12,
+            24,
             6,
         ),
         (
