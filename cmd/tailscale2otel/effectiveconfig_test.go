@@ -3,9 +3,12 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -307,5 +310,51 @@ otlp:
 		if v := got["otlp."+signal+".compression"]; v != want {
 			t.Errorf("%s compression %v, want %v", signal, v, want)
 		}
+	}
+}
+
+func TestPrintCompressionProvenancePrometheus(t *testing.T) {
+	var received atomic.Bool
+	sink := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/metrics" || r.Header.Get("Content-Encoding") != "gzip" {
+			t.Errorf("unexpected export to %s with encoding %q", r.URL.Path, r.Header.Get("Content-Encoding"))
+		} else {
+			received.Store(true)
+		}
+		w.Header().Set("Content-Type", "application/x-protobuf")
+	}))
+	defer sink.Close()
+	upstream := fakeHeadscaleServer(t, false)
+	path := writeTempConfig(t, headscaleDevicesYAML(upstream.URL, filepath.Join(t.TempDir(), "checkpoint.json"), sink.URL))
+	// Metrics explicitly opts back in, logs inherit only the common endpoint
+	// and traces explicitly opt out despite having their own endpoint.
+	t.Setenv("TS2OTEL_DELIVERY__MODE", "prometheus")
+	t.Setenv("TS2OTEL_OTLP__METRICS__ENDPOINT", sink.URL)
+	t.Setenv("TS2OTEL_OTLP__METRICS__COMPRESSION", "gzip")
+	t.Setenv("TS2OTEL_TRACING__ENABLED", "true")
+	t.Setenv("TS2OTEL_OTLP__TRACES__ENDPOINT", sink.URL)
+	t.Setenv("TS2OTEL_OTLP__TRACES__ENABLED", "false")
+
+	var out, stderr bytes.Buffer
+	if run([]string{"-once", "-config", path}, &out, &stderr) != 0 || !received.Load() {
+		t.Fatalf("no successful compressed OTLP metric export: %s", &stderr)
+	}
+	out.Reset()
+	if run([]string{"-print-effective-config", "-print-effective-config-provenance", "-config", path}, &out, &stderr) != 0 {
+		t.Fatal(stderr.String())
+	}
+	var entries []effectiveConfigEntry
+	if err := json.Unmarshal(out.Bytes(), &entries); err != nil {
+		t.Fatal(err)
+	}
+	got := map[string][2]string{}
+	for _, entry := range entries {
+		if entry.CompressionSource != "" || entry.EffectiveCompression != "" {
+			got[entry.Key] = [2]string{entry.EffectiveCompression, entry.CompressionSource}
+		}
+	}
+	const key = "otlp.metrics.compression"
+	if len(got) != 1 || got[key] != [2]string{"gzip", key} {
+		t.Errorf("compression diagnostics = %v, want gzip from %s for metrics only", got, key)
 	}
 }
