@@ -14,9 +14,8 @@ import (
 // Key is the full unified-key record returned by
 // GET /api/v2/tailnet/{tailnet}/keys?all=true. It carries fields the thin
 // tsclient.Key drops — notably Type (keyType) and Scopes — so the collector can
-// distinguish machine auth keys from OAuth clients and API tokens. Federated
-// identities (keyType "federated") are not returned under our auth model and are
-// tracked separately (roadmap A5).
+// distinguish machine auth keys from OAuth clients and API tokens. Visibility of
+// federated identities depends on the caller.
 type Key struct {
 	ID          string
 	Assignments KeyAssignments `json:"-"`
@@ -94,7 +93,7 @@ type wireKey struct {
 	} `json:"capabilities"`
 }
 
-// KeysRich lists all auth keys, API access tokens and OAuth clients for the
+// KeysRich lists credentials visible to this caller for the
 // tailnet (?all=true), decoding the full key model the tsclient drops.
 func (c *Client) KeysRich(ctx context.Context) ([]Key, error) {
 	var wire keysResponse

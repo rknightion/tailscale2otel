@@ -21374,6 +21374,206 @@
           }
         }
       },
+      "panel-10006": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10006,
+          "title": "Observed federated identities",
+          "description": "Zero means this caller saw no federated identities. One reading per exporter stream. Caller visibility may vary. When empty: check that the keys collector successfully listed keys in the last 15 minutes. Missing, stale or denied reads are unavailable.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "tailscale_keys_federated_observed_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"} and ignoring (tailscale_collector, tailscale_api_operation, tailscale_api_state) (tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_collector=\"keys\", tailscale_api_operation=\"listTailnetKeys\", tailscale_api_state=\"supported\"} == 1) and ignoring (tailscale_collector, tailscale_api_operation) ((time() - tailscale2otel_api_last_probe_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_collector=\"keys\", tailscale_api_operation=\"listTailnetKeys\"} >= 0) < 900)",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "{{tailscale_tailnet}} / {{instance}} {{service_instance_id}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "colorMode": "none",
+                "graphMode": "none",
+                "textMode": "value_and_name",
+                "justifyMode": "auto"
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "noValue": "Unavailable"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-10007": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10007,
+          "title": "Observed federated identities by scope class",
+          "description": "Reported grants for observed identities. Unknown means no scopes reported. One reading per exporter stream. Caller visibility may vary. When empty: check that the keys collector successfully listed keys in the last 15 minutes. Missing, stale or denied reads are unavailable.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "tailscale_keys_federated_by_class_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"} and ignoring (tailscale_key_scope_class) ((tailscale_keys_federated_observed_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"} and ignoring (tailscale_collector, tailscale_api_operation, tailscale_api_state) (tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_collector=\"keys\", tailscale_api_operation=\"listTailnetKeys\", tailscale_api_state=\"supported\"} == 1) and ignoring (tailscale_collector, tailscale_api_operation) ((time() - tailscale2otel_api_last_probe_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_collector=\"keys\", tailscale_api_operation=\"listTailnetKeys\"} >= 0) < 900)) > 0)",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "{{tailscale_tailnet}} / {{instance}} {{service_instance_id}} / {{tailscale_key_scope_class}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "orientation": "horizontal",
+                "displayMode": "gradient",
+                "showUnfilled": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "noValue": "No observed classes"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-10008": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10008,
+          "title": "Observed federated identity age (p50)",
+          "description": "Median creation age across dated observations in the last 15 minutes. One reading per exporter stream. Caller visibility may vary. When empty: check that the keys collector successfully listed keys in the last 15 minutes. Missing, stale or denied reads are unavailable.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "histogram_quantile(0.5, rate(tailscale_keys_federated_age_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[15m])) and ((tailscale_keys_federated_observed_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"} and ignoring (tailscale_collector, tailscale_api_operation, tailscale_api_state) (tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_collector=\"keys\", tailscale_api_operation=\"listTailnetKeys\", tailscale_api_state=\"supported\"} == 1) and ignoring (tailscale_collector, tailscale_api_operation) ((time() - tailscale2otel_api_last_probe_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_collector=\"keys\", tailscale_api_operation=\"listTailnetKeys\"} >= 0) < 900)) > 0)",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "{{tailscale_tailnet}} / {{instance}} {{service_instance_id}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "colorMode": "none",
+                "graphMode": "none",
+                "textMode": "value_and_name",
+                "justifyMode": "auto"
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "s",
+                  "noValue": "No age observations"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
       "panel-232": {
         "kind": "Panel",
         "spec": {
@@ -27246,32 +27446,10 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "histogram_quantile(0.5, sum by (le) (rate(tailscale_oauth_apps_age_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
+                        "expr": "label_replace(histogram_quantile(0.5, sum by (le) (rate(tailscale_oauth_apps_age_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))), \"percentile\", \"p50\", \"\", \"\") or label_replace(histogram_quantile(0.9, sum by (le) (rate(tailscale_oauth_apps_age_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))), \"percentile\", \"p90\", \"\", \"\")",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "p50",
-                        "format": "time_series"
-                      }
-                    }
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "B",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "version": "v0",
-                      "group": "",
-                      "datasource": {
-                        "name": "${ds_prometheus}"
-                      },
-                      "spec": {
-                        "expr": "histogram_quantile(0.9, sum by (le) (rate(tailscale_oauth_apps_age_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "p90",
+                        "legendFormat": "{{percentile}}",
                         "format": "time_series"
                       }
                     }
@@ -30703,54 +30881,10 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "histogram_quantile(0.50, sum by (le, tailscale_pam_session_type) (rate(tailscale_pam_session_duration_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
+                        "expr": "label_replace(histogram_quantile(0.50, sum by (le, tailscale_pam_session_type) (rate(tailscale_pam_session_duration_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))), \"percentile\", \"p50\", \"\", \"\") or label_replace(histogram_quantile(0.90, sum by (le, tailscale_pam_session_type) (rate(tailscale_pam_session_duration_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))), \"percentile\", \"p90\", \"\", \"\") or label_replace(histogram_quantile(0.99, sum by (le, tailscale_pam_session_type) (rate(tailscale_pam_session_duration_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))), \"percentile\", \"p99\", \"\", \"\")",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "p50 / {{tailscale_pam_session_type}}",
-                        "format": "time_series"
-                      }
-                    }
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "B",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "version": "v0",
-                      "group": "",
-                      "datasource": {
-                        "name": "${ds_prometheus}"
-                      },
-                      "spec": {
-                        "expr": "histogram_quantile(0.90, sum by (le, tailscale_pam_session_type) (rate(tailscale_pam_session_duration_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "p90 / {{tailscale_pam_session_type}}",
-                        "format": "time_series"
-                      }
-                    }
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "C",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "version": "v0",
-                      "group": "",
-                      "datasource": {
-                        "name": "${ds_prometheus}"
-                      },
-                      "spec": {
-                        "expr": "histogram_quantile(0.99, sum by (le, tailscale_pam_session_type) (rate(tailscale_pam_session_duration_seconds_bucket{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "p99 / {{tailscale_pam_session_type}}",
+                        "legendFormat": "{{percentile}} / {{tailscale_pam_session_type}}",
                         "format": "time_series"
                       }
                     }
@@ -37645,6 +37779,50 @@
                                             "element": {
                                               "kind": "ElementReference",
                                               "name": "panel-220"
+                                            }
+                                          }
+                                        }
+                                      ],
+                                      "columnWidthMode": "standard",
+                                      "rowHeightMode": "standard",
+                                      "fillScreen": false
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "RowsLayoutRow",
+                                "spec": {
+                                  "title": "Federated identity inventory",
+                                  "collapse": false,
+                                  "layout": {
+                                    "kind": "AutoGridLayout",
+                                    "spec": {
+                                      "items": [
+                                        {
+                                          "kind": "AutoGridLayoutItem",
+                                          "spec": {
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-10006"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "AutoGridLayoutItem",
+                                          "spec": {
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-10007"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "AutoGridLayoutItem",
+                                          "spec": {
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-10008"
                                             }
                                           }
                                         }

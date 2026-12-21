@@ -31,8 +31,8 @@ DASHBOARD-scoped in policy.py and are consumed nowhere else in this dashboard.
 
 from builder import (
     PII,
-    RI,
     WIN_SLOW,
+    age_percentiles,
     barchart_opts,
     bargauge_opts,
     joined,
@@ -83,15 +83,6 @@ def sel(metric, extra=""):
 _USERS_AGG = "max by (tailscale_user_role, tailscale_user_status, tailscale_user_type) ({})".format(
     lot(sel("tailscale_users_count_ratio"), WIN_SLOW)
 )
-
-
-def q_hist(quantile, metric):
-    """histogram_quantile over a tailnet-filtered `<metric>_bucket`."""
-    return "histogram_quantile({}, sum by (le) (rate({}[{}])))".format(
-        quantile,
-        sel(metric + "_bucket"),
-        RI,
-    )
 
 
 def tab_policy_identity(scope):
@@ -547,10 +538,7 @@ def tab_policy_identity(scope):
             panel(
                 "OAuth app age (p50 / p90)",
                 "timeseries",
-                [
-                    prom_t(q_hist("0.5", "tailscale_oauth_apps_age_seconds"), legend="p50"),
-                    prom_t(q_hist("0.9", "tailscale_oauth_apps_age_seconds"), legend="p90"),
-                ],
+                [age_percentiles("tailscale_oauth_apps_age_seconds")],
                 unit="s",
                 custom=ts_custom(),
                 options=ts_opts(),

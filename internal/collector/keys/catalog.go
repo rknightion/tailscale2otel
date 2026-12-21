@@ -153,6 +153,29 @@ var (
 		Group:      groupKeys,
 	}
 
+	docFederatedObserved = metricdoc.Metric{
+		Name:        MetricFederatedObserved,
+		Unit:        semconv.UnitDimensionless,
+		Instrument:  metricdoc.Gauge,
+		Description: "Federated identities observed in the last successful keys response. Zero means none returned. Caller visibility may be limited.",
+		Group:       groupKeys,
+	}
+	docFederatedByClass = metricdoc.Metric{
+		Name:        MetricFederatedByClass,
+		Unit:        semconv.UnitDimensionless,
+		Instrument:  metricdoc.Gauge,
+		Description: "Observed federated identities by reported scope class (read, all_read, write, all or unknown). Only populated classes appear.",
+		Attributes:  []string{attrScopeClass},
+		Group:       groupKeys,
+	}
+	docFederatedAge = metricdoc.Metric{
+		Name:        MetricFederatedAge,
+		Unit:        semconv.UnitSeconds,
+		Instrument:  metricdoc.Histogram,
+		Description: "Creation age in seconds at each poll for observed federated identities with a known creation time. Uses the fleet age buckets.",
+		Group:       groupKeys,
+	}
+
 	docKeysAge = metricdoc.Metric{
 		Name:        MetricKeysAge,
 		Unit:        semconv.UnitSeconds,
@@ -167,6 +190,7 @@ func Catalog() []metricdoc.Metric {
 	return []metricdoc.Metric{
 		docKeyExpiry, docKeysCount, docKeyScopes, docKeyPreauthorized, docKeysByOwner,
 		docKeyScopeClass, docKeyTagScope, docKeyAllowedTags, docKeysAge, docReturned, docReported, docAssigned,
+		docFederatedObserved, docFederatedByClass, docFederatedAge,
 	}
 }
 
