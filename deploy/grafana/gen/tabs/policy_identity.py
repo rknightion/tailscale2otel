@@ -290,20 +290,33 @@ def tab_policy_identity(scope):
         WIN_SLOW,
     )
     returned, reported, assigned = [
-        f"({lot(sel('tailscale_keys_assignments_' + kind + '_ratio'), WIN_SLOW)} "
-        f"and on (tailscale_tailnet, tailscale2otel_provider, instance) ({available} == 1))"
+        lot(sel(f"tailscale_keys_assignments_{kind}_ratio"), WIN_SLOW)
         for kind in ("returned", "reported", "assigned")
     ]
+
+    def assignment_query(measures):
+        # Label before union so a tailnet keeps every measure. Gate the whole
+        # result on the latest list outcome, once per panel.
+        series = " or ".join(
+            f'label_replace({expr}, "measure", "{name}", "", "")' for name, expr in measures.items()
+        )
+        return prom_t(
+            f"({series}) and on (tailscale_tailnet, tailscale2otel_provider, instance) ({available} == 1)",
+            legend="{{measure}} {{tailscale_tailnet}}",
+        )
+
     keys = [
         (
             panel(
                 "Auth key registration posture",
                 "timeseries",
                 [
-                    prom_t(returned, legend="Returned {{tailscale_tailnet}}"),
-                    prom_t(reported, refid="B", legend="Reported {{tailscale_tailnet}}"),
-                    prom_t(assigned, refid="C", legend="Assigned {{tailscale_tailnet}}"),
+                    assignment_query(
+                        {"Returned": returned, "Reported": reported, "Assigned": assigned}
+                    )
                 ],
+                custom=ts_custom(),
+                options=ts_opts(),
                 unit="short",
                 novalue="No successful Tailscale key list",
                 desc="Auth keys returned, reporting a posture map and reporting at least one assignment.",
@@ -316,15 +329,15 @@ def tab_policy_identity(scope):
                 "Auth key posture coverage",
                 "timeseries",
                 [
-                    prom_t(
-                        f"{reported} / ({returned} > 0)", legend="Reporting {{tailscale_tailnet}}"
-                    ),
-                    prom_t(
-                        f"{assigned} / ({reported} > 0)",
-                        refid="B",
-                        legend="Assigned {{tailscale_tailnet}}",
-                    ),
+                    assignment_query(
+                        {
+                            "Reporting": f"{reported} / ({returned} > 0)",
+                            "Assigned": f"{assigned} / ({reported} > 0)",
+                        }
+                    )
                 ],
+                custom=ts_custom(),
+                options=ts_opts(),
                 unit="percentunit",
                 novalue="No eligible auth keys",
                 desc="Reporting is the fraction of returned auth keys with a known map. Assigned is the fraction of known maps with entries. Zero denominators leave gaps.",

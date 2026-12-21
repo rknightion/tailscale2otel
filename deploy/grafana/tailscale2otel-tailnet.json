@@ -26470,54 +26470,10 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "(last_over_time(tailscale_keys_assignments_returned_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]) and on (tailscale_tailnet, tailscale2otel_provider, instance) (last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_api_operation=\"listTailnetKeys\", tailscale_api_state=\"supported\"}[2h]) == 1))",
+                        "expr": "(label_replace(last_over_time(tailscale_keys_assignments_returned_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]), \"measure\", \"Returned\", \"\", \"\") or label_replace(last_over_time(tailscale_keys_assignments_reported_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]), \"measure\", \"Reported\", \"\", \"\") or label_replace(last_over_time(tailscale_keys_assignments_assigned_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]), \"measure\", \"Assigned\", \"\", \"\")) and on (tailscale_tailnet, tailscale2otel_provider, instance) (last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_api_operation=\"listTailnetKeys\", tailscale_api_state=\"supported\"}[2h]) == 1)",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "Returned {{tailscale_tailnet}}",
-                        "format": "time_series"
-                      }
-                    }
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "B",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "version": "v0",
-                      "group": "",
-                      "datasource": {
-                        "name": "${ds_prometheus}"
-                      },
-                      "spec": {
-                        "expr": "(last_over_time(tailscale_keys_assignments_reported_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]) and on (tailscale_tailnet, tailscale2otel_provider, instance) (last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_api_operation=\"listTailnetKeys\", tailscale_api_state=\"supported\"}[2h]) == 1))",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "Reported {{tailscale_tailnet}}",
-                        "format": "time_series"
-                      }
-                    }
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "C",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "version": "v0",
-                      "group": "",
-                      "datasource": {
-                        "name": "${ds_prometheus}"
-                      },
-                      "spec": {
-                        "expr": "(last_over_time(tailscale_keys_assignments_assigned_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]) and on (tailscale_tailnet, tailscale2otel_provider, instance) (last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_api_operation=\"listTailnetKeys\", tailscale_api_state=\"supported\"}[2h]) == 1))",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "Assigned {{tailscale_tailnet}}",
+                        "legendFormat": "{{measure}} {{tailscale_tailnet}}",
                         "format": "time_series"
                       }
                     }
@@ -26533,11 +26489,39 @@
             "group": "timeseries",
             "version": "12.1.0",
             "spec": {
-              "options": {},
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true,
+                  "calcs": []
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                },
+                "annotations": {
+                  "lines": {
+                    "width": 0
+                  },
+                  "regions": {
+                    "opacity": 0
+                  }
+                }
+              },
               "fieldConfig": {
                 "defaults": {
                   "unit": "short",
-                  "noValue": "No successful Tailscale key list"
+                  "noValue": "No successful Tailscale key list",
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 1,
+                    "fillOpacity": 15,
+                    "showPoints": "never",
+                    "gradientMode": "opacity",
+                    "axisPlacement": "auto"
+                  }
                 },
                 "overrides": []
               }
@@ -26569,32 +26553,10 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "(last_over_time(tailscale_keys_assignments_reported_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]) and on (tailscale_tailnet, tailscale2otel_provider, instance) (last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_api_operation=\"listTailnetKeys\", tailscale_api_state=\"supported\"}[2h]) == 1)) / ((last_over_time(tailscale_keys_assignments_returned_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]) and on (tailscale_tailnet, tailscale2otel_provider, instance) (last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_api_operation=\"listTailnetKeys\", tailscale_api_state=\"supported\"}[2h]) == 1)) > 0)",
+                        "expr": "(label_replace(last_over_time(tailscale_keys_assignments_reported_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]) / (last_over_time(tailscale_keys_assignments_returned_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]) > 0), \"measure\", \"Reporting\", \"\", \"\") or label_replace(last_over_time(tailscale_keys_assignments_assigned_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]) / (last_over_time(tailscale_keys_assignments_reported_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]) > 0), \"measure\", \"Assigned\", \"\", \"\")) and on (tailscale_tailnet, tailscale2otel_provider, instance) (last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_api_operation=\"listTailnetKeys\", tailscale_api_state=\"supported\"}[2h]) == 1)",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "Reporting {{tailscale_tailnet}}",
-                        "format": "time_series"
-                      }
-                    }
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "B",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "version": "v0",
-                      "group": "",
-                      "datasource": {
-                        "name": "${ds_prometheus}"
-                      },
-                      "spec": {
-                        "expr": "(last_over_time(tailscale_keys_assignments_assigned_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]) and on (tailscale_tailnet, tailscale2otel_provider, instance) (last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_api_operation=\"listTailnetKeys\", tailscale_api_state=\"supported\"}[2h]) == 1)) / ((last_over_time(tailscale_keys_assignments_reported_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]) and on (tailscale_tailnet, tailscale2otel_provider, instance) (last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_api_operation=\"listTailnetKeys\", tailscale_api_state=\"supported\"}[2h]) == 1)) > 0)",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "Assigned {{tailscale_tailnet}}",
+                        "legendFormat": "{{measure}} {{tailscale_tailnet}}",
                         "format": "time_series"
                       }
                     }
@@ -26610,11 +26572,39 @@
             "group": "timeseries",
             "version": "12.1.0",
             "spec": {
-              "options": {},
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true,
+                  "calcs": []
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                },
+                "annotations": {
+                  "lines": {
+                    "width": 0
+                  },
+                  "regions": {
+                    "opacity": 0
+                  }
+                }
+              },
               "fieldConfig": {
                 "defaults": {
                   "unit": "percentunit",
-                  "noValue": "No eligible auth keys"
+                  "noValue": "No eligible auth keys",
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 1,
+                    "fillOpacity": 15,
+                    "showPoints": "never",
+                    "gradientMode": "opacity",
+                    "axisPlacement": "auto"
+                  }
                 },
                 "overrides": []
               }
