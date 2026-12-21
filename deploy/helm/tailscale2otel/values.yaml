@@ -1840,6 +1840,12 @@ config: # @schema additionalProperties:false
     # optional public_url, and optional auto_configure. Non-empty replaces legacy path/token identity.
     routes: []
 
+  aperture: # @schema additionalProperties:false
+    # -- Accept Aperture completion notifications at /aperture-events on the admin listener.
+    enabled: false
+    # -- Dedicated bearer token. Prefer TS2OTEL_APERTURE__TOKEN from a Secret.
+    token: ""
+
   # Optional webhook receiver for real-time Tailscale events.
   # Secret: set via TS2OTEL_WEBHOOK__SECRET (secret).
   webhook: # @schema additionalProperties:false

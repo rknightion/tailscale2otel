@@ -71,10 +71,23 @@ class ConsolidatedCardinalityTest(unittest.TestCase):
         self.assertIn("Overflowing now", self.panels)
         self.assertIn("Metrics over cardinality cap", self.panels)
 
+    def test_aperture_panels_cover_each_process_signal(self):
+        expected = {
+            "Aperture completions/s": "tailscale_aperture_requests_total",
+            "Aperture tokens/s": "tailscale_aperture_tokens_total",
+            "Aperture estimated cost (USD/hour)": "tailscale_aperture_estimated_cost_total",
+            "Aperture completions in Loki (this range)": "event_name=`tailscale.aperture.completed`",
+        }
+        titles = {self.elements[n]["spec"]["title"] for n in _refs(self.tab)}
+        for title, signal in expected.items():
+            self.assertIn(title, titles)
+            self.assertIn(signal, self.query(title)["expr"])
+        self.assertIn("sum by (token_type)", self.query("Aperture tokens/s")["expr"])
+
     def test_reduction_and_no_orphan_or_hidden_duplicate(self):
         tabs, totals = measure(self.doc)
-        self.assertEqual(next(t for t in tabs if t[0] == "Cost & Cardinality")[1:], (20, 26))
-        self.assertEqual((totals["panels"], totals["queries"]), (177, 245))
+        self.assertEqual(next(t for t in tabs if t[0] == "Cost & Cardinality")[1:], (24, 30))
+        self.assertEqual((totals["panels"], totals["queries"]), (181, 249))
         refs = _refs(self.doc["spec"]["layout"])
         self.assertEqual(set(refs), set(self.elements))
         self.assertEqual(len(refs), len(set(refs)))

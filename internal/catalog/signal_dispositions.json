@@ -60,6 +60,14 @@
     },
     {
       "kind": "log_event",
+      "name": "tailscale.aperture.completed",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "log_event",
       "name": "tailscale.config.audit",
       "surface": "operational",
       "dispositions": [
@@ -445,6 +453,34 @@
       "kind": "metric",
       "name": "tailscale.acl.wildcard_rules",
       "prom_name": "tailscale_acl_wildcard_rules_ratio",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.aperture.estimated_cost",
+      "prom_name": "tailscale_aperture_estimated_cost_total",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.aperture.requests",
+      "prom_name": "tailscale_aperture_requests_total",
+      "surface": "operational",
+      "dispositions": [
+        "visualized",
+        "drives_a_variable"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.aperture.tokens",
+      "prom_name": "tailscale_aperture_tokens_total",
       "surface": "operational",
       "dispositions": [
         "visualized"

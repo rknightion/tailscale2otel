@@ -616,6 +616,11 @@ streaming:
   # its own token on a non-loopback bind (credential-free loopback stays supported).
   routes: []
 
+# Aperture asynchronous completion notifications on the admin listener.
+aperture:
+  enabled: false                    # requires admin.enabled
+  token: ""                         # dedicated bearer token via TS2OTEL_APERTURE__TOKEN
+
 # ── Webhook receiver (OPTIONAL: real-time Tailscale events) ─────────────────────
 webhook:
   enabled: false                      # run the receiver for real-time Tailscale webhook events

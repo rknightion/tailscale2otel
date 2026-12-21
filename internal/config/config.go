@@ -76,6 +76,7 @@ type Config struct {
 	Checkpoint        CheckpointConfig        `yaml:"checkpoint"`
 	IngressWAL        IngressWALConfig        `yaml:"ingress_wal"`
 	Streaming         StreamingConfig         `yaml:"streaming"`
+	Aperture          ApertureConfig          `yaml:"aperture"`
 	Webhook           WebhookConfig           `yaml:"webhook"`
 	SelfObservability SelfObservabilityConfig `yaml:"self_observability"`
 	PIIFilter         PIIFilterConfig         `yaml:"pii_filter"`
@@ -148,6 +149,12 @@ func (c *Config) PrometheusPullEnabled() bool {
 // per-signal endpoint can opt one signal back in; Validate requires that
 // endpoint when the signal is explicitly enabled in this mode.
 func (c *Config) PrometheusOnly() bool { return c.Delivery.Mode == "prometheus" }
+
+// ApertureConfig controls completion delivery on the admin listener.
+type ApertureConfig struct {
+	Enabled bool   `yaml:"enabled" reload:"restart"`
+	Token   Secret `yaml:"token" reload:"restart"`
+}
 
 // AdminConfig configures the optional always-on admin HTTP server that exposes
 // liveness/readiness endpoints (/healthz, /readyz).

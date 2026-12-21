@@ -296,6 +296,8 @@ extraVolumeMounts:
 | config.admin.tls.client_auth | string | `""` | Client certificate mode; empty defaults to require_and_verify when a CA is set. |
 | config.admin.tls.client_ca_file | string | `""` | Require a client certificate signed by this CA. Needs cert_file/key_file. |
 | config.admin.tls.key_file | string | `""` | HTTPS private key paired with cert_file. Both paths must exist and be readable at startup. |
+| config.aperture.enabled | bool | `false` | Accept Aperture completion notifications at /aperture-events on the admin listener. |
+| config.aperture.token | string | `""` | Dedicated bearer token. Prefer TS2OTEL_APERTURE__TOKEN from a Secret. |
 | config.cardinality.critical_threshold | int | `8000` | Status-page cardinality view flags a metric critically at/above this count (>= warning_threshold; <= metric_limit when set; 0 disables). |
 | config.cardinality.derp_region_rollup | bool | `true` | Emit per-DERP-region rollup gauges (tailscale.derp.region.*) on the devices collector. |
 | config.cardinality.flow.collapse_external | bool | `true` | Bucket unresolved IPs as external/unknown to cap cardinality. Affects flow LOGS and, when node_dims is true, the src/dst node labels on flow METRICS. |

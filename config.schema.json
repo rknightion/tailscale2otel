@@ -110,6 +110,21 @@
       },
       "type": "object"
     },
+    "aperture": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "requires admin.enabled",
+          "type": "boolean"
+        },
+        "token": {
+          "description": "dedicated bearer token via TS2OTEL_APERTURE__TOKEN",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "cardinality": {
       "additionalProperties": false,
       "properties": {

@@ -54,6 +54,7 @@ entries remain file-only:
 | `collectors.flowlogs.interval` | `TS2OTEL_COLLECTORS__FLOWLOGS__INTERVAL` |
 | `collectors.flowlogs.source` | `TS2OTEL_COLLECTORS__FLOWLOGS__SOURCE` |
 | `streaming.token` | `TS2OTEL_STREAMING__TOKEN` |
+| `aperture.token` | `TS2OTEL_APERTURE__TOKEN` |
 | `webhook.secret` | `TS2OTEL_WEBHOOK__SECRET` |
 | `admin.auth.token` | `TS2OTEL_ADMIN__AUTH__TOKEN` |
 | `prometheus.auth.token` | `TS2OTEL_PROMETHEUS__AUTH__TOKEN` |
@@ -1757,6 +1758,56 @@ relevant log collector(s) to `source: stream` so each log type is ingested by ex
 > forward-compatible: it is skipped and counted (`skipped`) and the batch still succeeds. This replaces
 > the earlier valid-prefix salvage - salvaging a truncated batch and ACKing it `200` was itself a
 > durability hole.
+
+---
+
+## `aperture` - asynchronous AI request completions
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `aperture.enabled` | `false` | Accept `POST /aperture-events` on the admin listener. Requires `admin.enabled: true`. |
+| `aperture.token` | `""` | Required when enabled. Set a dedicated random bearer token via `TS2OTEL_APERTURE__TOKEN`. Keep it separate from the admin token. Restart after rotation. |
+
+Enable the receiver with `TS2OTEL_APERTURE__ENABLED=true`. In Helm set
+`config.aperture.enabled` and supply the token environment variable from a Secret.
+Publish only the exact path over HTTPS to Aperture, for example through a private
+reverse proxy to the loopback admin listener. Keep the admin UI private. Disable
+request body and authorisation header logging at the proxy.
+
+In the [Aperture configuration](https://tailscale.com/docs/aperture/how-to/build-custom-webhook),
+add a named entry under `hooks` with the HTTPS `url` ending in `/aperture-events`
+and set `apikey` to the same token. Leave the default bearer authentication in place.
+Add this member to the existing `tailscale.com/cap/aperture` capability for the
+requests you want to measure, using the same hook name.
+
+```json
+{
+  "send_hooks": [
+    {"name": "usage", "events": ["entire_request"], "send": ["estimated_cost"]}
+  ]
+}
+```
+
+A grant in tailnet policy also needs `dst` targeting the Aperture device. A hook
+definition alone sends nothing. This asynchronous receiver accepts only the
+`post_complete` stage with that single event, a non-empty request ID and an
+`estimated_cost` object. It cannot allow, block or modify a model request.
+
+Each accepted completion adds to `tailscale.aperture.requests`. When supplied,
+`dollars` adds to `tailscale.aperture.estimated_cost` in USD and usage adds to
+`tailscale.aperture.tokens` by `token_type` (input, output, cached or reasoning).
+Types can overlap. The `tailscale.aperture.completed` log at receipt time preserves
+reported zeroes and omits missing or null numbers. These are process-wide totals
+across senders. Select All for tailnet and provider on Health / Cost & Cardinality.
+No request content, tools, identities, URLs, model names or authentication data
+are exported. No provider timings are inferred.
+
+A 204 acknowledges local processing or a duplicate, without waiting for OTLP
+delivery. The receiver keeps only digests of the last 4096 distinct request IDs
+in memory. Replays after eviction, restart or delivery to another replica can
+count again. Use one receiver per ID namespace. There is no disk queue or
+guaranteed delivery. Authentication failures return 401, malformed notifications
+400, bodies over 64 KiB 413 and more than 16 concurrent deliveries 429.
 
 ---
 

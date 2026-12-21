@@ -2460,6 +2460,20 @@ func (c *Config) validationChecks() []configCheck {
 		return nil
 	})
 
+	add("aperture.enabled", "Enable admin and set a dedicated aperture.token.", func() error {
+		if !c.Aperture.Enabled {
+			return nil
+		}
+		if !c.Admin.Enabled {
+			return fmt.Errorf("aperture.enabled requires admin.enabled")
+		}
+		token := c.Aperture.Token.Reveal()
+		if strings.TrimSpace(token) == "" || strings.ContainsAny(token, " \t\r\n") || c.Aperture.Token == c.Admin.Auth.Token {
+			return fmt.Errorf("aperture.token must be a non-empty bearer token distinct from admin.auth.token and contain no whitespace")
+		}
+		return nil
+	})
+
 	// Profiling is opt-in. The pprof handlers are mounted on the admin server, so
 	// they need it enabled; the Pyroscope push agent needs a server to push to.
 	add("profiling.pprof.enabled", "Set admin.enabled: true for profiling.pprof.enabled.", func() error {
