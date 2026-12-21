@@ -367,6 +367,7 @@ def panel(
     transformations=None,
     population="selected",
     late=False,
+    late_slot=None,
     time_from=None,
 ):
     global _id, _late_id
@@ -407,13 +408,19 @@ def panel(
     if ptype == "bargauge" and thresholds and options.get("displayMode") == "gradient":
         options["displayMode"] = "basic"
     check_bool_polarity(title, mappings, thresholds)
-    if late:
+    # A fixed slot keeps a published late ID stable when a tab earlier in
+    # the build adds another panel to the same reserved block.
+    if late_slot is not None:
+        pid = LATE_ID_BASE + late_slot
+    elif late:
         _late_id += 1
         pid = _late_id
     else:
         _id += 1
         pid = _id
     name = f"panel-{pid:d}"
+    if name in ELEMENTS:
+        raise ValueError(f"duplicate panel ID {pid} for {title}")
     for i, _t in enumerate(
         targets
     ):  # distinct refIds (A, B, C, ...) — duplicate refIds blank a panel
@@ -904,6 +911,7 @@ _SENTINEL_ORDER = [
     # Wave 12: the opt-in Border0 PAM collector's dedicated tab.
     "has_pam",
     "has_node_service_io",
+    "has_peerstatus",
     "has_aperture",
 ]
 

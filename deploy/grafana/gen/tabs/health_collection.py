@@ -78,6 +78,7 @@ def tab_health_collection(scope):
     # has_nodemetrics: consumed only by the "Scraper health" row below, within this one tab
     # of this one dashboard (tabs/nodemetrics.py's own declaration never runs during the
     # HEALTH build) — so it is tab-scoped here rather than DASHBOARD-scoped.
+    sentinel("has_peerstatus", "tailscale_peer_last_protocol_count_ratio", scope)
     sentinel("has_nodemetrics", "tailscale_node_up_ratio", scope)
     # Declared here rather than merely referenced. Before #526 tabs/diagnostics.py
     # declared these at DASHBOARD scope and every health tab rode on that; that module
@@ -986,6 +987,79 @@ def tab_health_collection(scope):
         ),
     ]
 
+    peer_count = "tailscale_peer_last_protocol_count_ratio"
+    by_observer = "sum by (job, instance)"
+    hybrid = f'{by_observer} ({peer_count}{{tailscale_peer_protocol_class="hybrid"}})'
+    known = f'{by_observer} ({peer_count}{{tailscale_peer_protocol_class=~"hybrid|wireguard_v1"}})'
+    total = f"{by_observer} ({peer_count})"
+    # A recent count can remain queryable after a failed read or publisher stop.
+    fresh_poll = (
+        ' and on (job, instance) (tailscale2otel_scrape_success_ratio{tailscale_collector="peerstatus"} == 1)'
+        ' and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_collector="peerstatus"} < 120)'
+    )
+    observer_legend = "{{job}} / {{instance}}"
+    peer_chart = {**ts_custom(points="auto"), "lineInterpolation": "stepAfter", "spanNulls": False}
+    peer_status = [
+        (
+            panel(
+                "Peers by last observed protocol",
+                "timeseries",
+                [
+                    prom_t(
+                        peer_count + fresh_poll,
+                        legend=observer_legend + " / {{tailscale_peer_protocol_class}}",
+                    )
+                ],
+                unit="short",
+                custom=peer_chart,
+                options=ts_opts(),
+                late_slot=2,
+                novalue="No successful local peer status scrape in the last two minutes",
+                desc="Each observer counts visible peers, including offline peers. Unknown includes "
+                "missing or unrecognised last protocols. The same peer can appear on several observers.",
+            ),
+            24,
+            7,
+        ),
+        (
+            panel(
+                "Hybrid share of known protocols",
+                "timeseries",
+                [prom_t(f"{hybrid} / ({known} > 0)" + fresh_poll, legend=observer_legend)],
+                unit="percentunit",
+                min_=0,
+                max_=1,
+                custom=peer_chart,
+                options=ts_opts(),
+                late_slot=3,
+                novalue="No fresh known peer protocols",
+                desc="Hybrid last observations divided by hybrid and WireGuard v1 last observations, "
+                "for each observer. Gaps indicate no known protocols or no recent successful poll.",
+            ),
+            12,
+            7,
+        ),
+        (
+            panel(
+                "Known protocol coverage",
+                "timeseries",
+                [prom_t(f"{known} / ({total} > 0)" + fresh_poll, legend=observer_legend)],
+                unit="percentunit",
+                min_=0,
+                max_=1,
+                custom=peer_chart,
+                options=ts_opts(),
+                late_slot=4,
+                novalue="No fresh observed peers",
+                desc="Hybrid and WireGuard v1 last observations divided by all visible peers, "
+                "including unknown and offline peers, for each observer. Gaps indicate an empty "
+                "snapshot or no recent successful poll.",
+            ),
+            12,
+            7,
+        ),
+    ]
+
     return [
         row("Scraper health", scraper_health, present="has_nodemetrics"),
         row("Scrape performance by collector", scrape_perf),
@@ -999,4 +1073,5 @@ def tab_health_collection(scope):
         row("Enrichment cache", enrich),
         row("rDNS resolver", rdns, present="has_rdns"),
         row("Per-tailnet API errors", pertailnet, present="has_multitailnet"),
+        row("Local peer status", peer_status, present="has_peerstatus"),
     ]

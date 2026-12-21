@@ -1187,6 +1187,7 @@ type Collectors struct {
 	PostureIntegrations SnapshotCollector  `yaml:"posture_integrations"`
 	LogStream           LogStreamCollector `yaml:"log_stream"`
 	Services            ServicesCollector  `yaml:"services"`
+	PeerStatus          PeerStatusConfig   `yaml:"peer_status"`
 	NodeMetrics         NodeMetricsConfig  `yaml:"node_metrics"`
 	// OAuthApps is a point-in-time inventory snapshot of the tailnet's OAuth
 	// clients (a config-surface seam for #167; the collector itself ships
@@ -1518,6 +1519,12 @@ type ServicesCollector struct {
 // SchedulerConfig controls process-wide first-tick staggering.
 type SchedulerConfig struct {
 	InitialStaggerWindow Duration `yaml:"initial_stagger_window" reload:"restart"`
+}
+
+// PeerStatusConfig selects one local Linux daemon for protocol aggregates.
+type PeerStatusConfig struct {
+	Enabled bool   `yaml:"enabled" reload:"restart"`
+	Socket  string `yaml:"socket" reload:"restart"`
 }
 
 // NodeMetricsConfig configures the optional node-local metrics scraper, which

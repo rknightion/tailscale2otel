@@ -26,6 +26,7 @@ import (
 	"github.com/rknightion/tailscale2otel/v5/internal/collector/oauthapps"
 	"github.com/rknightion/tailscale2otel/v5/internal/collector/objectstore"
 	"github.com/rknightion/tailscale2otel/v5/internal/collector/pam"
+	"github.com/rknightion/tailscale2otel/v5/internal/collector/peerstatus"
 	"github.com/rknightion/tailscale2otel/v5/internal/collector/postureintegrations"
 	"github.com/rknightion/tailscale2otel/v5/internal/collector/services"
 	"github.com/rknightion/tailscale2otel/v5/internal/collector/settings"
@@ -65,6 +66,7 @@ var metricSources = []func() []metricdoc.Metric{
 	pam.SessionCatalog,
 	services.Catalog,
 	flowlogs.Catalog,
+	peerstatus.Catalog,
 	nodemetrics.Catalog,
 	objectstore.Catalog,
 	flowlog.Catalog,

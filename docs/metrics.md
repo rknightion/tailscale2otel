@@ -688,7 +688,11 @@ the end of the last cycle. A sustained non-zero value means the bucket is being 
 | `tailscale2otel.objectstore.skipped` | `1` | counter | `tailscale2otel_objectstore_skipped_total` | `reason` | Objects or lines not ingested, by reason. A sustained non-zero `per_cycle_budget` means the per-cycle object cap is holding ingestion behind the bucket. `decode_error` and `semantic_invalid` count individual rows discarded from an object that still completed; `semantic_invalid` marks quarantined flow records, so inspect tailscale.network.data_quality for the bounded reason. `undecodable_object` counts whole objects that decoded no record at all while at least one row failed — the signature of an export whose framing is not newline-delimited records, so treat any non-zero value as a broken feed rather than as corrupt data; each one becomes a retried gap instead of being recorded as ingested. A non-zero `future_timestamp` means objects are named beyond the 5-minute clock-skew allowance and were skipped so they could not push the ingestion cursor past the wall clock; check the exporter's clock. |
 <!-- END GENERATED -->
 
-### Node metrics scraper (`tailscale.node.*` + forwarded series)
+### Node metrics
+
+The optional Linux [peer status collector](peer-protocols.md) reports
+`tailscale.peer.last_protocol.count` from one local observer. It runs independently
+of the node metrics scraper.
 
 The scraper emits target-health and discovery metrics, derives the curated node signals below,
 and forwards raw `tailscaled` series with their original names and labels. Forwarded series have
@@ -708,6 +712,7 @@ setup, filtering and curated mappings.
 | `tailscale.node.peer_relay.packets` | `{packet}` | counter | `tailscale_node_peer_relay_packets_total` | `tailscale_node`, `tailscale_peer_relay_transport_in`, `tailscale_peer_relay_transport_out` | Packets this node forwarded while acting as a peer relay. Curated from tailscaled_peer_relay_forwarded_packets_total (raw series still forwarded verbatim). |
 | `tailscale.node.service.io` | `By` | counter | `tailscale_node_service_io_bytes_total` | `tailscale_node`, `tailscale_service_name`, `network_io_direction` | Bytes carried by Tailscale Serve, by receive/transmit direction, node and Service identity. Curated from tailscaled_serve_{inbound,outbound}_bytes_total using the shared raw per-series delta (raw series still forwarded verbatim). Only service labels matching svc:<single lowercase DNS-style label, up to 63 characters> are retained; absent or unsupported shapes fold to __other__. Service and node identities follow service_addrs and node identity PII filtering; redacted counter identities merge additively. Existing node-metrics scrape/baseline bounds and the OTEL per-instrument cardinality limit apply. |
 | `tailscale.node.up` | `1` | gauge | `tailscale_node_up_ratio` | `tailscale_node` | Per-target scrape health: `1` if the last scrape of that node succeeded, else `0`. |
+| `tailscale.peer.last_protocol.count` | `1` | gauge | `tailscale_peer_last_protocol_count_ratio` | `tailscale_peer_protocol_class` | Peers by last observed protocol on this observer, including offline peers. |
 | `tailscale2otel.nodemetrics.discovery.success` | `1` | gauge | `tailscale2otel_nodemetrics_discovery_success_ratio` | — | 1 if the last dynamic target-discovery refresh succeeded, else 0. Emitted only when discovery is enabled. |
 | `tailscale2otel.nodemetrics.discovery.targets` | `{target}` | gauge | `tailscale2otel_nodemetrics_discovery_targets` | — | Active node-metrics scrape targets after the last refresh (static plus discovered). Emitted only when discovery is enabled. |
 | `tailscale2otel.nodemetrics.metric_names.dropped` | `1` | counter | `tailscale2otel_nodemetrics_metric_names_dropped_total` | `reason` | Forwarded samples dropped, by reason, because their metric name was not yet seen and the distinct forwarded metric-name budget (node_metrics.max_distinct_metrics) was already exhausted. A sustained non-zero rate means a scrape target is presenting more distinct metric names than the budget allows; check node_metrics.max_distinct_metrics and metric_allow/metric_deny. |

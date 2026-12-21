@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"sort"
 	"strconv"
@@ -1051,6 +1052,13 @@ func (c *Config) validationChecks() []configCheck {
 	add := func(path, remediation string, fn func() error) {
 		checks = append(checks, configCheck{path: path, remediation: remediation, fn: fn})
 	}
+
+	add("collectors.peer_status.socket", "Use an absolute local tailscaled socket path on Linux.", func() error {
+		if ps := c.Collectors.PeerStatus; ps.Enabled && (runtime.GOOS != "linux" || !filepath.IsAbs(ps.Socket) || strings.ContainsRune(ps.Socket, 0)) {
+			return fmt.Errorf("collectors.peer_status requires Linux and an absolute Unix socket path")
+		}
+		return nil
+	})
 
 	// A "*_file" secret sibling whose paired value field was ALSO set (recorded
 	// by resolveSecretFiles at Load).

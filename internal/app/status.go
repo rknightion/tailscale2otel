@@ -388,10 +388,12 @@ func streamTLSStatus(recv receiver) (statusdata.TLSListenerStatus, bool) {
 	}, true
 }
 
-// collectorStatuses returns the combined collector list across every tailnet
-// runtime (single-tailnet: just that one runtime's collectors).
+// collectorStatuses includes each process collector once, outside the tailnet lists.
 func (a *App) collectorStatuses(now time.Time) []statusdata.CollectorStatus {
 	var out []statusdata.CollectorStatus
+	if a.procRegistry != nil && len(a.procRegistry.Entries()) > 0 {
+		out = a.registryStatuses(a.procRegistry, a.procStatus, nil, now)
+	}
 	for _, rt := range a.runtimes {
 		out = append(out, a.runtimeCollectorStatuses(rt, now)...)
 	}
@@ -408,9 +410,14 @@ func (a *App) checkpointKeyFor(rt *tailnetRuntime, name string) string {
 }
 
 func (a *App) runtimeCollectorStatuses(rt *tailnetRuntime, now time.Time) []statusdata.CollectorStatus {
-	runs := rt.status.Snapshot()
-	hist := rt.status.HistorySnapshot()
-	entries := rt.registry.Entries()
+	return a.registryStatuses(rt.registry, rt.status, rt, now)
+}
+
+// A nil runtime identifies process snapshots, which have no tailnet or window cursor.
+func (a *App) registryStatuses(registry *collector.Registry, tracker *collector.StatusTracker, rt *tailnetRuntime, now time.Time) []statusdata.CollectorStatus {
+	runs := tracker.Snapshot()
+	hist := tracker.HistorySnapshot()
+	entries := registry.Entries()
 	out := make([]statusdata.CollectorStatus, 0, len(entries))
 	for _, e := range entries {
 		name := e.Collector.Name()
@@ -421,7 +428,7 @@ func (a *App) runtimeCollectorStatuses(rt *tailnetRuntime, now time.Time) []stat
 		}
 		// Attribute to the runtime in multi-tailnet mode so the combined list and
 		// health reasons disambiguate duplicate collector names (#116).
-		if a.multiTailnet() {
+		if rt != nil && a.multiTailnet() {
 			cs.Tailnet = rt.name
 		}
 		cs.Description, cs.Metrics = collectorBrief(name)
@@ -449,7 +456,7 @@ func (a *App) runtimeCollectorStatuses(rt *tailnetRuntime, now time.Time) []stat
 			cs.DurationMsSeries = h.DurationMs
 			cs.OutcomeSeries = h.Outcomes
 		}
-		if wc, ok := e.Collector.(collector.WindowCollector); ok && a.store != nil {
+		if wc, ok := e.Collector.(collector.WindowCollector); ok && rt != nil && a.store != nil {
 			if hwm, has := a.store.Get(a.checkpointKeyFor(rt, name)); has {
 				lag := now.Sub(hwm)
 				cs.Checkpoint = &statusdata.CheckpointStatus{
@@ -987,13 +994,19 @@ func (a *App) redactedConfigSummary() statusdata.ConfigSummary {
 func (a *App) enabledCollectorNames() []string {
 	seen := map[string]bool{}
 	var names []string
-	for _, rt := range a.runtimes {
-		for _, e := range rt.registry.Entries() {
+	add := func(registry *collector.Registry) {
+		for _, e := range registry.Entries() {
 			if n := e.Collector.Name(); !seen[n] {
 				seen[n] = true
 				names = append(names, n)
 			}
 		}
+	}
+	if a.procRegistry != nil {
+		add(a.procRegistry)
+	}
+	for _, rt := range a.runtimes {
+		add(rt.registry)
 	}
 	return names
 }
