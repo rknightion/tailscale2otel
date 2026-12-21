@@ -179,7 +179,7 @@ func replayPublicDERP(t *testing.T, matched bool) {
 	} {
 		t.Run(step.name, func(t *testing.T) {
 			// ForceFlush only drains queued exports. Give each sample its own
-			// provider so a terminal collection materialises exactly one snapshot.
+			// provider so a terminal collection emits exactly one snapshot.
 			set, err := telemetry.NewProviderSet(ctx, telemetryOptions(cfg, "fixture"), []telemetry.PerTailnetOptions{
 				{Name: tailnet, InstanceID: "fixture-tailnet"},
 			})
@@ -238,7 +238,7 @@ func replayPublicDERP(t *testing.T, matched bool) {
 				if len(changes) != 0 {
 					t.Errorf("baseline must be silent, got %+v", changes)
 				}
-			} else if len(changes) != 1 || changes[0] != step.change || !(priorSample <= eventTime && eventTime <= sample) {
+			} else if len(changes) != 1 || changes[0] != step.change || eventTime < priorSample || eventTime > sample {
 				t.Errorf("changes = %+v at %d, want %+v between %d and %d", changes, eventTime, step.change, priorSample, sample)
 			}
 			priorSample = sample
