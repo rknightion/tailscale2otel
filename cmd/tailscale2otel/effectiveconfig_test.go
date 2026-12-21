@@ -226,9 +226,13 @@ func TestRun_PrintEffectiveConfigLoadError(t *testing.T) {
 	}
 }
 
-// TestRun_PrintEffectiveConfigYAMLGolden pins the pre-migration wire output,
+// TestRun_PrintEffectiveConfigYAMLGolden pins the effective configuration output,
 // including duration decoding, environment overrides, nested maps and redaction.
 func TestRun_PrintEffectiveConfigYAMLGolden(t *testing.T) {
+	// The diagnostic intentionally includes ambient SDK compression choices.
+	for _, key := range []string{"OTEL_EXPORTER_OTLP_COMPRESSION", "OTEL_EXPORTER_OTLP_LOGS_COMPRESSION", "OTEL_EXPORTER_OTLP_METRICS_COMPRESSION", "OTEL_EXPORTER_OTLP_TRACES_COMPRESSION"} {
+		t.Setenv(key, "")
+	}
 	t.Setenv("TS2OTEL_COLLECTORS__DEVICES__INTERVAL", "37s")
 	path := writeTempConfig(t, minimalValidYAML+`
 collectors:
@@ -265,7 +269,7 @@ otlp:
 		t.Fatal(err)
 	}
 	if !bytes.Equal(stdout.Bytes(), golden) {
-		t.Fatalf("effective config differs from pre-migration golden:\n%s", &stdout)
+		t.Fatalf("effective config differs from golden:\n%s", &stdout)
 	}
 }
 
