@@ -168,16 +168,15 @@ def tab_health_ingestion(scope):
                 "Object-store age (cursor & newest object)",
                 "stat",
                 [
-                    prom_t(
-                        "max({})".format(lot("tailscale2otel_objectstore_cursor_age_seconds")),
-                        legend="cursor age",
-                    ),
-                    prom_t(
-                        "max({})".format(
-                            lot("tailscale2otel_objectstore_discovered_newest_age_seconds")
-                        ),
-                        legend="newest object age",
-                        refid="B",
+                    named_series(
+                        {
+                            "cursor age": "max({})".format(
+                                lot("tailscale2otel_objectstore_cursor_age_seconds")
+                            ),
+                            "newest object age": "max({})".format(
+                                lot("tailscale2otel_objectstore_discovered_newest_age_seconds")
+                            ),
+                        }
                     ),
                 ],
                 unit="s",
@@ -304,24 +303,17 @@ def tab_health_ingestion(scope):
                 "Objects & records ingested/s, bytes read vs decompressed",
                 "timeseries",
                 [
-                    prom_t(
-                        f"sum(rate(tailscale2otel_objectstore_objects_total[{RI}]))",
-                        legend="objects/s",
+                    named_series(
+                        {
+                            "objects/s": f"sum(rate(tailscale2otel_objectstore_objects_total[{RI}]))",
+                            "records/s": f"sum(rate(tailscale2otel_objectstore_records_total[{RI}]))",
+                        }
                     ),
-                    prom_t(
-                        f"sum(rate(tailscale2otel_objectstore_records_total[{RI}]))",
-                        legend="records/s",
-                        refid="B",
-                    ),
-                    prom_t(
-                        f"sum(rate(tailscale2otel_objectstore_bytes_total[{RI}]))",
-                        legend="compressed read",
-                        refid="C",
-                    ),
-                    prom_t(
-                        f"sum(rate(tailscale2otel_objectstore_decompressed_bytes_total[{RI}]))",
-                        legend="decompressed",
-                        refid="D",
+                    named_series(
+                        {
+                            "compressed read": f"sum(rate(tailscale2otel_objectstore_bytes_total[{RI}]))",
+                            "decompressed": f"sum(rate(tailscale2otel_objectstore_decompressed_bytes_total[{RI}]))",
+                        }
                     ),
                 ],
                 unit="cps",
@@ -419,32 +411,13 @@ def tab_health_ingestion(scope):
                         f"sum by (operation, outcome) (rate(tailscale2otel_objectstore_requests_total[{RI}]))",
                         legend="{{operation}} {{outcome}}",
                     ),
-                    prom_t(
-                        hq(
-                            "0.5",
+                    latency_series(
+                        lambda q: hq(
+                            q,
                             "tailscale2otel_objectstore_request_duration_seconds",
                             by="operation",
                         ),
-                        legend="p50 {{operation}}",
-                        refid="B",
-                    ),
-                    prom_t(
-                        hq(
-                            "0.95",
-                            "tailscale2otel_objectstore_request_duration_seconds",
-                            by="operation",
-                        ),
-                        legend="p95 {{operation}}",
-                        refid="C",
-                    ),
-                    prom_t(
-                        hq(
-                            "0.99",
-                            "tailscale2otel_objectstore_request_duration_seconds",
-                            by="operation",
-                        ),
-                        legend="p99 {{operation}}",
-                        refid="D",
+                        " {{operation}}",
                     ),
                 ],
                 unit="reqps",
@@ -507,11 +480,11 @@ def tab_health_ingestion(scope):
                 "Ingress WAL on-disk bytes",
                 "timeseries",
                 [
-                    prom_t("max(tailscale2otel_ingress_wal_pending_size_bytes)", legend="pending"),
-                    prom_t(
-                        "max(tailscale2otel_ingress_wal_orphan_size_bytes)",
-                        legend="retained staging",
-                        refid="B",
+                    named_series(
+                        {
+                            "pending": "max(tailscale2otel_ingress_wal_pending_size_bytes)",
+                            "retained staging": "max(tailscale2otel_ingress_wal_orphan_size_bytes)",
+                        }
                     ),
                 ],
                 unit="bytes",
@@ -938,16 +911,15 @@ def tab_health_ingestion(scope):
                 "Webhook accepted vs duplicates & schema drift/s",
                 "timeseries",
                 [
-                    prom_t(f"sum(rate(tailscale_webhook_events_total[{RI}]))", legend="accepted/s"),
-                    prom_t(
-                        f"sum(rate(tailscale_webhook_duplicates_total[{RI}]))",
-                        legend="duplicates suppressed/s",
-                        refid="B",
+                    named_series(
+                        {
+                            "accepted/s": f"sum(rate(tailscale_webhook_events_total[{RI}]))",
+                            "duplicates suppressed/s": f"sum(rate(tailscale_webhook_duplicates_total[{RI}]))",
+                        }
                     ),
                     prom_t(
                         f"sum by (field, status) (rate(tailscale_webhook_schema_drift_total[{RI}]))",
                         legend="drift {{field}} {{status}}",
-                        refid="C",
                     ),
                 ],
                 unit="cps",
@@ -1027,27 +999,26 @@ def tab_health_ingestion(scope):
                 "Accepted event freshness & age p95, timestamp skew/s",
                 "timeseries",
                 [
-                    prom_t(
-                        "clamp_min(time() - max by (source, signal) "
-                        "(last_over_time(tailscale2otel_ingest_last_event_timestamp_seconds[30d])), 0)",
-                        legend="freshness {{source}}/{{signal}}",
-                    ),
-                    prom_t(
-                        "histogram_quantile(0.95, sum by (le, source, signal) "
-                        f"(rate(tailscale2otel_ingest_event_age_seconds_bucket[{RI}])))",
-                        legend="p95 age {{source}}/{{signal}}",
-                        refid="B",
-                    ),
-                    prom_t(
-                        "histogram_quantile(0.95, sum by (le, source, signal) "
-                        f"(rate(tailscale2otel_ingest_capture_delay_seconds_bucket[{RI}])))",
-                        legend="p95 capture delay {{source}}/{{signal}}",
-                        refid="C",
+                    named_series(
+                        {
+                            "freshness": "clamp_min(time() - max by (source, signal) "
+                            "(last_over_time(tailscale2otel_ingest_last_event_timestamp_seconds[30d])), 0)",
+                            "p95 age": hq(
+                                "0.95",
+                                "tailscale2otel_ingest_event_age_seconds",
+                                by="source, signal",
+                            ),
+                            "p95 capture delay": hq(
+                                "0.95",
+                                "tailscale2otel_ingest_capture_delay_seconds",
+                                by="source, signal",
+                            ),
+                        },
+                        " {{source}}/{{signal}}",
                     ),
                     prom_t(
                         f"sum by (source, signal) (rate(tailscale2otel_ingest_timestamp_skew_total[{RI}]))",
                         legend="skew {{source}}/{{signal}}",
-                        refid="D",
                     ),
                 ],
                 unit="s",
@@ -1132,15 +1103,12 @@ def tab_health_ingestion(scope):
                 "Youngest dedup eviction age & overlap horizon",
                 "timeseries",
                 [
-                    prom_t(
-                        "max by (dedup_set) (tailscale2otel_dedup_youngest_eviction_age_seconds)",
-                        legend="youngest eviction {{dedup_set}}",
-                        refid="B",
-                    ),
-                    prom_t(
-                        "max by (dedup_set) (tailscale2otel_dedup_overlap_horizon_seconds)",
-                        legend="overlap horizon {{dedup_set}}",
-                        refid="C",
+                    named_series(
+                        {
+                            "youngest eviction": "max by (dedup_set) (tailscale2otel_dedup_youngest_eviction_age_seconds)",
+                            "overlap horizon": "max by (dedup_set) (tailscale2otel_dedup_overlap_horizon_seconds)",
+                        },
+                        " {{dedup_set}}",
                     ),
                 ],
                 unit="s",
@@ -1347,21 +1315,17 @@ def tab_health_ingestion(scope):
                             RI,
                         ),
                         legend="poll {{error_type}}",
-                        refid="A",
                     ),
-                    prom_t(
-                        "sum by (reason) (rate({}[{}]))".format(
-                            sel("tailscale_stream_rejected_total"), RI
-                        ),
-                        legend="stream {{reason}}",
-                        refid="B",
-                    ),
-                    prom_t(
-                        "sum by (reason) (rate({}[{}]))".format(
-                            sel("tailscale_webhook_rejected_total"), RI
-                        ),
-                        legend="webhook {{reason}}",
-                        refid="C",
+                    named_series(
+                        {
+                            "stream": "sum by (reason) (rate({}[{}]))".format(
+                                sel("tailscale_stream_rejected_total"), RI
+                            ),
+                            "webhook": "sum by (reason) (rate({}[{}]))".format(
+                                sel("tailscale_webhook_rejected_total"), RI
+                            ),
+                        },
+                        " {{reason}}",
                     ),
                 ],
                 unit="cps",
