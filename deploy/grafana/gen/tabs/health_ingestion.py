@@ -76,8 +76,10 @@ from builder import (
     WIN_FAST,
     bargauge_opts,
     hq,
+    latency_series,
     loki_t,
     lot,
+    named_series,
     panel,
     prom_t,
     q_hist,
@@ -782,15 +784,13 @@ def tab_health_ingestion(scope):
                 "Receiver rejected/s (stream + webhook)",
                 "timeseries",
                 [
-                    prom_t(
-                        f"sum by (reason) (rate(tailscale_stream_rejected_total[{RI}]))",
-                        legend="stream {{reason}}",
-                    ),
-                    prom_t(
-                        f"sum by (reason) (rate(tailscale_webhook_rejected_total[{RI}]))",
-                        legend="webhook {{reason}}",
-                        refid="B",
-                    ),
+                    named_series(
+                        {
+                            "stream": f"sum by (reason) (rate(tailscale_stream_rejected_total[{RI}]))",
+                            "webhook": f"sum by (reason) (rate(tailscale_webhook_rejected_total[{RI}]))",
+                        },
+                        " {{reason}}",
+                    )
                 ],
                 unit="cps",
                 custom=ts_custom(),
@@ -836,19 +836,7 @@ def tab_health_ingestion(scope):
             panel(
                 "Webhook request duration p50/p95/p99",
                 "timeseries",
-                [
-                    prom_t(hq("0.5", "tailscale_webhook_request_duration_seconds"), legend="p50"),
-                    prom_t(
-                        hq("0.95", "tailscale_webhook_request_duration_seconds"),
-                        legend="p95",
-                        refid="B",
-                    ),
-                    prom_t(
-                        hq("0.99", "tailscale_webhook_request_duration_seconds"),
-                        legend="p99",
-                        refid="C",
-                    ),
-                ],
+                [latency_series(lambda q: hq(q, "tailscale_webhook_request_duration_seconds"))],
                 unit="s",
                 custom=ts_custom(),
                 options=ts_opts(),
@@ -1012,15 +1000,13 @@ def tab_health_ingestion(scope):
                 "Dedup hits & evictions/s",
                 "timeseries",
                 [
-                    prom_t(
-                        f"sum by (dedup_set) (rate(tailscale2otel_dedup_hits_total[{RI}]))",
-                        legend="hits {{dedup_set}}",
-                    ),
-                    prom_t(
-                        f"sum by (dedup_set) (rate(tailscale2otel_dedup_evictions_total[{RI}]))",
-                        legend="evictions {{dedup_set}}",
-                        refid="B",
-                    ),
+                    named_series(
+                        {
+                            "hits": f"sum by (dedup_set) (rate(tailscale2otel_dedup_hits_total[{RI}]))",
+                            "evictions": f"sum by (dedup_set) (rate(tailscale2otel_dedup_evictions_total[{RI}]))",
+                        },
+                        " {{dedup_set}}",
+                    )
                 ],
                 unit="cps",
                 custom=ts_custom(),
@@ -1314,17 +1300,9 @@ def tab_health_ingestion(scope):
                 "Tailscale deferred delay (p50/p95/p99)",
                 "timeseries",
                 [
-                    prom_t(
-                        q_hist("0.5", "tailscale_config_audit_deferred_delay_seconds"), legend="p50"
-                    ),
-                    prom_t(
-                        q_hist("0.95", "tailscale_config_audit_deferred_delay_seconds"),
-                        legend="p95",
-                    ),
-                    prom_t(
-                        q_hist("0.99", "tailscale_config_audit_deferred_delay_seconds"),
-                        legend="p99",
-                    ),
+                    latency_series(
+                        lambda q: q_hist(q, "tailscale_config_audit_deferred_delay_seconds")
+                    )
                 ],
                 unit="s",
                 custom=ts_custom(),
@@ -1341,18 +1319,9 @@ def tab_health_ingestion(scope):
                 "Local processing delay (p50/p95/p99)",
                 "timeseries",
                 [
-                    prom_t(
-                        q_hist("0.5", "tailscale_config_audit_processing_delay_seconds"),
-                        legend="p50",
-                    ),
-                    prom_t(
-                        q_hist("0.95", "tailscale_config_audit_processing_delay_seconds"),
-                        legend="p95",
-                    ),
-                    prom_t(
-                        q_hist("0.99", "tailscale_config_audit_processing_delay_seconds"),
-                        legend="p99",
-                    ),
+                    latency_series(
+                        lambda q: q_hist(q, "tailscale_config_audit_processing_delay_seconds")
+                    )
                 ],
                 unit="s",
                 custom=ts_custom(),

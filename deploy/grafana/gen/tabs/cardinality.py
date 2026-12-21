@@ -20,6 +20,7 @@ from builder import (
     TBL_NOISE,
     WIN_FAST,
     barchart_opts,
+    named_series,
     organize,
     panel,
     prom_t,
@@ -169,22 +170,14 @@ def tab_cardinality(scope):
                 "Flow series: raw vs bounded rollup",
                 "timeseries",
                 [
-                    prom_t(
-                        'max(tailscale2otel_series_active{metric_name="tailscale.network.io"})',
-                        legend="io raw",
-                    ),
-                    prom_t(
-                        'max(tailscale2otel_series_active{metric_name="tailscale.network.io.rollup"})',
-                        legend="io rollup",
-                    ),
-                    prom_t(
-                        'max(tailscale2otel_series_active{metric_name="tailscale.network.packets"})',
-                        legend="packets raw",
-                    ),
-                    prom_t(
-                        'max(tailscale2otel_series_active{metric_name="tailscale.network.packets.rollup"})',
-                        legend="packets rollup",
-                    ),
+                    named_series(
+                        {
+                            "io raw": 'max(tailscale2otel_series_active{metric_name="tailscale.network.io"})',
+                            "io rollup": 'max(tailscale2otel_series_active{metric_name="tailscale.network.io.rollup"})',
+                            "packets raw": 'max(tailscale2otel_series_active{metric_name="tailscale.network.packets"})',
+                            "packets rollup": 'max(tailscale2otel_series_active{metric_name="tailscale.network.packets.rollup"})',
+                        }
+                    )
                 ],
                 unit="short",
                 custom=ts_custom(),
