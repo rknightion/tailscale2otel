@@ -1337,6 +1337,33 @@
     },
     {
       "kind": "metric",
+      "name": "tailscale.keys.federated.age",
+      "prom_name": "tailscale_keys_federated_age_seconds",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.keys.federated.by_class",
+      "prom_name": "tailscale_keys_federated_by_class_ratio",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.keys.federated.observed",
+      "prom_name": "tailscale_keys_federated_observed_ratio",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
       "name": "tailscale.logstream.bytes_sent",
       "prom_name": "tailscale_logstream_bytes_sent_total",
       "surface": "operational",

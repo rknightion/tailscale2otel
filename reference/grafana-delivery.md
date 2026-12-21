@@ -17,7 +17,8 @@ Grafana-managed `rules.alerting.grafana.app/v0alpha1` manifests, one JSON per ru
   ships. It does NOT extend to mutating the tailnet itself.
 - `gcx resources push` is ADDITIVE: it creates and updates but never deletes, so a rule removed from
   the repo keeps evaluating forever until deleted by hand. `just verify-deploy` is read-only and
-  finds orphans (exit 0 in sync, 1 drift, 2 unreachable).
+  finds orphans (exit 0 in sync, 1 drift, 2 unreachable). The [deployment verifier's
+  help](../scripts/verify_deployment.py) explains how to save the sanitised comparison.
 - Two silent format traps in the manifests: `noDataState` and `execErrState` both spell the OK state
   `"Ok"` (`"OK"` is rejected outright), and durations are Go-style strings (`"30m0s"`, not `"5m"`).
 - **`gcx resources validate` does not validate the spec** - it says so - and neither

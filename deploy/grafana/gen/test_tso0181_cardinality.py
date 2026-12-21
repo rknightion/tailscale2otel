@@ -73,7 +73,7 @@ class ConsolidatedCardinalityTest(unittest.TestCase):
 
     def test_reduction_and_no_orphan_or_hidden_duplicate(self):
         tabs, totals = measure(self.doc)
-        self.assertEqual(next(t for t in tabs if t[0] == "Cost & Cardinality")[1:], (20, 26))
+        self.assertEqual(next(t for t in tabs if t[0] == "Cost & Cardinality")[1:], (20, 23))
         # Keep the original footprint exact and account separately for the
         # two process-wide DERP panels, each with a single query.
         health = self.query("Public DERP map age and refresh success")["expr"]
@@ -84,7 +84,7 @@ class ConsolidatedCardinalityTest(unittest.TestCase):
             "tailscale2otel.derp.inventory.change",
             self.query("Public DERP inventory changes")["expr"],
         )
-        self.assertEqual((totals["panels"], totals["queries"]), (177 + 2, 245 + 2))
+        self.assertEqual((totals["panels"], totals["queries"]), (177 + 2, 215 + 2))
         refs = _refs(self.doc["spec"]["layout"])
         self.assertEqual(set(refs), set(self.elements))
         self.assertEqual(len(refs), len(set(refs)))

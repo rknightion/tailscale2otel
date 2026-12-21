@@ -1,0 +1,120 @@
+{
+  "rule_files": [],
+  "evaluation_interval": "1m",
+  "tests": [
+    {
+      "name": "Individual and combined dashboard queries agree for grouped and equal ungrouped values",
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "tailscale2otel_api_duration_seconds_bucket{endpoint=\"list\",tailscale_tailnet=\"fixture\",le=\"1\"}",
+          "values": "0+60x5"
+        },
+        {
+          "series": "tailscale2otel_api_duration_seconds_bucket{endpoint=\"list\",tailscale_tailnet=\"fixture\",le=\"+Inf\"}",
+          "values": "0+60x5"
+        },
+        {
+          "series": "tailscale2otel_api_duration_seconds_bucket{endpoint=\"other\",tailscale_tailnet=\"excluded\",le=\"1\"}",
+          "values": "0+60x5"
+        },
+        {
+          "series": "tailscale2otel_api_duration_seconds_bucket{endpoint=\"other\",tailscale_tailnet=\"excluded\",le=\"+Inf\"}",
+          "values": "0+60x5"
+        },
+        {
+          "series": "tailscale2otel_runtime_gc_next_target_bytes",
+          "values": "42x5"
+        },
+        {
+          "series": "tailscale2otel_runtime_memory_heap_alloc_bytes",
+          "values": "42x5"
+        }
+      ],
+      "promql_expr_test": [
+        {
+          "expr": "histogram_quantile(0.5, sum by (le, endpoint) (rate(tailscale2otel_api_duration_seconds_bucket{tailscale_tailnet=~\"fixture\"}[5m])))",
+          "eval_time": "5m",
+          "exp_samples": [
+            {
+              "labels": "{endpoint=\"list\"}",
+              "value": 0.5
+            }
+          ]
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, endpoint) (rate(tailscale2otel_api_duration_seconds_bucket{tailscale_tailnet=~\"fixture\"}[5m])))",
+          "eval_time": "5m",
+          "exp_samples": [
+            {
+              "labels": "{endpoint=\"list\"}",
+              "value": 0.95
+            }
+          ]
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, endpoint) (rate(tailscale2otel_api_duration_seconds_bucket{tailscale_tailnet=~\"fixture\"}[5m])))",
+          "eval_time": "5m",
+          "exp_samples": [
+            {
+              "labels": "{endpoint=\"list\"}",
+              "value": 0.99
+            }
+          ]
+        },
+        {
+          "expr": "label_replace(histogram_quantile(0.5, sum by (le, endpoint) (rate(tailscale2otel_api_duration_seconds_bucket{tailscale_tailnet=~\"fixture\"}[5m]))), \"dashboard_series\", \"p50\", \"\", \"\") or label_replace(histogram_quantile(0.95, sum by (le, endpoint) (rate(tailscale2otel_api_duration_seconds_bucket{tailscale_tailnet=~\"fixture\"}[5m]))), \"dashboard_series\", \"p95\", \"\", \"\") or label_replace(histogram_quantile(0.99, sum by (le, endpoint) (rate(tailscale2otel_api_duration_seconds_bucket{tailscale_tailnet=~\"fixture\"}[5m]))), \"dashboard_series\", \"p99\", \"\", \"\")",
+          "eval_time": "5m",
+          "exp_samples": [
+            {
+              "labels": "{dashboard_series=\"p50\",endpoint=\"list\"}",
+              "value": 0.5
+            },
+            {
+              "labels": "{dashboard_series=\"p95\",endpoint=\"list\"}",
+              "value": 0.95
+            },
+            {
+              "labels": "{dashboard_series=\"p99\",endpoint=\"list\"}",
+              "value": 0.99
+            }
+          ]
+        },
+        {
+          "expr": "max(tailscale2otel_runtime_gc_next_target_bytes)",
+          "eval_time": "5m",
+          "exp_samples": [
+            {
+              "labels": "{}",
+              "value": 42
+            }
+          ]
+        },
+        {
+          "expr": "max(tailscale2otel_runtime_memory_heap_alloc_bytes)",
+          "eval_time": "5m",
+          "exp_samples": [
+            {
+              "labels": "{}",
+              "value": 42
+            }
+          ]
+        },
+        {
+          "expr": "label_replace(max(tailscale2otel_runtime_gc_next_target_bytes), \"dashboard_series\", \"next GC target\", \"\", \"\") or label_replace(max(tailscale2otel_runtime_memory_heap_alloc_bytes), \"dashboard_series\", \"live heap\", \"\", \"\")",
+          "eval_time": "5m",
+          "exp_samples": [
+            {
+              "labels": "{dashboard_series=\"next GC target\"}",
+              "value": 42
+            },
+            {
+              "labels": "{dashboard_series=\"live heap\"}",
+              "value": 42
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

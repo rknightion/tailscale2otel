@@ -58,6 +58,7 @@ from builder import (
     pii_sentinel,
     prom_t,
     row,
+    sel,
     sentinel,
     stat_opts,
     thr,
@@ -85,6 +86,77 @@ _LIFECYCLE_EVENTS = (
     "tailscale.key.created|tailscale.key.revoked|tailscale.key.expiring|"
     "tailscale.user_invite.observed|tailscale.user_invite.no_longer_open"
 )
+
+
+def _federated_inventory():
+    """Match every stream label except the dimensions specific to each signal."""
+    operation = 'tailscale_collector="keys", tailscale_api_operation="listTailnetKeys"'
+    supported = sel(
+        "tailscale2otel_api_availability_ratio", operation + ', tailscale_api_state="supported"'
+    )
+    probe = sel("tailscale2otel_api_last_probe_seconds", operation)
+    observed = sel("tailscale_keys_federated_observed_ratio")
+    classes = sel("tailscale_keys_federated_by_class_ratio")
+    buckets = sel("tailscale_keys_federated_age_seconds_bucket")
+    # Keep zeroes only from an available list. The exporter can keep reporting
+    # its previous snapshot when a poll fails or scheduling stops.
+    current = (
+        f"{observed} and ignoring (tailscale_collector, tailscale_api_operation, tailscale_api_state) "
+        f"({supported} == 1) and ignoring (tailscale_collector, tailscale_api_operation) "
+        f"((time() - {probe} >= 0) < 900)"
+    )
+    legend = "{{tailscale_tailnet}} / {{instance}} {{service_instance_id}}"
+    prerequisite = (
+        "One reading per exporter stream. Caller visibility may vary. "
+        "When empty: check that the keys collector successfully listed keys in the last "
+        "15 minutes. Missing, stale or denied reads are unavailable."
+    )
+    return [
+        panel(
+            "Observed federated identities",
+            "stat",
+            [prom_t(current, legend=legend, instant=True)],
+            unit="short",
+            options=stat_opts(text="value_and_name", color="none"),
+            novalue="Unavailable",
+            desc="Zero means this caller saw no federated identities. " + prerequisite,
+            late=True,
+        ),
+        panel(
+            "Observed federated identities by scope class",
+            "bargauge",
+            [
+                prom_t(
+                    f"{classes} and ignoring (tailscale_key_scope_class) (({current}) > 0)",
+                    legend=legend + " / {{tailscale_key_scope_class}}",
+                    instant=True,
+                )
+            ],
+            unit="short",
+            options=bargauge_opts(),
+            novalue="No observed classes",
+            desc="Reported grants for observed identities. Unknown means no scopes reported. "
+            + prerequisite,
+            late=True,
+        ),
+        panel(
+            "Observed federated identity age (p50)",
+            "stat",
+            [
+                prom_t(
+                    f"histogram_quantile(0.5, rate({buckets}[15m])) and (({current}) > 0)",
+                    legend=legend,
+                    instant=True,
+                )
+            ],
+            unit="s",
+            options=stat_opts(text="value_and_name", color="none"),
+            novalue="No age observations",
+            desc="Median creation age across dated observations in the last 15 minutes. "
+            + prerequisite,
+            late=True,
+        ),
+    ]
 
 
 def tab_security_identity(scope):
@@ -592,6 +664,7 @@ def tab_security_identity(scope):
         row("Expiring keys & credentials", keyexpiring, hide_when=["pii_perdevice"]),
         row("Key & user-invite lifecycle", lifecycle),
         autogrid_row("Key inventory & age", keyinv),
+        autogrid_row("Federated identity inventory", _federated_inventory()),
         row(
             "Credential scope & blast radius",
             scoperow,

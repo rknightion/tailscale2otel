@@ -17,8 +17,10 @@ subrequest families (#399/#386).
 from builder import (
     RI,
     hq,
+    latency_series,
     logs_opts,
     loki_t,
+    named_series,
     panel,
     prom_t,
     pyroscope_t,
@@ -265,12 +267,12 @@ def tab_health_runtime(scope):
                 "GC next-target vs live heap",
                 "timeseries",
                 [
-                    prom_t(
-                        "max(tailscale2otel_runtime_gc_next_target_bytes)", legend="next GC target"
-                    ),
-                    prom_t(
-                        "max(tailscale2otel_runtime_memory_heap_alloc_bytes)", legend="live heap"
-                    ),
+                    named_series(
+                        {
+                            "next GC target": "max(tailscale2otel_runtime_gc_next_target_bytes)",
+                            "live heap": "max(tailscale2otel_runtime_memory_heap_alloc_bytes)",
+                        }
+                    )
                 ],
                 unit="bytes",
                 custom=ts_custom(),
@@ -319,19 +321,7 @@ def tab_health_runtime(scope):
     _upldur_p = panel(
         "Profile upload duration p50/p95/p99",
         "timeseries",
-        [
-            prom_t(hq("0.5", "tailscale2otel_profiling_upload_duration_seconds"), legend="p50"),
-            prom_t(
-                hq("0.95", "tailscale2otel_profiling_upload_duration_seconds"),
-                legend="p95",
-                refid="B",
-            ),
-            prom_t(
-                hq("0.99", "tailscale2otel_profiling_upload_duration_seconds"),
-                legend="p99",
-                refid="C",
-            ),
-        ],
+        [latency_series(lambda q: hq(q, "tailscale2otel_profiling_upload_duration_seconds"))],
         unit="s",
         custom=ts_custom(),
         options=ts_opts(placement="right"),
