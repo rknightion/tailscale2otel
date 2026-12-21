@@ -405,6 +405,9 @@ User roll-ups and per-user gauges. Per-user "id dims" = `user_id`, `user_name`.
 | `tailscale.keys.age` | `s` | histogram | `tailscale_keys_age_seconds` | — | Fleet age distribution of tailnet keys, in seconds since `created` (#426). A single bounded histogram across every key with a known Created timestamp — not a per-entity series, so it is unconditional on `cardinality.per_entity.key`. Bucket bounds: `internal/entityage.BucketsSeconds()`. |
 | `tailscale.keys.by_owner` | `1` | gauge | `tailscale_keys_by_owner_ratio` | `tailscale_key_owner`, `tailscale_key_type` | Key count (a **count**) bucketed by owning user and type — the "who holds the keys" breakdown. Emitted only for keys with a non-empty owner (userId); stays available when `cardinality.per_entity.key` is off. |
 | `tailscale.keys.count` | `1` | gauge | `tailscale_keys_count_ratio` | `tailscale_key_type`, `tailscale_key_auth_kind`, `tailscale_key_revoked`, `tailscale_key_invalid` | Key count (a **count**), bucketed by type/auth_kind/revoked/invalid. |
+| `tailscale.keys.federated.age` | `s` | histogram | `tailscale_keys_federated_age_seconds` | — | Creation age in seconds at each poll for observed federated identities with a known creation time. Uses the fleet age buckets. |
+| `tailscale.keys.federated.by_class` | `1` | gauge | `tailscale_keys_federated_by_class_ratio` | `tailscale_key_scope_class` | Observed federated identities by reported scope class (read, all_read, write, all or unknown). Only populated classes appear. |
+| `tailscale.keys.federated.observed` | `1` | gauge | `tailscale_keys_federated_observed_ratio` | — | Federated identities observed in the last successful keys response. Zero means none returned. Caller visibility may be limited. |
 <!-- END GENERATED -->
 
 > Per-entity gauge gating: the per-device, per-user, and per-key gauges above are gated by

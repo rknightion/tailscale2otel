@@ -424,22 +424,13 @@ def tab_policy_pam(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "histogram_quantile(0.50, sum by (le, tailscale_pam_session_type) (rate({}[{}])))".format(
-                            sel("tailscale_pam_session_duration_seconds_bucket"), RI
+                        " or ".join(
+                            f"label_replace(histogram_quantile(0.{percentile}, sum by (le, tailscale_pam_session_type) "
+                            f"(rate({sel('tailscale_pam_session_duration_seconds_bucket')}[{RI}]))), "
+                            f'"percentile", "p{percentile}", "", "")'
+                            for percentile in (50, 90, 99)
                         ),
-                        legend="p50 / {{tailscale_pam_session_type}}",
-                    ),
-                    prom_t(
-                        "histogram_quantile(0.90, sum by (le, tailscale_pam_session_type) (rate({}[{}])))".format(
-                            sel("tailscale_pam_session_duration_seconds_bucket"), RI
-                        ),
-                        legend="p90 / {{tailscale_pam_session_type}}",
-                    ),
-                    prom_t(
-                        "histogram_quantile(0.99, sum by (le, tailscale_pam_session_type) (rate({}[{}])))".format(
-                            sel("tailscale_pam_session_duration_seconds_bucket"), RI
-                        ),
-                        legend="p99 / {{tailscale_pam_session_type}}",
+                        legend="{{percentile}} / {{tailscale_pam_session_type}}",
                     ),
                 ],
                 unit="s",
