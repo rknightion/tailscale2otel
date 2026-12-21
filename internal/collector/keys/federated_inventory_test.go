@@ -1,27 +1,19 @@
 package keys_test
 
 import (
-	"context"
 	"fmt"
 	"io"
 	"maps"
 	"net/http"
 	"net/http/httptest"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/rknightion/tailscale2otel/v5/internal/collector/keys"
-	"github.com/rknightion/tailscale2otel/v5/internal/entityage"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
 	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
 	"github.com/rknightion/tailscale2otel/v5/internal/tsapi"
-	"github.com/rknightion/tailscale2otel/v5/internal/tsscope"
-)
-
-const (
-	prototypeObserved = "prototype.federated.observed"
-	prototypeByClass  = "prototype.federated.by_class"
-	prototypeAge      = "prototype.federated.age"
 )
 
 const federatedMixedResponse = `{"keys":[
@@ -42,78 +34,55 @@ const federatedMixedResponse = `{"keys":[
 	{"id":"fixture-future","keyType":"future-type","created":"2026-02-01T00:00:00Z","scopes":["all"]}
 ]}`
 
-// collectFederatedPrototype exercises the existing list request and decoder.
-// This projection has one observed count, up to five privilege classes and
-// one age histogram per tailnet. Neither permission nor coverage is inferred
-// from the response contents.
-func collectFederatedPrototype(ctx context.Context, api *tsapi.Client, now time.Time, e telemetry.Emitter) error {
-	records, err := api.KeysRich(ctx)
-	if err != nil {
-		return err
-	}
-
-	observed := 0
-	classes := map[tsscope.Class]int{}
-	bounds := entityage.BucketsSeconds()
-	for _, record := range records {
-		if record.Type != "federated" {
-			continue
-		}
-		observed++
-		class := tsscope.Classify(record.Scopes)
-		if class == tsscope.ClassNone {
-			class = "unknown"
-		}
-		classes[class]++
-		if seconds, ok := entityage.Seconds(record.Created, now); ok {
-			e.Histogram(prototypeAge, "s", "Creation age of observed federated identities.", seconds, bounds, nil)
-		}
-	}
-	e.GaugeSnapshot(prototypeObserved, "1", "Federated identities observed in the list response.",
-		[]telemetry.GaugePoint{{Value: float64(observed)}})
-	points := make([]telemetry.GaugePoint, 0, len(classes))
-	for class, count := range classes {
-		points = append(points, telemetry.GaugePoint{
-			Value: float64(count),
-			Attrs: telemetry.Attrs{"tailscale.key.scope_class": string(class)},
-		})
-	}
-	e.GaugeSnapshot(prototypeByClass, "1", "Observed federated identities by reported privilege class.", points)
-	return nil
-}
-
-func TestFederatedInventoryPrototype(t *testing.T) {
+func TestFederatedInventory(t *testing.T) {
 	now := time.Date(2026, 5, 10, 0, 0, 0, 0, time.UTC)
 	const daySeconds = 24 * 60 * 60
 	for _, tc := range []struct {
-		name       string
-		status     int
-		body       string
-		legacy     map[string]float64
-		observed   float64
-		classes    map[string]float64
-		ageCount   uint64
-		ageSum     float64
-		legacyDays float64
-		legacyAges uint64
+		name      string
+		status    int
+		body      string
+		perEntity bool
+		counts    map[string]float64
+		observed  float64
+		classes   map[string]float64
+		ageCount  uint64
+		ageSum    float64
+		fleetDays float64
+		fleetAges uint64
 	}{
 		{
-			name:       "mixed with future type and missing scopes",
-			status:     http.StatusOK,
-			body:       federatedMixedResponse,
-			legacy:     map[string]float64{"auth": 1, "client": 1, "api": 1, "unknown": 7},
-			observed:   6,
-			classes:    map[string]float64{"read": 1, "write": 1, "all_read": 1, "all": 1, "unknown": 2},
-			ageCount:   2,
-			ageSum:     50 * daySeconds,
-			legacyDays: 168,
-			legacyAges: 4,
+			name:      "mixed with future type and missing scopes",
+			status:    http.StatusOK,
+			body:      federatedMixedResponse,
+			counts:    map[string]float64{"auth": 1, "client": 1, "api": 1, "unknown": 1, "federated": 6},
+			observed:  6,
+			classes:   map[string]float64{"read": 1, "write": 1, "all_read": 1, "all": 1, "unknown": 2},
+			ageCount:  2,
+			ageSum:    50 * daySeconds,
+			fleetDays: 168,
+			fleetAges: 4,
+		},
+		{
+			name:      "aggregate only even with per-key output and expiry warnings",
+			status:    http.StatusOK,
+			perEntity: true,
+			body: `{"keys":[
+                {"id":"private-key","userId":"private-owner","keyType":"federated",
+                 "description":"private-description","scopes":["private:read"],
+                 "created":"2026-05-09T00:00:00Z","expires":"2026-05-10T01:00:00Z",
+                 "tags":["tag:private"],"capabilities":{"devices":{"create":{"tags":["tag:private"]}}}},
+                {"id":"private-revoked","keyType":"federated","scopes":[" "],"revoked":"2026-05-09T00:00:00Z"}
+            ]}`,
+			counts:   map[string]float64{"federated": 2},
+			observed: 2,
+			classes:  map[string]float64{"read": 1, "unknown": 1},
+			ageCount: 1, ageSum: daySeconds, fleetDays: 1, fleetAges: 1,
 		},
 		{
 			name:   "restricted to machine auth keys",
 			status: http.StatusOK,
 			body:   `{"keys":[{"id":"fixture-auth","keyType":"auth"}]}`,
-			legacy: map[string]float64{"auth": 1},
+			counts: map[string]float64{"auth": 1},
 		},
 		{
 			name:   "empty list",
@@ -146,60 +115,66 @@ func TestFederatedInventoryPrototype(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			legacy := telemetrytest.New()
-			collector := keys.New(api, 0, 0, func() time.Time { return now }, keys.WithPerEntity(false))
-			legacyErr := collector.Collect(t.Context(), legacy.Emitter())
-
-			prototype := telemetrytest.New()
-			prototypeErr := collectFederatedPrototype(t.Context(), api, now, prototype.Emitter())
-			switch tc.status {
-			case http.StatusOK:
-				if legacyErr != nil || prototypeErr != nil {
-					t.Fatalf("list errors = (current: %v, prototype: %v), want both successful", legacyErr, prototypeErr)
+			rec := telemetrytest.New()
+			collector := keys.New(api, 0, 24*time.Hour, func() time.Time { return now }, keys.WithPerEntity(tc.perEntity))
+			err = collector.Collect(t.Context(), rec.Emitter())
+			if tc.status == http.StatusOK {
+				if err != nil {
+					t.Fatal(err)
 				}
-			case http.StatusForbidden:
-				for _, err := range []error{legacyErr, prototypeErr} {
-					if status, ok := tsapi.StatusCode(err); !ok || status != http.StatusForbidden {
-						t.Errorf("list error = %v, want HTTP 403", err)
+			} else {
+				if status, ok := tsapi.StatusCode(err); !ok || status != http.StatusForbidden {
+					t.Errorf("list error = %v, want HTTP 403", err)
+				}
+				if points := rec.MetricPoints(keys.MetricFederatedObserved); len(points) != 0 {
+					t.Errorf("denied read emitted observed total %v", points)
+				}
+			}
+			if tc.perEntity {
+				for _, name := range rec.MetricNames() {
+					if strings.HasPrefix(name, "tailscale.key.") || name == keys.MetricKeysByOwner {
+						t.Errorf("federated inventory emitted %s", name)
+					}
+					for _, point := range rec.MetricPoints(name) {
+						if strings.Contains(fmt.Sprint(point.Attrs), "private") {
+							t.Errorf("private attributes on %s", name)
+						}
 					}
 				}
-				if names := prototype.MetricNames(); len(names) != 0 {
-					t.Errorf("denied read emitted prototype metrics %v", names)
-				}
 			}
 
-			legacyCounts := map[string]float64{}
-			for _, point := range legacy.MetricPoints(keys.MetricKeysCount) {
-				legacyCounts[point.Attrs["tailscale.key.type"]] += point.Value
+			gotCounts := map[string]float64{}
+			for _, point := range rec.MetricPoints(keys.MetricKeysCount) {
+				gotCounts[point.Attrs["tailscale.key.type"]] += point.Value
 			}
-			if !maps.Equal(legacyCounts, tc.legacy) {
-				t.Errorf("current counts = %v, want %v", legacyCounts, tc.legacy)
+			if !maps.Equal(gotCounts, tc.counts) {
+				t.Errorf("current counts = %v, want %v", gotCounts, tc.counts)
 			}
-			if err := checkFederatedAge(legacy, keys.MetricKeysAge, tc.legacyAges, tc.legacyDays*daySeconds); err != nil {
+			if err := checkFederatedAge(rec, keys.MetricKeysAge, tc.fleetAges, tc.fleetDays*daySeconds); err != nil {
 				t.Error(err)
 			}
 			if tc.status == http.StatusOK {
-				observed := prototype.MetricPoints(prototypeObserved)
+				observed := rec.MetricPoints(keys.MetricFederatedObserved)
 				if len(observed) != 1 || observed[0].Kind != "gauge" || observed[0].Unit != "1" ||
 					len(observed[0].Attrs) != 0 || observed[0].Value != tc.observed {
-					t.Errorf("prototype observed = %+v, want one unlabelled gauge at %v", observed, tc.observed)
+					t.Errorf("observed = %+v, want one unlabelled gauge at %v", observed, tc.observed)
 				}
 			}
 			gotClasses := map[string]float64{}
-			for _, point := range prototype.MetricPoints(prototypeByClass) {
+			for _, point := range rec.MetricPoints(keys.MetricFederatedByClass) {
 				if len(point.Attrs) != 1 || point.Kind != "gauge" || point.Unit != "1" {
-					t.Errorf("prototype privilege point = %+v, want a gauge with only the class label", point)
+					t.Errorf("privilege point = %+v, want a gauge with only the class label", point)
 				}
 				gotClasses[point.Attrs["tailscale.key.scope_class"]] += point.Value
 			}
 			if !maps.Equal(gotClasses, tc.classes) {
-				t.Errorf("prototype privilege counts = %v, want %v", gotClasses, tc.classes)
+				t.Errorf("privilege counts = %v, want %v", gotClasses, tc.classes)
 			}
-			if err := checkFederatedAge(prototype, prototypeAge, tc.ageCount, tc.ageSum); err != nil {
+			if err := checkFederatedAge(rec, keys.MetricFederatedAge, tc.ageCount, tc.ageSum); err != nil {
 				t.Error(err)
 			}
-			if logs := prototype.LogRecords(); len(logs) != 0 {
-				t.Errorf("prototype emitted %d log records, want none", len(logs))
+			if logs := rec.LogRecords(); len(logs) != 0 {
+				t.Errorf("emitted %d log records, want none", len(logs))
 			}
 		})
 	}
@@ -210,10 +185,37 @@ func checkFederatedAge(rec *telemetrytest.Recorder, metric string, count uint64,
 	if count == 0 && len(points) == 0 {
 		return nil
 	}
+	const day = 86400
+	bounds := []float64{day, 7 * day, 30 * day, 90 * day, 180 * day, 365 * day, 730 * day}
 	if count == 0 || len(points) != 1 || points[0].Kind != "histogram" || points[0].Unit != "s" ||
-		len(points[0].Attrs) != 0 || points[0].Count != count || points[0].Value != sum {
+		len(points[0].Attrs) != 0 || points[0].Count != count || points[0].Value != sum || !slices.Equal(points[0].Bounds, bounds) {
 		return fmt.Errorf("%s points = %+v, want unlabelled histogram with count %d and sum %v or no points for a zero count",
 			metric, points, count, sum)
 	}
 	return nil
+}
+
+func TestFederatedInventoryClearsDepartedClasses(t *testing.T) {
+	api := &fakeLister{keys: []tsapi.Key{{Type: "federated", Scopes: []string{"all"}}}}
+	c := keys.New(api, 0, 0, nil)
+	rec := telemetrytest.New()
+	if err := c.Collect(t.Context(), rec.Emitter()); err != nil {
+		t.Fatal(err)
+	}
+	if got := rec.MetricPoints(keys.MetricFederatedByClass); len(got) != 1 || got[0].Value != 1 {
+		t.Fatalf("initial class counts = %v, want one identity", got)
+	}
+	api.keys = nil
+	if err := c.Collect(t.Context(), rec.Emitter()); err != nil {
+		t.Fatal(err)
+	}
+	if got := rec.MetricPoints(keys.MetricFederatedByClass); len(got) != 0 {
+		t.Errorf("empty list retained classes %v", got)
+	}
+	if got := rec.MetricPoints(keys.MetricFederatedObserved); len(got) != 1 || got[0].Value != 0 {
+		t.Errorf("empty list total = %v, want one zero point", got)
+	}
+	if api.calls != 2 {
+		t.Errorf("list calls = %d, want one per poll", api.calls)
+	}
 }

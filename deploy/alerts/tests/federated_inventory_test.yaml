@@ -1,0 +1,220 @@
+{
+  "rule_files": [],
+  "evaluation_interval": "1m",
+  "tests": [
+    {
+      "name": "Observed inventory preserves streams and zero while excluding stale and unavailable reads",
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "tailscale_keys_federated_observed_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"a\"}",
+          "values": "2x20"
+        },
+        {
+          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"a\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
+          "values": "1x20"
+        },
+        {
+          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"a\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
+          "values": "1140x20"
+        },
+        {
+          "series": "tailscale_keys_federated_observed_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"b\"}",
+          "values": "0x20"
+        },
+        {
+          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"b\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
+          "values": "1x20"
+        },
+        {
+          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"b\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
+          "values": "1140x20"
+        },
+        {
+          "series": "tailscale_keys_federated_observed_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"c\"}",
+          "values": "2x20"
+        },
+        {
+          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"c\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
+          "values": "1x20"
+        },
+        {
+          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"c\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
+          "values": "1140x20"
+        },
+        {
+          "series": "tailscale_keys_federated_observed_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"denied\"}",
+          "values": "8x20"
+        },
+        {
+          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"denied\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
+          "values": "0x20"
+        },
+        {
+          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"denied\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
+          "values": "1140x20"
+        },
+        {
+          "series": "tailscale_keys_federated_observed_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"stale\"}",
+          "values": "9x20"
+        },
+        {
+          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"stale\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
+          "values": "1x20"
+        },
+        {
+          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"stale\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
+          "values": "300x20"
+        },
+        {
+          "series": "tailscale_keys_federated_observed_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"future\"}",
+          "values": "7x20"
+        },
+        {
+          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"future\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
+          "values": "1x20"
+        },
+        {
+          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"future\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
+          "values": "1500x20"
+        },
+        {
+          "series": "tailscale_keys_federated_observed_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"no-probe\"}",
+          "values": "4x20"
+        },
+        {
+          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"no-probe\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
+          "values": "1x20"
+        },
+        {
+          "series": "tailscale_keys_federated_observed_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"no-state\"}",
+          "values": "2x20"
+        },
+        {
+          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"no-state\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
+          "values": "1140x20"
+        },
+        {
+          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"no-inventory\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
+          "values": "1x20"
+        },
+        {
+          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"no-inventory\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
+          "values": "1140x20"
+        },
+        {
+          "series": "tailscale_keys_federated_observed_ratio{tailscale_tailnet=\"elsewhere\",tailscale2otel_provider=\"tailscale\",instance=\"other\"}",
+          "values": "5x20"
+        },
+        {
+          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"elsewhere\",tailscale2otel_provider=\"tailscale\",instance=\"other\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
+          "values": "1x20"
+        },
+        {
+          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"elsewhere\",tailscale2otel_provider=\"tailscale\",instance=\"other\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
+          "values": "1140x20"
+        },
+        {
+          "series": "tailscale_keys_federated_observed_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"headscale\",instance=\"other-provider\"}",
+          "values": "6x20"
+        },
+        {
+          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"headscale\",instance=\"other-provider\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
+          "values": "1x20"
+        },
+        {
+          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"headscale\",instance=\"other-provider\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
+          "values": "1140x20"
+        },
+        {
+          "series": "tailscale_keys_federated_by_class_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"a\",tailscale_key_scope_class=\"read\"}",
+          "values": "2x20"
+        },
+        {
+          "series": "tailscale_keys_federated_age_seconds_bucket{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"a\",le=\"86400\"}",
+          "values": "0+2x20"
+        },
+        {
+          "series": "tailscale_keys_federated_age_seconds_bucket{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"a\",le=\"+Inf\"}",
+          "values": "0+2x20"
+        },
+        {
+          "series": "tailscale_keys_federated_by_class_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"b\",tailscale_key_scope_class=\"read\"}",
+          "values": "2x20"
+        },
+        {
+          "series": "tailscale_keys_federated_age_seconds_bucket{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"b\",le=\"86400\"}",
+          "values": "0+2x20"
+        },
+        {
+          "series": "tailscale_keys_federated_age_seconds_bucket{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"b\",le=\"+Inf\"}",
+          "values": "0+2x20"
+        },
+        {
+          "series": "tailscale_keys_federated_by_class_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"denied\",tailscale_key_scope_class=\"read\"}",
+          "values": "2x20"
+        },
+        {
+          "series": "tailscale_keys_federated_age_seconds_bucket{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"denied\",le=\"86400\"}",
+          "values": "0+2x20"
+        },
+        {
+          "series": "tailscale_keys_federated_age_seconds_bucket{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"denied\",le=\"+Inf\"}",
+          "values": "0+2x20"
+        },
+        {
+          "series": "tailscale_keys_federated_by_class_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"stale\",tailscale_key_scope_class=\"read\"}",
+          "values": "2x20"
+        },
+        {
+          "series": "tailscale_keys_federated_age_seconds_bucket{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"stale\",le=\"86400\"}",
+          "values": "0+2x20"
+        },
+        {
+          "series": "tailscale_keys_federated_age_seconds_bucket{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"stale\",le=\"+Inf\"}",
+          "values": "0+2x20"
+        }
+      ],
+      "promql_expr_test": [
+        {
+          "expr": "tailscale_keys_federated_observed_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"} and ignoring (tailscale_collector, tailscale_api_operation, tailscale_api_state) (tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"keys\", tailscale_api_operation=\"listTailnetKeys\", tailscale_api_state=\"supported\"} == 1) and ignoring (tailscale_collector, tailscale_api_operation) ((time() - tailscale2otel_api_last_probe_seconds{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"keys\", tailscale_api_operation=\"listTailnetKeys\"} >= 0) < 900)",
+          "eval_time": "20m",
+          "exp_samples": [
+            {
+              "labels": "tailscale_keys_federated_observed_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"a\"}",
+              "value": 2
+            },
+            {
+              "labels": "tailscale_keys_federated_observed_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"b\"}",
+              "value": 0
+            },
+            {
+              "labels": "tailscale_keys_federated_observed_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"c\"}",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "expr": "tailscale_keys_federated_by_class_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"} and ignoring (tailscale_key_scope_class) ((tailscale_keys_federated_observed_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"} and ignoring (tailscale_collector, tailscale_api_operation, tailscale_api_state) (tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"keys\", tailscale_api_operation=\"listTailnetKeys\", tailscale_api_state=\"supported\"} == 1) and ignoring (tailscale_collector, tailscale_api_operation) ((time() - tailscale2otel_api_last_probe_seconds{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"keys\", tailscale_api_operation=\"listTailnetKeys\"} >= 0) < 900)) > 0)",
+          "eval_time": "20m",
+          "exp_samples": [
+            {
+              "labels": "tailscale_keys_federated_by_class_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"a\",tailscale_key_scope_class=\"read\"}",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "expr": "histogram_quantile(0.5, rate(tailscale_keys_federated_age_seconds_bucket{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[15m])) and ((tailscale_keys_federated_observed_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"} and ignoring (tailscale_collector, tailscale_api_operation, tailscale_api_state) (tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"keys\", tailscale_api_operation=\"listTailnetKeys\", tailscale_api_state=\"supported\"} == 1) and ignoring (tailscale_collector, tailscale_api_operation) ((time() - tailscale2otel_api_last_probe_seconds{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"keys\", tailscale_api_operation=\"listTailnetKeys\"} >= 0) < 900)) > 0)",
+          "eval_time": "20m",
+          "exp_samples": [
+            {
+              "labels": "{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"a\"}",
+              "value": 43200
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
