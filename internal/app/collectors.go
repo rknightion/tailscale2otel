@@ -257,7 +257,7 @@ func registerCollectors(rt *tailnetRuntime, d runtimeDeps) {
 		// optional, so a Headscale runtime (rt.client == nil) simply never
 		// validates instead of needing a stub that errors (#428).
 		if rt.client != nil {
-			aclOpts = append(aclOpts, acl.WithValidator(rt.client))
+			aclOpts = append(aclOpts, acl.WithValidator(rt.client), acl.WithAppConnectorInventory(rt.cache, c.Devices.Interval.D()))
 		}
 		if c.Acl.SnapshotEnabled {
 			aclOpts = append(aclOpts, acl.WithPolicySnapshots(

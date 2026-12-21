@@ -23,6 +23,8 @@ import (
 	"github.com/rknightion/tailscale2otel/v5/internal/appcatalog"
 	"github.com/rknightion/tailscale2otel/v5/internal/b0api"
 	"github.com/rknightion/tailscale2otel/v5/internal/collector"
+	"github.com/rknightion/tailscale2otel/v5/internal/collector/aperturemetrics"
+	"github.com/rknightion/tailscale2otel/v5/internal/collector/aperturequota"
 	"github.com/rknightion/tailscale2otel/v5/internal/collector/peerstatus"
 	"github.com/rknightion/tailscale2otel/v5/internal/config"
 	"github.com/rknightion/tailscale2otel/v5/internal/coordination"
@@ -1587,10 +1589,19 @@ func ensureWritableDir(dir string) error {
 	return os.Remove(name)
 }
 
-// A daemon observes one local peer set regardless of the number of configured tailnets.
+// Local peer status and gateway snapshots are shared across configured tailnets.
 func (a *App) processCollectors(interval time.Duration) *collector.Registry {
 	registry := collector.NewRegistry()
-	if a.cfg != nil && a.cfg.Collectors.PeerStatus.Enabled {
+	if a.cfg == nil {
+		return registry
+	}
+	if a.cfg.Aperture.MetricsURL != "" {
+		registry.Register(aperturemetrics.New(a.cfg.Aperture.MetricsURL), interval)
+	}
+	if a.cfg.Aperture.QuotasURL != "" {
+		registry.Register(aperturequota.New(a.cfg.Aperture.QuotasURL), interval)
+	}
+	if a.cfg.Collectors.PeerStatus.Enabled {
 		registry.Register(peerstatus.New(a.cfg.Collectors.PeerStatus.Socket), interval)
 	}
 	return registry

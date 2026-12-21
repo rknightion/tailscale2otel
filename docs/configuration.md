@@ -1315,7 +1315,7 @@ Object storage is the only source, so there is no `source` key. See
 | `collectors.acl.enabled` / `.interval` | `true` / `600s` | ACL size + a "policy changed" signal (detected by ETag), plus policy risk-scoring gauges (wildcard / unrestricted / auto-approver / SSH-wildcard / posture-gated rules). |
 | `collectors.acl.snapshot_enabled` | `false` | **Explicit PII consent:** ship the raw policy and its diffs, including every user email and group member, to the logs backend. This opt-in overrides `pii_filter` for those raw bodies, so logs retention holds tailnet identity data. |
 | `collectors.acl.snapshot_heartbeat` | `24h` | Refresh an unchanged raw policy snapshot at this cadence. Must be positive. |
-| `collectors.acl.validate` | `true` | Validate the tailnet's active policy each tick via `POST /tailnet/{tailnet}/acl/validate`. Despite the verb this is a **read** operation - upstream requires only the `policy_file:read` scope and it never modifies the policy; sending no body validates the *current* policy. It is the only non-GET call in ordinary Tailscale collection, so set `false` if you require a strictly GET-only client. Permission denial reports as unavailable, never as a passing validation. |
+| `collectors.acl.validate` | `true` | Validate the tailnet's active policy each tick via `POST /tailnet/{tailnet}/acl/validate`. The exporter sends the fetched policy document for validation and rejects an empty document locally. This read-only operation requires `policy_file:read` and leaves the active policy unchanged. It is the only non-GET call in ordinary Tailscale collection, so set `false` if you require a strictly GET-only client. Permission denial reports as unavailable, never as a passing validation. |
 | `collectors.dns.enabled` / `.interval` | `true` / `600s` | Nameserver / search-path / split-zone counts, the MagicDNS and override-local flags, the count of exit-node-eligible resolvers, and a per-resolver info gauge (`tailscale.dns.resolver`) labeled by address, kind, domain, and exit-node eligibility. |
 | `collectors.dns.snapshot_enabled` | `false` | Emit the complete DNS response to logs on change plus a heartbeat. |
 | `collectors.contacts.enabled` / `.interval` | `true` / `600s` | Tailnet security-contact gauges. |
@@ -1839,12 +1839,13 @@ Each accepted completion adds to `tailscale.aperture.requests`. When supplied,
 `tailscale.aperture.tokens` by `token_type` (input, output, cached or reasoning).
 Types can overlap. The `tailscale.aperture.completed` log at receipt time preserves
 reported zeroes and omits missing or null numbers. These are process-wide totals
-across senders. Select All for tailnet and provider on Health / Cost & Cardinality.
+across senders. Select All for tailnet and provider on **Exporter health > Aperture**.
 The receiver omits request content, tools, identities, URLs and authentication data.
 Provider and model breakdowns require both allowlists. Set them in YAML or supply
 comma-separated values via `TS2OTEL_APERTURE__PROVIDERS` and `TS2OTEL_APERTURE__MODELS`.
 Enable inference spans only for traffic without existing agent instrumentation.
-See [Aperture tracing](aperture-tracing.md) for the timed completion format and
+See [Aperture tracing](aperture-tracing.md) for the timed completion format,
+[gateway metrics](aperture-metrics.md) for native monitoring and
 [Aperture quotas](aperture-quotas.md) for the separate quota poll.
 
 With `self_observability.enabled` on, open **Exporter health > Data pipeline > Ingestion**

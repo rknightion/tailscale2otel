@@ -637,7 +637,30 @@ devices cache when available.
 > flowlogs poller emits it directly when polling, and under `source: stream` a lightweight feature
 > probe emits it on the flowlogs interval - so the signal is never lost when only the receiver runs.
 
-### Receivers - stream & webhook (`tailscale.stream.*`, `tailscale.webhook.*`)
+### Aperture gateway snapshots
+
+See [gateway metrics](aperture-metrics.md) and [quota balances](aperture-quotas.md)
+for the two independent HTTPS sources. The receiver below counts completion deliveries.
+
+<!-- BEGIN GENERATED: metrics groups="Aperture" -->
+| OTEL name | Unit | Instrument | Prometheus (normalized) name | Key attributes | Description |
+|---|---|---|---|---|---|
+| `tailscale.aperture.gateway.duration.lifetime_count` | `1` | gauge | `tailscale_aperture_gateway_duration_lifetime_count_ratio` | `source` | Cumulative number of duration observations reported by the Aperture gateway at scrape time. |
+| `tailscale.aperture.gateway.duration.lifetime_sum` | `s` | gauge | `tailscale_aperture_gateway_duration_lifetime_sum_seconds` | `source` | Cumulative request or hook response duration reported by the Aperture gateway at scrape time. |
+| `tailscale.aperture.gateway.failures.lifetime` | `1` | gauge | `tailscale_aperture_gateway_failures_lifetime_ratio` | `failure_kind` | Cumulative failures reported by the Aperture gateway at scrape time, grouped by failure kind. |
+| `tailscale.aperture.gateway.families` | `1` | gauge | `tailscale_aperture_gateway_families_ratio` | — | Metric families parsed from the latest Aperture gateway metrics scrape. |
+| `tailscale.aperture.gateway.hook_calls.lifetime` | `1` | gauge | `tailscale_aperture_gateway_hook_calls_lifetime_ratio` | `status_class` | Cumulative hook call totals reported by the Aperture gateway at scrape time, grouped by status class. |
+| `tailscale.aperture.gateway.inflight` | `1` | gauge | `tailscale_aperture_gateway_inflight_ratio` | — | Requests currently in flight on the Aperture gateway. |
+| `tailscale.aperture.gateway.responses.lifetime` | `1` | gauge | `tailscale_aperture_gateway_responses_lifetime_ratio` | `status_class` | Cumulative response totals reported by the Aperture gateway at scrape time, grouped by status class. |
+| `tailscale.aperture.gateway.samples` | `1` | gauge | `tailscale_aperture_gateway_samples_ratio` | — | Data points parsed from the latest Aperture gateway metrics scrape. |
+| `tailscale.aperture.gateway.storage` | `By` | gauge | `tailscale_aperture_gateway_storage_bytes` | `storage` | Aperture database and write-ahead log size. |
+| `tailscale.aperture.gateway.unknown_models` | `1` | gauge | `tailscale_aperture_gateway_unknown_models_ratio` | — | Models with unknown pricing on the Aperture gateway. |
+| `tailscale.aperture.gateway.users` | `1` | gauge | `tailscale_aperture_gateway_users_ratio` | — | Active users reported by the Aperture gateway. |
+| `tailscale.aperture.quota.buckets` | `1` | gauge | `tailscale_aperture_quota_buckets_ratio` | `balance_band` | Aperture quota buckets by remaining balance band. |
+| `tailscale.aperture.quota.paused` | `1` | gauge | `tailscale_aperture_quota_paused_ratio` | — | Aperture quota buckets reported as paused. |
+<!-- END GENERATED -->
+
+### Receivers - stream, webhook and Aperture
 
 Health/throughput counters for the optional HEC log-stream receiver and the webhook receiver.
 

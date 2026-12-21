@@ -29,6 +29,8 @@ func TestCollectorDocs_CoverAllRegistered(t *testing.T) {
 	c.LogStream.Enabled = true
 	c.Services.Enabled = true
 	c.PeerStatus.Enabled = true
+	cfg.Aperture.MetricsURL = "https://gateway.example.org/metrics"
+	cfg.Aperture.QuotasURL = "https://gateway.example.org/api/quotas"
 	c.NodeMetrics.Enabled = true
 	c.NodeMetrics.Targets = []config.NodeMetricsTarget{{URL: "http://node:5252/metrics"}}
 	c.Flowlogs.Enabled = true
@@ -60,6 +62,11 @@ func TestCollectorDocs_CoverAllRegistered(t *testing.T) {
 		}
 		if len(metrics) == 0 {
 			t.Errorf("collector %q has no tooltip metrics", name)
+		}
+	}
+	for _, name := range []string{"aperturemetrics", "aperturequota"} {
+		if !seen[name] {
+			t.Errorf("configured %s collector was not registered", name)
 		}
 	}
 	if !seen["peerstatus"] {

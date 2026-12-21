@@ -1,9 +1,9 @@
 {
-  "alert_rules": 125,
+  "alert_rules": 126,
   "collectors": 18,
   "dashboards": 2,
   "log_events": 36,
-  "metrics": 366,
-  "panel_linked_alert_rules": 118,
+  "metrics": 381,
+  "panel_linked_alert_rules": 119,
   "recording_rules": 23
 }

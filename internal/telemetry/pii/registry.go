@@ -160,7 +160,12 @@ var geoNonIdentifier = map[string]bool{
 
 // nonIdentifier is the explicit allowlist of keys that are never PII/identifiers.
 var nonIdentifier = map[string]bool{
-	// Aperture emits four fixed token classes and numeric usage and cost only.
+	// App connector counts and gateway summaries use fixed buckets.
+	"online_candidates": true, "balance_band": true,
+	"storage": true, "status_class": true, "failure_kind": true,
+	// Both labels require explicit public identifier allowlists and fall back to other.
+	"gen_ai.provider.name": true, "gen_ai.request.model": true,
+	// Aperture usage uses four fixed token classes and numeric usage and cost.
 	"token_type": true, "estimated_dollars": true,
 	"input_tokens": true, "output_tokens": true,
 	"cached_tokens": true, "reasoning_tokens": true,
