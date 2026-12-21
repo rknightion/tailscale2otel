@@ -97,14 +97,6 @@ class ConsolidatedCardinalityTest(unittest.TestCase):
             "tailscale2otel.derp.inventory.change",
             self.query("Public DERP inventory changes")["expr"],
         )
-        health = self.query("Public DERP map age and refresh success")["expr"]
-        self.assertIn("tailscale2otel_derp_inventory_last_success_timestamp_seconds", health)
-        self.assertIn("tailscale2otel_derp_inventory_refresh_success_ratio", health)
-        self.assertNotIn("tailscale_tailnet", health)
-        self.assertIn(
-            "tailscale2otel.derp.inventory.change",
-            self.query("Public DERP inventory changes")["expr"],
-        )
         self.assertEqual((totals["panels"], totals["queries"]), (186, 224))
         refs = _refs(self.doc["spec"]["layout"])
         self.assertEqual(set(refs), set(self.elements))
