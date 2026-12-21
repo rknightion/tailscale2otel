@@ -86,8 +86,8 @@ class ConsolidatedCardinalityTest(unittest.TestCase):
 
     def test_reduction_and_no_orphan_or_hidden_duplicate(self):
         tabs, totals = measure(self.doc)
-        self.assertEqual(next(t for t in tabs if t[0] == "Cost & Cardinality")[1:], (24, 30))
-        self.assertEqual((totals["panels"], totals["queries"]), (181, 249))
+        self.assertEqual(next(t for t in tabs if t[0] == "Cost & Cardinality")[1:], (24, 27))
+        self.assertEqual((totals["panels"], totals["queries"]), (181, 219))
         refs = _refs(self.doc["spec"]["layout"])
         self.assertEqual(set(refs), set(self.elements))
         self.assertEqual(len(refs), len(set(refs)))

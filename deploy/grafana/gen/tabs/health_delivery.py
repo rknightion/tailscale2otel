@@ -27,6 +27,7 @@ from builder import (
     WIN_SLOW,
     annolist_opts,
     hq,
+    latency_series,
     logs_opts,
     loki_t,
     lot,
@@ -168,20 +169,10 @@ def tab_health_delivery(scope):
                 "Export latency p50/p95/p99 by signal",
                 "timeseries",
                 [
-                    prom_t(
-                        hq("0.5", "tailscale2otel_export_duration_seconds", by="signal"),
-                        legend="p50 {{signal}}",
-                    ),
-                    prom_t(
-                        hq("0.95", "tailscale2otel_export_duration_seconds", by="signal"),
-                        legend="p95 {{signal}}",
-                        refid="B",
-                    ),
-                    prom_t(
-                        hq("0.99", "tailscale2otel_export_duration_seconds", by="signal"),
-                        legend="p99 {{signal}}",
-                        refid="C",
-                    ),
+                    latency_series(
+                        lambda q: hq(q, "tailscale2otel_export_duration_seconds", by="signal"),
+                        " {{signal}}",
+                    )
                 ],
                 unit="s",
                 custom=ts_custom(),
