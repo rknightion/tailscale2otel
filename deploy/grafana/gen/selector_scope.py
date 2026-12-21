@@ -40,9 +40,10 @@ PROCESS_METRICS = {
     "tailscale2otel_checkpoint_disk_size_bytes",
     "tailscale2otel_checkpoint_persist_age_seconds",
 }
-# Unitted gauges plus passthrough raw node metrics do not have a conventional
-# OTLP suffix. Labels with a tailscale prefix are NOT vector selectors.
+# Some gauges, raw node metrics and externally provided replica inventory have
+# no conventional OTLP suffix. Labels with a tailscale prefix are NOT selectors.
 UNSUFFIXED = {
+    "peerrelay_expected_replica",
     "tailscale2otel_series_active",
     "tailscale2otel_series_by_group",
     "tailscale2otel_series_limit",
@@ -64,7 +65,7 @@ UNSUFFIXED = {
 # strings and label values are never rewritten. A selector consumes its entire
 # label block, keeping grouping labels and matcher keys out of the scan.
 TOKENS = re.compile(
-    r'"(?:\\.|[^"\\])*"|`[^`]*`|\b(?P<metric>(?:tailscale2otel_|tailscale_|tailscaled_|process_)[a-zA-Z0-9_]+)(?P<labels>\{(?:"(?:\\.|[^"\\])*"|[^}"])*\})?'
+    r'"(?:\\.|[^"\\])*"|`[^`]*`|\b(?P<metric>peerrelay_expected_replica\b|(?:tailscale2otel_|tailscale_|tailscaled_|process_)[a-zA-Z0-9_]+)(?P<labels>\{(?:"(?:\\.|[^"\\])*"|[^}"])*\})?'
 )
 
 
