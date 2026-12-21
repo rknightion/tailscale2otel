@@ -15,7 +15,37 @@ import (
 // within the configured expiry_warn window; gating is documented in prose.
 const groupKeys = "Keys"
 
+const attrChangedKeys = "tailscale.keys.assignments.changed_count"
+
 var (
+	docAssignmentsChanged = metricdoc.LogEvent{
+		Name:        "tailscale.keys.assignments.changed",
+		Severity:    "INFO",
+		Group:       groupKeys,
+		Description: "Count of auth keys with changed registration posture assignments across successive successful observations with known maps.",
+		Attributes:  []string{attrChangedKeys},
+	}
+	docAssigned = metricdoc.Metric{
+		Name:        "tailscale.keys.assignments.assigned",
+		Unit:        semconv.UnitDimensionless,
+		Instrument:  metricdoc.Gauge,
+		Group:       groupKeys,
+		Description: "Returned auth keys with a non-empty registration posture map.",
+	}
+	docReported = metricdoc.Metric{
+		Name:        "tailscale.keys.assignments.reported",
+		Unit:        semconv.UnitDimensionless,
+		Instrument:  metricdoc.Gauge,
+		Group:       groupKeys,
+		Description: "Returned auth keys with a reported registration posture map, including empty maps.",
+	}
+	docReturned = metricdoc.Metric{
+		Name:        "tailscale.keys.assignments.returned",
+		Unit:        semconv.UnitDimensionless,
+		Instrument:  metricdoc.Gauge,
+		Group:       groupKeys,
+		Description: "Returned Tailscale keys with explicit auth type.",
+	}
 	docKeyExpiry = metricdoc.Metric{
 		Name:        MetricKeyExpiry,
 		Unit:        semconv.UnitSeconds,
@@ -159,12 +189,12 @@ var (
 func Catalog() []metricdoc.Metric {
 	return []metricdoc.Metric{
 		docKeyExpiry, docKeysCount, docKeyScopes, docKeyPreauthorized, docKeysByOwner,
-		docKeyScopeClass, docKeyTagScope, docKeyAllowedTags, docKeysAge,
+		docKeyScopeClass, docKeyTagScope, docKeyAllowedTags, docKeysAge, docReturned, docReported, docAssigned,
 		docFederatedObserved, docFederatedByClass, docFederatedAge,
 	}
 }
 
 // LogCatalog returns the log events this package emits, for the doc generator.
 func LogCatalog() []metricdoc.LogEvent {
-	return []metricdoc.LogEvent{docKeyCreated, docKeyRevoked, docKeyExpiring, docKeyScopesLog}
+	return []metricdoc.LogEvent{docAssignmentsChanged, docKeyCreated, docKeyRevoked, docKeyExpiring, docKeyScopesLog}
 }
