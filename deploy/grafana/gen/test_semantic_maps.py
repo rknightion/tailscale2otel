@@ -73,6 +73,12 @@ BOOL_PANELS = {
     # same reading would render as two different words depending which tab you were on.
     ("Exporter up (summary)", "stat"): UP,
     ("Discovery OK", "stat"): UP,
+    ("PeerRelay replica scrape state", "stat"): {
+        "-1": ("Missing", "orange"),
+        "0": ("Down", "red"),
+        "1": ("Healthy", "green"),
+        "2": ("Duplicate", "orange"),
+    },
     # --- custom labels/colours ---------------------------------------------
     # inverse risk, but the panel's threshold rates it yellow rather than red
     ("SSH wildcard enabled", "stat"): {"0": ("off", "green"), "1": ("on", "yellow")},

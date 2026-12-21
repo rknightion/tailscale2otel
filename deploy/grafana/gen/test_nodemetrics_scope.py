@@ -17,10 +17,12 @@ def node_queries(doc):
             yield panel["title"], query["spec"]["query"]["spec"]["expr"]
 
 
-# These are vector selectors, not grouping labels or function names. Match EACH
-# occurrence, including both directions and every denominator in ratio helpers.
+# These are vector selectors, not grouping labels or function names. Match each
+# occurrence, including deployment inventory and the collector clock used with it.
+PEERRELAY_INPUTS = {"peerrelay_expected_replica", "tailscale2otel_scrape_last_timestamp_seconds"}
 SELECTOR = re.compile(
-    r"\b((?:tailscaled_|tailscale_node_|tailscale_derp_region_|tailscale2otel_nodemetrics_)[a-z_]+)(\{[^}]*\})?"
+    r"\b((?:tailscaled_|tailscale_node_|tailscale_derp_region_|tailscale2otel_nodemetrics_)"
+    r"[a-z_]+|" + "|".join(sorted(PEERRELAY_INPUTS)) + r")\b(\{[^}]*\})?"
 )
 
 
@@ -47,7 +49,7 @@ class NodeMetricsScopeTest(unittest.TestCase):
             for _, expr in node_queries(build.build_family())
             for m in SELECTOR.finditer(expr)
         }
-        self.assertEqual(queried, set(json.loads(path.read_text())))
+        self.assertEqual(queried, set(json.loads(path.read_text())) | PEERRELAY_INPUTS)
 
 
 if __name__ == "__main__":
