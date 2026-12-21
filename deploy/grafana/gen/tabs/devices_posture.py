@@ -164,6 +164,10 @@ def tab_devices_posture(scope):
     sentinel("has_device_flags", "tailscale_device_blocks_incoming_connections_ratio", scope)
     sentinel("has_key_expiry_hist", "tailscale_devices_key_expiry_days_count", scope)
     sentinel("has_posture", "tailscale_device_posture_ratio", scope)
+    # Both host identity labels can be filtered while fleet totals remain available.
+    sentinel(
+        "has_public_address_comparisons", "tailscale_devices_public_address_comparable_ratio", scope
+    )
     pii_sentinel(
         "pii_perdevice",
         f'({PII}{{category="hostnames"}} == 0) and ignoring(category) ({PII}{{category="node_ids"}} == 0)',
@@ -424,6 +428,32 @@ def tab_devices_posture(scope):
         ),
     ]
 
+    changes = "increase(tailscale_devices_public_address_changes_total[$__rate_interval])"
+    comparable = lot("tailscale_devices_public_address_comparable_ratio", WIN_SLOW)
+    addresses = [
+        (
+            panel(
+                "Public address changes and comparable devices",
+                "timeseries",
+                [
+                    prom_t(
+                        f'label_replace({changes}, "measure", "Changes", "", "") or '
+                        f'label_replace({comparable}, "measure", "Comparable", "", "")',
+                        legend="{{measure}} {{tailscale_tailnet}} {{tailscale2otel_provider}}",
+                    ),
+                ],
+                unit="short",
+                custom=ts_custom(fill=0),
+                options=ts_opts(),
+                desc="Estimated changes over the rate interval alongside devices comparable on "
+                "the last poll. Zero comparable devices gives no evidence of stability. "
+                "Requires collect_posture and public_address_changes.",
+            ),
+            24,
+            8,
+        ),
+    ]
+
     status_rollups = [
         (
             panel(
@@ -538,5 +568,6 @@ def tab_devices_posture(scope):
         # full-width barchart) — AutoGrid would flatten it to equal cells, so this row
         # keeps its explicit widths.
         row("Key-expiry distribution", keylife, present="has_key_expiry_hist"),
+        row("Public address comparisons", addresses, present="has_public_address_comparisons"),
         row("Device posture", posture, present="has_posture", hide_when=["pii_perdevice"]),
     ]

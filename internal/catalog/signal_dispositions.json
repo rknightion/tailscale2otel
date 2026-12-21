@@ -1001,6 +1001,25 @@
     },
     {
       "kind": "metric",
+      "name": "tailscale.devices.public_address.changes",
+      "prom_name": "tailscale_devices_public_address_changes_total",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.devices.public_address.comparable",
+      "prom_name": "tailscale_devices_public_address_comparable_ratio",
+      "surface": "operational",
+      "dispositions": [
+        "visualized",
+        "drives_a_variable"
+      ]
+    },
+    {
+      "kind": "metric",
       "name": "tailscale.devices.ssh_enabled",
       "prom_name": "tailscale_devices_ssh_enabled_ratio",
       "surface": "operational",
