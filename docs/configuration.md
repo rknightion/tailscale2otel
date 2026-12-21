@@ -941,7 +941,7 @@ to `true`.
 | `cardinality.per_entity.device` | `true` | Emit per-device gauges (online, last-seen, key-expiry, DERP latency, routes). DERP latency also requires `cardinality.per_entity.device_derp_latency`. `false` leaves only `tailscale.devices.count`. |
 | `cardinality.per_entity.device_derp_latency` | `true` | Emit per-device DERP latency, with series scaling as devices reporting latency times regions probed. Region rollups are independent. |
 | `cardinality.per_entity.user` | `true` | Emit per-user gauges (devices, connected, last-seen). `false` leaves only `tailscale.users.count`. |
-| `cardinality.per_entity.key` | `true` | Emit the per-key gauges (`tailscale.key.expiry`, `tailscale.key.scopes`, `tailscale.key.preauthorized`). `false` leaves only `tailscale.keys.count` (the "expiring soon" WARN log still fires). |
+| `cardinality.per_entity.key` | `true` | Emit the per-key gauges (`tailscale.key.expiry`, `tailscale.key.scopes`, `tailscale.key.preauthorized`). `false` keeps aggregate metrics and expiry warnings. [Federated identities](federated-identity-coverage.md#upgrading-queries-and-alerts) always contribute only to aggregates, even with per-key output enabled. |
 | `cardinality.per_entity.oauth_app` | `true` | Emit per-app scope count, scope class, allowed node attribute count and redirect URI count gauges, plus `tailscale.oauth_app.info` events. Set to `false` to keep only the app inventory count and age histogram. |
 | `cardinality.per_entity.webhook` | `true` | Emit per-webhook gauges. `false` leaves only the aggregate count. |
 | `cardinality.per_entity.service` | `true` | Emit per-service gauges. `false` leaves only the aggregate count. |
