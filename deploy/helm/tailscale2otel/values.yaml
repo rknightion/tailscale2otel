@@ -2204,6 +2204,9 @@ config: # @schema additionalProperties:false
     # -- Download the public Tailscale DERP inventory daily and report changes once per active exporter.
     enabled: false
 
+    # -- Configured Tailscale tailnets confirmed to use the default public DERP map. Enables correlation on device region rollups.
+    default_map_tailnets: []
+
   version_checks: # @schema additionalProperties:false
     self: # @schema additionalProperties:false
       # -- Emit tailscale2otel.update_available (running build vs latest tailscale2otel GitHub release). Makes an outbound HTTPS call; fail-open. Disable for air-gapped deployments.

@@ -2030,5 +2030,6 @@ func Load(path string) (*Config, error) {
 
 // PublicDERPConfig opts into a process-wide anonymous inventory download.
 type PublicDERPConfig struct {
-	Enabled bool `yaml:"enabled" reload:"restart"`
+	DefaultMapTailnets []string `yaml:"default_map_tailnets" reload:"restart"`
+	Enabled            bool     `yaml:"enabled" reload:"restart"`
 }

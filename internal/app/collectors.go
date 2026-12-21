@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -171,6 +172,10 @@ func registerCollectors(rt *tailnetRuntime, d runtimeDeps) {
 			// device's public magicsock endpoint. Bounded by country count; the
 			// per-device gauges are deliberately left untouched.
 			devOpts = append(devOpts, devices.WithGeo(d.geoDB))
+		}
+		if cfg.PublicDERP.Enabled && cfg.Provider == "tailscale" && rt.configuredName != "" &&
+			slices.Contains(cfg.PublicDERP.DefaultMapTailnets, rt.configuredName) {
+			devOpts = append(devOpts, devices.WithDERPInventory(d.derpInventory.snapshot))
 		}
 		if d.tsRelease != nil {
 			devOpts = append(devOpts, devices.WithUpstreamLatest(

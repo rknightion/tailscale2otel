@@ -789,6 +789,7 @@ resource:
 # Anonymous daily download of Tailscale’s public relay map. Independent of device collection.
 public_derp:
   enabled: false                       # Monitor public DERP inventory changes. TS2OTEL_PUBLIC_DERP__ENABLED
+  default_map_tailnets: []             # Configured Tailscale tailnets confirmed to use the default public map. TS2OTEL_PUBLIC_DERP__DEFAULT_MAP_TAILNETS
 
 # ── Version checks (OPTIONAL: outbound "is a newer release available?" checks) ──
 # Both sub-checks make external HTTPS calls and are fail-open (a failed/blocked fetch

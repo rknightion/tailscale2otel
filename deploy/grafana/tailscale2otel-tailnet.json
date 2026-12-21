@@ -218,6 +218,37 @@
             }
           }
         }
+      },
+      {
+        "kind": "AnnotationQuery",
+        "spec": {
+          "name": "Public DERP map changes",
+          "builtIn": false,
+          "enable": false,
+          "hide": false,
+          "iconColor": "light-orange",
+          "filter": {
+            "ids": [
+              171,
+              172
+            ],
+            "exclude": false
+          },
+          "query": {
+            "kind": "DataQuery",
+            "version": "v0",
+            "group": "loki",
+            "datasource": {
+              "name": "${ds_loki}"
+            },
+            "spec": {}
+          },
+          "legacyOptions": {
+            "expr": "{service_name=\"tailscale2otel\"} | event_name=`tailscale2otel.derp.inventory.change` | line_format `Public DERP region {{.tailscale_derp_region_id}} - {{.derp_change_kind}}{{with .derp_change_fields}} ({{.}}){{end}}`",
+            "maxLines": 100,
+            "tagKeys": "tailscale_derp_region_id,derp_change_kind"
+          }
+        }
       }
     ],
     "links": [
@@ -440,6 +471,38 @@
             "spec": {
               "query": "label_values(tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}, __name__)",
               "refId": "has_nodemetrics"
+            }
+          },
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "options": [],
+          "multi": false,
+          "includeAll": false,
+          "allowCustomValue": false,
+          "refresh": "onDashboardLoad",
+          "regex": "",
+          "skipUrlSync": true,
+          "sort": "disabled"
+        }
+      },
+      {
+        "kind": "QueryVariable",
+        "spec": {
+          "name": "has_derp_rollup",
+          "label": "has_derp_rollup",
+          "hide": "hideVariable",
+          "query": {
+            "kind": "DataQuery",
+            "version": "v0",
+            "group": "",
+            "datasource": {
+              "name": "${ds_prometheus}"
+            },
+            "spec": {
+              "query": "label_values(tailscale_derp_region_devices_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}, __name__)",
+              "refId": "has_derp_rollup"
             }
           },
           "current": {
@@ -12159,7 +12222,7 @@
         "spec": {
           "id": 125,
           "title": "Throughput by DERP region ID \u2014 ROLLUP",
-          "description": "Relayed rollup bytes by the numeric DERP region ID the flow record supplied. NOT joinable with the region NAMES on the device-latency metrics (`tailscale_derp_region`): the API exposes no DERP map to translate between an ID and a name.",
+          "description": "Relayed rollup bytes by the numeric DERP region ID the flow record supplied. Compare IDs within the same tailnet with active matches on the DERP regions tab. Name-only observations have no verified ID.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -15060,201 +15123,6 @@
         "kind": "Panel",
         "spec": {
           "id": 157,
-          "title": "Best latency per DERP region",
-          "description": "Best (minimum) device\u2192DERP-region latency across the tailnet, per region.",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "A",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "version": "v0",
-                      "group": "",
-                      "datasource": {
-                        "name": "${ds_prometheus}"
-                      },
-                      "spec": {
-                        "expr": "max by (tailscale_derp_region) (last_over_time(tailscale_derp_region_latency_min_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[10m]))",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "{{tailscale_derp_region}}",
-                        "format": "time_series"
-                      }
-                    }
-                  }
-                }
-              ],
-              "queryOptions": {},
-              "transformations": []
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "bargauge",
-            "version": "12.1.0",
-            "spec": {
-              "options": {
-                "reduceOptions": {
-                  "calcs": [
-                    "lastNotNull"
-                  ],
-                  "fields": "",
-                  "values": false
-                },
-                "orientation": "horizontal",
-                "displayMode": "gradient",
-                "showUnfilled": true
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "unit": "s"
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      },
-      "panel-158": {
-        "kind": "Panel",
-        "spec": {
-          "id": 158,
-          "title": "Devices per DERP region",
-          "description": "Number of devices reporting latency to each DERP region.",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "A",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "version": "v0",
-                      "group": "",
-                      "datasource": {
-                        "name": "${ds_prometheus}"
-                      },
-                      "spec": {
-                        "expr": "max by (tailscale_derp_region) (last_over_time(tailscale_derp_region_devices_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[10m]))",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "{{tailscale_derp_region}}",
-                        "format": "time_series"
-                      }
-                    }
-                  }
-                }
-              ],
-              "queryOptions": {},
-              "transformations": []
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "bargauge",
-            "version": "12.1.0",
-            "spec": {
-              "options": {
-                "reduceOptions": {
-                  "calcs": [
-                    "lastNotNull"
-                  ],
-                  "fields": "",
-                  "values": false
-                },
-                "orientation": "horizontal",
-                "displayMode": "gradient",
-                "showUnfilled": true
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "unit": "short"
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      },
-      "panel-159": {
-        "kind": "Panel",
-        "spec": {
-          "id": 159,
-          "title": "Preferred DERP region distribution",
-          "description": "Number of devices that prefer each DERP region.",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "A",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "version": "v0",
-                      "group": "",
-                      "datasource": {
-                        "name": "${ds_prometheus}"
-                      },
-                      "spec": {
-                        "expr": "max by (tailscale_derp_region) (last_over_time(tailscale_derp_region_preferred_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[10m]))",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "{{tailscale_derp_region}}",
-                        "format": "time_series"
-                      }
-                    }
-                  }
-                }
-              ],
-              "queryOptions": {},
-              "transformations": []
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "bargauge",
-            "version": "12.1.0",
-            "spec": {
-              "options": {
-                "reduceOptions": {
-                  "calcs": [
-                    "lastNotNull"
-                  ],
-                  "fields": "",
-                  "values": false
-                },
-                "orientation": "horizontal",
-                "displayMode": "gradient",
-                "showUnfilled": true
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "unit": "short"
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      },
-      "panel-160": {
-        "kind": "Panel",
-        "spec": {
-          "id": 160,
           "title": "Active health warnings by type",
           "description": "Active tailscaled client health-warning messages across the fleet, by health type (curated tailscale.node.health_messages; alert ts2o-node-health-warnings).",
           "links": [],
@@ -15333,10 +15201,10 @@
           }
         }
       },
-      "panel-161": {
+      "panel-158": {
         "kind": "Panel",
         "spec": {
-          "id": 161,
+          "id": 158,
           "title": "Traffic mix by path (direct / DERP / peer-relay)",
           "description": "Tailnet data-plane throughput split by curated path bucket: direct, DERP relay, or peer relay (curated tailscale.node.io \u2014 includes the peer_relay bucket the raw tailscaled path label does not separate).",
           "links": [],
@@ -15419,10 +15287,10 @@
           }
         }
       },
-      "panel-162": {
+      "panel-159": {
         "kind": "Panel",
         "spec": {
-          "id": 162,
+          "id": 159,
           "title": "Packets/s by path (curated)",
           "description": "Data-plane PACKET rate by curated path bucket \u2014 the packet counterpart of Traffic mix by path. Read alongside it: a path whose packet share far exceeds its byte share is carrying small frames (keepalives, handshake churn) rather than useful payload, which the byte panel alone hides.",
           "links": [],
@@ -15505,10 +15373,10 @@
           }
         }
       },
-      "panel-163": {
+      "panel-160": {
         "kind": "Panel",
         "spec": {
-          "id": 163,
+          "id": 160,
           "title": "Path mix (now)",
           "description": "Current data-plane byte rate by curated path bucket (direct / DERP / peer-relay).",
           "links": [],
@@ -15601,10 +15469,10 @@
           }
         }
       },
-      "panel-164": {
+      "panel-161": {
         "kind": "Panel",
         "spec": {
-          "id": 164,
+          "id": 161,
           "title": "Home DERP region (curated)",
           "description": "Each node's current home DERP region, carried as the region ID in the value column. The `_ratio` suffix is the OTLP unit-`1` gauge naming rule, not a fraction \u2014 read the number as an ID. It is NOT joinable with the region NAMES on the DERP-region rollup panels below; the API exposes no DERP map to translate between an ID and a name.",
           "links": [],
@@ -15692,10 +15560,10 @@
           }
         }
       },
-      "panel-165": {
+      "panel-162": {
         "kind": "Panel",
         "spec": {
-          "id": 165,
+          "id": 162,
           "title": "Policy drops (ACL)",
           "description": "Packets the tailscaled packet filter dropped because the tailnet policy does not permit them. This is the ACL working, NOT a fault, so the panel carries no error colouring and nothing here should be escalated on its own. A step change is worth correlating with an ACL edit (Security & Audit tab); a sustained level is normal. Error-class drops are the panel beside this one.",
           "links": [],
@@ -15778,10 +15646,10 @@
           }
         }
       },
-      "panel-166": {
+      "panel-163": {
         "kind": "Panel",
         "spec": {
-          "id": 166,
+          "id": 163,
           "title": "Error & malformed drops by reason",
           "description": "Every documented drop reason EXCEPT `acl`. `error` is the one to escalate; `too_short` / `fragment` / `unknown_protocol` point at a malformed or misrouted sender; `multicast` / `link_local_unicast` are traffic the tailnet does not carry and are usually a chatty LAN rather than a fault; `other` is a reason this build does not recognize yet, so a rising `other` means the upstream vocabulary moved. Sustained `error`/`unknown_protocol`/`other` is the escalation signal, not a single spike.",
           "links": [],
@@ -15881,10 +15749,10 @@
           }
         }
       },
-      "panel-167": {
+      "panel-164": {
         "kind": "Panel",
         "spec": {
-          "id": 167,
+          "id": 164,
           "title": "Drop share by reason",
           "description": "Each reason's share of all offered packets (delivered + dropped), so a drop rate can be read against traffic volume instead of in isolation. Deliberately unthresholded and including `acl`: the ratio is context, and a high but steady ACL share is a strict policy, not an incident.",
           "links": [],
@@ -15965,10 +15833,10 @@
           }
         }
       },
-      "panel-168": {
+      "panel-165": {
         "kind": "Panel",
         "spec": {
-          "id": 168,
+          "id": 165,
           "title": "Peer-relay throughput by node",
           "description": "Bytes each node forwarded while acting as a peer relay (curated tailscale.node.peer_relay.io).",
           "links": [],
@@ -16047,10 +15915,10 @@
           }
         }
       },
-      "panel-169": {
+      "panel-166": {
         "kind": "Panel",
         "spec": {
-          "id": 169,
+          "id": 166,
           "title": "Peer-relay throughput by transport",
           "description": "Relayed bytes by ingress and egress transport. A heavy udp4 -> udp6 (or reverse) share means the relay is bridging address families rather than just forwarding.",
           "links": [],
@@ -16129,10 +15997,10 @@
           }
         }
       },
-      "panel-170": {
+      "panel-167": {
         "kind": "Panel",
         "spec": {
-          "id": 170,
+          "id": 167,
           "title": "Peer-relay packets/s by transport",
           "description": "Relayed PACKET rate by the same transport transition. Held against the byte panel it gives the mean relayed frame size: packets climbing while bytes hold flat is a relay carrying overhead rather than payload.",
           "links": [],
@@ -16211,10 +16079,10 @@
           }
         }
       },
-      "panel-171": {
+      "panel-168": {
         "kind": "Panel",
         "spec": {
-          "id": 171,
+          "id": 168,
           "title": "Peer-relay endpoints by state",
           "description": "Peer-relay endpoints split by connection state. A persistently high `connecting` count against a low `open` count is a relay failing to establish sessions.",
           "links": [],
@@ -16292,10 +16160,10 @@
           }
         }
       },
-      "panel-172": {
+      "panel-169": {
         "kind": "Panel",
         "spec": {
-          "id": 172,
+          "id": 169,
           "title": "Peer-relay endpoint share by state",
           "description": "The same endpoint states as a share of all peer-relay endpoints, so a fleet that grows does not look like a relay regression. Sustained non-`open` share is the shape to alert on; a transient `connecting` spike after a restart is not.",
           "links": [],
@@ -16380,10 +16248,10 @@
           }
         }
       },
-      "panel-173": {
+      "panel-170": {
         "kind": "Panel",
         "spec": {
-          "id": 173,
+          "id": 170,
           "title": "Service throughput by node",
           "description": "Sampled Tailscale Serve byte rate by Service, node and receive/transmit direction, curated from both Serve byte families using the raw per-series delta. Raw forwarding remains available; do not add raw and curated rates because they measure the same bytes. Absent or unsupported Service shapes fold to __other__. service_addrs PII filtering removes Service identity; node identity follows hostname/IP PII settings. Filtered identities merge additively, so legends may lack those dimensions. The first scrape only establishes a baseline; traffic must increase before a rate is available.",
           "links": [],
@@ -16455,6 +16323,237 @@
                     "gradientMode": "opacity",
                     "axisPlacement": "auto"
                   }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-171": {
+        "kind": "Panel",
+        "spec": {
+          "id": 171,
+          "title": "Best latency per DERP region",
+          "description": "Lowest latency reported by any device for each region. Only active public matches are compared by ID. Read alongside the reporting device count. A public map change marker shows when the exporter observed a change by region ID.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(max without (tailscale_derp_region) (tailscale_derp_region_latency_min_seconds{tailscale_derp_match=\"active\", tailscale_derp_region_id!=\"\", tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"} and (timestamp(tailscale_derp_region_latency_min_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}) == on (job, instance, tailscale_tailnet, tailscale2otel_provider) group_left max by (job, instance, tailscale_tailnet, tailscale2otel_provider) (timestamp(tailscale_derp_region_latency_min_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"})))), \"derp_display\", \"ID $1\", \"tailscale_derp_region_id\", \"(.+)\") or label_join((tailscale_derp_region_latency_min_seconds{tailscale_derp_match!=\"active\", tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"} and (timestamp(tailscale_derp_region_latency_min_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}) == on (job, instance, tailscale_tailnet, tailscale2otel_provider) group_left max by (job, instance, tailscale_tailnet, tailscale2otel_provider) (timestamp(tailscale_derp_region_latency_min_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"})))), \"derp_display\", \" \", \"tailscale_derp_region\", \"tailscale_derp_match\")",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "{{derp_display}} ({{tailscale_tailnet}})",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true,
+                  "calcs": []
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                },
+                "annotations": {
+                  "lines": {
+                    "width": 0
+                  },
+                  "regions": {
+                    "opacity": 0
+                  }
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "s",
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 1,
+                    "fillOpacity": 15,
+                    "showPoints": "never",
+                    "gradientMode": "opacity",
+                    "axisPlacement": "auto",
+                    "spanNulls": false
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-172": {
+        "kind": "Panel",
+        "spec": {
+          "id": 172,
+          "title": "Devices per DERP region",
+          "description": "Number of devices reporting a latency for each region. Only active public matches are compared by ID. Equal counts can represent different devices. Missing observations leave gaps.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(max without (tailscale_derp_region) (tailscale_derp_region_devices_ratio{tailscale_derp_match=\"active\", tailscale_derp_region_id!=\"\", tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"} and (timestamp(tailscale_derp_region_devices_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}) == on (job, instance, tailscale_tailnet, tailscale2otel_provider) group_left max by (job, instance, tailscale_tailnet, tailscale2otel_provider) (timestamp(tailscale_derp_region_devices_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"})))), \"derp_display\", \"ID $1\", \"tailscale_derp_region_id\", \"(.+)\") or label_join((tailscale_derp_region_devices_ratio{tailscale_derp_match!=\"active\", tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"} and (timestamp(tailscale_derp_region_devices_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}) == on (job, instance, tailscale_tailnet, tailscale2otel_provider) group_left max by (job, instance, tailscale_tailnet, tailscale2otel_provider) (timestamp(tailscale_derp_region_devices_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"})))), \"derp_display\", \" \", \"tailscale_derp_region\", \"tailscale_derp_match\")",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "{{derp_display}} ({{tailscale_tailnet}})",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true,
+                  "calcs": []
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                },
+                "annotations": {
+                  "lines": {
+                    "width": 0
+                  },
+                  "regions": {
+                    "opacity": 0
+                  }
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 1,
+                    "fillOpacity": 15,
+                    "showPoints": "never",
+                    "gradientMode": "opacity",
+                    "axisPlacement": "auto",
+                    "spanNulls": false
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-173": {
+        "kind": "Panel",
+        "spec": {
+          "id": 173,
+          "title": "Preferred DERP region distribution",
+          "description": "Latest count of devices reporting each region as preferred. The gauge can reach zero while devices still report latency.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(max without (tailscale_derp_region) (tailscale_derp_region_preferred_ratio{tailscale_derp_match=\"active\", tailscale_derp_region_id!=\"\", tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"} and (timestamp(tailscale_derp_region_preferred_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}) == on (job, instance, tailscale_tailnet, tailscale2otel_provider) group_left max by (job, instance, tailscale_tailnet, tailscale2otel_provider) (timestamp(tailscale_derp_region_preferred_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"})))), \"derp_display\", \"ID $1\", \"tailscale_derp_region_id\", \"(.+)\") or label_join((tailscale_derp_region_preferred_ratio{tailscale_derp_match!=\"active\", tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"} and (timestamp(tailscale_derp_region_preferred_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}) == on (job, instance, tailscale_tailnet, tailscale2otel_provider) group_left max by (job, instance, tailscale_tailnet, tailscale2otel_provider) (timestamp(tailscale_derp_region_preferred_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"})))), \"derp_display\", \" \", \"tailscale_derp_region\", \"tailscale_derp_match\")",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "{{derp_display}} ({{tailscale_tailnet}})",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "orientation": "horizontal",
+                "displayMode": "gradient",
+                "showUnfilled": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short"
                 },
                 "overrides": []
               }
@@ -35307,7 +35406,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-160"
+                                              "name": "panel-157"
                                             }
                                           }
                                         },
@@ -35320,7 +35419,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-161"
+                                              "name": "panel-158"
                                             }
                                           }
                                         },
@@ -35333,7 +35432,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-162"
+                                              "name": "panel-159"
                                             }
                                           }
                                         },
@@ -35346,7 +35445,7 @@
                                             "height": 6,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-163"
+                                              "name": "panel-160"
                                             }
                                           }
                                         },
@@ -35359,7 +35458,7 @@
                                             "height": 6,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-164"
+                                              "name": "panel-161"
                                             }
                                           }
                                         }
@@ -35403,7 +35502,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-173"
+                                              "name": "panel-170"
                                             }
                                           }
                                         }
@@ -35447,7 +35546,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-165"
+                                              "name": "panel-162"
                                             }
                                           }
                                         },
@@ -35460,7 +35559,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-166"
+                                              "name": "panel-163"
                                             }
                                           }
                                         },
@@ -35469,6 +35568,45 @@
                                           "spec": {
                                             "x": 0,
                                             "y": 7,
+                                            "width": 12,
+                                            "height": 7,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-164"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 12,
+                                            "y": 7,
+                                            "width": 12,
+                                            "height": 7,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-165"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 0,
+                                            "y": 14,
+                                            "width": 12,
+                                            "height": 7,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-166"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 12,
+                                            "y": 14,
                                             "width": 12,
                                             "height": 7,
                                             "element": {
@@ -35480,10 +35618,10 @@
                                         {
                                           "kind": "GridLayoutItem",
                                           "spec": {
-                                            "x": 12,
-                                            "y": 7,
+                                            "x": 0,
+                                            "y": 21,
                                             "width": 12,
-                                            "height": 7,
+                                            "height": 6,
                                             "element": {
                                               "kind": "ElementReference",
                                               "name": "panel-168"
@@ -35493,52 +35631,13 @@
                                         {
                                           "kind": "GridLayoutItem",
                                           "spec": {
-                                            "x": 0,
-                                            "y": 14,
+                                            "x": 12,
+                                            "y": 21,
                                             "width": 12,
-                                            "height": 7,
+                                            "height": 6,
                                             "element": {
                                               "kind": "ElementReference",
                                               "name": "panel-169"
-                                            }
-                                          }
-                                        },
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 12,
-                                            "y": 14,
-                                            "width": 12,
-                                            "height": 7,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-170"
-                                            }
-                                          }
-                                        },
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 0,
-                                            "y": 21,
-                                            "width": 12,
-                                            "height": 6,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-171"
-                                            }
-                                          }
-                                        },
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 12,
-                                            "y": 21,
-                                            "width": 12,
-                                            "height": 6,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-172"
                                             }
                                           }
                                         }
@@ -35555,76 +35654,6 @@
                                           "kind": "ConditionalRenderingVariable",
                                           "spec": {
                                             "variable": "has_node_curated",
-                                            "operator": "matches",
-                                            "value": ".+"
-                                          }
-                                        }
-                                      ]
-                                    }
-                                  }
-                                }
-                              },
-                              {
-                                "kind": "RowsLayoutRow",
-                                "spec": {
-                                  "title": "DERP regions (tailnet rollup)",
-                                  "collapse": false,
-                                  "layout": {
-                                    "kind": "GridLayout",
-                                    "spec": {
-                                      "items": [
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 0,
-                                            "y": 0,
-                                            "width": 8,
-                                            "height": 7,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-157"
-                                            }
-                                          }
-                                        },
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 8,
-                                            "y": 0,
-                                            "width": 8,
-                                            "height": 7,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-158"
-                                            }
-                                          }
-                                        },
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 16,
-                                            "y": 0,
-                                            "width": 8,
-                                            "height": 7,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-159"
-                                            }
-                                          }
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  "conditionalRendering": {
-                                    "kind": "ConditionalRenderingGroup",
-                                    "spec": {
-                                      "visibility": "show",
-                                      "condition": "and",
-                                      "items": [
-                                        {
-                                          "kind": "ConditionalRenderingVariable",
-                                          "spec": {
-                                            "variable": "has_derp_rollup",
                                             "operator": "matches",
                                             "value": ".+"
                                           }
@@ -35769,38 +35798,6 @@
                           {
                             "kind": "QueryVariable",
                             "spec": {
-                              "name": "has_derp_rollup",
-                              "label": "has_derp_rollup",
-                              "hide": "hideVariable",
-                              "query": {
-                                "kind": "DataQuery",
-                                "version": "v0",
-                                "group": "",
-                                "datasource": {
-                                  "name": "${ds_prometheus}"
-                                },
-                                "spec": {
-                                  "query": "label_values(tailscale_derp_region_devices_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}, __name__)",
-                                  "refId": "has_derp_rollup"
-                                }
-                              },
-                              "current": {
-                                "text": "",
-                                "value": ""
-                              },
-                              "options": [],
-                              "multi": false,
-                              "includeAll": false,
-                              "allowCustomValue": false,
-                              "refresh": "onDashboardLoad",
-                              "regex": "",
-                              "skipUrlSync": true,
-                              "sort": "disabled"
-                            }
-                          },
-                          {
-                            "kind": "QueryVariable",
-                            "spec": {
                               "name": "has_dropped",
                               "label": "has_dropped",
                               "hide": "hideVariable",
@@ -35895,6 +35892,89 @@
                             }
                           }
                         ]
+                      }
+                    },
+                    {
+                      "kind": "TabsLayoutTab",
+                      "spec": {
+                        "title": "DERP regions",
+                        "layout": {
+                          "kind": "RowsLayout",
+                          "spec": {
+                            "rows": [
+                              {
+                                "kind": "RowsLayoutRow",
+                                "spec": {
+                                  "title": "Device observations by region",
+                                  "collapse": false,
+                                  "layout": {
+                                    "kind": "GridLayout",
+                                    "spec": {
+                                      "items": [
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 0,
+                                            "y": 0,
+                                            "width": 12,
+                                            "height": 8,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-171"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 12,
+                                            "y": 0,
+                                            "width": 12,
+                                            "height": 8,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-172"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 0,
+                                            "y": 8,
+                                            "width": 24,
+                                            "height": 6,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-173"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        "conditionalRendering": {
+                          "kind": "ConditionalRenderingGroup",
+                          "spec": {
+                            "visibility": "show",
+                            "condition": "and",
+                            "items": [
+                              {
+                                "kind": "ConditionalRenderingVariable",
+                                "spec": {
+                                  "variable": "has_derp_rollup",
+                                  "operator": "matches",
+                                  "value": ".+"
+                                }
+                              }
+                            ]
+                          }
+                        }
                       }
                     }
                   ]

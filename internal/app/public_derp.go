@@ -7,12 +7,15 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/rknightion/tailscale2otel/v5/internal/appcatalog"
 	"github.com/rknightion/tailscale2otel/v5/internal/collector"
+	"github.com/rknightion/tailscale2otel/v5/internal/collector/devices"
 	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
 	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
 )
@@ -21,6 +24,7 @@ const (
 	publicDERPURL  = "https://controlplane.tailscale.com/derpmap/default"
 	maxDERPBody    = 256 << 10
 	maxDERPRegions = 256
+	retiredPolls   = 7
 )
 
 type publicRegion struct {
@@ -28,20 +32,26 @@ type publicRegion struct {
 	Latitude, Longitude *float64
 	Missing             bool
 	Aliases             []string
+	Retired             int `json:",omitzero"`
 }
 
 type publicMap map[int]publicRegion
 
 type publicInventory struct {
+	// Only the poller owns the mutable checkpoint. Each device poll reads
+	// one immutable index, even if the daily refresh overlaps collection.
+	index   atomic.Pointer[map[string]devices.DERPMatch]
 	regions publicMap
 	key     string
 	last    time.Time
 	success float64
 }
 
-func runPublicDERP(ctx context.Context, store collector.CheckpointStore, e telemetry.Emitter, logger *slog.Logger, interval time.Duration, transport http.RoundTripper) {
+func (inventory *publicInventory) run(ctx context.Context, store collector.CheckpointStore, e telemetry.Emitter, logger *slog.Logger, interval time.Duration, transport http.RoundTripper) {
 	client := &http.Client{Transport: transport, Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	var inventory publicInventory
+	defer inventory.index.Store(nil)
+	// A new leadership term must start from the shared checkpoint.
+	inventory.regions, inventory.key, inventory.last = nil, "", time.Time{}
 	inventory.restore(store)
 	daily := time.NewTicker(24 * time.Hour)
 	defer daily.Stop()
@@ -94,12 +104,17 @@ func (p *publicInventory) restore(store collector.CheckpointStore) {
 		}
 		data, err := base64.RawURLEncoding.DecodeString(encoded)
 		var regions publicMap
-		if err != nil || json.Unmarshal(data, &regions) != nil || len(regions) == 0 || len(regions) > 2*maxDERPRegions {
+		if err != nil || json.Unmarshal(data, &regions) != nil || len(regions) == 0 || len(regions) > 3*maxDERPRegions {
 			return
 		}
 		for id, r := range regions {
-			if id <= 0 || !r.valid() || len(r.Aliases) > 4 {
+			if id <= 0 || !r.valid() || len(r.Aliases) > 4 || r.Retired < 0 || r.Retired > retiredPolls {
 				return
+			}
+			for _, alias := range r.Aliases {
+				if strings.TrimSpace(alias) == "" || len(alias) > 128 {
+					return
+				}
 			}
 		}
 		p.regions = regions
@@ -163,6 +178,11 @@ func fetchPublicDERP(ctx context.Context, client *http.Client) (publicMap, strin
 
 func (p *publicInventory) refresh(ctx context.Context, client *http.Client, store collector.CheckpointStore, e telemetry.Emitter) string {
 	p.success = 0
+	defer func() {
+		if p.success == 0 {
+			p.index.Store(nil)
+		}
+	}()
 	next, category := fetchPublicDERP(ctx, client)
 	if category != "" {
 		return category
@@ -191,6 +211,8 @@ func (p *publicInventory) refresh(ctx context.Context, client *http.Client, stor
 		return "checkpoint"
 	}
 	p.regions, p.last, p.success = next, now, 1
+	index := next.nameIndex()
+	p.index.Store(&index)
 	for _, event := range events {
 		e.LogEvent(event)
 	}
@@ -215,12 +237,15 @@ func (previous publicMap) compare(next publicMap) []telemetry.Event {
 			add(id, "added")
 			continue
 		}
-		r.Aliases = old.Aliases
+		r.Aliases = previousNames(r.Name, old)
+		if old.Retired > 0 {
+			add(id, "added")
+			next[id] = r
+			continue
+		}
 		var fields []string
 		if old.Name != r.Name {
 			fields = append(fields, "name")
-			r.Aliases = append([]string{old.Name}, r.Aliases...)
-			r.Aliases = r.Aliases[:min(4, len(r.Aliases))]
 		}
 		if old.Code != r.Code {
 			fields = append(fields, "code")
@@ -233,16 +258,78 @@ func (previous publicMap) compare(next publicMap) []telemetry.Event {
 		}
 		next[id] = r
 	}
+	var retired []int
 	for id, old := range previous {
 		if _, ok := next[id]; ok {
 			continue
 		}
-		if old.Missing {
-			add(id, "confirmed_absent")
+		switch {
+		case old.Retired == 1:
 			continue
+		case old.Retired > 1:
+			old.Retired--
+		case old.Missing:
+			add(id, "confirmed_absent")
+			old.Retired = retiredPolls
+		default:
+			old.Missing = true
 		}
-		old.Missing = true
+		if old.Retired > 0 {
+			retired = append(retired, id)
+		}
 		next[id] = old
 	}
+	// Keep the newest retirements under churn, breaking ties by ID.
+	if len(retired) > maxDERPRegions {
+		slices.SortFunc(retired, func(a, b int) int {
+			if delta := next[b].Retired - next[a].Retired; delta != 0 {
+				return delta
+			}
+			return a - b
+		})
+		for _, id := range retired[maxDERPRegions:] {
+			delete(next, id)
+		}
+	}
 	return events
+}
+
+func previousNames(current string, old publicRegion) []string {
+	var names []string
+	for _, name := range append([]string{old.Name}, old.Aliases...) {
+		if name != current && !slices.Contains(names, name) {
+			names = append(names, name)
+			if len(names) == 4 {
+				break
+			}
+		}
+	}
+	return names
+}
+
+func (p *publicInventory) snapshot() map[string]devices.DERPMatch {
+	if index := p.index.Load(); index != nil {
+		return *index
+	}
+	return nil
+}
+
+func (regions publicMap) nameIndex() map[string]devices.DERPMatch {
+	index := make(map[string]devices.DERPMatch)
+	for id, r := range regions {
+		match := devices.DERPMatch{ID: strconv.Itoa(id), State: "active"}
+		if r.Retired > 0 {
+			match.State = "retired"
+		} else if r.Missing {
+			match.State = "pending"
+		}
+		for _, name := range append([]string{r.Name}, r.Aliases...) {
+			if previous, ok := index[name]; ok && previous.ID != match.ID {
+				index[name] = devices.DERPMatch{State: "ambiguous"}
+			} else {
+				index[name] = match
+			}
+		}
+	}
+	return index
 }

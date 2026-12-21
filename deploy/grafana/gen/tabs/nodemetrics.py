@@ -5,7 +5,6 @@ from builder import (
     DASHBOARD,  # #526: wave 1 leaves every sentinel dashboard-level
     RI,
     WIN_FAST,
-    bargauge_opts,
     category_bar_opts,
     organize,
     panel,
@@ -86,7 +85,6 @@ def tab_nodemetrics(scope):
     # dashboard-level, because it gates this tab from the outside and a tab cannot
     # gate itself on a variable that exists only once it renders.
     sentinel("has_path", "tailscaled_inbound_bytes_total", scope)
-    sentinel("has_derp_rollup", "tailscale_derp_region_devices_ratio", scope)
     # has_dropped was dead until #402: the raw dropped-packets panel it names sat in the
     # ungated "Traffic (tailscaled)" row, so on a target whose tailscaled exposes no
     # dropped-packet counters it rendered permanently empty instead of hiding. It now
@@ -427,69 +425,6 @@ def tab_nodemetrics(scope):
             6,
         ),
     ]
-    derprollup = [
-        (
-            panel(
-                "Best latency per DERP region",
-                "bargauge",
-                [
-                    prom_t(
-                        "max by (tailscale_derp_region) ({})".format(
-                            lot("tailscale_derp_region_latency_min_seconds")
-                        ),
-                        legend="{{tailscale_derp_region}}",
-                    )
-                ],
-                unit="s",
-                options=bargauge_opts(),
-                desc="Best (minimum) device→DERP-region latency across the tailnet, per region.",
-            ),
-            8,
-            7,
-        ),
-        (
-            panel(
-                "Devices per DERP region",
-                "bargauge",
-                [
-                    prom_t(
-                        "max by (tailscale_derp_region) ({})".format(
-                            lot("tailscale_derp_region_devices_ratio")
-                        ),
-                        legend="{{tailscale_derp_region}}",
-                    )
-                ],
-                unit="short",
-                options=bargauge_opts(),
-                desc="Number of devices reporting latency to each DERP region.",
-            ),
-            8,
-            7,
-        ),
-        (
-            panel(
-                "Preferred DERP region distribution",
-                "bargauge",
-                [
-                    prom_t(
-                        "max by (tailscale_derp_region) ({})".format(
-                            lot("tailscale_derp_region_preferred_ratio")
-                        ),
-                        legend="{{tailscale_derp_region}}",
-                    )
-                ],
-                unit="short",
-                options=bargauge_opts(),
-                desc="Number of devices that prefer each DERP region.",
-            ),
-            8,
-            7,
-        ),
-    ]
-    # #172: curated client-health panels over the tailscale_node_* family (#171). Unlike the raw
-    # tailscaled_* paths row above, the curated tailscale_path label folds into direct / derp /
-    # peer_relay, so the traffic-mix panel separates the peer-relay bucket; health messages are
-    # broken out by curated tailscale_health_type rather than a per-node count.
     clienthealth = [
         (
             panel(
@@ -842,6 +777,5 @@ def tab_nodemetrics(scope):
         row("Client health (curated)", clienthealth, present="has_node_curated"),
         row("Service throughput (curated)", serviceio, present="has_node_service_io"),
         row("Packet drops & peer relay (curated)", dropsrelay, present="has_node_curated"),
-        row("DERP regions (tailnet rollup)", derprollup, present="has_derp_rollup"),
         row("Routing & health", routing),
     ]

@@ -1,7 +1,8 @@
 # Monitoring public DERP inventory
 
 Enable [public relay inventory](configuration.md#public_derp-public-relay-inventory)
-to see map age, refresh status and changes under **Health > Runtime > Public DERP inventory**.
+to see map age, refresh status and changes under
+**Exporter health > Runtime & capacity > Runtime > Public DERP inventory**.
 The first successful refresh establishes a silent baseline. Expand a change
 in Grafana to see its region ID, kind and changed fields. A public map
 change alone cannot establish a change in the relays your devices use.
@@ -9,7 +10,7 @@ change alone cannot establish a change in the relays your devices use.
 The active exporter rejects redirects, responses over 256 KiB and maps with
 more than 256 regions. The request times out after five seconds. On failure,
 check the error category in the process log. Map age keeps growing until the
-next successful refresh. An empty age panel with a failed refresh means the
+next successful refresh. A missing age series with a failed refresh means the
 exporter has no successful timestamp yet.
 
 The exporter keeps up to four earlier names per region while tracking it.
@@ -18,6 +19,31 @@ the configured checkpoint file. Use a persistent writable volume for
 restart continuity. Memory storage or a fallback to memory starts afresh
 after each restart. With `checkpoint.store: kubernetes`, the active replica
 uses a shared checkpoint shard so the next leader can resume.
+
+## Compare inventory changes with latency
+
+Open **Tailnet > Network & service telemetry > DERP regions**. The tab appears
+when the devices collector reports region rollups. Keep
+[`cardinality.derp_region_rollup`](configuration.md#top-level-cardinality-keys) enabled.
+Each region has a minimum-latency series and a reporting-device count.
+Select a single tailnet and check both series around the time of a change.
+
+In the dashboard annotation controls, turn on **Public DERP map changes**.
+The overlay uses the selected Loki data source and shows the time the
+exporter observed each change, the region ID, and any changed fields. The
+events apply across tailnet selections. Widen the dashboard time range if
+the event predates the visible interval. If the marker is missing, check
+that the same Loki data source shows **Public DERP inventory changes** on
+the exporter health dashboard in the same time range.
+[Grafana Loki annotations](https://grafana.com/docs/grafana/latest/datasources/loki/annotations/)
+
+For [verified default maps](#matching-device-reports), compare the same
+**ID** series before and after each event. Only active matches form an ID
+series. A rename can keep that series continuous. An overlap, ambiguous
+name or retirement leaves a gap in the comparison. The tab shows those
+reports separately by name and match state. Tailnets without matching
+keep their ordinary name series. Public events alone cannot establish
+the cause of a latency change or identify a private relay.
 
 ## Which map to use
 
@@ -46,6 +72,44 @@ external maps, local files and its embedded DERP server, or remove the public
 inventory entirely. A custom-tailnet comparison needs an explicitly supplied
 effective map for that scope. [Tailscale custom maps and availability](https://tailscale.com/docs/reference/derp-servers#customize-your-derp-map) ·
 [Headscale DERP configuration](https://headscale.net/stable/ref/derp/)
+
+## Matching device reports
+
+If you have verified that a tailnet uses the public default map, list its
+exact configured name from `tailscale.tailnet` or `tailnets[].name`. For
+the default tailnet placeholder, use the quoted value `"-"` only if you
+have verified the account's default tailnet. Check this again when changing
+credentials. There is no wildcard or automatic policy detection.
+
+```yaml
+public_derp:
+  enabled: true
+  default_map_tailnets: ["example.com"]
+```
+
+Keep the devices collector and `cardinality.derp_region_rollup` enabled.
+Leave custom maps out of the list. Headscale, unlisted tailnets and polls
+before a successful refresh or after a failed refresh keep name-only rollups.
+
+The three `tailscale.derp.region.*` gauges keep the reported name and values.
+When matching is enabled, `tailscale.derp.match` describes each report.
+Only unique matches carry `tailscale.derp.region_id`.
+
+| Match | Meaning |
+| --- | --- |
+| `active` | One reported name for this current ID, including a retained earlier name. |
+| `overlap` | More than one name for this active ID in the poll. Keep counts separate. |
+| `pending` | The ID was absent from one valid map. |
+| `retired` | The device still reports an ID absent from two consecutive valid maps. |
+| `ambiguous` | Multiple IDs claim this exact name. |
+| `unknown` | No retained name matches. |
+
+For comparisons, filter on `tailscale_derp_match="active"` and group by
+tailnet and `tailscale_derp_region_id`. Each ID keeps its four most recent
+distinct earlier names. Retired IDs stay in the checkpoint for up to seven
+successful refreshes including confirmation, with a limit of 256 retired IDs.
+Expired names lose their historical association. A reappearing ID becomes
+active again.
 
 ## What comparisons can show
 

@@ -242,8 +242,13 @@ groups:
       - id: tailscale.derp.region_id
         type: string
         stability: development
-        brief: Numeric DERP region ID read from a relayed flow underlay endpoint.
+        brief: Numeric DERP region ID on relayed flows, public map events and uniquely matched device rollups.
         examples: ["4"]
+      - id: tailscale.derp.match
+        type: string
+        stability: development
+        brief: Match state of a reported region name against the effective public DERP inventory.
+        examples: ["active", "overlap", "pending", "retired", "ambiguous", "unknown"]
       - id: tailscale.drop.reason
         type:
           members:
