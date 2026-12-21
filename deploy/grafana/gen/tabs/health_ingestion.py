@@ -355,7 +355,7 @@ def tab_health_ingestion(scope):
                 "timeseries",
                 [
                     prom_t(
-                        f"sum by (reason) (rate(tailscale2otel_objectstore_skipped_total[{RI}]))",
+                        f'sum by (reason) (rate(tailscale2otel_objectstore_skipped_total{{reason!="recorder_pending"}}[{RI}]))',
                         legend="skipped {{reason}}",
                     ),
                     prom_t(
@@ -380,6 +380,27 @@ def tab_health_ingestion(scope):
                 "(a failed object becomes a durable gap, retried under bounded backoff), "
                 "and attempts stopped by a configured wire-byte/decompressed-byte/record-"
                 "count budget.",
+            ),
+            12,
+            7,
+        ),
+        (
+            panel(
+                "Recorder placeholders awaiting data",
+                "timeseries",
+                [
+                    prom_t(
+                        f'sum(rate(tailscale2otel_objectstore_skipped_total{{reason="recorder_pending"}}[{RI}]))',
+                        legend="empty reads/s",
+                    )
+                ],
+                unit="cps",
+                custom=ts_custom(),
+                options=ts_opts(),
+                novalue="No pending recorder reads observed",
+                desc="Reads of empty recorder objects awaiting a future upload. The same "
+                "pending object can be sampled again. These reads do not count as ingestion loss.",
+                late_slot=16,
             ),
             12,
             7,
@@ -761,8 +782,8 @@ def tab_health_ingestion(scope):
                 custom=ts_custom(),
                 options=ts_opts(placement="right"),
                 desc="POST /aperture-events counts unique completions as accepted. Replays "
-                "are suppressed and rejections are grouped by reason. Select All tailnets "
-                "for these process-wide totals. Rates need at least two samples.",
+                "are suppressed and rejections are grouped by reason. These totals cover the "
+                "exporter process. Rates need at least two samples.",
                 late_slot=5,
             ),
             10,
@@ -856,13 +877,14 @@ def tab_health_ingestion(scope):
         ),
         (
             panel(
-                "Receiver rejected/s (stream + webhook)",
+                "Receiver rejected/s",
                 "timeseries",
                 [
                     named_series(
                         {
                             "stream": f"sum by (reason) (rate(tailscale_stream_rejected_total[{RI}]))",
                             "webhook": f"sum by (reason) (rate(tailscale_webhook_rejected_total[{RI}]))",
+                            "aperture": f"sum by (reason) (rate(tailscale_aperture_rejected_total[{RI}]))",
                         },
                         " {{reason}}",
                     )
@@ -870,11 +892,35 @@ def tab_health_ingestion(scope):
                 unit="cps",
                 custom=ts_custom(),
                 options=ts_opts(),
-                novalue="0",
-                desc="Requests rejected by either receiver, by reason — combines stream and "
-                "webhook onto one axis.",
+                novalue="No rejection samples in view",
+                desc="Requests rejected by the stream, webhook and Aperture receivers, grouped by reason.",
             ),
             8,
+            7,
+        ),
+        (
+            panel(
+                "Receiver p99 latency by source",
+                "timeseries",
+                [
+                    prom_t(
+                        hq("0.99", "tailscale_stream_request_duration_seconds"), legend="stream"
+                    ),
+                    prom_t(
+                        hq("0.99", "tailscale_webhook_request_duration_seconds"), legend="webhook"
+                    ),
+                    prom_t(
+                        hq("0.99", "tailscale_aperture_request_duration_seconds"), legend="aperture"
+                    ),
+                ],
+                unit="s",
+                custom=ts_custom(),
+                options=ts_opts(placement="right"),
+                desc="Compare the 99th percentile HTTP handling time of each receiver. Included "
+                "requests depend on receiver activity and self-monitoring settings. Idle receivers can be absent.",
+                late_slot=15,
+            ),
+            24,
             7,
         ),
     ]
@@ -974,7 +1020,7 @@ def tab_health_ingestion(scope):
                         f'label_replace(rate(tailscale_stream_rejected_total[{RI}]), "source", "stream", "", "") or '
                         f'label_replace(rate(tailscale_webhook_rejected_total[{RI}]), "source", "webhook", "", "") or '
                         f'label_replace(rate(tailscale_aperture_rejected_total[{RI}]), "source", "aperture", "", "") or '
-                        f'label_replace(rate(tailscale2otel_objectstore_skipped_total[{RI}]), "source", "objectstore", "", "")'
+                        f'label_replace(rate(tailscale2otel_objectstore_skipped_total{{reason!="recorder_pending"}}[{RI}]), "source", "objectstore", "", "")'
                         ")",
                         legend="rejected {{source}}",
                         refid="B",

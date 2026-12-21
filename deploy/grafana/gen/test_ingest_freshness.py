@@ -122,7 +122,7 @@ class ApertureIngestionTest(unittest.TestCase):
         # Zero in flight is still present. No HEC, HMAC or successful POST is required.
         self.assertEqual(
             sentinel["query"]["spec"]["query"],
-            'label_values(tailscale_aperture_inflight{tailscale_tailnet=~"$tailnet", '
+            "label_values(tailscale_aperture_inflight{"
             'tailscale2otel_provider=~"$provider"}, __name__)',
         )
         queries = self.queries(row)
@@ -136,8 +136,9 @@ class ApertureIngestionTest(unittest.TestCase):
             "last_received_timestamp_seconds",
         ):
             self.assertIn(
-                f'tailscale_aperture_{metric}{{tailscale_tailnet=~"$tailnet"', expressions
+                f'tailscale_aperture_{metric}{{tailscale2otel_provider=~"$provider"', expressions
             )
+        self.assertNotIn("tailscale_tailnet", expressions)
         self.assertIn("sum by (reason)", expressions)
         self.assertIn("rejected {{reason}}", [q["legendFormat"] for q in queries])
         self.assertNotIn("vector(0)", expressions)

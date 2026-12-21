@@ -560,6 +560,29 @@ def tab_health_delivery(scope):
             9,
         ),
     ]
+    receivers = '(span.tailscale2otel.receiver =~ "stream|webhook|aperture" || name =~ "stream.receive|webhook.receive")'
+    stream = '(span.tailscale2otel.receiver = "stream" || name = "stream.receive")'
+    traces.append(
+        (
+            panel(
+                "Receiver delivery & replay traces",
+                "table",
+                [
+                    tempo_t(
+                        '{resource.service.name = "tailscale2otel" && '
+                        f'({receivers} || name = "ingress.replay")}}'
+                    )
+                ],
+                transformations=[],
+                desc="Find HTTP receipt and durable replay traces. Linked receipt spans can be "
+                "opened from the replay span. Select All tailnets to include process-level deliveries. "
+                "Select a trace ID to open its waterfall.",
+                late_slot=17,
+            ),
+            24,
+            9,
+        )
+    )
     traces2 = [
         (
             panel(
@@ -568,8 +591,9 @@ def tab_health_delivery(scope):
                 [
                     tempo_t(
                         '{resource.service.name = "tailscale2otel" && '
-                        'name =~ "scrape .+|tailscale.api .+|headscale.api .+|nodemetrics.scrape|'
-                        'stream.receive|webhook.receive|release.check .+"} | rate() by (name)'
+                        '(name =~ "scrape .+|tailscale.api .+|headscale.api .+|nodemetrics.scrape|'
+                        'ingress.replay|release.check .+" || '
+                        f"{receivers} || span.agento11y.record = true)}} | rate() by (name)"
                     )
                 ],
                 unit="cps",
@@ -577,7 +601,7 @@ def tab_health_delivery(scope):
                 options=ts_opts(placement="right"),
                 desc="Bounded discovery rate for every span class emitted by the exporter: "
                 "scheduler scrapes, Tailscale and Headscale API calls, node-metrics HTTP "
-                "scrapes, stream and webhook receivers, and release checks. An absent class "
+                "scrapes, HTTP receivers, durable replay, release checks and opt-in inference. An absent class "
                 "means that path was idle, disabled, unsupported, or unsampled; it is not "
                 "fabricated as zero. " + _TRACE_DESC,
             ),
@@ -621,16 +645,20 @@ def tab_health_delivery(scope):
         ),
         (
             panel(
-                "stream.receive batch size (traces)",
+                "Stream receiver batch size (traces)",
                 "timeseries",
                 [
                     tempo_t(
-                        '{name = "stream.receive" && resource.service.name = "tailscale2otel"} '
-                        "| avg_over_time(span.tailscale.stream.flows) by (resource.service.instance.id)"
+                        '{resource.service.name = "tailscale2otel" && '
+                        + stream
+                        + "} "
+                        + "| avg_over_time(span.tailscale.stream.flows) by (resource.service.instance.id)"
                     ),
                     tempo_t(
-                        '{name = "stream.receive" && resource.service.name = "tailscale2otel"} '
-                        "| avg_over_time(span.http.request.body.size) by (resource.service.instance.id)",
+                        '{resource.service.name = "tailscale2otel" && '
+                        + stream
+                        + "} "
+                        + "| avg_over_time(span.http.request.body.size) by (resource.service.instance.id)",
                         refid="B",
                     ),
                 ],

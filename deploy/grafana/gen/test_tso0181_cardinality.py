@@ -78,7 +78,8 @@ class ConsolidatedCardinalityTest(unittest.TestCase):
             "Aperture estimated cost (USD/hour)": "tailscale_aperture_estimated_cost_total",
             "Aperture completions in Loki (this range)": "event_name=`tailscale.aperture.completed`",
         }
-        titles = {self.elements[n]["spec"]["title"] for n in _refs(self.tab)}
+        aperture = next(t for t in _collect_leaf_tabs(self.doc) if t["spec"]["title"] == "Aperture")
+        titles = {self.elements[n]["spec"]["title"] for n in _refs(aperture)}
         for title, signal in expected.items():
             self.assertIn(title, titles)
             self.assertIn(signal, self.query(title)["expr"])
@@ -86,7 +87,7 @@ class ConsolidatedCardinalityTest(unittest.TestCase):
 
     def test_reduction_and_no_orphan_or_hidden_duplicate(self):
         tabs, totals = measure(self.doc)
-        self.assertEqual(next(t for t in tabs if t[0] == "Cost & Cardinality")[1:], (24, 27))
+        self.assertEqual(next(t for t in tabs if t[0] == "Cost & Cardinality")[1:], (20, 23))
         peer = self.query("Peers by last observed protocol")
         self.assertIn("tailscale_peer_last_protocol_count_ratio", peer["expr"])
         health = self.query("Public DERP map age and refresh success")["expr"]
@@ -97,8 +98,7 @@ class ConsolidatedCardinalityTest(unittest.TestCase):
             "tailscale2otel.derp.inventory.change",
             self.query("Public DERP inventory changes")["expr"],
         )
-        # Ingestion adds three Aperture receiver panels and five queries.
-        self.assertEqual((totals["panels"], totals["queries"]), (189, 229))
+        self.assertEqual((totals["panels"], totals["queries"]), (199, 239))
         refs = _refs(self.doc["spec"]["layout"])
         self.assertEqual(set(refs), set(self.elements))
         self.assertEqual(len(refs), len(set(refs)))
@@ -114,7 +114,7 @@ class ConsolidatedCardinalityTest(unittest.TestCase):
     def test_regenerated_alert_destinations(self):
         expected = {
             "ts2o-series-budget-high": "Per-metric utilization (top-N)",
-            "ts2o-metric-cardinality-capped": "Metrics overflowing now",
+            "ts2o-metric-cardinality-capped": "Overflowing families",
             "ts2o-flow-logs-dropped": "Flow log records dropped/s",
             "ts2o-export-volume-high": "Ingest vs export cost (per minute)",
             "ts2o-nodemetrics-name-budget": "Forwarded metric-name drops/s by reason",
