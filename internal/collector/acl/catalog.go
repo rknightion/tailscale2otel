@@ -120,6 +120,14 @@ var (
 		Attributes:  []string{attrSection},
 		Group:       groupACL,
 	}
+	docAppConnectorApps = metricdoc.Metric{
+		Name:        "tailscale.app_connector.apps",
+		Unit:        semconv.UnitDimensionless,
+		Instrument:  metricdoc.Gauge,
+		Description: "Configured app connector policy entries, grouped by the number of local devices with a matching tag and a current control-plane connection. Unknown covers missing inventory, unresolved selectors and incomplete candidate status. This measures candidate coverage only.",
+		Attributes:  []string{attrOnlineCandidates},
+		Group:       groupACL,
+	}
 	docACLWildcardRules = metricdoc.Metric{
 		Name:        metricWildcardRules,
 		Unit:        semconv.UnitDimensionless,
@@ -233,6 +241,7 @@ func Catalog() []metricdoc.Metric {
 		docACLLastChanged, docACLLastAuditChange, docACLSize, docACLRules, docACLSharing,
 		docACLWildcardRules, docACLUnrestricted, docACLAutoApprovers,
 		docACLSSHWildcard, docACLPostureGated,
+		docAppConnectorApps,
 		docACLValidationOK, docACLValidationErrors, docACLValidationWarnings, docACLValidationTestFailures,
 	}
 }

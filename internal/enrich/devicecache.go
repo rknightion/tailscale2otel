@@ -153,11 +153,12 @@ type DeviceCache struct {
 	unvAddr map[netip.Addr]string // address -> claimed node ID, into unvNode
 	// unvPruned is when the unverified tier was last swept for expiry; the sweep
 	// is throttled to unverifiedPruneInterval because it runs on the ingest path.
-	unvPruned  time.Time
-	updated    time.Time
-	pollFailed bool
-	now        func() time.Time
-	addrSet    AddrSet
+	unvPruned         time.Time
+	updated           time.Time
+	pollFailed        bool
+	inventoryComplete bool
+	now               func() time.Time
+	addrSet           AddrSet
 	// staleAfter is the maximum acceptable age of the authoritative device
 	// snapshot. A zero value deliberately leaves the cache unbounded for
 	// backwards compatibility. Once stale, the entries stay available to the
@@ -243,6 +244,7 @@ func (c *DeviceCache) Replace(metas []DeviceMeta) {
 	c.unvAddr = map[netip.Addr]string{}
 	c.updated = now
 	c.pollFailed = false
+	c.inventoryComplete = len(byNode) == len(metas) && byNode[""] == nil
 	c.mu.Unlock()
 }
 
@@ -567,6 +569,25 @@ func (c *DeviceCache) Len() int {
 func (c *DeviceCache) Snapshot() []DeviceMeta {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
+	return c.snapshotLocked()
+}
+
+// FreshSnapshot returns one complete authoritative device poll within maxAge
+// and the configured cache staleness bound. A nil result means the snapshot
+// is unavailable. An empty successful poll returns a non-nil empty slice.
+// As with Snapshot, callers may read the shared Tags and Addrs slices.
+func (c *DeviceCache) FreshSnapshot(maxAge time.Duration) []DeviceMeta {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	now := c.now()
+	age := now.Sub(c.updated)
+	if !c.inventoryComplete || c.pollFailed || c.staleLocked(now) || age < 0 || age > maxAge {
+		return nil
+	}
+	return c.snapshotLocked()
+}
+
+func (c *DeviceCache) snapshotLocked() []DeviceMeta {
 	out := make([]DeviceMeta, 0, len(c.byNode))
 	for _, m := range c.byNode {
 		out = append(out, *m)

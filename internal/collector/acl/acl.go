@@ -20,6 +20,7 @@ import (
 	"github.com/rknightion/tailscale2otel/v5/internal/aclpolicy"
 	"github.com/rknightion/tailscale2otel/v5/internal/apistate"
 	"github.com/rknightion/tailscale2otel/v5/internal/collector"
+	"github.com/rknightion/tailscale2otel/v5/internal/enrich"
 	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
 	"github.com/rknightion/tailscale2otel/v5/internal/snapshot"
 	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
@@ -108,6 +109,9 @@ type Collector struct {
 	// tracker is a no-op, so the collector still works without one.
 	tracker *apistate.Tracker
 	gauges  *telemetry.GaugeSnapshotBuilder
+	// The app connector join reads only the authoritative snapshot for this tailnet.
+	connectorInventory *enrich.DeviceCache
+	connectorMaxAge    time.Duration
 
 	// snapshot is opt-in because policy bodies contain tailnet identity data.
 	snapshotEnabled   bool
@@ -190,6 +194,7 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 	raw, err := c.api.PolicyFileRaw(ctx)
 	apistate.Observe(e, c.tracker, c.Name(), opGetPolicyFile, apistate.Disposition{}, err, c.now())
 	if err != nil {
+		c.clearAppConnectors(e)
 		return err
 	}
 
@@ -224,15 +229,17 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 		_ = c.policy.SetDocument([]byte(raw.HuJSON))
 	}
 
-	// Per-section counts and risk scores both need the policy parsed. Parse
-	// once. If parsing fails (malformed document) both are skipped, but size
+	// Section counts, risk scores and connector coverage use the same parsed
+	// policy. If parsing fails these signals are skipped, but size
 	// and last_changed are still emitted above and the collect does not error.
 	top, ok := standardizeTop(raw.HuJSON)
 	if !ok {
+		c.clearAppConnectors(e)
 		return nil
 	}
 	c.emitRuleCounts(top)
 	c.emitSharing(top)
+	c.emitAppConnectors(e, top)
 	c.emitRiskScores(e, top, changed)
 	c.gauges.Flush(e)
 
