@@ -87,6 +87,7 @@ type Config struct {
 	Profiling         ProfilingConfig         `yaml:"profiling"`
 	Tracing           TracingConfig           `yaml:"tracing"`
 	Resource          ResourceConfig          `yaml:"resource"`
+	PublicDERP        PublicDERPConfig        `yaml:"public_derp"`
 	VersionChecks     VersionChecksConfig     `yaml:"version_checks"`
 	// GrafanaAnnotations configures the opt-in Grafana annotation writer — the
 	// process's only outbound WRITE. Off unless url is set.
@@ -2032,4 +2033,10 @@ func Load(path string) (*Config, error) {
 		return &cfg, err
 	}
 	return &cfg, nil
+}
+
+// PublicDERPConfig opts into a process-wide anonymous inventory download.
+type PublicDERPConfig struct {
+	DefaultMapTailnets []string `yaml:"default_map_tailnets" reload:"restart"`
+	Enabled            bool     `yaml:"enabled" reload:"restart"`
 }

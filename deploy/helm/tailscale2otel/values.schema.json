@@ -1880,6 +1880,18 @@
                 "provider": {
                     "type": "string"
                 },
+                "public_derp": {
+                    "type": "object",
+                    "properties": {
+                        "default_map_tailnets": {
+                            "type": "array"
+                        },
+                        "enabled": {
+                            "type": "boolean"
+                        }
+                    },
+                    "additionalProperties": false
+                },
                 "resource": {
                     "type": "object",
                     "properties": {

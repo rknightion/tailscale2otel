@@ -345,7 +345,7 @@ var (
 // Tailnet-lock + per-DERP-region rollup descriptors (devices extension). The
 // rollup gauges are gated by cardinality.derp_region_rollup; the tailnet-lock
 // error count is unconditional (cheap, derived from the devices fetch).
-var derpRegionAttr = []string{attrDERPRegion}
+var derpRegionAttr = []string{attrDERPRegion, semconv.AttrDERPRegionID, semconv.AttrDERPMatch}
 
 var (
 	docTailnetLockErrors = metricdoc.Metric{
