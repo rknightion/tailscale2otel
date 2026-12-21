@@ -41,16 +41,12 @@ type labelValueSet struct {
 	capped bool
 }
 
-// seriesSet holds bounded interval fingerprints and label samples. Cumulative
-// synchronous instruments also retain life fingerprints and lifeCapped across
-// reports; observable snapshots and delta instruments use only interval state.
+// Retain cumulative synchronous series and the current observable snapshot
+// across reports. Delta sets are discarded at each reporting boundary.
 type seriesSet struct {
-	fps        map[uint64]struct{}
-	capped     bool
-	labels     map[string]*labelValueSet
-	life       map[uint64]struct{}
-	lifeCapped bool
-	sync       bool
+	fps    map[uint64]struct{}
+	labels map[string]*labelValueSet
+	retain bool
 }
 
 // SeriesCount is the latest distinct-series count for one source metric.
@@ -73,7 +69,7 @@ type LabelStat struct {
 	Examples []string // sorted sample values (len == Distinct; truncated when Capped)
 }
 
-// CardinalityTracker counts the EXACT number of distinct attribute combinations
+// CardinalityTracker estimates the number of distinct attribute combinations
 // (time series) emitted per source metric. Providers select lifetime tracking
 // for cumulative synchronous instruments; constructors otherwise use interval
 // tracking. Observe runs on the emit hot path; Report emits the
@@ -83,7 +79,7 @@ type LabelStat struct {
 //
 // All methods are safe for concurrent use and are no-ops on a nil receiver.
 type CardinalityTracker struct {
-	lifetime        bool // synchronous instruments retain attribute sets under cumulative temporality
+	lifetime        bool // counters and histograms retain series if cumulative
 	mu              sync.Mutex
 	sets            map[string]*seriesSet
 	seriesCap       int           // per-source-metric distinct-series cap (pins the reported count)
@@ -137,15 +133,20 @@ func NewCardinalityTrackerWithLimits(seriesCap, labelValueCap int) *CardinalityT
 // recursion). Once a metric reaches the tracker's per-metric cap, further
 // distinct combinations are dropped (the metric is marked capped).
 func (t *CardinalityTracker) Observe(name string, attrs Attrs) {
-	t.observe(name, attrs, true)
+	if t != nil {
+		t.observe(name, attrs, t.lifetime)
+	}
 }
 
-// ObserveSnapshot records a current observable-gauge point without retaining lifetime state.
+// ObserveSnapshot records an individual observation for this reporting interval.
+// The emitter installs complete observable snapshots with replaceSnapshot.
 func (t *CardinalityTracker) ObserveSnapshot(name string, attrs Attrs) {
-	t.observe(name, attrs, false)
+	if t != nil {
+		t.observe(name, attrs, false)
+	}
 }
 
-func (t *CardinalityTracker) observe(name string, attrs Attrs, synchronous bool) {
+func (t *CardinalityTracker) observe(name string, attrs Attrs, retain bool) {
 	if t == nil || strings.HasPrefix(name, seriesSelfPrefix) {
 		return
 	}
@@ -154,47 +155,34 @@ func (t *CardinalityTracker) observe(name string, attrs Attrs, synchronous bool)
 	defer t.mu.Unlock()
 	s := t.sets[name]
 	if s == nil {
-		s = &seriesSet{fps: make(map[uint64]struct{})}
+		s = &seriesSet{fps: make(map[uint64]struct{}), retain: retain}
 		t.sets[name] = s
 	}
-
-	if synchronous {
-		s.sync = true
-		if t.lifetime {
-			if s.life == nil {
-				s.life = make(map[uint64]struct{})
-			}
-			if len(s.life) < t.seriesCap {
-				s.life[fp] = struct{}{}
-			}
-			// The SDK reserves one slot for overflow, so the cap-th distinct set
-			// already represents the overflow point rather than another ordinary series.
-			if len(s.life) >= t.seriesCap {
-				s.lifeCapped = true
-			}
-		}
-	}
-	// Label-value capture is independent of the per-metric series cap: even once a
-	// metric stops counting new series, its already-seen labels' value sets keep
-	// their samples. It is gated on labelValueCap>0 and short-circuits per key
-	// BEFORE rendering the value, so a saturated high-cardinality label costs
-	// almost nothing per point.
-	if t.labelValueCap > 0 {
-		t.observeLabels(s, attrs)
-	}
-	if len(s.fps) >= t.seriesCap {
-		s.capped = true
-		return
-	}
-	s.fps[fp] = struct{}{}
+	t.add(s, attrs, fp)
 }
 
-// observeLabels records the per-key distinct values for one data point. Called
-// under t.mu with labelValueCap>0. For each attribute key whose value set is
-// already capped it skips before rendering the value (the hot-path guard); only
-// a not-yet-capped key pays the valueString cost.
-func (t *CardinalityTracker) observeLabels(s *seriesSet, attrs Attrs) {
-	if len(attrs) == 0 {
+// replaceSnapshot publishes the same winning set as the observable callback.
+// It must run under the gauge's lock so concurrent replacements cannot overtake.
+func (t *CardinalityTracker) replaceSnapshot(name string, s *seriesSet) {
+	if t == nil || s == nil {
+		return
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if len(s.fps) == 0 {
+		delete(t.sets, name)
+	} else {
+		t.sets[name] = s
+	}
+}
+
+// add tracks distinct resolved attributes. s is private to the
+// caller while building a replacement snapshot, otherwise guarded by t.mu.
+func (t *CardinalityTracker) add(s *seriesSet, attrs Attrs, fp uint64) {
+	if len(s.fps) < t.seriesCap {
+		s.fps[fp] = struct{}{}
+	}
+	if t.labelValueCap <= 0 || len(attrs) == 0 {
 		return
 	}
 	if s.labels == nil {
@@ -223,7 +211,7 @@ func (t *CardinalityTracker) observeLabels(s *seriesSet, attrs Attrs) {
 
 // Report emits the distinct-series count and overflow state for each metric.
 // Cumulative synchronous instruments retain lifetime membership; observable
-// snapshots and delta instruments report interval membership. Label samples
+// snapshots reflect their latest replacement and delta instruments reset. Label samples
 // always reset each interval. A nil tracker is a no-op.
 func (t *CardinalityTracker) Report(e Emitter) {
 	if t == nil {
@@ -236,14 +224,16 @@ func (t *CardinalityTracker) Report(e Emitter) {
 	next := make(map[string]*seriesSet)
 	var labels []LabelStat
 	for name, s := range t.sets {
-		count, capped := len(s.fps), s.capped
-		if t.lifetime && s.sync {
-			count, capped = len(s.life), s.lifeCapped
-			next[name] = &seriesSet{fps: make(map[uint64]struct{}), life: s.life, lifeCapped: s.lifeCapped, sync: true}
-		}
-		last = append(last, SeriesCount{Metric: name, Count: count, Capped: capped})
+		// The SDK reserves the final slot for overflow. Hitting the cap
+		// already consumes it, even if no further measurements arrive.
+		count := len(s.fps)
+		last = append(last, SeriesCount{Metric: name, Count: count, Capped: count >= t.seriesCap})
 		for key, lv := range s.labels {
 			labels = append(labels, labelStat(name, key, lv))
+		}
+		if s.retain {
+			s.labels = nil
+			next[name] = s
 		}
 	}
 	// Interval observations and label samples reset; cumulative synchronous
@@ -275,16 +265,21 @@ func (t *CardinalityTracker) Report(e Emitter) {
 	// suppress series.limit and force overflowing to 0 even if the memory-guard cap was hit.
 	limited := limit > 0
 
+	// Replace the complete report so a quiet delta series or cleared
+	// snapshot cannot leave a stale overflow flag on a cumulative reader.
+	active := make([]GaugePoint, 0, len(last))
+	overflow := make([]GaugePoint, 0, len(last))
 	for _, en := range last {
-		e.Gauge(docSeriesActive.Name, docSeriesActive.Unit, docSeriesActive.Description,
-			float64(en.Count), Attrs{semconv.AttrMetricName: en.Metric})
+		attrs := Attrs{semconv.AttrMetricName: en.Metric}
+		active = append(active, GaugePoint{Value: float64(en.Count), Attrs: attrs})
 		overflowing := 0.0
 		if limited && en.Capped {
 			overflowing = 1
 		}
-		e.Gauge(docSeriesOverflowing.Name, docSeriesOverflowing.Unit, docSeriesOverflowing.Description,
-			overflowing, Attrs{semconv.AttrMetricName: en.Metric})
+		overflow = append(overflow, GaugePoint{Value: overflowing, Attrs: attrs})
 	}
+	e.GaugeSnapshot(docSeriesActive.Name, docSeriesActive.Unit, docSeriesActive.Description, active)
+	e.GaugeSnapshot(docSeriesOverflowing.Name, docSeriesOverflowing.Unit, docSeriesOverflowing.Description, overflow)
 	if limited {
 		e.Gauge(docSeriesLimit.Name, docSeriesLimit.Unit, docSeriesLimit.Description, float64(limit), nil)
 	}
@@ -409,20 +404,26 @@ func fingerprint(attrs Attrs) uint64 {
 		writeByte(0x1f)
 		switch v := attrs[k].(type) {
 		case string:
+			writeByte(1)
 			writeString(v)
 		case bool:
+			writeByte(2)
 			if v {
 				writeByte('1')
 			} else {
 				writeByte('0')
 			}
 		case int:
+			writeByte(3)
 			writeString(strconv.FormatInt(int64(v), 10))
 		case int64:
+			writeByte(3)
 			writeString(strconv.FormatInt(v, 10))
 		case float64:
+			writeByte(4)
 			writeString(strconv.FormatFloat(v, 'g', -1, 64))
 		case []string:
+			writeByte(5)
 			for i, s := range v {
 				if i > 0 {
 					writeByte(0x1f)
