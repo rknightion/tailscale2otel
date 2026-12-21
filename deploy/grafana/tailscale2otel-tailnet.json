@@ -438,7 +438,7 @@
               "name": "${ds_prometheus}"
             },
             "spec": {
-              "query": "label_values(tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}, __name__)",
+              "query": "label_values({tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", __name__=~\"tailscale_node_up_ratio|peerrelay_expected_replica\"}, __name__)",
               "refId": "has_nodemetrics"
             }
           },
@@ -16462,6 +16462,305 @@
           }
         }
       },
+      "panel-10006": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10006,
+          "title": "PeerRelay replica coverage",
+          "description": "Expected counts require fresh deployment inventory. Observed includes failed scrapes. Observed and healthy counts require a current node-metrics collector run and exclude aliases with multiple fresh health series. When empty: Publish fresh desired replica inventory for the selected scope.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(count by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group) ((max by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group, tailscale_node) ((peerrelay_expected_replica{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"} and (time() - timestamp(peerrelay_expected_replica{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"}) < 180)) == 1))), \"peerrelay_coverage\", \"Expected\", \"__name__\", \".*\") or label_replace(count by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group) ((((max by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group, tailscale_node) ((peerrelay_expected_replica{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"} and (time() - timestamp(peerrelay_expected_replica{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"}) < 180)) == 1)) and on (tailscale_tailnet, tailscale2otel_provider) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_collector=\"nodemetrics\"} < 180)) and on (tailscale_tailnet, tailscale2otel_provider, tailscale_node) ((tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"} and (time() - timestamp(tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}) < 180)) unless on (tailscale_tailnet, tailscale2otel_provider, tailscale_node) (count by (tailscale_tailnet, tailscale2otel_provider, tailscale_node) ((tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"} and (time() - timestamp(tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}) < 180))) > 1)))) or (count by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group) (((max by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group, tailscale_node) ((peerrelay_expected_replica{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"} and (time() - timestamp(peerrelay_expected_replica{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"}) < 180)) == 1)) and on (tailscale_tailnet, tailscale2otel_provider) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_collector=\"nodemetrics\"} < 180))) * 0) or (count by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group) ((max by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group, tailscale_node) ((peerrelay_expected_replica{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"} and (time() - timestamp(peerrelay_expected_replica{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"}) < 180)) == 1)) unless on (tailscale_tailnet, tailscale2otel_provider) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_collector=\"nodemetrics\"} < 180)) * 0 - 1), \"peerrelay_coverage\", \"Observed\", \"__name__\", \".*\") or label_replace(count by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group) ((((max by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group, tailscale_node) ((peerrelay_expected_replica{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"} and (time() - timestamp(peerrelay_expected_replica{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"}) < 180)) == 1)) and on (tailscale_tailnet, tailscale2otel_provider) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_collector=\"nodemetrics\"} < 180)) and on (tailscale_tailnet, tailscale2otel_provider, tailscale_node) (((tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"} and (time() - timestamp(tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}) < 180)) unless on (tailscale_tailnet, tailscale2otel_provider, tailscale_node) (count by (tailscale_tailnet, tailscale2otel_provider, tailscale_node) ((tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"} and (time() - timestamp(tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}) < 180))) > 1)) == 1))) or (count by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group) (((max by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group, tailscale_node) ((peerrelay_expected_replica{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"} and (time() - timestamp(peerrelay_expected_replica{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"}) < 180)) == 1)) and on (tailscale_tailnet, tailscale2otel_provider) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_collector=\"nodemetrics\"} < 180))) * 0) or (count by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group) ((max by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group, tailscale_node) ((peerrelay_expected_replica{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"} and (time() - timestamp(peerrelay_expected_replica{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"}) < 180)) == 1)) unless on (tailscale_tailnet, tailscale2otel_provider) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_collector=\"nodemetrics\"} < 180)) * 0 - 1), \"peerrelay_coverage\", \"Healthy\", \"__name__\", \".*\")",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "{{peerrelay_coverage}} \u00b7 {{tailscale_tailnet}} / {{tailscale2otel_provider}} / {{peerrelay_group}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "colorMode": "none",
+                "graphMode": "none",
+                "textMode": "value_and_name",
+                "justifyMode": "auto"
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "mappings": [
+                    {
+                      "type": "value",
+                      "options": {
+                        "-1": {
+                          "text": "Unknown"
+                        }
+                      }
+                    }
+                  ],
+                  "noValue": "Unknown"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-10007": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10007,
+          "title": "PeerRelay replica scrape state",
+          "description": "Missing means the expected alias has no fresh health series. Down means a fresh scrape failed. Duplicate means multiple fresh series used the same alias. Healthy describes scrape success. When empty: Check desired replica inventory and recent node-metrics collector runs.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "(((max by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group, tailscale_node) ((peerrelay_expected_replica{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"} and (time() - timestamp(peerrelay_expected_replica{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"}) < 180)) == 1)) and on (tailscale_tailnet, tailscale2otel_provider) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_collector=\"nodemetrics\"} < 180)) * on (tailscale_tailnet, tailscale2otel_provider, tailscale_node) group_left() max by (tailscale_tailnet, tailscale2otel_provider, tailscale_node) (((tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"} and (time() - timestamp(tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}) < 180)) unless on (tailscale_tailnet, tailscale2otel_provider, tailscale_node) (count by (tailscale_tailnet, tailscale2otel_provider, tailscale_node) ((tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"} and (time() - timestamp(tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}) < 180))) > 1)))) or ((((max by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group, tailscale_node) ((peerrelay_expected_replica{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"} and (time() - timestamp(peerrelay_expected_replica{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"}) < 180)) == 1)) and on (tailscale_tailnet, tailscale2otel_provider) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_collector=\"nodemetrics\"} < 180)) * 2) and on (tailscale_tailnet, tailscale2otel_provider, tailscale_node) (count by (tailscale_tailnet, tailscale2otel_provider, tailscale_node) ((tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"} and (time() - timestamp(tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}) < 180))) > 1)) or (((max by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group, tailscale_node) ((peerrelay_expected_replica{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"} and (time() - timestamp(peerrelay_expected_replica{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"}) < 180)) == 1)) and on (tailscale_tailnet, tailscale2otel_provider) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_collector=\"nodemetrics\"} < 180)) * -1)",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "{{tailscale_tailnet}} / {{tailscale2otel_provider}} / {{peerrelay_group}} / {{tailscale_node}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "colorMode": "value",
+                "graphMode": "none",
+                "textMode": "value_and_name",
+                "justifyMode": "auto"
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "mappings": [
+                    {
+                      "type": "value",
+                      "options": {
+                        "-1": {
+                          "text": "Missing",
+                          "color": "orange"
+                        },
+                        "0": {
+                          "text": "Down",
+                          "color": "red"
+                        },
+                        "1": {
+                          "text": "Healthy",
+                          "color": "green"
+                        },
+                        "2": {
+                          "text": "Duplicate",
+                          "color": "orange"
+                        }
+                      }
+                    }
+                  ],
+                  "noValue": "Unknown"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-10008": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10008,
+          "title": "PeerRelay observed forwarded bytes/s",
+          "description": "Forwarded byte rate for expected replicas with one fresh, successful scrape. A measured zero indicates idle traffic. Replicas without enough counter samples are omitted. When empty: Check replica coverage and the number of counter samples in the rate window.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "(((max by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group, tailscale_node) ((peerrelay_expected_replica{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"} and (time() - timestamp(peerrelay_expected_replica{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"}) < 180)) == 1)) and on (tailscale_tailnet, tailscale2otel_provider) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_collector=\"nodemetrics\"} < 180)) * on (tailscale_tailnet, tailscale2otel_provider, tailscale_node) group_left() sum by (tailscale_tailnet, tailscale2otel_provider, tailscale_node) (rate(tailscale_node_peer_relay_io_bytes_total{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}[$__rate_interval]) and ignoring (tailscale_peer_relay_transport_in, tailscale_peer_relay_transport_out) (((tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"} and (time() - timestamp(tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}) < 180)) unless on (tailscale_tailnet, tailscale2otel_provider, tailscale_node) (count by (tailscale_tailnet, tailscale2otel_provider, tailscale_node) ((tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"} and (time() - timestamp(tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}) < 180))) > 1)) == 1)))",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "{{tailscale_tailnet}} / {{tailscale2otel_provider}} / {{peerrelay_group}} / {{tailscale_node}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "orientation": "horizontal",
+                "displayMode": "basic",
+                "showUnfilled": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "Bps",
+                  "min": 0,
+                  "noValue": "Unknown"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-10009": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10009,
+          "title": "PeerRelay share of observed traffic",
+          "description": "Each measured replica's fraction of forwarded bytes per second in its relay group. A lone reporting replica can carry all observed traffic. Share is undefined when the group's measured total is zero.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "(((max by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group, tailscale_node) ((peerrelay_expected_replica{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"} and (time() - timestamp(peerrelay_expected_replica{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"}) < 180)) == 1)) and on (tailscale_tailnet, tailscale2otel_provider) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_collector=\"nodemetrics\"} < 180)) * on (tailscale_tailnet, tailscale2otel_provider, tailscale_node) group_left() sum by (tailscale_tailnet, tailscale2otel_provider, tailscale_node) (rate(tailscale_node_peer_relay_io_bytes_total{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}[$__rate_interval]) and ignoring (tailscale_peer_relay_transport_in, tailscale_peer_relay_transport_out) (((tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"} and (time() - timestamp(tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}) < 180)) unless on (tailscale_tailnet, tailscale2otel_provider, tailscale_node) (count by (tailscale_tailnet, tailscale2otel_provider, tailscale_node) ((tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"} and (time() - timestamp(tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}) < 180))) > 1)) == 1))) / on (tailscale_tailnet, tailscale2otel_provider, peerrelay_group) group_left() (sum by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group) ((((max by (tailscale_tailnet, tailscale2otel_provider, peerrelay_group, tailscale_node) ((peerrelay_expected_replica{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"} and (time() - timestamp(peerrelay_expected_replica{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\", peerrelay_group!=\"\"}) < 180)) == 1)) and on (tailscale_tailnet, tailscale2otel_provider) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_collector=\"nodemetrics\"} < 180)) * on (tailscale_tailnet, tailscale2otel_provider, tailscale_node) group_left() sum by (tailscale_tailnet, tailscale2otel_provider, tailscale_node) (rate(tailscale_node_peer_relay_io_bytes_total{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}[$__rate_interval]) and ignoring (tailscale_peer_relay_transport_in, tailscale_peer_relay_transport_out) (((tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"} and (time() - timestamp(tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}) < 180)) unless on (tailscale_tailnet, tailscale2otel_provider, tailscale_node) (count by (tailscale_tailnet, tailscale2otel_provider, tailscale_node) ((tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"} and (time() - timestamp(tailscale_node_up_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_tailnet!=\"\", tailscale2otel_provider!=\"\", tailscale_node!=\"\"}) < 180))) > 1)) == 1)))) > 0)",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "{{tailscale_tailnet}} / {{tailscale2otel_provider}} / {{peerrelay_group}} / {{tailscale_node}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "orientation": "horizontal",
+                "displayMode": "basic",
+                "showUnfilled": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percentunit",
+                  "min": 0,
+                  "max": 1
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
       "panel-174": {
         "kind": "Panel",
         "spec": {
@@ -21374,10 +21673,10 @@
           }
         }
       },
-      "panel-10006": {
+      "panel-10010": {
         "kind": "Panel",
         "spec": {
-          "id": 10006,
+          "id": 10010,
           "title": "Observed federated identities",
           "description": "Zero means this caller saw no federated identities. One reading per exporter stream. Caller visibility may vary. When empty: check that the keys collector successfully listed keys in the last 15 minutes. Missing, stale or denied reads are unavailable.",
           "links": [],
@@ -21441,10 +21740,10 @@
           }
         }
       },
-      "panel-10007": {
+      "panel-10011": {
         "kind": "Panel",
         "spec": {
-          "id": 10007,
+          "id": 10011,
           "title": "Observed federated identities by scope class",
           "description": "Reported grants for observed identities. Unknown means no scopes reported. One reading per exporter stream. Caller visibility may vary. When empty: check that the keys collector successfully listed keys in the last 15 minutes. Missing, stale or denied reads are unavailable.",
           "links": [],
@@ -21507,10 +21806,10 @@
           }
         }
       },
-      "panel-10008": {
+      "panel-10012": {
         "kind": "Panel",
         "spec": {
-          "id": 10008,
+          "id": 10012,
           "title": "Observed federated identity age (p50)",
           "description": "Median creation age across dated observations in the last 15 minutes. One reading per exporter stream. Caller visibility may vary. When empty: check that the keys collector successfully listed keys in the last 15 minutes. Missing, stale or denied reads are unavailable.",
           "links": [],
@@ -26650,6 +26949,233 @@
         "kind": "Panel",
         "spec": {
           "id": 297,
+          "title": "Auth key registration posture",
+          "description": "Auth keys returned, reporting a posture map and reporting at least one assignment.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "(label_replace(last_over_time(tailscale_keys_assignments_returned_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]), \"measure\", \"Returned\", \"\", \"\") or label_replace(last_over_time(tailscale_keys_assignments_reported_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]), \"measure\", \"Reported\", \"\", \"\") or label_replace(last_over_time(tailscale_keys_assignments_assigned_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]), \"measure\", \"Assigned\", \"\", \"\")) and on (tailscale_tailnet, tailscale2otel_provider, instance) (last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_api_operation=\"listTailnetKeys\", tailscale_api_state=\"supported\"}[2h]) == 1)",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "{{measure}} {{tailscale_tailnet}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true,
+                  "calcs": []
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                },
+                "annotations": {
+                  "lines": {
+                    "width": 0
+                  },
+                  "regions": {
+                    "opacity": 0
+                  }
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "noValue": "No successful Tailscale key list",
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 1,
+                    "fillOpacity": 15,
+                    "showPoints": "never",
+                    "gradientMode": "opacity",
+                    "axisPlacement": "auto"
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-298": {
+        "kind": "Panel",
+        "spec": {
+          "id": 298,
+          "title": "Auth key posture coverage",
+          "description": "Reporting is the fraction of returned auth keys with a known map. Assigned is the fraction of known maps with entries. Zero denominators leave gaps.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "(label_replace(last_over_time(tailscale_keys_assignments_reported_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]) / (last_over_time(tailscale_keys_assignments_returned_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]) > 0), \"measure\", \"Reporting\", \"\", \"\") or label_replace(last_over_time(tailscale_keys_assignments_assigned_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]) / (last_over_time(tailscale_keys_assignments_reported_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\"}[2h]) > 0), \"measure\", \"Assigned\", \"\", \"\")) and on (tailscale_tailnet, tailscale2otel_provider, instance) (last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"$tailnet\", tailscale2otel_provider=~\"$provider\", tailscale_api_operation=\"listTailnetKeys\", tailscale_api_state=\"supported\"}[2h]) == 1)",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "{{measure}} {{tailscale_tailnet}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true,
+                  "calcs": []
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                },
+                "annotations": {
+                  "lines": {
+                    "width": 0
+                  },
+                  "regions": {
+                    "opacity": 0
+                  }
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percentunit",
+                  "noValue": "No eligible auth keys",
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 1,
+                    "fillOpacity": 15,
+                    "showPoints": "never",
+                    "gradientMode": "opacity",
+                    "axisPlacement": "auto"
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-299": {
+        "kind": "Panel",
+        "spec": {
+          "id": 299,
+          "title": "Auth key posture assignment changes",
+          "description": "One event per poll with changes. Expand the record for the number of changed keys.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_loki}"
+                      },
+                      "spec": {
+                        "expr": "{service_name=\"tailscale2otel\"} | tailscale_tailnet=~\"$tailnet\" | tailscale2otel_provider=~\"$provider\" | event_name=`tailscale.keys.assignments.changed` |~ `$log_filter`",
+                        "queryType": "range",
+                        "maxLines": 200,
+                        "legendFormat": ""
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "logs",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "showTime": true,
+                "showLabels": false,
+                "wrapLogMessage": true,
+                "prettifyLogMessage": false,
+                "enableLogDetails": true,
+                "dedupStrategy": "none",
+                "sortOrder": "Descending"
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "noValue": "No assignment changes observed"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-300": {
+        "kind": "Panel",
+        "spec": {
+          "id": 300,
           "title": "Keys by type",
           "description": "API and auth keys the tailnet holds, split by key type and by auth kind (user-owned versus OAuth-minted). An aggregate, so it survives cardinality.per_entity.key being switched off.",
           "links": [],
@@ -26711,10 +27237,10 @@
           }
         }
       },
-      "panel-298": {
+      "panel-301": {
         "kind": "Panel",
         "spec": {
-          "id": 298,
+          "id": 301,
           "title": "Credential scopes (top-N)",
           "description": "Top-N keys by how many scopes they carry \u2014 the configuration view of scope sprawl. Excludes the raw key ID; whether a given breadth is too much for its purpose is a Security & Audit question.",
           "links": [],
@@ -26812,10 +27338,10 @@
           }
         }
       },
-      "panel-299": {
+      "panel-302": {
         "kind": "Panel",
         "spec": {
-          "id": 299,
+          "id": 302,
           "title": "Key scope inventory (logs)",
           "description": "Credential scope values observed in key.scopes log events over the dashboard time range. Counts observations, not keys: one key re-logged each collection tick contributes many.",
           "links": [],
@@ -26898,10 +27424,10 @@
           }
         }
       },
-      "panel-300": {
+      "panel-303": {
         "kind": "Panel",
         "spec": {
-          "id": 300,
+          "id": 303,
           "title": "Key expiry (time until)",
           "description": "Time until each API/auth key expires.",
           "links": [],
@@ -26996,10 +27522,10 @@
           }
         }
       },
-      "panel-301": {
+      "panel-304": {
         "kind": "Panel",
         "spec": {
-          "id": 301,
+          "id": 304,
           "title": "Preauthorized auth keys",
           "description": "Count of auth keys marked preauthorized (auto-approved, no manual login).",
           "links": [],
@@ -27063,10 +27589,10 @@
           }
         }
       },
-      "panel-302": {
+      "panel-305": {
         "kind": "Panel",
         "spec": {
-          "id": 302,
+          "id": 305,
           "title": "OAuth applications",
           "description": "Registered OAuth applications on the tailnet. Configuration reference: [collectors.oauth_apps](https://m7kni.io/tailscale2otel/configuration/).",
           "links": [],
@@ -27130,10 +27656,10 @@
           }
         }
       },
-      "panel-303": {
+      "panel-306": {
         "kind": "Panel",
         "spec": {
-          "id": 303,
+          "id": 306,
           "title": "OAuth apps by privilege class",
           "description": "Applications per privilege class, ranked by internal/tsscope: none < read < all_read < write < all. The gauge is zero-seeded across every class, so this counts only the class each app currently holds.",
           "links": [],
@@ -27195,10 +27721,10 @@
           }
         }
       },
-      "panel-304": {
+      "panel-307": {
         "kind": "Panel",
         "spec": {
-          "id": 304,
+          "id": 307,
           "title": "OAuth app age (p50 / p90)",
           "description": "Fleet age distribution of OAuth applications since their created timestamp. A single bounded histogram, not a per-app series \u2014 apps with no created timestamp are omitted rather than recorded as age 0.",
           "links": [],
@@ -27277,10 +27803,10 @@
           }
         }
       },
-      "panel-305": {
+      "panel-308": {
         "kind": "Panel",
         "spec": {
-          "id": 305,
+          "id": 308,
           "title": "OAuth app scope & attribute counts",
           "description": "Scope sprawl per application: granted scopes, custom node attributes it may set, and how many redirect targets it has configured. All three are counts \u2014 the exporter emits no redirect target values and no client credential, so none can be shown here.",
           "links": [],
@@ -27414,10 +27940,10 @@
           }
         }
       },
-      "panel-306": {
+      "panel-309": {
         "kind": "Panel",
         "spec": {
-          "id": 306,
+          "id": 309,
           "title": "OAuth application inventory (logs)",
           "description": "Granted scope sets observed on the oauth_app.info inventory log, over the dashboard time range. Counts observations, not applications: one app re-logged each collection tick contributes many.",
           "links": [],
@@ -27500,10 +28026,10 @@
           }
         }
       },
-      "panel-307": {
+      "panel-310": {
         "kind": "Panel",
         "spec": {
-          "id": 307,
+          "id": 310,
           "title": "Services (VIP)",
           "description": "Tailscale Services (VIP services) advertised in the tailnet.",
           "links": [],
@@ -27566,10 +28092,10 @@
           }
         }
       },
-      "panel-308": {
+      "panel-311": {
         "kind": "Panel",
         "spec": {
-          "id": 308,
+          "id": 311,
           "title": "Backing hosts by service",
           "description": "Backing-host count per Service, bucketed by approval + configured state. Gated by collect_hosts + cardinality.per_entity.service.",
           "links": [],
@@ -27666,10 +28192,10 @@
           }
         }
       },
-      "panel-309": {
+      "panel-312": {
         "kind": "Panel",
         "spec": {
-          "id": 309,
+          "id": 312,
           "title": "Service tags (rollup)",
           "description": "Number of VIP services carrying each ACL tag. The busiest tags remain distinct up to collectors.services.tag_rollup_limit; the rest fold into tailscale.tag=__other__.",
           "links": [],
@@ -27732,10 +28258,10 @@
           }
         }
       },
-      "panel-310": {
+      "panel-313": {
         "kind": "Panel",
         "spec": {
-          "id": 310,
+          "id": 313,
           "title": "VIP service host availability",
           "description": "Distinct backing nodes and the approved, ready subset online at the last poll. Zero means none eligible, one has no backup, two or more have redundancy. Gaps mean unknown inventory. Control-plane state cannot prove application reachability.",
           "links": [],
@@ -27816,10 +28342,10 @@
           }
         }
       },
-      "panel-311": {
+      "panel-314": {
         "kind": "Panel",
         "spec": {
-          "id": 311,
+          "id": 314,
           "title": "VIP service health",
           "description": "Merged view: hosts + port-rule count per VIP service. These historical buckets can overlap after changes. Use VIP service host availability for redundancy. To trace renames, select service renamed in Audit Trail and filter by service ID.",
           "links": [],
@@ -27934,10 +28460,10 @@
           }
         }
       },
-      "panel-312": {
+      "panel-315": {
         "kind": "Panel",
         "spec": {
-          "id": 312,
+          "id": 315,
           "title": "Backing host identity",
           "description": "One info point per device backing a VIP service. The stable node ID is the join key to the devices inventory; host identity fields are present only when the devices cache has refreshed that node. Hidden when host and node identity redaction is active.",
           "links": [],
@@ -28050,10 +28576,10 @@
           }
         }
       },
-      "panel-313": {
+      "panel-316": {
         "kind": "Panel",
         "spec": {
-          "id": 313,
+          "id": 316,
           "title": "VIP service topology",
           "description": "Top-$topn VIP service to backing-host relationships.",
           "links": [],
@@ -28162,10 +28688,10 @@
           }
         }
       },
-      "panel-314": {
+      "panel-317": {
         "kind": "Panel",
         "spec": {
-          "id": 314,
+          "id": 317,
           "title": "Desired-event coverage",
           "description": "1 when a category listed in collectors.webhooks.desired_events has at least one subscribed endpoint. Emitted only for recognised desired categories \u2014 a misspelled entry is counted by Unrecognized desired events instead of reading as permanently uncovered.",
           "links": [],
@@ -28288,10 +28814,10 @@
           }
         }
       },
-      "panel-315": {
+      "panel-318": {
         "kind": "Panel",
         "spec": {
-          "id": 315,
+          "id": 318,
           "title": "Unrecognized desired events",
           "description": "Entries in collectors.webhooks.desired_events that are not documented subscription categories \u2014 almost always a typo. The offending strings ride the webhook_endpoints.event_mismatch log event, never a metric label, so the count is what a panel can show.",
           "links": [],
@@ -28379,10 +28905,10 @@
           }
         }
       },
-      "panel-316": {
+      "panel-319": {
         "kind": "Panel",
         "spec": {
-          "id": 316,
+          "id": 319,
           "title": "Subscribers per event category",
           "description": "Endpoints subscribed to each documented category. The full 18-value vocabulary is zero-seeded every tick (plus `other`), so a category nobody listens for reads as an explicit 0 rather than a missing bar.",
           "links": [],
@@ -28444,10 +28970,10 @@
           }
         }
       },
-      "panel-317": {
+      "panel-320": {
         "kind": "Panel",
         "spec": {
-          "id": 317,
+          "id": 320,
           "title": "Per-endpoint subscriptions",
           "description": "How many categories each endpoint subscribes to, by endpoint id and provider. The destination address, its signing credential and its creator are never emitted, so this identifies an endpoint only by its id.",
           "links": [],
@@ -28542,10 +29068,10 @@
           }
         }
       },
-      "panel-318": {
+      "panel-321": {
         "kind": "Panel",
         "spec": {
-          "id": 318,
+          "id": 321,
           "title": "Webhook endpoint age (p50 / p90)",
           "description": "Age distribution of configured endpoints. Fleet-level with no per-endpoint attributes; an endpoint with no creation timestamp is omitted rather than recorded as age 0, and nothing is emitted when none reports one.",
           "links": [],
@@ -28646,10 +29172,10 @@
           }
         }
       },
-      "panel-319": {
+      "panel-322": {
         "kind": "Panel",
         "spec": {
-          "id": 319,
+          "id": 322,
           "title": "Desired-event mismatches (logs)",
           "description": "One WARN per desired category that is uncovered or unrecognized. The body names which of the two; the category label is bounded, reading `other` for an unrecognized entry.",
           "links": [],
@@ -28732,10 +29258,10 @@
           }
         }
       },
-      "panel-320": {
+      "panel-323": {
         "kind": "Panel",
         "spec": {
-          "id": 320,
+          "id": 323,
           "title": "GeoIP database age since build",
           "description": "How old the LOADED database's build is, per database (country / asn). This is MaxMind's build date, not when the file was fetched, which is exactly why it is the right staleness signal: an updater that has silently stopped still leaves a recent file mtime, but the build date keeps aging. Charted as age rather than the raw epoch so it matches the alert, `time() - tailscale_geoip_database_build_time_seconds > 14 * 86400` \u2014 the red band here IS that threshold. A database that is not loaded is absent, not stale.",
           "links": [],
@@ -28827,10 +29353,10 @@
           }
         }
       },
-      "panel-321": {
+      "panel-324": {
         "kind": "Panel",
         "spec": {
-          "id": 321,
+          "id": 324,
           "title": "GeoIP database downloads",
           "description": "MaxMind downloads by edition and result. A panel that is almost entirely `unmodified` is the GOOD state, not a stalled one: each check is conditional and a 304 means the local build is already current, which is what keeps a daily updater inside MaxMind's download quota. `updated` means a newer build was fetched, SHA-256 verified and installed; `failure` means neither happened and the previous database keeps serving.",
           "links": [],
@@ -28914,10 +29440,10 @@
           }
         }
       },
-      "panel-322": {
+      "panel-325": {
         "kind": "Panel",
         "spec": {
-          "id": 322,
+          "id": 325,
           "title": "GeoIP lookups by database and result",
           "description": "Enrichment lookups by database (country / asn / skipped) and result. A high `skipped` share is NORMAL on a tailnet and is not a fault: those are addresses that never reached a database at all, having been rejected as not globally routable \u2014 loopback, RFC 1918, link-local, and in particular the Tailscale CGNAT range and ULA, which are never geolocated. `hit` found a record; `miss` means the loaded database has none for that address.",
           "links": [],
@@ -29001,10 +29527,10 @@
           }
         }
       },
-      "panel-323": {
+      "panel-326": {
         "kind": "Panel",
         "spec": {
-          "id": 323,
+          "id": 326,
           "title": "GeoIP database reloads",
           "description": "Hot-swaps of a database file that changed on disk, by database and result. `success` means the new file was read and swapped in atomically. A `failure` is degraded-but-working rather than an outage: the previously loaded database keeps serving lookups, so pair it with the age panel to see whether enrichment is quietly running on a frozen copy. An unchanged file is not counted at all, so a flat zero line is the steady state.",
           "links": [],
@@ -29084,10 +29610,10 @@
           }
         }
       },
-      "panel-324": {
+      "panel-327": {
         "kind": "Panel",
         "spec": {
-          "id": 324,
+          "id": 327,
           "title": "Posture integration last-sync errors",
           "description": "1 when an MDM/EDR posture integration's last sync reported an error, per provider and integration. This is the ONLY failure signal these integrations have: `lastSync` advances on every ATTEMPT, successful or not, so the age column beside it goes stale only when syncing stops entirely and stays perfectly fresh through an integration that fails every single run. The raw error text is deliberately never emitted as a label, so read the provider's own console for what actually broke. Age is repeated here from the Security & Audit staleness view so both halves of the pair are on one row.",
           "links": [],
@@ -29255,10 +29781,10 @@
           }
         }
       },
-      "panel-325": {
+      "panel-328": {
         "kind": "Panel",
         "spec": {
-          "id": 325,
+          "id": 328,
           "title": "Webhook configuration snapshots",
           "description": "Opt-in webhook endpoint inventory snapshots. Group chunks by the shared tailscale_snapshot_emission_id, require one matching tailscale_snapshot_revision, then sort tailscale_snapshot_seq before reassembly; do not join separate heartbeat emissions even when their revision is unchanged. Endpoint URLs, secrets, and creator login names are never included. Enable with collectors.webhooks.snapshot_enabled.",
           "links": [],
@@ -29314,10 +29840,10 @@
           }
         }
       },
-      "panel-326": {
+      "panel-329": {
         "kind": "Panel",
         "spec": {
-          "id": 326,
+          "id": 329,
           "title": "Posture-integration configuration snapshots",
           "description": "Opt-in device-posture integration inventory snapshots. Group chunks by the shared tailscale_snapshot_emission_id, require one matching tailscale_snapshot_revision, then sort tailscale_snapshot_seq before reassembly; do not join separate heartbeat emissions even when their revision is unchanged. Provider credentials and raw sync-error text are never included. Enable with collectors.posture_integrations.snapshot_enabled.",
           "links": [],
@@ -29373,10 +29899,10 @@
           }
         }
       },
-      "panel-327": {
+      "panel-330": {
         "kind": "Panel",
         "spec": {
-          "id": 327,
+          "id": 330,
           "title": "Connectors",
           "description": "Configured Border0 PAM connectors.",
           "links": [],
@@ -29439,10 +29965,10 @@
           }
         }
       },
-      "panel-328": {
+      "panel-331": {
         "kind": "Panel",
         "spec": {
-          "id": 328,
+          "id": 331,
           "title": "Services by type",
           "description": "Border0 PAM services grouped by socket type. This does not restate Tailscale Service VIP or port inventory.",
           "links": [],
@@ -29504,10 +30030,10 @@
           }
         }
       },
-      "panel-329": {
+      "panel-332": {
         "kind": "Panel",
         "spec": {
-          "id": 329,
+          "id": 332,
           "title": "Policies",
           "description": "Configured Border0 PAM policies.",
           "links": [],
@@ -29570,10 +30096,10 @@
           }
         }
       },
-      "panel-330": {
+      "panel-333": {
         "kind": "Panel",
         "spec": {
-          "id": 330,
+          "id": 333,
           "title": "Identities by kind and role",
           "description": "PAM identities split by kind and role. The role split keeps tag-mirrored client accounts distinct from real service accounts.",
           "links": [],
@@ -29635,10 +30161,10 @@
           }
         }
       },
-      "panel-331": {
+      "panel-334": {
         "kind": "Panel",
         "spec": {
-          "id": 331,
+          "id": 334,
           "title": "Connector health",
           "description": "Border0 connector connectivity, freshness and attached-object counts. Connector names are operator supplied and bounded by the per-tailnet metric limit.",
           "links": [],
@@ -29832,10 +30358,10 @@
           }
         }
       },
-      "panel-332": {
+      "panel-335": {
         "kind": "Panel",
         "spec": {
-          "id": 332,
+          "id": 335,
           "title": "Connector builds",
           "description": "Connector version and build metadata.",
           "links": [],
@@ -29917,10 +30443,10 @@
           }
         }
       },
-      "panel-333": {
+      "panel-336": {
         "kind": "Panel",
         "spec": {
-          "id": 333,
+          "id": 336,
           "title": "Service health",
           "description": "Border0 service liveness. This is PAM-specific state, not duplicated Tailscale Service inventory.",
           "links": [],
@@ -30000,10 +30526,10 @@
           }
         }
       },
-      "panel-334": {
+      "panel-337": {
         "kind": "Panel",
         "spec": {
-          "id": 334,
+          "id": 337,
           "title": "Service settings",
           "description": "One 0/1 series per stable PAM service setting.",
           "links": [],
@@ -30085,10 +30611,10 @@
           }
         }
       },
-      "panel-335": {
+      "panel-338": {
         "kind": "Panel",
         "spec": {
-          "id": 335,
+          "id": 338,
           "title": "Policy settings",
           "description": "One 0/1 series per stable PAM policy setting.",
           "links": [],
@@ -30170,10 +30696,10 @@
           }
         }
       },
-      "panel-336": {
+      "panel-339": {
         "kind": "Panel",
         "spec": {
-          "id": 336,
+          "id": 339,
           "title": "Organization settings",
           "description": "Boolean Border0 organization configuration.",
           "links": [],
@@ -30251,10 +30777,10 @@
           }
         }
       },
-      "panel-337": {
+      "panel-340": {
         "kind": "Panel",
         "spec": {
-          "id": 337,
+          "id": 340,
           "title": "Plan",
           "description": "Current bounded Border0 plan slug.",
           "links": [],
@@ -30332,10 +30858,10 @@
           }
         }
       },
-      "panel-338": {
+      "panel-341": {
         "kind": "Panel",
         "spec": {
-          "id": 338,
+          "id": 341,
           "title": "Subscription limits",
           "description": "Configured subscription ceilings by stable limit name.",
           "links": [],
@@ -30397,10 +30923,10 @@
           }
         }
       },
-      "panel-339": {
+      "panel-342": {
         "kind": "Panel",
         "spec": {
-          "id": 339,
+          "id": 342,
           "title": "Authorized sessions",
           "description": "Sessions that reached the connector and were authorized. This is not an access-attempt or connection-health signal.",
           "links": [],
@@ -30483,10 +31009,10 @@
           }
         }
       },
-      "panel-340": {
+      "panel-343": {
         "kind": "Panel",
         "spec": {
-          "id": 340,
+          "id": 343,
           "title": "Active sessions",
           "description": "Active PAM sessions visible in the bounded newest-first polling prefix, derived from an absent end time. The API offers no active-session filter.",
           "links": [],
@@ -30548,10 +31074,10 @@
           }
         }
       },
-      "panel-341": {
+      "panel-344": {
         "kind": "Panel",
         "spec": {
-          "id": 341,
+          "id": 344,
           "title": "Killed sessions",
           "description": "Sessions marked killed by Border0.",
           "links": [],
@@ -30630,10 +31156,10 @@
           }
         }
       },
-      "panel-342": {
+      "panel-345": {
         "kind": "Panel",
         "spec": {
-          "id": 342,
+          "id": 345,
           "title": "Session duration (p50 / p90 / p99)",
           "description": "Duration of completed PAM sessions by session type.",
           "links": [],
@@ -30712,10 +31238,10 @@
           }
         }
       },
-      "panel-343": {
+      "panel-346": {
         "kind": "Panel",
         "spec": {
-          "id": 343,
+          "id": 346,
           "title": "Session events",
           "description": "Bounded PAM session-event types and statuses. Command text and other event metadata never become metric labels.",
           "links": [],
@@ -30798,10 +31324,10 @@
           }
         }
       },
-      "panel-344": {
+      "panel-347": {
         "kind": "Panel",
         "spec": {
-          "id": 344,
+          "id": 347,
           "title": "PAM configuration snapshots",
           "description": "Opt-in PAM inventory and configuration-shape snapshots. Group chunks by tailscale_snapshot_emission_id, require one matching tailscale_snapshot_revision, then sort tailscale_snapshot_seq before reassembly. Authentication objects, credentials and identity details are removed before serialization. Enable with collectors.pam.snapshot_enabled.",
           "links": [],
@@ -30857,10 +31383,10 @@
           }
         }
       },
-      "panel-345": {
+      "panel-348": {
         "kind": "Panel",
         "spec": {
-          "id": 345,
+          "id": 348,
           "title": "PAM authorized session records",
           "description": "Opt-in records for newly observed PAM sessions. Authorization result does not prove connection health; grant-layer denials produce no record. Enable collectors.pam.session_log_enabled. Identity, address, device-name and command fields follow pii_filter: false removes that category.",
           "links": [],
@@ -35701,6 +36227,72 @@
                               {
                                 "kind": "RowsLayoutRow",
                                 "spec": {
+                                  "title": "PeerRelay replica coverage and traffic",
+                                  "collapse": true,
+                                  "layout": {
+                                    "kind": "GridLayout",
+                                    "spec": {
+                                      "items": [
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 0,
+                                            "y": 0,
+                                            "width": 12,
+                                            "height": 5,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-10006"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 12,
+                                            "y": 0,
+                                            "width": 12,
+                                            "height": 5,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-10007"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 0,
+                                            "y": 5,
+                                            "width": 12,
+                                            "height": 6,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-10008"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 12,
+                                            "y": 5,
+                                            "width": 12,
+                                            "height": 6,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-10009"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "RowsLayoutRow",
+                                "spec": {
                                   "title": "DERP regions (tailnet rollup)",
                                   "collapse": false,
                                   "layout": {
@@ -37577,7 +38169,7 @@
                                           "spec": {
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-10006"
+                                              "name": "panel-10010"
                                             }
                                           }
                                         },
@@ -37586,7 +38178,7 @@
                                           "spec": {
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-10007"
+                                              "name": "panel-10011"
                                             }
                                           }
                                         },
@@ -37595,7 +38187,7 @@
                                           "spec": {
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-10008"
+                                              "name": "panel-10012"
                                             }
                                           }
                                         }
@@ -39781,7 +40373,7 @@
                                           "spec": {
                                             "x": 0,
                                             "y": 0,
-                                            "width": 24,
+                                            "width": 12,
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
@@ -39792,9 +40384,9 @@
                                         {
                                           "kind": "GridLayoutItem",
                                           "spec": {
-                                            "x": 0,
-                                            "y": 7,
-                                            "width": 24,
+                                            "x": 12,
+                                            "y": 0,
+                                            "width": 12,
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
@@ -39806,12 +40398,51 @@
                                           "kind": "GridLayoutItem",
                                           "spec": {
                                             "x": 0,
-                                            "y": 14,
+                                            "y": 7,
+                                            "width": 24,
+                                            "height": 6,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-299"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 0,
+                                            "y": 13,
                                             "width": 24,
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-299"
+                                              "name": "panel-300"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 0,
+                                            "y": 20,
+                                            "width": 24,
+                                            "height": 7,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-301"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 0,
+                                            "y": 27,
+                                            "width": 24,
+                                            "height": 7,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-302"
                                             }
                                           }
                                         }
@@ -39838,7 +40469,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-300"
+                                              "name": "panel-303"
                                             }
                                           }
                                         },
@@ -39851,7 +40482,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-301"
+                                              "name": "panel-304"
                                             }
                                           }
                                         }
@@ -39895,7 +40526,7 @@
                                             "height": 6,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-302"
+                                              "name": "panel-305"
                                             }
                                           }
                                         },
@@ -39908,7 +40539,7 @@
                                             "height": 6,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-303"
+                                              "name": "panel-306"
                                             }
                                           }
                                         },
@@ -39921,7 +40552,7 @@
                                             "height": 6,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-304"
+                                              "name": "panel-307"
                                             }
                                           }
                                         },
@@ -39934,7 +40565,7 @@
                                             "height": 6,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-305"
+                                              "name": "panel-308"
                                             }
                                           }
                                         },
@@ -39947,7 +40578,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-306"
+                                              "name": "panel-309"
                                             }
                                           }
                                         }
@@ -40085,7 +40716,7 @@
                                             "height": 6,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-307"
+                                              "name": "panel-310"
                                             }
                                           }
                                         },
@@ -40098,7 +40729,7 @@
                                             "height": 6,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-308"
+                                              "name": "panel-311"
                                             }
                                           }
                                         },
@@ -40111,7 +40742,7 @@
                                             "height": 6,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-309"
+                                              "name": "panel-312"
                                             }
                                           }
                                         }
@@ -40155,7 +40786,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-310"
+                                              "name": "panel-313"
                                             }
                                           }
                                         },
@@ -40168,7 +40799,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-311"
+                                              "name": "panel-314"
                                             }
                                           }
                                         }
@@ -40212,7 +40843,7 @@
                                             "height": 8,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-312"
+                                              "name": "panel-315"
                                             }
                                           }
                                         }
@@ -40264,7 +40895,7 @@
                                             "height": 10,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-313"
+                                              "name": "panel-316"
                                             }
                                           }
                                         }
@@ -40308,7 +40939,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-314"
+                                              "name": "panel-317"
                                             }
                                           }
                                         },
@@ -40321,7 +40952,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-315"
+                                              "name": "panel-318"
                                             }
                                           }
                                         },
@@ -40334,7 +40965,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-316"
+                                              "name": "panel-319"
                                             }
                                           }
                                         },
@@ -40347,7 +40978,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-317"
+                                              "name": "panel-320"
                                             }
                                           }
                                         },
@@ -40360,7 +40991,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-318"
+                                              "name": "panel-321"
                                             }
                                           }
                                         },
@@ -40373,7 +41004,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-319"
+                                              "name": "panel-322"
                                             }
                                           }
                                         }
@@ -40396,34 +41027,34 @@
                                           "spec": {
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-320"
-                                            }
-                                          }
-                                        },
-                                        {
-                                          "kind": "AutoGridLayoutItem",
-                                          "spec": {
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-321"
-                                            }
-                                          }
-                                        },
-                                        {
-                                          "kind": "AutoGridLayoutItem",
-                                          "spec": {
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-322"
-                                            }
-                                          }
-                                        },
-                                        {
-                                          "kind": "AutoGridLayoutItem",
-                                          "spec": {
-                                            "element": {
-                                              "kind": "ElementReference",
                                               "name": "panel-323"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "AutoGridLayoutItem",
+                                          "spec": {
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-324"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "AutoGridLayoutItem",
+                                          "spec": {
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-325"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "AutoGridLayoutItem",
+                                          "spec": {
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-326"
                                             }
                                           }
                                         }
@@ -40454,7 +41085,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-324"
+                                              "name": "panel-327"
                                             }
                                           }
                                         }
@@ -40481,7 +41112,7 @@
                                             "height": 10,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-325"
+                                              "name": "panel-328"
                                             }
                                           }
                                         },
@@ -40494,7 +41125,7 @@
                                             "height": 10,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-326"
+                                              "name": "panel-329"
                                             }
                                           }
                                         }
@@ -40632,7 +41263,7 @@
                                             "height": 5,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-327"
+                                              "name": "panel-330"
                                             }
                                           }
                                         },
@@ -40645,7 +41276,7 @@
                                             "height": 5,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-328"
+                                              "name": "panel-331"
                                             }
                                           }
                                         },
@@ -40658,7 +41289,7 @@
                                             "height": 5,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-329"
+                                              "name": "panel-332"
                                             }
                                           }
                                         },
@@ -40671,7 +41302,7 @@
                                             "height": 5,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-330"
+                                              "name": "panel-333"
                                             }
                                           }
                                         }
@@ -40695,59 +41326,6 @@
                                             "x": 0,
                                             "y": 0,
                                             "width": 16,
-                                            "height": 7,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-331"
-                                            }
-                                          }
-                                        },
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 16,
-                                            "y": 0,
-                                            "width": 8,
-                                            "height": 7,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-332"
-                                            }
-                                          }
-                                        }
-                                      ]
-                                    }
-                                  }
-                                }
-                              },
-                              {
-                                "kind": "RowsLayoutRow",
-                                "spec": {
-                                  "title": "Configuration shape",
-                                  "collapse": false,
-                                  "layout": {
-                                    "kind": "GridLayout",
-                                    "spec": {
-                                      "items": [
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 0,
-                                            "y": 0,
-                                            "width": 8,
-                                            "height": 7,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-333"
-                                            }
-                                          }
-                                        },
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 8,
-                                            "y": 0,
-                                            "width": 8,
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
@@ -40776,6 +41354,59 @@
                               {
                                 "kind": "RowsLayoutRow",
                                 "spec": {
+                                  "title": "Configuration shape",
+                                  "collapse": false,
+                                  "layout": {
+                                    "kind": "GridLayout",
+                                    "spec": {
+                                      "items": [
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 0,
+                                            "y": 0,
+                                            "width": 8,
+                                            "height": 7,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-336"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 8,
+                                            "y": 0,
+                                            "width": 8,
+                                            "height": 7,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-337"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 16,
+                                            "y": 0,
+                                            "width": 8,
+                                            "height": 7,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-338"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "RowsLayoutRow",
+                                "spec": {
                                   "title": "Organization and limits",
                                   "collapse": false,
                                   "layout": {
@@ -40791,7 +41422,7 @@
                                             "height": 6,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-336"
+                                              "name": "panel-339"
                                             }
                                           }
                                         },
@@ -40804,7 +41435,7 @@
                                             "height": 6,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-337"
+                                              "name": "panel-340"
                                             }
                                           }
                                         },
@@ -40817,7 +41448,7 @@
                                             "height": 6,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-338"
+                                              "name": "panel-341"
                                             }
                                           }
                                         }
@@ -40844,7 +41475,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-339"
+                                              "name": "panel-342"
                                             }
                                           }
                                         },
@@ -40857,7 +41488,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-340"
+                                              "name": "panel-343"
                                             }
                                           }
                                         },
@@ -40870,7 +41501,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-341"
+                                              "name": "panel-344"
                                             }
                                           }
                                         },
@@ -40883,7 +41514,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-342"
+                                              "name": "panel-345"
                                             }
                                           }
                                         },
@@ -40896,7 +41527,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-343"
+                                              "name": "panel-346"
                                             }
                                           }
                                         }
@@ -40923,7 +41554,7 @@
                                             "height": 10,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-345"
+                                              "name": "panel-348"
                                             }
                                           }
                                         }
@@ -40950,7 +41581,7 @@
                                             "height": 10,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-344"
+                                              "name": "panel-347"
                                             }
                                           }
                                         }

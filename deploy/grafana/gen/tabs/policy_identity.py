@@ -36,6 +36,7 @@ from builder import (
     barchart_opts,
     bargauge_opts,
     joined,
+    logs_opts,
     loki_t,
     lot,
     merge,
@@ -272,7 +273,81 @@ def tab_policy_identity(scope):
 
     # Merged row (#526 decision 7): the aggregate key inventory, the per-key scope
     # top-N, and the scope values observed on the key.scopes log event.
+    available = lot(
+        sel(
+            "tailscale2otel_api_availability_ratio",
+            'tailscale_api_operation="listTailnetKeys", tailscale_api_state="supported"',
+        ),
+        WIN_SLOW,
+    )
+    returned, reported, assigned = [
+        lot(sel(f"tailscale_keys_assignments_{kind}_ratio"), WIN_SLOW)
+        for kind in ("returned", "reported", "assigned")
+    ]
+
+    def assignment_query(measures):
+        # Label before union so a tailnet keeps every measure. Gate the whole
+        # result on the latest list outcome, once per panel.
+        series = " or ".join(
+            f'label_replace({expr}, "measure", "{name}", "", "")' for name, expr in measures.items()
+        )
+        return prom_t(
+            f"({series}) and on (tailscale_tailnet, tailscale2otel_provider, instance) ({available} == 1)",
+            legend="{{measure}} {{tailscale_tailnet}}",
+        )
+
     keys = [
+        (
+            panel(
+                "Auth key registration posture",
+                "timeseries",
+                [
+                    assignment_query(
+                        {"Returned": returned, "Reported": reported, "Assigned": assigned}
+                    )
+                ],
+                custom=ts_custom(),
+                options=ts_opts(),
+                unit="short",
+                novalue="No successful Tailscale key list",
+                desc="Auth keys returned, reporting a posture map and reporting at least one assignment.",
+            ),
+            12,
+            7,
+        ),
+        (
+            panel(
+                "Auth key posture coverage",
+                "timeseries",
+                [
+                    assignment_query(
+                        {
+                            "Reporting": f"{reported} / ({returned} > 0)",
+                            "Assigned": f"{assigned} / ({reported} > 0)",
+                        }
+                    )
+                ],
+                custom=ts_custom(),
+                options=ts_opts(),
+                unit="percentunit",
+                novalue="No eligible auth keys",
+                desc="Reporting is the fraction of returned auth keys with a known map. Assigned is the fraction of known maps with entries. Zero denominators leave gaps.",
+            ),
+            12,
+            7,
+        ),
+        (
+            panel(
+                "Auth key posture assignment changes",
+                "logs",
+                [loki_t(f"{LOKI_TN} | event_name=`tailscale.keys.assignments.changed`")],
+                options=logs_opts(),
+                desc="One event per poll with changes. Expand the record for the number of changed keys.",
+                novalue="No assignment changes observed",
+            ),
+            24,
+            6,
+        ),
         # Task 1.6 Step 2 — Keys by type (aggregate to type+auth_kind)
         (
             panel(

@@ -204,7 +204,8 @@ var nonIdentifier = map[string]bool{
 	// The ACL collector emits only external_grants, peers_added and peers_removed.
 	"tailscale.acl.sharing_kind": true,
 	"tailscale.key.type":         true, "tailscale.key.auth_kind": true, "tailscale.key.revoked": true,
-	"tailscale.key.invalid": true, "tailscale.key.expires_in_seconds": true,
+	"tailscale.keys.assignments.changed_count": true,
+	"tailscale.key.invalid":                    true, "tailscale.key.expires_in_seconds": true,
 	"tailscale.user.role": true, "tailscale.user.status": true, "tailscale.user.type": true,
 	"tailscale.user_invite.role": true, "tailscale.user_invite.accepted": true,
 	"tailscale.user_invite.id": true, "tailscale.lifecycle.transition": true,
