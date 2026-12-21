@@ -132,6 +132,23 @@ def is_boolean_selection(expr):
     return "== 1" in expr or "== 0" in expr
 
 
+def _series_expressions(legend, expr):
+    """Unpack builder.named_series before matching overrides or exempting expressions."""
+    if "{{dashboard_series}}" not in legend:
+        yield legend, expr
+        return
+    # Split only at the generated union boundary. A branch can have its own
+    # 'or' fallback. Require every branch to have the expected constant label.
+    for branch in re.split(r" or (?=label_replace\()", expr):
+        match = re.fullmatch(
+            r'label_replace\((.+), "dashboard_series", "([^"]+)", "", ""\)', branch
+        )
+        if not match:
+            raise AssertionError(f"Cannot resolve dashboard_series in {branch!r}")
+        value, name = match.groups()
+        yield legend.replace("{{dashboard_series}}", name), value
+
+
 def series_specs(doc):
     """Yield (panel_title, viz_group, legend, expr, effective_unit, defaults) for every
     PanelQuery of every panel, where effective_unit accounts for a per-series unit
@@ -177,8 +194,9 @@ def series_specs(doc):
             qs = q["spec"]["query"]["spec"]
             expr = qs.get("expr") or qs.get("query") or ""
             legend = qs.get("legendFormat", "") or ""
-            unit = _unit_for(legend, by_name_unit, by_regexp_unit, base_unit)
-            yield spec["title"], viz["group"], legend, expr, unit, defaults
+            for name, value in _series_expressions(legend, expr):
+                unit = _unit_for(name, by_name_unit, by_regexp_unit, base_unit)
+                yield spec["title"], viz["group"], name, value, unit, defaults
 
 
 # Panel viz types where the number itself (not just its color) is the primary read — tables
@@ -346,7 +364,7 @@ class NegativeTestFiresTest(unittest.TestCase):
     """Proves each gate can actually fail, using synthetic documents shaped exactly like the
     real one, independent of whatever state tabs/*.py is in right now."""
 
-    def _doc(self, title, viz_group, unit, expr, overrides=None, mappings=None):
+    def _doc(self, title, viz_group, unit, expr, overrides=None, mappings=None, legend="x"):
         return {
             "spec": {
                 "elements": {
@@ -368,7 +386,7 @@ class NegativeTestFiresTest(unittest.TestCase):
                                         {
                                             "spec": {
                                                 "query": {
-                                                    "spec": {"expr": expr, "legendFormat": "x"}
+                                                    "spec": {"expr": expr, "legendFormat": legend}
                                                 }
                                             }
                                         }
@@ -478,6 +496,45 @@ class NegativeTestFiresTest(unittest.TestCase):
             ],
         )
         self.assertEqual(find_family_violations(doc), [])
+
+    def test_named_series_checks_each_legend_and_expression_independently(self):
+        # The count and slash in the first branch must not exempt its siblings.
+        doc = self._doc(
+            "Grouped",
+            "timeseries",
+            "short",
+            'label_replace(count(tailscale_fake_seconds) or vector(0), "dashboard_series", "hits/s", "", "") or '
+            'label_replace(max(tailscale_size_bytes), "dashboard_series", "input", "", "") or '
+            'label_replace(max(tailscale_age_seconds), "dashboard_series", "p95 list", "", "") or '
+            'label_replace(max(tailscale_lag_seconds), "dashboard_series", "lag", "", "")',
+            legend="{{dashboard_series}}",
+            overrides=[
+                {
+                    "matcher": {"id": "byName", "options": "input"},
+                    "properties": [{"id": "unit", "value": "bytes"}],
+                },
+                {
+                    "matcher": {"id": "byRegexp", "options": "p(50|95|99) .+"},
+                    "properties": [{"id": "unit", "value": "s"}],
+                },
+            ],
+        )
+        self.assertEqual(
+            find_family_violations(doc),
+            [("Grouped", "lag", "tailscale_lag_seconds", "short", "seconds")],
+        )
+
+    def test_unrecognised_named_series_branch_fails_the_scan(self):
+        doc = self._doc(
+            "Malformed",
+            "stat",
+            "s",
+            'label_replace(max(tailscale_age_seconds), "dashboard_series", "age", "", "") or '
+            'label_replace(max(tailscale_size_bytes), "other", "size", "", "")',
+            legend="{{dashboard_series}}",
+        )
+        with self.assertRaisesRegex(AssertionError, "dashboard_series"):
+            find_family_violations(doc)
 
     def test_days_family_gate_fires_on_a_raw_day_value_rendered_short(self):
         doc = self._doc(
