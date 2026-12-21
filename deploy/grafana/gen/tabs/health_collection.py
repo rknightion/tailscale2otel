@@ -76,6 +76,7 @@ def tab_health_collection(scope):
     # has_nodemetrics: consumed only by the "Scraper health" row below, within this one tab
     # of this one dashboard (tabs/nodemetrics.py's own declaration never runs during the
     # HEALTH build) — so it is tab-scoped here rather than DASHBOARD-scoped.
+    sentinel("has_peerstatus", "tailscale_peer_last_protocol_count_ratio", scope)
     sentinel("has_nodemetrics", "tailscale_node_up_ratio", scope)
     # Declared here rather than merely referenced. Before #526 tabs/diagnostics.py
     # declared these at DASHBOARD scope and every health tab rode on that; that module
@@ -1034,6 +1035,32 @@ def tab_health_collection(scope):
         ),
     ]
 
+    peer_status = [
+        (
+            panel(
+                "Peers by last observed protocol",
+                "timeseries",
+                [
+                    prom_t(
+                        "tailscale_peer_last_protocol_count_ratio "
+                        'and on (job, instance) (tailscale2otel_scrape_success_ratio{tailscale_collector="peerstatus"} == 1) '
+                        'and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_collector="peerstatus"} < 120)',
+                        legend="{{job}} / {{instance}} / {{tailscale_peer_protocol_class}}",
+                    )
+                ],
+                unit="short",
+                custom=ts_custom(),
+                options=ts_opts(),
+                late=True,
+                novalue="No successful local peer status scrape in the last two minutes",
+                desc="Each observer counts visible peers, including offline peers. Unknown includes "
+                "peers without session history. The same peer can appear on several observers.",
+            ),
+            24,
+            7,
+        ),
+    ]
+
     return [
         row("Scraper health", scraper_health, present="has_nodemetrics"),
         row("Scrape performance by collector", scrape_perf),
@@ -1047,4 +1074,5 @@ def tab_health_collection(scope):
         row("Enrichment cache", enrich),
         row("rDNS resolver", rdns, present="has_rdns"),
         row("Per-tailnet API errors", pertailnet, present="has_multitailnet"),
+        row("Local peer status", peer_status, present="has_peerstatus"),
     ]

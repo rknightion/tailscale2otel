@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"log/slog"
 	"maps"
@@ -16,8 +15,6 @@ import (
 	"time"
 
 	"github.com/rknightion/tailscale2otel/v5/internal/collector"
-	"github.com/rknightion/tailscale2otel/v5/internal/jsonbudget"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
 	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
 )
 
@@ -25,71 +22,6 @@ const (
 	countMetric   = "tailscale.peer.last_protocol.count"
 	protocolClass = "tailscale.peer.protocol_class"
 )
-
-// statusReplay uses the same SnapshotCollector boundary as live pollers.
-// Its client is always backed by an in-memory transport.
-type statusReplay struct {
-	client *http.Client
-}
-
-func (*statusReplay) Name() string                   { return "peerstatus" }
-func (*statusReplay) DefaultInterval() time.Duration { return time.Minute }
-
-func (c *statusReplay) Collect(ctx context.Context, emitter telemetry.Emitter) error {
-	points, err := c.read(ctx)
-	// A failed read clears the prior points. An empty but successful peer map
-	// instead produces three zero counts. The scheduler records scrape health.
-	emitter.GaugeSnapshot(countMetric, "1", "Peers by last observed protocol on this observer", points)
-	return err
-}
-
-func (c *statusReplay) read(ctx context.Context) ([]telemetry.GaugePoint, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://local-tailscaled.sock/localapi/v0/status", nil)
-	if err != nil {
-		return nil, err
-	}
-	resp, err := c.client.Do(req)
-	if err != nil {
-		return nil, errors.New("local status request failed")
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("local status returned HTTP %d", resp.StatusCode)
-	}
-
-	// Decode only the fields needed for aggregation. The map keys identify rows
-	// in this response and are discarded with the snapshot.
-	var status struct {
-		BackendState string
-		Peer         map[string]struct{ LastProtocol string }
-	}
-	if err := jsonbudget.Decode(resp.Body, jsonbudget.Of("peerstatus replay", 1<<20, ""), &status); err != nil {
-		return nil, errors.New("local status response could not be decoded")
-	}
-	if status.BackendState != "Running" {
-		return nil, errors.New("local status backend is not running")
-	}
-
-	counts := map[string]float64{"hybrid": 0, "wireguard_v1": 0, "unknown": 0}
-	for _, peer := range status.Peer {
-		switch peer.LastProtocol {
-		case "wg-v1-ts-pqh-v1":
-			counts["hybrid"]++
-		case "wg-v1":
-			counts["wireguard_v1"]++
-		default:
-			counts["unknown"]++
-		}
-	}
-	points := make([]telemetry.GaugePoint, 0, len(counts))
-	for class, count := range counts {
-		points = append(points, telemetry.GaugePoint{
-			Value: count,
-			Attrs: telemetry.Attrs{protocolClass: class},
-		})
-	}
-	return points, nil
-}
 
 type roundTripFunc func(*http.Request) (*http.Response, error)
 
@@ -153,6 +85,10 @@ func TestPeerStatusReplay(t *testing.T) {
 			body: `{"BackendState":"Running","Peer":{"fixture-a":{"LastProtocol":"wg-v1"}}`,
 		},
 		{
+			name: "over budget", code: http.StatusOK,
+			body: strings.Repeat(" ", 8<<20) + `{"BackendState":"Running","Peer":{}}`,
+		},
+		{
 			name: "previous release", code: http.StatusOK,
 			body: `{"Version":"1.106.4","BackendState":"Running","Peer":{
 				"fixture-a":{"Protocol":"wg-v1","Active":true},
@@ -193,7 +129,7 @@ func TestPeerStatusReplay(t *testing.T) {
 		rec := telemetrytest.New()
 		registry := collector.NewRegistry()
 		const interval = time.Minute
-		registry.Register(&statusReplay{client}, interval)
+		registry.Register(&Collector{client}, interval)
 		scheduler := collector.NewScheduler(rec.Emitter(), collector.NewMemoryStore(),
 			collector.WithLogger(slog.New(slog.NewTextHandler(&diagnostics, nil))),
 			collector.WithStaggerWindow(0))

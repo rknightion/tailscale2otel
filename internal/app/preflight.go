@@ -119,6 +119,9 @@ func (a *App) RunOnce(ctx context.Context) []CollectorRunResult {
 		return []CollectorRunResult{classifyResult("", "checkpoint", 0, err)}
 	}
 	var results []CollectorRunResult
+	for _, e := range a.processCollectors(0).Entries() {
+		results = append(results, runOnceEntry(ctx, "", e, a.procEmitter))
+	}
 	for _, rt := range a.runtimes {
 		tailnet := a.runtimeConfiguredName(rt)
 		for _, e := range rt.registry.Entries() {

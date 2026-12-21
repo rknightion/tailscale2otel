@@ -70,6 +70,8 @@ PROCESS_OWNED_CHECKPOINT_STATS = {
 
 
 def expected_process_owned(metric):
+    if metric == "tailscale_peer_last_protocol_count_ratio":
+        return True
     return metric in PROCESS_OWNED_CHECKPOINT_STATS or metric.startswith(PROCESS_OWNED_FAMILIES)
 
 
@@ -200,7 +202,19 @@ def violations(doc):
                         metric = match.group("metric")
                         attrs = LABELS.get(metric, set())
                         expected = {}
-                        if "tailnet" in names and not expected_process_owned(metric):
+                        labels = match.group("labels") or ""
+                        peer_health = (
+                            metric
+                            in {
+                                "tailscale2otel_scrape_success_ratio",
+                                "tailscale2otel_scrape_last_timestamp_seconds",
+                            }
+                            and 'tailscale_collector="peerstatus"' in labels
+                        )
+                        if peer_health or metric == "tailscale_peer_last_protocol_count_ratio":
+                            if "tailscale_tailnet" in labels:
+                                offenders.append((identity, metric, "process-only", labels))
+                        elif "tailnet" in names and not expected_process_owned(metric):
                             expected["tailscale_tailnet"] = "tailnet"
                         if "provider" in names:
                             expected["tailscale2otel_provider"] = "provider"
@@ -217,7 +231,6 @@ def violations(doc):
                                 expected[label] = var
                         if metric == "tailscale_device_posture_ratio" and "os_type" in names:
                             expected["os"] = "os_type"
-                        labels = match.group("labels") or ""
                         for label, var in expected.items():
                             if f'{label}=~"${var}"' not in labels:
                                 offenders.append((identity, metric, var, labels))

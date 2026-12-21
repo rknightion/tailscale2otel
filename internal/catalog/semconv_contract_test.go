@@ -57,6 +57,7 @@ func TestWeaverSemconvMatchesCatalogAndAttrs(t *testing.T) {
 		{tsemconv.SeriesActiveName, tsemconv.SeriesActiveUnit},
 		{tsemconv.SeriesLimitName, tsemconv.SeriesLimitUnit},
 		{tsemconv.SeriesOverflowingName, tsemconv.SeriesOverflowingUnit},
+		{tsemconv.TailscalePeerLastProtocolCountName, tsemconv.TailscalePeerLastProtocolCountUnit},
 		{tsemconv.UpName, tsemconv.UpUnit},
 	}
 
@@ -103,6 +104,7 @@ func TestWeaverSemconvMatchesCatalogAndAttrs(t *testing.T) {
 		{string(tsemconv.TailscaleHealthTypeKey), semconv.AttrHealthType},
 		{string(tsemconv.TailscaleNodeIDKey), semconv.AttrNodeID},
 		{string(tsemconv.TailscalePathKey), semconv.AttrPath},
+		{string(tsemconv.TailscalePeerProtocolClassKey), semconv.AttrPeerProtocolClass},
 		{string(tsemconv.TailscalePeerRelayStateKey), semconv.AttrPeerRelayState},
 		{string(tsemconv.TailscalePeerRelayTransportInKey), semconv.AttrPeerRelayTransportIn},
 		{string(tsemconv.TailscalePeerRelayTransportOutKey), semconv.AttrPeerRelayTransportOut},

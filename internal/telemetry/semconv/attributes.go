@@ -215,6 +215,19 @@ var (
 	TailscalePathOther = TailscalePathKey.String("other")
 )
 
+// TailscalePeerProtocolClassKey is tailscale.peer.protocol_class: Last protocol reported by the local observer.
+const TailscalePeerProtocolClassKey = attribute.Key("tailscale.peer.protocol_class")
+
+// Values of tailscale.peer.protocol_class.
+var (
+	// TailscalePeerProtocolClassHybrid is the value "hybrid": Hybrid protocol observed.
+	TailscalePeerProtocolClassHybrid = TailscalePeerProtocolClassKey.String("hybrid")
+	// TailscalePeerProtocolClassWireguardV1 is the value "wireguard_v1": WireGuard v1 observed.
+	TailscalePeerProtocolClassWireguardV1 = TailscalePeerProtocolClassKey.String("wireguard_v1")
+	// TailscalePeerProtocolClassUnknown is the value "unknown": No recognised protocol observed.
+	TailscalePeerProtocolClassUnknown = TailscalePeerProtocolClassKey.String("unknown")
+)
+
 // TailscalePeerRelayStateKey is tailscale.peer_relay.state: Bounded peer-relay endpoint state.
 const TailscalePeerRelayStateKey = attribute.Key("tailscale.peer_relay.state")
 

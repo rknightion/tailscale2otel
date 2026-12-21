@@ -1,6 +1,6 @@
 # tailscale2otel
 
-![Version: 0.36.11](https://img.shields.io/badge/Version-0.36.11-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square)
+![Version: 0.36.12](https://img.shields.io/badge/Version-0.36.12-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square)
 
 Tailscale exporter for OpenTelemetry and Prometheus — device fleet, network flow logs and audit logs over OTLP. Grafana Cloud ready. Headscale supported.
 
@@ -483,6 +483,9 @@ extraVolumeMounts:
 | config.collectors.pam.snapshot_body_bytes | int | `32768` | Maximum serialized snapshot event body in bytes. |
 | config.collectors.pam.snapshot_enabled | bool | `false` | Emit redacted PAM configuration snapshots on change plus a heartbeat. |
 | config.collectors.pam.snapshot_heartbeat | string | `"24h"` | Refresh unchanged snapshots at this cadence. |
+| config.collectors.peer_status | object | `{"enabled":false,"socket":"/var/run/tailscale/tailscaled.sock"}` | Local peer protocol counts. Use extraVolumes and extraVolumeMounts to supply the socket. |
+| config.collectors.peer_status.enabled | bool | `false` | Read local Linux peer status once a minute. |
+| config.collectors.peer_status.socket | string | `"/var/run/tailscale/tailscaled.sock"` | Absolute path inside the container to the tailscaled Unix socket. |
 | config.collectors.posture_integrations.enabled | bool | `true` | Enable the device-posture-integration collector (MDM/EDR matched counts + last_sync staleness). |
 | config.collectors.posture_integrations.interval | string | `"600s"` | Poll interval. |
 | config.collectors.posture_integrations.snapshot_enabled | bool | `false` | Emit the complete posture-integration response to logs on change plus a heartbeat. |

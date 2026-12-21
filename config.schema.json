@@ -1486,6 +1486,22 @@
           },
           "type": "object"
         },
+        "peer_status": {
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "default": false,
+              "description": "count peers by last protocol every minute",
+              "type": "boolean"
+            },
+            "socket": {
+              "default": "/var/run/tailscale/tailscaled.sock",
+              "description": "absolute path to the local tailscaled socket",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
         "posture_integrations": {
           "additionalProperties": false,
           "properties": {

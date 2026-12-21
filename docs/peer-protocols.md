@@ -1,8 +1,21 @@
 # Peer protocol coverage from a local observer
 
-An opt-in collector can report the last protocol observed by one Tailscale node
-for each peer in its local status. This assessment defines the measure and
-provides a synthetic replay. Collection and dashboard delivery are proposed.
+Enable the collector on one Linux observer to count peers by the last
+protocol reported by its local Tailscale daemon. It is off by default.
+
+```yaml
+collectors:
+  peer_status:
+    enabled: true
+    socket: /var/run/tailscale/tailscaled.sock
+```
+
+Restart the exporter after changing either setting. With Helm, put this
+configuration under `config` and use `extraVolumes` and `extraVolumeMounts`
+to expose the socket. Check that the exporter identity can connect before
+enabling collection. The exporter reads status once per minute, with a
+10 second timeout and an 8 MiB JSON budget. The process provider publishes
+one snapshot without a tailnet label, even with multiple tailnets configured.
 
 ## What local status can tell you
 
@@ -74,19 +87,18 @@ until the permissions and transport for other client distributions are tested.
 [Kubernetes hostPath](https://kubernetes.io/docs/concepts/storage/volume-types/#hostpath).
 
 Each poll reads a peer list whose size grows with the observer's visible peers.
-Set a bounded timeout and response budget, and discard the snapshot after
-classification. Export three aggregate series per observer, plus the
-scheduler's existing scrape health. Use one publisher per observer and a
+The collector discards the snapshot after classification and exports three
+aggregate series per observer alongside probe and scrape health. Use one publisher per observer and a
 stable, non-identifying `self_observability.instance_id`. Hostnames, IP
 addresses, public keys, user data, status bodies and unrecognised protocol
 strings stay out of logs and metric labels. A successful poll with no peers
-would emit three zero counts. A denied read, bad response or stopped observer
-would clear the counts and report a failed scrape.
+emits three zero counts. A denied read, bad response or stopped observer
+clears the counts and reports a failed scrape.
 [Metric label cardinality guidance](https://prometheus.io/docs/practices/naming/#labels).
 
 ## Adoption and coverage queries
 
-Publish the proposed `tailscale.peer.last_protocol.count` as an OpenTelemetry
+The collector publishes `tailscale.peer.last_protocol.count` as an OpenTelemetry
 gauge, with unit `1` and the fixed attribute `tailscale.peer.protocol_class`.
 A gauge represents a sampled population that can rise or fall. With Grafana
 Cloud's OTLP mapping the queries use
@@ -96,7 +108,9 @@ peer count. Compute shares in the panel query.
 [OpenTelemetry gauge model](https://opentelemetry.io/docs/specs/otel/metrics/data-model/#gauge) ·
 [Grafana Cloud OTLP mapping](https://grafana.com/docs/grafana-cloud/send-data/otlp/otlp-format-considerations/#metrics).
 
-For a Grafana v2 dashboard, scope the view to one observer at a time. Keep
+The health dashboard shows counts under Collection, Local peer status.
+It separates observers by job and instance. For adoption queries, scope the
+view to one observer at a time. Keep
 scrape self-observability enabled so the view can show gaps during failures
 and after the exporter stops polling. The following is an example expression
 for a recording rule named `tailscale:peer_last_protocol_count:fresh`. Use a
@@ -152,26 +166,9 @@ sum by (job, instance) (
 )
 ```
 
-## Prototype and delivery
+## Verification
 
 The [synthetic replay](https://github.com/rknightion/tailscale2otel/blob/main/internal/collector/peerstatus/replay_test.go)
-registers a test-only snapshot collector on the existing scheduler. An
-in-memory LocalAPI transport supplies HTTP status responses to the collector,
-which emits through the existing OpenTelemetry emitter. The replay checks
-counts and both denominators through mixed and unchanged observations, an older
-daemon, an empty peer map, and failed reads followed by recovery. Scope of
-proof is the scheduler and in-memory metric reader. Live socket permissions,
-OTLP ingestion and Grafana rendering need delivery tests.
-
-1. Add opt-in Linux collection through the snapshot scheduler and
-   process-level metrics provider, once per local daemon. Use the local
-   socket with a bounded context and response size. Register the bounded
-   signal in the telemetry schema and document the deployment and socket
-   permissions. Verify recovery and the absence of raw status data at the
-   OTLP output.
-2. Add a Grafana v2 view with an observer selector, health, counts and the two
-   explicit denominators. Verify queries against synthetic series for two
-   observers, empty and unknown-only snapshots, failed reads and staleness.
-   Deliver the manifest through the repository's dashboard generator and
-   Grafana Git Sync. [Grafana dashboard v2](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/dashboard/#use-the-v2-schema) ·
-   [Grafana Git Sync](https://grafana.com/docs/grafana-cloud/learn-and-build/as-code/).
+checks mixed and unchanged observations, older daemons, empty maps and failed
+reads. The Linux integration test uses a temporary Unix socket and an OTLP
+receiver to check permission denial, recovery and aggregate labels.

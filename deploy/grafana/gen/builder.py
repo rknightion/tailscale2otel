@@ -881,6 +881,7 @@ _SENTINEL_ORDER = [
     # Wave 12: the opt-in Border0 PAM collector's dedicated tab.
     "has_pam",
     "has_node_service_io",
+    "has_peerstatus",
 ]
 
 # --- scopes (#526) ----------------------------------------------------------

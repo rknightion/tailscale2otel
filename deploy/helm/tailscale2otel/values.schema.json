@@ -764,6 +764,18 @@
                             },
                             "additionalProperties": false
                         },
+                        "peer_status": {
+                            "type": "object",
+                            "properties": {
+                                "enabled": {
+                                    "type": "boolean"
+                                },
+                                "socket": {
+                                    "type": "string"
+                                }
+                            },
+                            "additionalProperties": false
+                        },
                         "posture_integrations": {
                             "type": "object",
                             "properties": {

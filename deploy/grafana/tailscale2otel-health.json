@@ -6250,6 +6250,89 @@
           }
         }
       },
+      "panel-10001": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10001,
+          "title": "Peers by last observed protocol",
+          "description": "Each observer counts visible peers, including offline peers. Unknown includes peers without session history. The same peer can appear on several observers.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "tailscale_peer_last_protocol_count_ratio and on (job, instance) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"peerstatus\", tailscale_collector=~\"$collector\"} == 1) and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_collector=\"peerstatus\", tailscale_collector=~\"$collector\"} < 120)",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "{{job}} / {{instance}} / {{tailscale_peer_protocol_class}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true,
+                  "calcs": []
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                },
+                "annotations": {
+                  "lines": {
+                    "width": 0
+                  },
+                  "regions": {
+                    "opacity": 0
+                  }
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "noValue": "No successful local peer status scrape in the last two minutes",
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 1,
+                    "fillOpacity": 15,
+                    "showPoints": "never",
+                    "gradientMode": "opacity",
+                    "axisPlacement": "auto"
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
       "panel-65": {
         "kind": "Panel",
         "spec": {
@@ -10884,10 +10967,10 @@
           }
         }
       },
-      "panel-10001": {
+      "panel-10002": {
         "kind": "Panel",
         "spec": {
-          "id": 10001,
+          "id": 10002,
           "title": "Stored annotation events",
           "description": "Every tailscale2otel event stored in Grafana inside the selected time range, newest first, up to 100. The time series show these events as small markers on the time axis, so a dense burst cannot be read there. This list also holds events the plots do not draw by default, such as historical rollup regions.",
           "links": [],
@@ -18465,6 +18548,50 @@
                                     }
                                   }
                                 }
+                              },
+                              {
+                                "kind": "RowsLayoutRow",
+                                "spec": {
+                                  "title": "Local peer status",
+                                  "collapse": false,
+                                  "layout": {
+                                    "kind": "GridLayout",
+                                    "spec": {
+                                      "items": [
+                                        {
+                                          "kind": "GridLayoutItem",
+                                          "spec": {
+                                            "x": 0,
+                                            "y": 0,
+                                            "width": 24,
+                                            "height": 7,
+                                            "element": {
+                                              "kind": "ElementReference",
+                                              "name": "panel-10001"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "conditionalRendering": {
+                                    "kind": "ConditionalRenderingGroup",
+                                    "spec": {
+                                      "visibility": "show",
+                                      "condition": "and",
+                                      "items": [
+                                        {
+                                          "kind": "ConditionalRenderingVariable",
+                                          "spec": {
+                                            "variable": "has_peerstatus",
+                                            "operator": "matches",
+                                            "value": ".+"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                }
                               }
                             ]
                           }
@@ -18646,6 +18773,38 @@
                                 "spec": {
                                   "query": "query_result(count(count by (tailscale_tailnet) ({__name__=~\"tailscale_.+\", tailscale_tailnet!=\"\", tailscale_tailnet!=\"-\", tailscale_tailnet=~\"$tailnet\"})) > 1)",
                                   "refId": "has_multitailnet"
+                                }
+                              },
+                              "current": {
+                                "text": "",
+                                "value": ""
+                              },
+                              "options": [],
+                              "multi": false,
+                              "includeAll": false,
+                              "allowCustomValue": false,
+                              "refresh": "onDashboardLoad",
+                              "regex": "",
+                              "skipUrlSync": true,
+                              "sort": "disabled"
+                            }
+                          },
+                          {
+                            "kind": "QueryVariable",
+                            "spec": {
+                              "name": "has_peerstatus",
+                              "label": "has_peerstatus",
+                              "hide": "hideVariable",
+                              "query": {
+                                "kind": "DataQuery",
+                                "version": "v0",
+                                "group": "",
+                                "datasource": {
+                                  "name": "${ds_prometheus}"
+                                },
+                                "spec": {
+                                  "query": "label_values(tailscale_peer_last_protocol_count_ratio, __name__)",
+                                  "refId": "has_peerstatus"
                                 }
                               },
                               "current": {
@@ -19824,7 +19983,7 @@
                                             "height": 9,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-10001"
+                                              "name": "panel-10002"
                                             }
                                           }
                                         }

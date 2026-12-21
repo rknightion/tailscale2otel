@@ -36,6 +36,7 @@ PROCESS_PREFIXES = (
 # RunCheckpointReporter uses procEmitter for shared file stats. Persist errors
 # are emitted by runtime schedulers/processors, so MUST retain tailnet scope.
 PROCESS_METRICS = {
+    "tailscale_peer_last_protocol_count_ratio",
     "tailscale2otel_checkpoint_disk_size_bytes",
     "tailscale2otel_checkpoint_persist_age_seconds",
 }
@@ -153,6 +154,9 @@ def scope_promql(expr, variables):
         labels = (match.group("labels") or "{}")[1:-1]
         additions = []
         for label, variable in metric_controls(match.group("metric"), variables).items():
+            # Local status health shares scrape metric names with per-tailnet collectors.
+            if label == "tailscale_tailnet" and 'tailscale_collector="peerstatus"' in labels:
+                continue
             matcher = f'{label}=~"${variable}"'
             if matcher not in labels:
                 additions.append(matcher)

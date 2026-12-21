@@ -235,6 +235,7 @@ const (
 const (
 	AttrPeerRelayTransportIn  = "tailscale.peer_relay.transport_in"
 	AttrPeerRelayTransportOut = "tailscale.peer_relay.transport_out"
+	AttrPeerProtocolClass     = "tailscale.peer.protocol_class"
 	AttrPeerRelayState        = "tailscale.peer_relay.state"
 )
 
