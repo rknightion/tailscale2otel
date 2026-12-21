@@ -503,17 +503,22 @@ func (p *Provider) ForceFlush(ctx context.Context) error {
 	return shutdownAll(ctx, p.mp.ForceFlush, p.lp.ForceFlush, p.flushIngressLogs)
 }
 
-// Shutdown flushes and stops the metric, log, and trace pipelines. The three are
-// independent exporters, so they are shut down concurrently under ctx (see
-// shutdownAll / #204): a metric exporter blocked on an unresponsive backend must
-// not consume the shared shutdown budget and rob the log and trace pipelines of
-// their chance to flush.
+// Shutdown flushes and stops every signal under a shared deadline. Start
+// trace shutdown alongside the metric and log lifecycle work so traces can
+// finish even when a backend stalls during the durable delivery barrier.
 func (p *Provider) Shutdown(ctx context.Context) error {
 	if p.metricReader != nil {
 		bounded, cancel := boundedReaderContext(ctx, p.metricReader.timeout)
 		defer cancel()
 		ctx = bounded
 	}
+	if p.tp == nil {
+		return p.shutdownMetricsAndLogs(ctx)
+	}
+	return shutdownAll(ctx, p.shutdownMetricsAndLogs, p.tp.Shutdown)
+}
+
+func (p *Provider) shutdownMetricsAndLogs(ctx context.Context) error {
 	var lifecycleErr, workerErr error
 	if p.metricReader != nil {
 		lifecycleErr = shutdownAll(ctx,
@@ -534,11 +539,7 @@ func (p *Provider) Shutdown(ctx context.Context) error {
 			return errors.Join(p.metricReader.Shutdown(ctx), p.mp.Shutdown(ctx))
 		}
 	}
-	fns := []func(context.Context) error{metricShutdown, p.lp.Shutdown}
-	if p.tp != nil {
-		fns = append(fns, p.tp.Shutdown)
-	}
-	err := shutdownAll(ctx, fns...)
+	err := shutdownAll(ctx, metricShutdown, p.lp.Shutdown)
 	if p.serialLogs != nil && err == nil && workerErr == nil {
 		err = p.serialLogs.close(ctx)
 	}
