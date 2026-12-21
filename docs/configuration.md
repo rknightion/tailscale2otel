@@ -1223,10 +1223,10 @@ without object-key attributes; logs identify an object only by a 12-character SH
 
 Malformed JSON and semantically invalid flow rows are record-level failures: good rows in the same
 NDJSON object are accepted and the object can complete. GET, decompressor, and scanner failures are
-object-level gaps. A scanner failure can occur after good rows were emitted, so retry can duplicate
-those rows after restart until object processing is atomic. OTLP/backend acknowledgement is outside
-this boundary. An in-memory checkpoint can replay successful objects and loses pending gaps on
-restart.
+object-level gaps. A scanner failure emits no rows from that object; see
+[Object-store durability](streaming-webhooks.md#object-store-durability-and-failed-gaps) for the processing boundary. OTLP/backend
+acknowledgement is outside this boundary. An in-memory checkpoint can replay successful objects and
+loses pending gaps on restart.
 
 **Quarantine and acknowledgement.** A quarantined gap is not retried automatically and keeps
 `tailscale2otel.objectstore.gap.healthy` at `0`. To acknowledge it, stop the process and remove only

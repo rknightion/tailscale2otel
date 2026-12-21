@@ -636,8 +636,11 @@ was already accepted. Shutdown runs in **stages**, each separately bounded:
 | --- | --- | --- |
 | Receivers drain | 10s | Requests already ACKed to Tailscale, still being processed |
 | Ingress WAL final drain | 10s | The accepted-but-unexported backlog (replayed next start) |
-| OTLP flush and shutdown | 10s | The final flow rollup and the last metric/log export |
+| OTLP flush and shutdown | 10s | The final flow rollup and the last metric, log and trace exports |
 | Flow-store close | 10s | Persistent flow rows still queued for flush |
+
+Trace shutdown runs alongside metric and log delivery under the same deadline, so a stalled metric
+or log export does not prevent traces from getting a chance to flush.
 
 Worst case is therefore **40 seconds**, and a deployment budget needs headroom on
 top of that - the numbers above are bounds, not durations, and process teardown
