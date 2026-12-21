@@ -1,27 +1,11 @@
 package tsapi
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
-	"maps"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 )
-
-type keyAssignmentCandidate struct {
-	ID           string `json:"id"`
-	KeyType      string `json:"keyType"`
-	Capabilities struct {
-		Devices struct {
-			Create struct {
-				NodeAttributes json.RawMessage `json:"nodeAttributes"`
-			} `json:"create"`
-		} `json:"devices"`
-	} `json:"capabilities"`
-}
 
 type keyAssignmentCounts struct {
 	Observed int
@@ -32,67 +16,40 @@ type keyAssignmentCounts struct {
 type keyAssignmentSnapshot struct {
 	counts keyAssignmentCounts
 	// This baseline is for comparison in memory only. The summary is counts.
-	byID map[string]map[string]any
+	byID map[string]KeyAssignments
 }
 
 func readKeyAssignments(ctx context.Context, c *Client) (keyAssignmentSnapshot, error) {
-	var response struct {
-		Keys []keyAssignmentCandidate `json:"keys"`
-	}
-	// Replace only the response projection on the existing KeysRich HTTP path.
-	if err := c.getJSON(ctx, c.keysURL(), &response); err != nil {
+	keys, err := c.KeysRich(ctx)
+	if err != nil {
 		return keyAssignmentSnapshot{}, err
 	}
 
-	snapshot := keyAssignmentSnapshot{byID: make(map[string]map[string]any)}
-	for _, key := range response.Keys {
-		if key.KeyType != "auth" {
+	snapshot := keyAssignmentSnapshot{byID: make(map[string]KeyAssignments)}
+	for _, key := range keys {
+		if key.Type != "auth" {
 			continue
 		}
 		snapshot.counts.Observed++
-		attrs := decodeKeyAssignmentMap(key.Capabilities.Devices.Create.NodeAttributes)
-		if attrs == nil {
+		count, reported := key.Assignments.Count()
+		if !reported {
 			continue
 		}
 		snapshot.counts.Reported++
-		if len(attrs) > 0 {
+		if count > 0 {
 			snapshot.counts.Assigned++
 		}
 		if key.ID != "" {
-			snapshot.byID[key.ID] = attrs
+			snapshot.byID[key.ID] = key.Assignments
 		}
 	}
 	return snapshot, nil
 }
 
-func decodeKeyAssignmentMap(raw json.RawMessage) map[string]any {
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	var attrs map[string]any
-	if err := decoder.Decode(&attrs); err != nil {
-		return nil
-	}
-	for _, value := range attrs {
-		switch value := value.(type) {
-		case string, bool:
-		case json.Number:
-			// Keep plain integer tokens exact, including integers beyond
-			// float64 precision. Alternate number spellings are unreported
-			// in this prototype.
-			if strings.ContainsAny(value.String(), ".eE") {
-				return nil
-			}
-		default:
-			return nil
-		}
-	}
-	return attrs
-}
-
 func (current keyAssignmentSnapshot) changedSince(previous keyAssignmentSnapshot) int {
 	changed := 0
 	for id, attrs := range current.byID {
-		if old, ok := previous.byID[id]; ok && !maps.Equal(old, attrs) {
+		if attrs.Changed(previous.byID[id]) {
 			changed++
 		}
 	}
@@ -133,10 +90,10 @@ func TestKeyAssignments_ListPresence(t *testing.T) {
 	if want := (keyAssignmentCounts{Observed: 6, Reported: 2, Assigned: 1}); snapshot.counts != want {
 		t.Errorf("assignment coverage = %+v, want %+v", snapshot.counts, want)
 	}
-	if attrs, ok := snapshot.byID["empty-map"]; !ok || len(attrs) != 0 {
+	if attrs, ok := snapshot.byID["empty-map"]; !ok || len(attrs.values) != 0 {
 		t.Error("explicit empty map must report a known count of zero")
 	}
-	if got := len(snapshot.byID["assigned"]); got != 3 {
+	if got := len(snapshot.byID["assigned"].values); got != 3 {
 		t.Errorf("reported per-key count = %d, want 3", got)
 	}
 	for _, id := range []string{"omitted", "absent-parent", "null-map", "other-shape", "oauth", "untyped"} {

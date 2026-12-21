@@ -189,6 +189,14 @@
     },
     {
       "kind": "log_event",
+      "name": "tailscale.keys.assignments.changed",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "log_event",
       "name": "tailscale.logstream.error",
       "surface": "operational",
       "dispositions": [
@@ -1312,6 +1320,33 @@
       "kind": "metric",
       "name": "tailscale.keys.age",
       "prom_name": "tailscale_keys_age_seconds",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.keys.assignments.assigned",
+      "prom_name": "tailscale_keys_assignments_assigned_ratio",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.keys.assignments.reported",
+      "prom_name": "tailscale_keys_assignments_reported_ratio",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.keys.assignments.returned",
+      "prom_name": "tailscale_keys_assignments_returned_ratio",
       "surface": "operational",
       "dispositions": [
         "visualized"
