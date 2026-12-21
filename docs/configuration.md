@@ -739,6 +739,14 @@ say) faults every in-flight lookup and kills the process.
 | `enrichment.geoip.download.timeout` | `5m` | Per-edition download timeout. |
 | `enrichment.geoip.download.endpoint` | MaxMind's | Download API base. Override only for a local mirror. |
 
+The downloader follows a redirect to the same scheme, host and port as the
+endpoint. It also follows one to MaxMind's
+[documented delivery host](https://dev.maxmind.com/geoip/updating-databases/)
+over HTTPS, and sends no account credentials there. It refuses any other
+redirect and reports the download as failed, so a mirror must serve files itself
+or redirect to one of those two targets. Behind an egress firewall, allow both
+the endpoint and the delivery host.
+
 Keep the download directory on a persistent volume. Each edition records the
 last successful check beside its installed database. Restarting with the same
 database before the check interval elapses skips that request. If the database
