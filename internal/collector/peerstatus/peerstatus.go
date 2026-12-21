@@ -17,6 +17,13 @@ import (
 
 const opLocalStatus = "local_status"
 
+// Keep only the code so availability reporting can classify a denial without
+// retaining any part of the local daemon response.
+type statusError int
+
+func (e statusError) HTTPStatus() int { return int(e) }
+func (e statusError) Error() string   { return fmt.Sprintf("local status returned HTTP %d", int(e)) }
+
 // Collector takes one local snapshot per tick.
 type Collector struct{ client *http.Client }
 
@@ -63,7 +70,7 @@ func (c *Collector) read(ctx context.Context) ([]telemetry.GaugePoint, error) {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("local status returned HTTP %d", resp.StatusCode)
+		return nil, statusError(resp.StatusCode)
 	}
 
 	// Decode only the fields needed for aggregation. The map keys identify rows

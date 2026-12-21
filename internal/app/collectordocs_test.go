@@ -28,6 +28,7 @@ func TestCollectorDocs_CoverAllRegistered(t *testing.T) {
 	c.PostureIntegrations.Enabled = true
 	c.LogStream.Enabled = true
 	c.Services.Enabled = true
+	c.PeerStatus.Enabled = true
 	c.NodeMetrics.Enabled = true
 	c.NodeMetrics.Targets = []config.NodeMetricsTarget{{URL: "http://node:5252/metrics"}}
 	c.Flowlogs.Enabled = true
@@ -42,6 +43,7 @@ func TestCollectorDocs_CoverAllRegistered(t *testing.T) {
 	a2 := baseTestApp(t, cfg2, "http://127.0.0.1:0", telemetrytest.New())
 
 	var entries []collector.Entry
+	entries = append(entries, a.procRegistry.Entries()...)
 	entries = append(entries, a.runtimes[0].registry.Entries()...)
 	entries = append(entries, a2.runtimes[0].registry.Entries()...)
 
@@ -59,6 +61,9 @@ func TestCollectorDocs_CoverAllRegistered(t *testing.T) {
 		if len(metrics) == 0 {
 			t.Errorf("collector %q has no tooltip metrics", name)
 		}
+	}
+	if !seen["peerstatus"] {
+		t.Fatal("enabled peer status collector was not registered")
 	}
 	if !seen["flowlogs-feature"] {
 		t.Fatal("flowlogs-feature probe was not registered by the stream-only config")
