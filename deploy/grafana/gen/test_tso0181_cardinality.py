@@ -98,7 +98,7 @@ class ConsolidatedCardinalityTest(unittest.TestCase):
             "tailscale2otel.derp.inventory.change",
             self.query("Public DERP inventory changes")["expr"],
         )
-        self.assertEqual((totals["panels"], totals["queries"]), (205, 245))
+        self.assertEqual((totals["panels"], totals["queries"]), (205, 235))
         refs = _refs(self.doc["spec"]["layout"])
         self.assertEqual(set(refs), set(self.elements))
         self.assertEqual(len(refs), len(set(refs)))

@@ -52,9 +52,7 @@ DASHBOARDS = [
 # actually carries. A per-file budget would be satisfiable by moving panels to the
 # other dashboard, which is not a saving.
 #
-# The Aperture, receiver and connector additions and the node histogram
-# view bring the fixture to 650 Prometheus and Loki panel queries.
-MAX_QUERIES_TOTAL = 650
+MAX_QUERIES_TOTAL = 640
 MAX_SENTINELS = 70  # the fixed per-load cost — see the module docstring
 MAX_QUERIES_PER_TAB = 130
 

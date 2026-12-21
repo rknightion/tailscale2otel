@@ -419,32 +419,11 @@ def tab_health_ingestion(scope):
                         f"sum by (operation, outcome) (rate(tailscale2otel_objectstore_requests_total[{RI}]))",
                         legend="{{operation}} {{outcome}}",
                     ),
-                    prom_t(
-                        hq(
-                            "0.5",
-                            "tailscale2otel_objectstore_request_duration_seconds",
-                            by="operation",
+                    latency_series(
+                        lambda q: hq(
+                            q, "tailscale2otel_objectstore_request_duration_seconds", by="operation"
                         ),
-                        legend="p50 {{operation}}",
-                        refid="B",
-                    ),
-                    prom_t(
-                        hq(
-                            "0.95",
-                            "tailscale2otel_objectstore_request_duration_seconds",
-                            by="operation",
-                        ),
-                        legend="p95 {{operation}}",
-                        refid="C",
-                    ),
-                    prom_t(
-                        hq(
-                            "0.99",
-                            "tailscale2otel_objectstore_request_duration_seconds",
-                            by="operation",
-                        ),
-                        legend="p99 {{operation}}",
-                        refid="D",
+                        " {{operation}}",
                     ),
                 ],
                 unit="reqps",
@@ -554,24 +533,13 @@ def tab_health_ingestion(scope):
                 "Ingress WAL entry capacity fill",
                 "timeseries",
                 [
-                    prom_t(
-                        "max(tailscale2otel_ingress_wal_pending_entries_fill_ratio)",
-                        legend="entries fill",
-                    ),
-                    prom_t(
-                        "max(tailscale2otel_ingress_wal_pending_entries_ratio)",
-                        legend="pending entries",
-                        refid="C",
-                    ),
-                    prom_t(
-                        "max(tailscale2otel_ingress_wal_orphan_stages_ratio)",
-                        legend="retained staging files",
-                        refid="D",
-                    ),
-                    prom_t(
-                        "max(tailscale2otel_ingress_wal_completion_markers_ratio)",
-                        legend="completion markers",
-                        refid="E",
+                    named_series(
+                        {
+                            "entries fill": "max(tailscale2otel_ingress_wal_pending_entries_fill_ratio)",
+                            "pending entries": "max(tailscale2otel_ingress_wal_pending_entries_ratio)",
+                            "retained staging files": "max(tailscale2otel_ingress_wal_orphan_stages_ratio)",
+                            "completion markers": "max(tailscale2otel_ingress_wal_completion_markers_ratio)",
+                        }
                     ),
                 ],
                 unit="percentunit",
@@ -826,22 +794,14 @@ def tab_health_ingestion(scope):
                 "Receiver in-flight & latency (stream)",
                 "timeseries",
                 [
-                    prom_t("tailscale_stream_inflight", legend="in-flight stream"),
-                    prom_t("tailscale_webhook_inflight", legend="in-flight webhook", refid="B"),
-                    prom_t(
-                        hq("0.5", "tailscale_stream_request_duration_seconds"),
-                        legend="p50 latency",
-                        refid="C",
+                    named_series(
+                        {
+                            "in-flight stream": "tailscale_stream_inflight",
+                            "in-flight webhook": "tailscale_webhook_inflight",
+                        }
                     ),
-                    prom_t(
-                        hq("0.95", "tailscale_stream_request_duration_seconds"),
-                        legend="p95 latency",
-                        refid="D",
-                    ),
-                    prom_t(
-                        hq("0.99", "tailscale_stream_request_duration_seconds"),
-                        legend="p99 latency",
-                        refid="E",
+                    latency_series(
+                        lambda q: hq(q, "tailscale_stream_request_duration_seconds"), " latency"
                     ),
                 ],
                 unit="short",
@@ -884,14 +844,12 @@ def tab_health_ingestion(scope):
                 "Receiver p99 latency by source",
                 "timeseries",
                 [
-                    prom_t(
-                        hq("0.99", "tailscale_stream_request_duration_seconds"), legend="stream"
-                    ),
-                    prom_t(
-                        hq("0.99", "tailscale_webhook_request_duration_seconds"), legend="webhook"
-                    ),
-                    prom_t(
-                        hq("0.99", "tailscale_aperture_request_duration_seconds"), legend="aperture"
+                    named_series(
+                        {
+                            "stream": hq("0.99", "tailscale_stream_request_duration_seconds"),
+                            "webhook": hq("0.99", "tailscale_webhook_request_duration_seconds"),
+                            "aperture": hq("0.99", "tailscale_aperture_request_duration_seconds"),
+                        }
                     ),
                 ],
                 unit="s",
