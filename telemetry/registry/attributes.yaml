@@ -367,6 +367,23 @@ groups:
               stability: development
         stability: development
         brief: Bounded data-plane path vocabulary shared by flow metrics and curated node metrics.
+      - id: tailscale.peer.protocol_class
+        type:
+          members:
+            - id: hybrid
+              value: "hybrid"
+              brief: "Hybrid protocol observed."
+              stability: development
+            - id: wireguard_v1
+              value: "wireguard_v1"
+              brief: "WireGuard v1 observed."
+              stability: development
+            - id: unknown
+              value: "unknown"
+              brief: "No recognised protocol observed."
+              stability: development
+        stability: development
+        brief: "Last protocol reported by the local observer."
       - id: tailscale.peer_relay.state
         type:
           members:

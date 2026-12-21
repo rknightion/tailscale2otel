@@ -621,6 +621,12 @@
 - key: collectors.pam.snapshot_heartbeat
   value: 24h0m0s
   provenance: default
+- key: collectors.peer_status.enabled
+  value: false
+  provenance: default
+- key: collectors.peer_status.socket
+  value: /var/run/tailscale/tailscaled.sock
+  provenance: default
 - key: collectors.posture_integrations.enabled
   value: true
   provenance: default

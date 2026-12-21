@@ -315,6 +315,7 @@ var nonIdentifier = map[string]bool{
 	// never who is connected.
 	"tailscale.peer_relay.transport_in":  true,
 	"tailscale.peer_relay.transport_out": true,
+	"tailscale.peer.protocol_class":      true,
 	"tailscale.peer_relay.state":         true,
 
 	// Invite delivery state (#412/#413): emailed | manual_link | unknown. User

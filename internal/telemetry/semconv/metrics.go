@@ -2,6 +2,14 @@
 
 package semconv
 
+// TailscalePeerLastProtocolCount is the gauge tailscale.peer.last_protocol.count: Peers by last observed protocol on this observer, including offline peers.
+// Attributes: tailscale.peer.protocol_class.
+const (
+	TailscalePeerLastProtocolCountName        = "tailscale.peer.last_protocol.count"
+	TailscalePeerLastProtocolCountUnit        = "1"
+	TailscalePeerLastProtocolCountDescription = "Peers by last observed protocol on this observer, including offline peers."
+)
+
 // APIDuration is the histogram tailscale2otel.api.duration: Tailscale API request wall-clock latency in seconds, by endpoint and HTTP status code.
 // Attributes: endpoint, http.response.status_code.
 const (

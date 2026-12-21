@@ -254,7 +254,10 @@ func (a *App) emitStats() telemetry.EmitStats {
 // collectorFleet aggregates every runtime's collector status tracker into the
 // fleet-wide view sampled on each tick and shown on the status page.
 func (a *App) collectorFleet() fleetStats {
-	snaps := make([]map[string]collector.CollectorRun, 0, len(a.runtimes))
+	snaps := make([]map[string]collector.CollectorRun, 0, len(a.runtimes)+1)
+	if a.procStatus != nil {
+		snaps = append(snaps, a.procStatus.Snapshot())
+	}
 	for _, rt := range a.runtimes {
 		snaps = append(snaps, rt.status.Snapshot())
 	}

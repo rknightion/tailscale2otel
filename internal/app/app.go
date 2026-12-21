@@ -23,6 +23,7 @@ import (
 	"github.com/rknightion/tailscale2otel/v5/internal/appcatalog"
 	"github.com/rknightion/tailscale2otel/v5/internal/b0api"
 	"github.com/rknightion/tailscale2otel/v5/internal/collector"
+	"github.com/rknightion/tailscale2otel/v5/internal/collector/peerstatus"
 	"github.com/rknightion/tailscale2otel/v5/internal/config"
 	"github.com/rknightion/tailscale2otel/v5/internal/coordination"
 	"github.com/rknightion/tailscale2otel/v5/internal/dedup"
@@ -70,8 +71,10 @@ type App struct {
 	// Process-level self-observability: the process provider carries process/
 	// global signals (no tailnet dimension). Per-tailnet self-obs lives on each
 	// runtime's emitter/card/exportStats.
-	procEmitter telemetry.Emitter
-	procCard    *telemetry.CardinalityTracker // process provider's tracker; nil when self-obs off
+	procRegistry *collector.Registry
+	procStatus   *collector.StatusTracker
+	procEmitter  telemetry.Emitter
+	procCard     *telemetry.CardinalityTracker // process provider's tracker; nil when self-obs off
 	// annotator publishes curated events to Grafana as annotations (#518). Nil
 	// unless grafana_annotations.url is set, and a nil *Annotator is a working
 	// no-op at every call site, so nothing branches on the feature being off.
@@ -631,7 +634,8 @@ func newAppShell(
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &App{
+	a := &App{
+		procStatus:    collector.NewStatusTracker(),
 		cfg:           cfg,
 		version:       version,
 		startTime:     time.Now(),
@@ -644,6 +648,8 @@ func newAppShell(
 		logger:        logger,
 		readyState:    newComponentHealth(),
 	}
+	a.procRegistry = a.processCollectors(0)
+	return a
 }
 
 // buildProcessDeps constructs the process-level shared dependencies that some
@@ -1102,9 +1108,14 @@ func (a *App) runActive(ctx context.Context, startAdmin bool) error {
 			a.recordComponentStop(appcatalog.ComponentWebhook, a.webhookSrv.Run(ctx))
 		}()
 	}
-	// One scheduler per tailnet, each driving its own registry. Aggregate their
+	// The process scheduler and each tailnet drive separate registries. Aggregate their
 	// exit errors (each returns ctx.Err() on clean stop).
-	done := make(chan error, len(a.runtimes))
+	done := make(chan error, len(a.runtimes)+1)
+	scheduled := len(a.runtimes)
+	if a.procRegistry != nil && len(a.procRegistry.Entries()) > 0 {
+		scheduled++
+		go func() { done <- a.runProcessCollectors(ctx, a.procRegistry) }()
+	}
 	for _, rt := range a.runtimes {
 		go func(rt *tailnetRuntime) { done <- rt.sched.Run(ctx, rt.registry) }(rt)
 	}
@@ -1115,7 +1126,7 @@ func (a *App) runActive(ctx context.Context, startAdmin bool) error {
 	// pipeline is still alive, rather than after its final flush.
 	a.markCoordinationSteppedDown()
 	var schedErr error
-	for range a.runtimes {
+	for range scheduled {
 		schedErr = errors.Join(schedErr, <-done)
 	}
 	// The scheduler returns the operator-controlled context's error on stop
@@ -1547,4 +1558,23 @@ func ensureWritableDir(dir string) error {
 	name := probe.Name()
 	_ = probe.Close()
 	return os.Remove(name)
+}
+
+// A daemon observes one local peer set regardless of the number of configured tailnets.
+func (a *App) processCollectors(interval time.Duration) *collector.Registry {
+	registry := collector.NewRegistry()
+	if a.cfg != nil && a.cfg.Collectors.PeerStatus.Enabled {
+		registry.Register(peerstatus.New(a.cfg.Collectors.PeerStatus.Socket), interval)
+	}
+	return registry
+}
+
+func (a *App) runProcessCollectors(ctx context.Context, registry *collector.Registry) error {
+	return collector.NewScheduler(a.procEmitter, collector.NewMemoryStore(),
+		collector.WithLogger(withComponent(a.logger, compCollector)),
+		collector.WithStatusTracker(a.procStatus),
+		collector.WithSelfObs(a.cfg.SelfObservability.Enabled),
+		collector.WithTracer(a.tracer),
+		collector.WithStaggerWindow(a.cfg.Scheduler.InitialStaggerWindow.D()),
+	).Run(ctx, registry)
 }

@@ -15,6 +15,7 @@ import (
 	"github.com/rknightion/tailscale2otel/v5/internal/collector/nodemetrics"
 	"github.com/rknightion/tailscale2otel/v5/internal/collector/oauthapps"
 	"github.com/rknightion/tailscale2otel/v5/internal/collector/pam"
+	"github.com/rknightion/tailscale2otel/v5/internal/collector/peerstatus"
 	"github.com/rknightion/tailscale2otel/v5/internal/collector/postureintegrations"
 	"github.com/rknightion/tailscale2otel/v5/internal/collector/services"
 	"github.com/rknightion/tailscale2otel/v5/internal/collector/settings"
@@ -105,6 +106,10 @@ var collectorDocs = map[string]collectorDoc{
 	"services": {
 		about:   "Reports Tailscale Services (VIP) — service count plus per-service exposed-port rules and (optionally) backing-host counts bucketed by approval/config state.",
 		metrics: services.Catalog,
+	},
+	"peerstatus": {
+		about:   "Counts visible peers by the last protocol reported by one local Tailscale daemon.",
+		metrics: peerstatus.Catalog,
 	},
 	"nodemetrics": {
 		about:   "Scrapes per-node tailscaled /metrics endpoints and re-emits every sample centrally, carrying node identity as labels (plus dynamic-discovery stats).",

@@ -1668,6 +1668,12 @@ config: # @schema additionalProperties:false
       # -- Cap on distinct tag series for by_tag: busiest N tags keep their own series, the rest
       # fold into tailscale.tag="__other__". 0 or negative = unlimited.
       tag_rollup_limit: 50
+    # -- Local peer protocol counts. Use extraVolumes and extraVolumeMounts to supply the socket.
+    peer_status: # @schema additionalProperties:false
+      # -- Read local Linux peer status once a minute.
+      enabled: false
+      # -- Absolute path inside the container to the tailscaled Unix socket.
+      socket: /var/run/tailscale/tailscaled.sock
     # Optional: scrape tailscaled per-node Prometheus /metrics endpoints and forward
     # them centrally over OTLP. Off by default; disabled when no targets are configured.
     node_metrics: # @schema additionalProperties:false

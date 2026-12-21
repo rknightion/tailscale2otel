@@ -516,6 +516,9 @@ collectors:
     subrequest_concurrency: 1         # bounded backing-host request pool; 1 preserves sequential requests
     collect_tag_rollup: true          # emit tailscale.services.by_tag (one series per ACL tag); false disables the rollup
     tag_rollup_limit: 50              # cap distinct service-tag series; busiest N kept, rest fold into tailscale.tag="__other__" (0/negative = unlimited)
+  peer_status:                        # Linux only, one local observer per process. See docs/peer-protocols.md
+    enabled: false                    # count peers by last protocol every minute
+    socket: /var/run/tailscale/tailscaled.sock # absolute path to the local tailscaled socket
   node_metrics:                       # OPTIONAL: scrape tailscaled per-node Prometheus /metrics and forward them centrally. Off by default; see docs/node-metrics.md
     enabled: false
     interval: 60s                     # how often each target is scraped
