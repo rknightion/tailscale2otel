@@ -3403,6 +3403,17 @@
       ],
       "type": "string"
     },
+    "public_derp": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Monitor public DERP inventory changes. TS2OTEL_PUBLIC_DERP__ENABLED",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
     "resource": {
       "additionalProperties": false,
       "properties": {

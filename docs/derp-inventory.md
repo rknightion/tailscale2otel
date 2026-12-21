@@ -1,8 +1,23 @@
-# Assessing DERP inventory changes
+# Monitoring public DERP inventory
 
-The public DERP map can put a change in device latency in context. This assessment
-covers a test-only prototype for detecting changes in the public map and matching
-them to the exporter’s existing device observations.
+Enable [public relay inventory](configuration.md#public_derp-public-relay-inventory)
+to see map age, refresh status and changes under **Health > Runtime > Public DERP inventory**.
+The first successful refresh establishes a silent baseline. Expand a change
+in Grafana to see its region ID, kind and changed fields. A public map
+change alone cannot establish a change in the relays your devices use.
+
+The active exporter rejects redirects, responses over 256 KiB and maps with
+more than 256 regions. The request times out after five seconds. On failure,
+check the error category in the process log. Map age keeps growing until the
+next successful refresh. An empty age panel with a failed refresh means the
+exporter has no successful timestamp yet.
+
+The exporter keeps up to four earlier names per region while tracking it.
+The baseline and pending omissions use `checkpoint.evidence_store` with
+the configured checkpoint file. Use a persistent writable volume for
+restart continuity. Memory storage or a fallback to memory starts afresh
+after each restart. With `checkpoint.store: kubernetes`, the active replica
+uses a shared checkpoint shard so the next leader can resume.
 
 ## Which map to use
 
@@ -17,7 +32,7 @@ Honolulu, ID 24, on 25 November 2026. [Tailscale DERP reference](https://tailsca
 [Retirement announcement](https://tailscale.com/changelog/#2026-11-25-service)
 
 One public read on 20 December 2026 returned 15,523 body bytes for 27 regions and 93
-relay nodes. Start with one request every 24 hours per enabled exporter process,
+relay nodes. The exporter makes one request every 24 hours per active process,
 shared across tailnets, with a five-second timeout and a 256 KiB body cap. At that
 observed size, steady-state polling would transfer about 0.47 MB of response bodies
 per process per 30 days. A daily schedule normally discovers additions and changes
@@ -77,36 +92,6 @@ can bracket a failure. Two consistent, valid but incomplete upstream snapshots
 can still look like a retirement. Label the event as a confirmed absence from
 the public map and show when the map was last refreshed.
 
-## Implementation work
-
-1. Add an opt-in public inventory poller with a fixed anonymous URL, independent of
-   device collection. Limit delivery to the elected collector where high
-   availability is enabled. Reuse the last good map on failures, surface
-   freshness and bounded error categories, and cap and persist baseline and
-   alias history where restart continuity is needed. Replay transport, restart
-   and repeated-omission behaviour with a fake upstream.
-2. Gate fleet correlation by known effective map scope. Register bounded
-   OpenTelemetry change events carrying the public region ID, change kind and
-   changed fields, plus map freshness. Keep hostnames, endpoint addresses,
-   coordinates, raw maps and device identifiers out of new telemetry. Keep
-   public names and codes in event details only if needed. For any new per-region
-   metrics, budget the series by stable public region ID and cap the inventory
-   and lifetime alias set. Preserve the existing name-labelled metric series.
-   Prove private maps and ambiguous or overlapping aliases cannot produce false
-   matches or device counts. [Prometheus label guidance](https://prometheus.io/docs/practices/instrumentation/#do-not-overuse-labels) ·
-   [OpenTelemetry cardinality limits](https://opentelemetry.io/docs/specs/otel/metrics/sdk/#cardinality-limits)
-3. Generate a Grafana v2 network dashboard view with public-map events from OTLP
-   logs, using a Loki annotation query if the log data source is configured.
-   Keep change fields out of Loki index labels. Show freshness, minimum latency,
-   reporting-device counts and preferred counts together so you can compare
-   equivalent time windows. Distinguish absent, retired and unresolved data.
-   Verify the generated dashboard and a local OTLP replay before publication
-   through the repository’s Grafana Git Sync workflow. [Loki annotations](https://grafana.com/docs/grafana/latest/datasources/loki/annotations/) ·
-   [Loki label guidance](https://grafana.com/docs/loki/latest/get-started/labels/) ·
-   [Grafana v2 annotation schema](https://grafana.com/docs/grafana/latest/as-code/observability-as-code/schema-v2/annotations-schema/)
-
-Follow-up delivery is tracked from [#1518 (DERP region change and connectivity assessment)](https://github.com/rknightion/tailscale2otel/issues/1518).
-The [prototype tests](https://github.com/rknightion/tailscale2otel/blob/main/internal/collector/devices/derp_inventory_test.go)
-replay synthetic maps against loopback HTTP and make no tenant or backend calls.
-The prototype keeps state in memory. Delivery still needs proof of restart
-continuity, effective-map discovery, production scheduling and the Grafana query.
+The [synthetic device replay](https://github.com/rknightion/tailscale2otel/blob/main/internal/collector/devices/derp_inventory_test.go)
+illustrates the limits of matching device reports to public regions. The
+inventory monitor leaves device latency and preferred counts unchanged.

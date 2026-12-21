@@ -121,7 +121,8 @@ func (a *App) migrateCheckpointKeys(logger *slog.Logger) {
 // scheduler-owned window cursors. The cursor migrator must neither adopt nor
 // warn about these keys; their owners resolve them through Namespaced stores.
 func isAuxiliaryCheckpointKey(key string) bool {
-	return strings.HasPrefix(key, "acl/revision/") ||
+	return strings.HasPrefix(key, collector.PublicDERPCheckpointPrefix) ||
+		strings.HasPrefix(key, "acl/revision/") ||
 		strings.Contains(key, "/acl/revision/") ||
 		key == collector.ACLAuditChangeCheckpointKey ||
 		strings.HasSuffix(key, "/"+collector.ACLAuditChangeCheckpointKey)

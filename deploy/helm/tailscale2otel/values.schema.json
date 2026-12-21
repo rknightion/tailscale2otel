@@ -1868,6 +1868,15 @@
                 "provider": {
                     "type": "string"
                 },
+                "public_derp": {
+                    "type": "object",
+                    "properties": {
+                        "enabled": {
+                            "type": "boolean"
+                        }
+                    },
+                    "additionalProperties": false
+                },
                 "resource": {
                     "type": "object",
                     "properties": {

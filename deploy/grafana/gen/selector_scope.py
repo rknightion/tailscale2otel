@@ -22,6 +22,7 @@ PROCESS_PREFIXES = (
     "tailscale2otel_component_",
     "tailscale2otel_config_",
     "tailscale2otel_coordination_",
+    "tailscale2otel_derp_inventory_",
     "tailscale2otel_ingress_wal_",
     "tailscale2otel_metrics_",
     "tailscale2otel_pii_",
@@ -173,8 +174,8 @@ def scope_promql(expr, variables):
 
 
 def scope_loki(expr, variables, raw_stream=False):
-    # All domain log events are runtime signals. Config advisories are process-only.
-    if "tailscale2otel.config.advisory" in expr:
+    # All domain log events are runtime signals. Config advisories and the public map are process-only.
+    if "tailscale2otel.config.advisory" in expr or "tailscale2otel.derp.inventory.change" in expr:
         return expr
     anchor = '{service_name="tailscale2otel"}'
     additions = []

@@ -1044,6 +1044,13 @@ func (a *App) runActive(ctx context.Context, startAdmin bool) error {
 	// dropped when a.shutdown() tears down the exporters first (#53, and #121's
 	// "join receivers before closing rdns" criterion).
 	var receiverWG sync.WaitGroup
+	if a.cfg.PublicDERP.Enabled {
+		store := a.evidenceStore
+		if a.checkpointEffective == "kubernetes" {
+			store = a.store
+		}
+		receiverWG.Go(func() { runPublicDERP(ctx, store, a.procEmitter, a.logger, interval, nil) })
+	}
 	// Non-nil only when the ingress WAL's startup drain failed permanently; it
 	// joins the return so the process still exits non-zero, as it did when the
 	// drain ran inline and returned from here directly.

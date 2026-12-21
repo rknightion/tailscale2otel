@@ -200,6 +200,7 @@ suggests it. Keys under a dynamic map (`otlp.headers.*`, a node-metrics target's
 - [`admin` - admin HTTP server (probes + status page)](#admin-admin-http-server-probes-status-page)
 - [`prometheus` - Prometheus pull endpoint](#prometheus-prometheus-pull-endpoint)
 - [`profiling` - pprof & Pyroscope](#profiling-pprof-pyroscope)
+- [`public_derp` - public relay inventory](#public_derp-public-relay-inventory)
 - [`version_checks` - outbound "is a newer release available?" checks](#version_checks-outbound-is-a-newer-release-available-checks)
 - [`tracing` - OTEL traces pillar](#tracing-otel-traces-pillar)
 - [`resource` - OTEL Resource enrichment](#resource-otel-resource-enrichment)
@@ -2157,6 +2158,14 @@ Tailscale data. The pprof handlers mount on the admin server.
 >   or `pyroscope`) is enabled.
 
 ---
+
+## `public_derp` - public relay inventory
+
+Set `public_derp.enabled: true` or `TS2OTEL_PUBLIC_DERP__ENABLED=true` to
+monitor [Tailscale's public DERP map](derp-inventory.md). The default is
+`false`. The active exporter makes an anonymous HTTPS request on startup
+and every 24 hours, shared across tailnets. No device collection or
+self-observability setting is required. Leave this off in air-gapped deployments.
 
 ## `version_checks` - outbound "is a newer release available?" checks
 
