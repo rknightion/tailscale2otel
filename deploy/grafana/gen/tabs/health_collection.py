@@ -79,7 +79,13 @@ def tab_health_collection(scope):
     # of this one dashboard (tabs/nodemetrics.py's own declaration never runs during the
     # HEALTH build) — so it is tab-scoped here rather than DASHBOARD-scoped.
     sentinel("has_peerstatus", "tailscale_peer_last_protocol_count_ratio", scope)
-    sentinel("has_nodemetrics", "tailscale_node_up_ratio", scope)
+    # Failed discovery can leave no targets, so no node_up series exists yet.
+    sentinel(
+        "has_nodemetrics",
+        '{__name__=~"tailscale_node_up_ratio|tailscale2otel_nodemetrics_discovery_success_ratio|'
+        'tailscale2otel_nodemetrics_discovery_targets|tailscale2otel_nodemetrics_scrape_failures_total"}',
+        scope,
+    )
     # Declared here rather than merely referenced. Before #526 tabs/diagnostics.py
     # declared these at DASHBOARD scope and every health tab rode on that; that module
     # is gone, and the copies on the Overview tab are TAB-scoped, so they are invisible
@@ -109,11 +115,8 @@ def tab_health_collection(scope):
             panel(
                 "Node-metrics targets up",
                 "stat",
-                [
-                    prom_t(
-                        "count({} == 1) or vector(0)".format(lot("tailscale_node_up_ratio", "15m"))
-                    )
-                ],
+                [prom_t("sum({})".format(lot("tailscale_node_up_ratio", "15m")))],
+                novalue="No target observations",
                 unit="short",
                 thresholds=thr([(None, "red"), (1, "green")]),
                 options=stat_opts(color="background"),
@@ -126,7 +129,8 @@ def tab_health_collection(scope):
             panel(
                 "Node-metrics targets total",
                 "stat",
-                [prom_t("count({}) or vector(0)".format(lot("tailscale_node_up_ratio", "15m")))],
+                [prom_t("count({})".format(lot("tailscale_node_up_ratio", "15m")))],
+                novalue="No target observations",
                 unit="short",
                 options=stat_opts(),
                 desc="Node-metrics scrape targets configured/discovered, up or down.",

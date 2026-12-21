@@ -83,8 +83,12 @@ def tab_nodemetrics(scope):
     # has_nodemetrics gates the whole "Node Metrics" tab (see build.py's tab_defs) — declared
     # here because this is the tab it names/gates, even though build.py (not this function's
     # own rows) is the actual consumer.
-    # Keep the comparison available when the inventory is present but observations stop.
-    presence = sel("", f'__name__=~"{UP_METRIC}|{EXPECTED_METRIC}"')
+    # Discovery can fail before the first target appears. PeerRelay inventory
+    # must also remain visible when target observations stop.
+    presence = sel(
+        "",
+        f'__name__=~"{UP_METRIC}|{EXPECTED_METRIC}|tailscale2otel_nodemetrics_discovery_success_ratio"',
+    )
     raw_sentinel("has_nodemetrics", f"label_values({presence}, __name__)", DASHBOARD)
     # The rest gate ROWS inside this tab and nothing else on the dashboard, so #526
     # scopes them to the tab that consumes them. Only has_nodemetrics stays
@@ -96,7 +100,14 @@ def tab_nodemetrics(scope):
     # dropped-packet counters it rendered permanently empty instead of hiding. It now
     # gates its own row.
     sentinel("has_dropped", "tailscaled_outbound_dropped_packets_total", scope)
-    sentinel("has_node_curated", "tailscale_node_io_bytes_total", scope)
+    # Health, packet and relay metrics can be present on an idle node.
+    sentinel(
+        "has_node_curated",
+        '{__name__=~"tailscale_node_io_bytes_total|tailscale_node_health_messages_ratio|'
+        f"tailscale_node_derp_home_region_ratio|{NODE_PACKETS}|{NODE_DROPPED}|"
+        f'{NODE_RELAY_BYTES}|{NODE_RELAY_PACKETS}|{NODE_RELAY_ENDPOINTS}"}}',
+        scope,
+    )
     sentinel("has_node_service_io", NODE_SERVICE_BYTES, scope)
 
     # Two summary tiles, not the full five-panel row this tab used to carry (#526).
@@ -112,7 +123,7 @@ def tab_nodemetrics(scope):
                 "stat",
                 [
                     prom_t(
-                        "count({} == 1) / count({})".format(
+                        "sum({}) / count({})".format(
                             lot("tailscale_node_up_ratio", "15m"),
                             lot("tailscale_node_up_ratio", "15m"),
                         )

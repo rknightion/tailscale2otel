@@ -72,6 +72,8 @@ PROCESS_OWNED_CHECKPOINT_STATS = {
 
 
 def expected_process_owned(metric, labels=""):
+    if metric.startswith("tailscaled_") and 'job="tailscale2otel-sidecar"' in labels:
+        return True
     if metric.startswith("tailscale2otel_scrape_") and any(
         f'tailscale_collector="{name}"' in labels
         for name in ("peerstatus", "aperturequota", "aperturemetrics")
@@ -478,9 +480,17 @@ class SelectorScopeTest(unittest.TestCase):
                 for q in el["spec"]["data"]["spec"]["queries"]:
                     qs = q["spec"]["query"]
                     if qs.get("datasource", {}).get("name") == "${ds_prometheus}":
-                        found = list(selectors(qs["spec"]["expr"]))
-                        self.assertTrue(found, el["spec"]["title"])
-                        metrics += len(found)
+                        expr = qs["spec"]["expr"]
+                        found = list(selectors(expr))
+                        # Independent Prometheus jobs are outside the exporter
+                        # catalogue. Check their selectors and labels directly.
+                        external = re.findall(
+                            r"\b(?:up|scrape_duration_seconds|probe_(?:success|duration_seconds|http_status_code|ssl_earliest_cert_expiry))"
+                            r'\{job=~?"tailscale2otel-[^"]+"\}',
+                            expr,
+                        )
+                        self.assertTrue(found or external, el["spec"]["title"])
+                        metrics += len(found) + len(external)
         self.assertGreaterEqual(tabs, 22)
         self.assertGreater(panels, 500)
         self.assertGreater(metrics, panels)  # every ratio/fallback operand is counted
@@ -521,6 +531,12 @@ class SelectorScopeTest(unittest.TestCase):
                         continue
                     expr = query["spec"]["query"]
                     deps[vs["name"]] = set(re.findall(r"\$([a-zA-Z_][a-zA-Z_0-9]*)", expr)) & names
+                    if vs["name"] == "collector":
+                        self.assertEqual(
+                            expr,
+                            "label_values(tailscale2otel_scrape_success_ratio, tailscale_collector)",
+                        )
+                        continue
                     if vs["name"] in {"tailnet", "provider"}:
                         continue  # independently enumerate the selectable universe
                     # Dashboard variables cannot reference a tab-local provider;

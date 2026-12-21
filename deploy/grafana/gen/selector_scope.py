@@ -159,6 +159,12 @@ def scope_promql(expr, variables):
     replacements = []
     for match in selectors(expr):
         labels = (match.group("labels") or "{}")[1:-1]
+        # Independent sidecar scrapes have no exporter resource attributes.
+        # Ordinary tailscaled_* forwarded by node metrics remain scoped.
+        if match.group("metric").startswith("tailscaled_") and re.search(
+            r'(?:^|,)\s*job="tailscale2otel-sidecar"\s*(?:,|$)', labels
+        ):
+            continue
         additions = []
         for label, variable in metric_controls(match.group("metric"), variables).items():
             # Process collectors share scrape metrics with per-tailnet collectors.

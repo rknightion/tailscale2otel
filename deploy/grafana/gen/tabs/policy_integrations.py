@@ -42,6 +42,7 @@ from builder import (
     loki_t,
     lot,
     merge,
+    named_series,
     organize,
     panel,
     pii_sentinel,
@@ -491,8 +492,12 @@ def tab_policy_integrations(scope):
                 "Webhook endpoint age (p50 / p90)",
                 "timeseries",
                 [
-                    prom_t(q_hist("0.5", "tailscale_webhook_endpoint_age_seconds"), legend="p50"),
-                    prom_t(q_hist("0.9", "tailscale_webhook_endpoint_age_seconds"), legend="p90"),
+                    named_series(
+                        {
+                            "p50": q_hist("0.5", "tailscale_webhook_endpoint_age_seconds"),
+                            "p90": q_hist("0.9", "tailscale_webhook_endpoint_age_seconds"),
+                        }
+                    ),
                 ],
                 unit="s",
                 custom=ts_custom(),
@@ -683,9 +688,8 @@ def tab_policy_integrations(scope):
                 "so the age column beside it goes stale only when syncing stops entirely and "
                 "stays perfectly fresh through an integration that fails every single run. "
                 "The raw error text is deliberately never emitted as a label, so read the "
-                "provider's own console for what actually broke. Age is repeated here from "
-                "the Security & Audit staleness view so both halves of the pair are on one "
-                "row.",
+                "provider's own console for what actually broke. Compare the error flag "
+                "with the age of the last attempt on this row.",
             ),
             24,
             7,

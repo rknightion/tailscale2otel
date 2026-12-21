@@ -41,7 +41,13 @@ class ListingBehaviorFixtureTest(unittest.TestCase):
             "no-matching-predicate": [0, 1, 1, 0, 0],
         }
         self.assertEqual([case["name"] for case in fixture["tests"]], list(outcomes))
-        self.assertEqual(len(queries), 5)
+        # Online, total and offline share a query. Keep each expected value
+        # distinct even when several happen to be equal, as in an empty fleet.
+        self.assertEqual(len(queries), 3)
+        devices = overview.panels[presence.SUMMARY_TILES[0]]["data"]["spec"]["queries"]
+        self.assertEqual(
+            devices[0]["spec"]["query"]["spec"]["legendFormat"], "{{dashboard_series}}"
+        )
         for case in fixture["tests"]:
             with self.subTest(scenario=case["name"]):
                 tests = case["promql_expr_test"]
@@ -50,12 +56,19 @@ class ListingBehaviorFixtureTest(unittest.TestCase):
                     queries,
                     "generated query changed from the executed behavior fixture",
                 )
-                self.assertEqual([test["eval_time"] for test in tests], ["10m"] * 5)
+                self.assertEqual([test["eval_time"] for test in tests], ["10m"] * 3)
+                values = outcomes[case["name"]]
+                device_samples = [
+                    {"labels": f'{{dashboard_series="{label}"}}', "value": value}
+                    for label, value in zip(("online", "total", "offline"), values[:3], strict=True)
+                    if value is not None
+                ]
+                self.assertEqual(tests[0]["exp_samples"], device_samples)
                 self.assertEqual(
-                    [test["exp_samples"] for test in tests],
+                    [test["exp_samples"] for test in tests[1:]],
                     [
                         [] if value is None else [{"labels": "{}", "value": value}]
-                        for value in outcomes[case["name"]]
+                        for value in values[3:]
                     ],
                 )
 

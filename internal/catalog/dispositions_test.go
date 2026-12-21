@@ -5,6 +5,7 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"testing"
@@ -207,6 +208,76 @@ func refSet(texts []string) map[string]bool {
 	return out
 }
 
+// A generated presence selector may put every metric inside one positive
+// __name__ matcher. Only literal alternatives are evidence. Arbitrary regexes,
+// exclusions and values of other labels must stay out of the coverage ledger.
+const scopeMatcher = `[a-zA-Z_][a-zA-Z0-9_]*\s*(?:=~|!~|!=|=)\s*"[^"\\]*"`
+
+var (
+	presenceSelector = regexp.MustCompile(`^\s*label_values\(\s*\{([^{}]*)\}\s*,\s*__name__\s*\)\s*$`)
+	literalNames     = regexp.MustCompile(`^\s*(?:` + scopeMatcher + `\s*,\s*)*` +
+		`__name__\s*=~\s*"([a-zA-Z_][a-zA-Z0-9_]*(?:\|[a-zA-Z_][a-zA-Z0-9_]*)*)"` +
+		`(?:\s*,\s*` + scopeMatcher + `)*\s*$`)
+)
+
+func variableRefSet(t *testing.T, texts []string) map[string]bool {
+	t.Helper()
+	known := catalogPromNames(t)
+	ordinary := make([]string, 0, len(texts))
+	for _, text := range texts {
+		selector := presenceSelector.FindStringSubmatch(text)
+		if selector == nil {
+			ordinary = append(ordinary, text)
+			continue
+		}
+		// Another __name__ constraint can exclude an otherwise literal name.
+		if strings.Count(selector[1], "__name__") != 1 {
+			continue
+		}
+		if names := literalNames.FindStringSubmatch(selector[1]); names != nil {
+			for name := range strings.SplitSeq(names[1], "|") {
+				if known[name] {
+					ordinary = append(ordinary, name)
+				}
+			}
+		}
+	}
+	return refSet(ordinary)
+}
+
+func TestVariableRefsLiteralPresence(t *testing.T) {
+	const query = `label_values({tailscale_tailnet=~"$tailnet", __name__=~"tailscale_node_up_ratio|peerrelay_expected_replica|tailscale_missing_ratio|tailscale2otel_nodemetrics_discovery_success_ratio", role="tailscale_stream_records_total"}, __name__)`
+	got := variableRefSet(t, []string{query, `label_values(tailscale_key_expiry_seconds, __name__)`})
+	for _, name := range []string{"tailscale_node_up_ratio", "tailscale2otel_nodemetrics_discovery_success_ratio", "tailscale_key_expiry_seconds"} {
+		if !got[name] {
+			t.Errorf("missing explicit variable reference %s", name)
+		}
+	}
+	if got["peerrelay_expected_replica"] || got["tailscale_missing_ratio"] || got["tailscale_stream_records_total"] {
+		t.Errorf("external inventory or label value counted as a catalog metric: %v", got)
+	}
+	if refSet([]string{query})["tailscale_node_up_ratio"] {
+		t.Error("presence query earned panel or rule credit")
+	}
+}
+
+func TestVariableRefsRejectAmbiguousNames(t *testing.T) {
+	for _, query := range []string{
+		`label_values({__name__=~"tailscale_node_up_ratio.*"}, __name__)`,
+		`label_values({__name__=~"tailscale_node_up_ratio|tailscale_.+"}, __name__)`,
+		`label_values({__name__!~"tailscale_node_up_ratio"}, __name__)`,
+		`label_values({__name__=~"tailscale_node_up_ratio",__name__!="tailscale_node_up_ratio"}, __name__)`,
+		`label_values({job=~"tailscale_node_up_ratio"}, __name__)`,
+		`label_values({job='a, __name__=~"tailscale_node_up_ratio", b'}, __name__)`,
+		`label_values({__name__=~"tailscale_node_up_ratio"}, instance)`,
+		`query_result(absent({__name__=~"tailscale_node_up_ratio"}))`,
+	} {
+		if variableRefSet(t, []string{query})["tailscale_node_up_ratio"] {
+			t.Errorf("unproven variable reference in %s", query)
+		}
+	}
+}
+
 // artifactRefs is what the three shipped artifacts actually reference. It is the
 // only evidence the gate accepts for a visualized/alertable/recorded claim.
 func artifactRefs(t *testing.T) catalog.ArtifactRefs {
@@ -215,7 +286,7 @@ func artifactRefs(t *testing.T) catalog.ArtifactRefs {
 	panels, variables := dashboardExprs(t)
 	return catalog.ArtifactRefs{
 		Dashboard:         refSet(panels),
-		DashboardVariable: refSet(variables),
+		DashboardVariable: variableRefSet(t, variables),
 		Alerting:          refSet(alerting),
 		Recording:         refSet(recording),
 	}

@@ -37,7 +37,14 @@ HEALTHY_OFF = {"0": ("off", "green"), "1": ("on", "red")}  # 0 is the healthy st
 NEUTRAL = {"0": ("off", "text"), "1": ("on", "text")}  # neither value is good or bad
 UP = {"0": ("DOWN", "red"), "1": ("UP", "green")}
 
+PROBE = {"0": ("Failed", "red"), "1": ("Passed", "green")}
+
 BOOL_PANELS = {
+    ("Exporter metrics scrape", "stat"): UP,
+    ("Sidecar metrics scrape", "stat"): UP,
+    ("Gateway probe collection", "stat"): UP,
+    ("Gateway DNS resolution", "stat"): PROBE,
+    ("Gateway HTTPS reachability", "stat"): PROBE,
     # --- 1 is healthy -------------------------------------------------------
     ("Flow logging", "stat"): HEALTHY_ON,
     ("MagicDNS", "stat"): NEUTRAL,

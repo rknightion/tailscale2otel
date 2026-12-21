@@ -45,6 +45,7 @@ builder = dashboard.builder
 # are still asserted somewhere, so no split can quietly drop one.
 ORIGINAL_LEAF_TABS = {
     "Overview",
+    "Aperture",
     "Inventory & Hygiene",
     "Posture & Security",
     "Connectivity & Routing",
@@ -87,11 +88,13 @@ HEALTH_LEAF_TABS = {
     "Runtime",
     "Cost & Cardinality",
     "Aperture",
+    "Infrastructure",
 }
-HEALTH_TOP_LEVEL = ["Overview", "Data pipeline", "Runtime & capacity", "Aperture"]
+HEALTH_TOP_LEVEL = ["Overview", "Data pipeline", "Runtime & capacity", "Aperture", "Infrastructure"]
 
 EXPECTED_TOP_LEVEL = [
     "Overview",
+    "Aperture",
     "Fleet operations",
     "Network & service telemetry",
     "Security, identity & governance",

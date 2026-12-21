@@ -741,7 +741,7 @@ def hq(q, metric, by="", win=RI):
     return f"histogram_quantile({q}, sum by ({grp}) (rate({metric}_bucket[{win}])))"
 
 
-def named_series(expressions, suffix=""):
+def named_series(expressions, suffix="", *, legend=None):
     """Union aggregate vectors with shared units and a common legend suffix.
 
     Aggregation must have removed any existing dashboard_series label. A unique
@@ -752,7 +752,7 @@ def named_series(expressions, suffix=""):
             f'label_replace({expr}, "dashboard_series", "{name}", "", "")'
             for name, expr in expressions.items()
         ),
-        legend="{{dashboard_series}}" + suffix,
+        legend=legend or "{{dashboard_series}}" + suffix,
     )
 
 
@@ -920,6 +920,13 @@ _SENTINEL_ORDER = [
     "has_aperture_models",
     "has_node_histograms",
     "has_aperture_gateway",
+    "has_usage_models",
+    "has_usage_gateway",
+    "has_usage_quota",
+    "has_infrastructure",
+    "has_infrastructure_scrapes",
+    "has_infrastructure_sidecar",
+    "has_infrastructure_probes",
 ]
 
 # --- scopes (#526) ----------------------------------------------------------

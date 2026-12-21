@@ -6,8 +6,9 @@ connector tags to devices in the same tailnet's latest successful inventory.
 Enable the ACL and device collectors for full coverage. Both use their existing
 API reads and permissions.
 
-In Grafana, look for the App connector candidates panel on the tailnet
-dashboard. The panel counts individual policy entries. A device carrying
+In Grafana, open **Tailnet → Policy & configuration → Access & ACL**.
+The **App connector coverage by online candidates** panel counts individual
+policy entries. A device carrying
 several of the entry's tags counts once for that entry. Shared-in devices are
 excluded.
 

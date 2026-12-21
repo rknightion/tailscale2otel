@@ -1,11 +1,32 @@
 """Dense operational streams are single-line while detail remains available."""
 
+import json
+import re
 import unittest
+from pathlib import Path
 
 import build
+from test_query_budget import _collect_leaf_tabs
 
 
 class LogRowsTest(unittest.TestCase):
+    def test_log_presets_cover_runtime_events_without_webhook_collisions(self):
+        doc = build.build(build.dashboards.TAILNET)
+        (tab,) = (t["spec"] for t in _collect_leaf_tabs(doc) if t["spec"]["title"] == "Audit Trail")
+        (picker,) = (v["spec"] for v in tab["variables"] if v["spec"]["name"] == "log_event")
+        presets = {o["text"]: o["value"] for o in picker["options"] if o["text"] != "All"}
+        catalog = Path(__file__).resolve().parents[3] / "internal/catalog/signal_dispositions.json"
+        for signal in json.loads(catalog.read_text())["signals"]:
+            name = signal["name"]
+            if signal["kind"] != "log_event" or name.startswith(
+                ("tailscale2otel.", "tailscale.aperture.")
+            ):
+                continue  # Process events have their own views.
+            self.assertTrue(any(re.fullmatch(p, name) for p in presets.values()), name)
+        self.assertTrue(re.fullmatch(presets["webhook"], "tailscale.webhook.nodeCreated"))
+        for event in ("tailscale.webhooks.snapshot", "tailscale.webhook_endpoints.event_mismatch"):
+            self.assertIsNone(re.fullmatch(presets["webhook"], event))
+
     def test_service_rename_filter_sees_both_names_and_id(self):
         panels = build.build_family()["spec"]["elements"].values()
         stream = next(p["spec"] for p in panels if p["spec"]["title"] == "Log stream — $log_event")

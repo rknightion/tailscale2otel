@@ -31,6 +31,7 @@ from builder import (
     logs_opts,
     loki_t,
     lot,
+    named_series,
     organize,
     panel,
     prom_t,
@@ -471,15 +472,12 @@ def tab_health_delivery(scope):
                 "Backpressure: spoofed & max-body/s",
                 "timeseries",
                 [
-                    prom_t(
-                        f"sum by (tailscale_logstream_type) (rate(tailscale_logstream_spoofed_entries_total[{RI}]))",
-                        legend="spoofed {{tailscale_logstream_type}}",
-                        refid="A",
-                    ),
-                    prom_t(
-                        f"sum by (tailscale_logstream_type) (rate(tailscale_logstream_max_body_requests_total[{RI}]))",
-                        legend="max-body {{tailscale_logstream_type}}",
-                        refid="B",
+                    named_series(
+                        {
+                            "spoofed": f"sum by (tailscale_logstream_type) (rate(tailscale_logstream_spoofed_entries_total[{RI}]))",
+                            "max-body": f"sum by (tailscale_logstream_type) (rate(tailscale_logstream_max_body_requests_total[{RI}]))",
+                        },
+                        " {{tailscale_logstream_type}}",
                     ),
                 ],
                 unit="cps",

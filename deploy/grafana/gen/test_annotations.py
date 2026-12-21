@@ -208,6 +208,19 @@ class DenseAnnotationLegibilityTest(unittest.TestCase):
             if e["spec"]["vizConfig"]["group"] == "annolist"
         ]
         reserved = {
+            "Exporter metrics scrape": 50,
+            "Sidecar metrics scrape": 51,
+            "Exporter and sidecar scrape time": 52,
+            "Sidecar health messages": 53,
+            "Sidecar home DERP region ID": 54,
+            "Sidecar traffic by path": 55,
+            "Sidecar packet drops by reason": 56,
+            "Gateway probe collection": 57,
+            "Gateway DNS resolution": 58,
+            "Gateway HTTPS reachability": 59,
+            "Gateway probe duration": 60,
+            "Gateway HTTPS response code": 61,
+            "Gateway certificate time remaining": 62,
             "Peers by last observed protocol": 2,
             "Hybrid share of known protocols": 3,
             "Known protocol coverage": 4,

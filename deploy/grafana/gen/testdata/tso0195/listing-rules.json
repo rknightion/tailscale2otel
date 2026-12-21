@@ -8,17 +8,7 @@
       "input_series": [],
       "promql_expr_test": [
         {
-          "expr": "count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 1) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])))",
-          "eval_time": "10m",
-          "exp_samples": []
-        },
-        {
-          "expr": "count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])))",
-          "eval_time": "10m",
-          "exp_samples": []
-        },
-        {
-          "expr": "count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 0) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])))",
+          "expr": "label_replace(count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 1) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))), \"dashboard_series\", \"online\", \"\", \"\") or label_replace(count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))), \"dashboard_series\", \"total\", \"\", \"\") or label_replace(count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 0) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))), \"dashboard_series\", \"offline\", \"\", \"\")",
           "eval_time": "10m",
           "exp_samples": []
         },
@@ -45,17 +35,7 @@
       ],
       "promql_expr_test": [
         {
-          "expr": "count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 1) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])))",
-          "eval_time": "10m",
-          "exp_samples": []
-        },
-        {
-          "expr": "count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])))",
-          "eval_time": "10m",
-          "exp_samples": []
-        },
-        {
-          "expr": "count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 0) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])))",
+          "expr": "label_replace(count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 1) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))), \"dashboard_series\", \"online\", \"\", \"\") or label_replace(count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))), \"dashboard_series\", \"total\", \"\", \"\") or label_replace(count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 0) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))), \"dashboard_series\", \"offline\", \"\", \"\")",
           "eval_time": "10m",
           "exp_samples": []
         },
@@ -86,31 +66,19 @@
       ],
       "promql_expr_test": [
         {
-          "expr": "count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 1) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])))",
+          "expr": "label_replace(count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 1) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))), \"dashboard_series\", \"online\", \"\", \"\") or label_replace(count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))), \"dashboard_series\", \"total\", \"\", \"\") or label_replace(count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 0) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))), \"dashboard_series\", \"offline\", \"\", \"\")",
           "eval_time": "10m",
           "exp_samples": [
             {
-              "labels": "{}",
+              "labels": "{dashboard_series=\"online\"}",
               "value": 0
-            }
-          ]
-        },
-        {
-          "expr": "count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])))",
-          "eval_time": "10m",
-          "exp_samples": [
+            },
             {
-              "labels": "{}",
+              "labels": "{dashboard_series=\"total\"}",
               "value": 0
-            }
-          ]
-        },
-        {
-          "expr": "count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 0) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])))",
-          "eval_time": "10m",
-          "exp_samples": [
+            },
             {
-              "labels": "{}",
+              "labels": "{dashboard_series=\"offline\"}",
               "value": 0
             }
           ]
@@ -152,17 +120,7 @@
       ],
       "promql_expr_test": [
         {
-          "expr": "count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 1) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])))",
-          "eval_time": "10m",
-          "exp_samples": []
-        },
-        {
-          "expr": "count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])))",
-          "eval_time": "10m",
-          "exp_samples": []
-        },
-        {
-          "expr": "count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 0) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])))",
+          "expr": "label_replace(count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 1) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))), \"dashboard_series\", \"online\", \"\", \"\") or label_replace(count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))), \"dashboard_series\", \"total\", \"\", \"\") or label_replace(count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 0) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))), \"dashboard_series\", \"offline\", \"\", \"\")",
           "eval_time": "10m",
           "exp_samples": []
         },
@@ -229,31 +187,19 @@
       ],
       "promql_expr_test": [
         {
-          "expr": "count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 1) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])))",
+          "expr": "label_replace(count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 1) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))), \"dashboard_series\", \"online\", \"\", \"\") or label_replace(count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))), \"dashboard_series\", \"total\", \"\", \"\") or label_replace(count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 0) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))), \"dashboard_series\", \"offline\", \"\", \"\")",
           "eval_time": "10m",
           "exp_samples": [
             {
-              "labels": "{}",
+              "labels": "{dashboard_series=\"online\"}",
               "value": 2
-            }
-          ]
-        },
-        {
-          "expr": "count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])))",
-          "eval_time": "10m",
-          "exp_samples": [
+            },
             {
-              "labels": "{}",
+              "labels": "{dashboard_series=\"total\"}",
               "value": 3
-            }
-          ]
-        },
-        {
-          "expr": "count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 0) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])))",
-          "eval_time": "10m",
-          "exp_samples": [
+            },
             {
-              "labels": "{}",
+              "labels": "{dashboard_series=\"offline\"}",
               "value": 1
             }
           ]
@@ -331,17 +277,7 @@
       ],
       "promql_expr_test": [
         {
-          "expr": "count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 1) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])))",
-          "eval_time": "10m",
-          "exp_samples": []
-        },
-        {
-          "expr": "count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])))",
-          "eval_time": "10m",
-          "exp_samples": []
-        },
-        {
-          "expr": "count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 0) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])))",
+          "expr": "label_replace(count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 1) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))), \"dashboard_series\", \"online\", \"\", \"\") or label_replace(count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))), \"dashboard_series\", \"total\", \"\", \"\") or label_replace(count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 0) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))), \"dashboard_series\", \"offline\", \"\", \"\")",
           "eval_time": "10m",
           "exp_samples": []
         },
@@ -408,17 +344,7 @@
       ],
       "promql_expr_test": [
         {
-          "expr": "count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 1) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])))",
-          "eval_time": "10m",
-          "exp_samples": []
-        },
-        {
-          "expr": "count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])))",
-          "eval_time": "10m",
-          "exp_samples": []
-        },
-        {
-          "expr": "count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 0) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])))",
+          "expr": "label_replace(count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 1) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))), \"dashboard_series\", \"online\", \"\", \"\") or label_replace(count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))), \"dashboard_series\", \"total\", \"\", \"\") or label_replace(count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 0) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))), \"dashboard_series\", \"offline\", \"\", \"\")",
           "eval_time": "10m",
           "exp_samples": []
         },
@@ -453,17 +379,7 @@
       ],
       "promql_expr_test": [
         {
-          "expr": "count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 1) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])))",
-          "eval_time": "10m",
-          "exp_samples": []
-        },
-        {
-          "expr": "count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])))",
-          "eval_time": "10m",
-          "exp_samples": []
-        },
-        {
-          "expr": "count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 0) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])))",
+          "expr": "label_replace(count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 1) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))), \"dashboard_series\", \"online\", \"\", \"\") or label_replace(count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))), \"dashboard_series\", \"total\", \"\", \"\") or label_replace(count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 0) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))), \"dashboard_series\", \"offline\", \"\", \"\")",
           "eval_time": "10m",
           "exp_samples": []
         },
@@ -507,31 +423,19 @@
       ],
       "promql_expr_test": [
         {
-          "expr": "count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 1) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])))",
+          "expr": "label_replace(count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 1) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))), \"dashboard_series\", \"online\", \"\", \"\") or label_replace(count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))), \"dashboard_series\", \"total\", \"\", \"\") or label_replace(count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 0) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))), \"dashboard_series\", \"offline\", \"\", \"\")",
           "eval_time": "10m",
           "exp_samples": [
             {
-              "labels": "{}",
+              "labels": "{dashboard_series=\"online\"}",
               "value": 0
-            }
-          ]
-        },
-        {
-          "expr": "count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])))",
-          "eval_time": "10m",
-          "exp_samples": [
+            },
             {
-              "labels": "{}",
+              "labels": "{dashboard_series=\"total\"}",
               "value": 1
-            }
-          ]
-        },
-        {
-          "expr": "count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]) == 0) or (0 * count(last_over_time(tailscale_device_online_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m]))) or (0 * count(last_over_time(tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"devices\", tailscale_api_operation=\"listTailnetDevices\", tailscale_api_state=\"supported\"}[10m]) == 1) unless count(last_over_time(tailscale_devices_count_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[10m])))",
-          "eval_time": "10m",
-          "exp_samples": [
+            },
             {
-              "labels": "{}",
+              "labels": "{dashboard_series=\"offline\"}",
               "value": 1
             }
           ]

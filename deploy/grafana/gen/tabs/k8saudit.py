@@ -56,7 +56,13 @@ K8S_SESSION_LOG = '{service_name="tailscale2otel"} | event_name=`tailscale.k8s.s
 def tab_k8saudit(scope):
     # Presence sentinels this tab declares. has_k8s_audit also gates the whole tab itself
     # (see build.py's tab_defs) — declared here because this is the tab it names.
-    sentinel("has_k8s_audit", K8S_REQUESTS, DASHBOARD)
+    # A recorder without enableEvents still captures terminal sessions. An
+    # unknown event counts as schema drift without incrementing API requests.
+    sentinel(
+        "has_k8s_audit",
+        f'{{__name__=~"{K8S_REQUESTS}|{K8S_SESSION_STARTED}|{K8S_SCHEMA_DRIFT}"}}',
+        DASHBOARD,
+    )
     # Only has_k8s_audit stays dashboard-level, because it gates this whole TAB from
     # the outside and a tab cannot gate itself on a variable that exists only once it
     # renders. Everything below gates a row inside the tab, so #526 scopes it here.

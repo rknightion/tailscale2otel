@@ -43,8 +43,9 @@ pre-auth key model with no equivalent field in the adapter.
 | Auth key with `{}` | The API reported zero assignments. |
 | Auth key with a populated map | The API reported assignments. The number of entries is the assignment count. |
 
-Only keys with an explicit `keyType: auth` count. In Grafana, open **Policy & Config**
-and select **Identity & Credentials**. The panels show counts and two ratios. All three
+Only keys with an explicit `keyType: auth` count. In Grafana, open
+**Tailnet → Policy & configuration → Identity & Credentials**. Check **Auth key registration
+posture** for counts and **Auth key posture coverage** for the two ratios. All three
 gauges remain available when `cardinality.per_entity.key` is off.
 
 | Gauge | Count |

@@ -25,6 +25,7 @@ from builder import (
     organize,
     panel,
     prom_t,
+    raw_sentinel,
     row,
     sentinel,
     stat_opts,
@@ -66,7 +67,17 @@ def tab_health_overview(scope):
     # (registration is keyed by (scope, name), so a tab-scoped declaration here does
     # not collide with a same-named declaration any sibling tab makes at ITS scope).
     sentinel("has_export_hist", "tailscale2otel_export_duration_seconds_count", scope)
-    sentinel("has_scrape_err", "tailscale2otel_scrape_errors_total", scope)
+    # A successful scrape says nothing about checkpoint, process or admin
+    # errors. Only the first two counters carry tailnet and collector labels.
+    raw_sentinel(
+        "has_scrape_err",
+        "query_result(count("
+        "present_over_time(tailscale2otel_scrape_errors_total[$__range]) or "
+        "present_over_time(tailscale2otel_checkpoint_persist_errors_total[$__range]) or "
+        "present_over_time(tailscale2otel_component_errors_total[$__range]) or "
+        "present_over_time(tailscale2otel_admin_auth_rejected_total[$__range])))",
+        scope,
+    )
 
     # --- "is it up?" ---------------------------------------------------------
     golden = [
@@ -77,7 +88,9 @@ def tab_health_overview(scope):
                 mappings=UP_MAP,
                 thresholds=thr([(None, "red"), (1, "green")]),
                 options=stat_opts(color="background"),
-                desc="Whether the process itself is reporting alive (tailscale2otel.up).",
+                desc="Whether the exporter is sending a heartbeat. Compare with Infrastructure "
+                "for independent scrapes and probes. For a missing feature, start with "
+                "Data pipeline → Collection → Capability & scope preflight.",
             ),
             4,
             5,

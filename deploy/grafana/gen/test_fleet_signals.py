@@ -235,13 +235,27 @@ class NewSignalCoverageTest(unittest.TestCase):
         self.assertEqual("timeseries", kind)
         self.assertEqual("Unknown", defaults["mappings"][0]["options"]["-1"]["text"])
         self.assertFalse(defaults["custom"]["spanNulls"])
-        self.assertEqual(2, len(exprs))
-        for metric, expr in zip(("routers", "effective_routers"), exprs, strict=True):
+        self.assertEqual(1, len(exprs))
+        branches = exprs[0].split(" or ")
+        self.assertEqual(2, len(branches))
+        for (metric, label), expr in zip(
+            (("routers", "advertised"), ("effective_routers", "effective")), branches, strict=True
+        ):
             self.assertIn(f"tailscale_subnet_routes_{metric}_ratio", expr)
             self.assertIn(
                 "by (tailscale_tailnet, tailscale2otel_provider, tailscale_route_cidr)", expr
             )
+            self.assertIn('tailscale_route_cidr!=""', expr)
+            self.assertIn('tailscale_tailnet=~"$tailnet"', expr)
+            self.assertIn('tailscale2otel_provider=~"$provider"', expr)
             self.assertNotIn("last_over_time", expr)
+            self.assertTrue(expr.endswith(f', "dashboard_series", "{label}", "", "")'))
+        panel = raw_panel(self.doc, "Subnet-route redundancy by CIDR")
+        query = panel["data"]["spec"]["queries"][0]["spec"]["query"]["spec"]
+        self.assertEqual(
+            query["legendFormat"],
+            "{{tailscale_tailnet}} {{tailscale_route_cidr}} {{dashboard_series}}",
+        )
 
     def test_every_assigned_signal_is_queried_by_its_named_panel(self):
         for metric, title in sorted(NEWLY_COVERED.items()):
