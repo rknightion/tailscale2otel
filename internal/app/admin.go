@@ -563,20 +563,18 @@ func (a *App) runAdmin(ctx context.Context) {
 	}
 }
 
-// admitAperture checks the active callback, since the leader status can
-// precede fencing. Only the final dedup and accounting run under the lock.
+// admitAperture joins final accounting with shutdown in both modes. The
+// caller reads and validates the request body outside the lock.
 func (a *App) admitAperture(account func()) bool {
-	if a.cfg.Coordination.Mode == "kubernetes" {
-		a.coordinationMu.RLock()
-		defer a.coordinationMu.RUnlock()
-		if a.apertureDone == nil {
-			return false
-		}
-		select {
-		case <-a.apertureDone:
-			return false
-		default:
-		}
+	a.coordinationMu.RLock()
+	defer a.coordinationMu.RUnlock()
+	if a.apertureDone == nil {
+		return false
+	}
+	select {
+	case <-a.apertureDone:
+		return false
+	default:
 	}
 	if account != nil {
 		account()
