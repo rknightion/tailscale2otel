@@ -99,6 +99,7 @@ var providerEpoch atomic.Uint64
 
 type scheduledMetricReader struct {
 	*sdkmetric.ManualReader
+	classic                     *histogramStore
 	exporter                    sdkmetric.Exporter
 	interval, timeout           time.Duration
 	batchSize                   int
@@ -341,6 +342,10 @@ func (r *scheduledMetricReader) collectSlot(ctx context.Context, id collectionID
 			stage = nil
 		}
 		return r.collectFailure(stage, err, observe, id)
+	}
+	// Pre-aggregated node histograms join the same immutable delivery batch.
+	if r.classic != nil {
+		r.classic.appendTo(&data)
 	}
 	collection := &metricCollection{id: id, required: stage != nil && stage.group != nil}
 	r.mu.Lock()

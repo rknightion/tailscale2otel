@@ -337,8 +337,10 @@ the first scrape.
 - **Forwarded series.** The scraper keeps the original `tailscaled` metric names. The raw
   series keep their source labels subject to the configured label filter and reserved node
   identity label.
-- **Counters → deltas, gauges → gauges.** Cumulative counters (and histogram/summary components)
-  are converted to monotonic deltas across scrapes; gauges are forwarded as gauges.
+- **Counters and gauges.** By default the scraper converts cumulative counters and
+  histogram and summary components to monotonic deltas. Gauges keep their current
+  values. [Node histogram forwarding](node-histograms.md) preserves complete
+  histogram distributions when enabled.
 - **Per-target `tailscale.node.up`.** A health gauge (→ `tailscale_node_up_ratio`) is emitted per
   target reporting whether the last scrape of that node succeeded.
 - **Node identity = the `tailscale_node` label.** Every forwarded series carries a `tailscale.node`
