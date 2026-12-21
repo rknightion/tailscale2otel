@@ -630,6 +630,7 @@ aperture:
   providers: []                     # allowed provider identifiers, up to 32 entries, to enable provider/model request counts with models
   models: []                        # allowed model identifiers, up to 32 entries. Unknown values are grouped as other
   quotas_url: ""                    # optional independent poll of an authorised HTTPS /api/quotas endpoint
+  metrics_url: ""                   # optional independent scrape of an authorised HTTPS /metrics endpoint
 
 # ── Webhook receiver (OPTIONAL: real-time Tailscale events) ─────────────────────
 webhook:

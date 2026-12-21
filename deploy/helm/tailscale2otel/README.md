@@ -298,6 +298,7 @@ extraVolumeMounts:
 | config.admin.tls.key_file | string | `""` | HTTPS private key paired with cert_file. Both paths must exist and be readable at startup. |
 | config.aperture.agent_observability | bool | `false` | Export eligible timed completions through OTLP for Grafana Agent Observability. Requires the receiver, tracing and both allowlists. |
 | config.aperture.enabled | bool | `false` | Accept Aperture completion notifications at /aperture-events on the admin listener. |
+| config.aperture.metrics_url | string | `""` | HTTPS /metrics endpoint for independent native gateway metrics. |
 | config.aperture.models | list | `[]` | Allowed model identifiers for the request count breakdown. Set with providers. |
 | config.aperture.providers | list | `[]` | Allowed provider identifiers for the request count breakdown. Set with models. |
 | config.aperture.quotas_url | string | `""` | HTTPS /api/quotas endpoint for independent, read-only quota polling. |

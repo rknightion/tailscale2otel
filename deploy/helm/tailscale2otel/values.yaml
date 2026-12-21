@@ -1866,6 +1866,8 @@ config: # @schema additionalProperties:false
     models: [] # @schema item: string;maxItems:32;uniqueItems:true
     # -- HTTPS /api/quotas endpoint for independent, read-only quota polling.
     quotas_url: ""
+    # -- HTTPS /metrics endpoint for independent native gateway metrics.
+    metrics_url: ""
 
   # Optional webhook receiver for real-time Tailscale events.
   # Secret: set via TS2OTEL_WEBHOOK__SECRET (secret).

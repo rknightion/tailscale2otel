@@ -1798,6 +1798,7 @@ relevant log collector(s) to `source: stream` so each log type is ingested by ex
 | `aperture.providers` | `[]` | Exact provider identifiers to include in the optional request breakdown. Set both allowlists to enable the breakdown. |
 | `aperture.models` | `[]` | Exact model identifiers for the same breakdown. Each allowlist accepts up to 32 distinct identifiers of 1 to 128 ASCII characters. Start with a letter or digit and use letters, digits, dots, underscores, colons, slashes and hyphens. `other` is reserved for unmatched values. |
 | `aperture.quotas_url` | `""` | Enable independent read-only polling of an authorised HTTPS endpoint with the exact path `/api/quotas`. The URL accepts an optional port and excludes credentials, query and fragment. |
+| `aperture.metrics_url` | `""` | Enable independent scraping of native gateway metrics through HTTPS at the exact path `/metrics`. The URL accepts an optional port and excludes credentials, query and fragment. The exporter identity needs the [Aperture `read_metrics` grant](https://tailscale.com/docs/aperture/configuration). |
 
 Enable the receiver with `TS2OTEL_APERTURE__ENABLED=true`. In Helm set
 `config.aperture.enabled` and supply the token environment variable from a Secret.

@@ -2498,8 +2498,14 @@ func (c *Config) validationChecks() []configCheck {
 		return validateApertureAllowlist("aperture.models", c.Aperture.Models)
 	})
 	add("aperture.quotas_url", "Use an HTTPS endpoint ending in /api/quotas with any required access granted to the exporter identity.", func() error {
-		if c.Aperture.QuotasURL != "" && !validApertureQuotasURL(c.Aperture.QuotasURL) {
+		if c.Aperture.QuotasURL != "" && !validApertureGatewayURL(c.Aperture.QuotasURL, "/api/quotas") {
 			return fmt.Errorf("aperture.quotas_url must be an absolute HTTPS URL with the exact path /api/quotas, a valid optional port, and no credentials, query or fragment")
+		}
+		return nil
+	})
+	add("aperture.metrics_url", "Use an HTTPS endpoint ending in /metrics with access granted to the exporter identity.", func() error {
+		if c.Aperture.MetricsURL != "" && !validApertureGatewayURL(c.Aperture.MetricsURL, "/metrics") {
+			return fmt.Errorf("aperture.metrics_url must be an absolute HTTPS URL with the exact path /metrics, a valid optional port, and no credentials, query or fragment")
 		}
 		return nil
 	})

@@ -418,6 +418,7 @@ A `TS2OTEL_*` variable that matches no known key is logged as a startup `WARN`.
 | `TS2OTEL_APERTURE__PROVIDERS` | `[]` | `restart` | allowed provider identifiers, up to 32 entries, to enable provider/model request counts with models _(comma-separated list)_ |
 | `TS2OTEL_APERTURE__MODELS` | `[]` | `restart` | allowed model identifiers, up to 32 entries. Unknown values are grouped as other _(comma-separated list)_ |
 | `TS2OTEL_APERTURE__QUOTAS_URL` | `""` | `restart` | optional independent poll of an authorised HTTPS /api/quotas endpoint |
+| `TS2OTEL_APERTURE__METRICS_URL` | `""` | `restart` | optional independent scrape of an authorised HTTPS /metrics endpoint |
 | `TS2OTEL_WEBHOOK__ENABLED` | `false` | `restart` | run the receiver for real-time Tailscale webhook events |
 | `TS2OTEL_WEBHOOK__LISTEN` | `:8089` | `restart` | bind address for the webhook receiver |
 | `TS2OTEL_WEBHOOK__PATH` | `/tailscale/webhook` | `restart` | endpoint path Tailscale POSTs events to |

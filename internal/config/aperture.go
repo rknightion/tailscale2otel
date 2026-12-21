@@ -29,7 +29,7 @@ func validateApertureAllowlist(key string, ids []string) error {
 	return nil
 }
 
-func validApertureQuotasURL(raw string) bool {
+func validApertureGatewayURL(raw, requiredPath string) bool {
 	if strings.ContainsAny(raw, "%?#\\") || strings.ContainsFunc(raw, func(r rune) bool {
 		return unicode.IsSpace(r) || unicode.IsControl(r)
 	}) {
@@ -37,5 +37,5 @@ func validApertureQuotasURL(raw string) bool {
 	}
 	u, err := url.Parse(raw)
 	return err == nil && u.Scheme == "https" && u.Hostname() != "" && validURLPort(u.Host) &&
-		u.User == nil && u.Path == "/api/quotas"
+		u.User == nil && u.Path == requiredPath
 }

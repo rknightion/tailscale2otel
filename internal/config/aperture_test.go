@@ -58,6 +58,17 @@ func TestApertureTelemetryConfigLoad(t *testing.T) {
 			t.Fatal("quota polling must be independent of the receiver and other opt-ins")
 		}
 	})
+	t.Run("metrics-only", func(t *testing.T) {
+		t.Setenv("TS2OTEL_APERTURE__METRICS_URL", "https://gateway.example.test/metrics")
+		cfg, err := load(t, "{}")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cfg.Aperture.MetricsURL != "https://gateway.example.test/metrics" || cfg.Aperture.QuotasURL != "" ||
+			cfg.Aperture.Enabled || cfg.Aperture.AgentObservability {
+			t.Fatal("gateway metrics must work independently of quota polling and the receiver")
+		}
+	})
 	t.Run("environment overlay", func(t *testing.T) {
 		t.Setenv("TS2OTEL_APERTURE__MODELS", " one , vendor/model:beta ")
 		t.Setenv("TS2OTEL_APERTURE__AGENT_OBSERVABILITY", "true")
@@ -86,6 +97,9 @@ func TestApertureTelemetryConfigLoad(t *testing.T) {
 		{"long identifier", "  providers: [provider-a]\n  models: [" + strings.Repeat("x", 200) + "]\n", "aperture.models", false},
 		{"unbounded list", "  providers: [" + strings.Repeat("provider-a,", 40) + "]\n  models: [model-a]\n", "aperture.providers", false},
 		{"invalid identifier", "  providers: [provider-a]\n  models: ['private-value string']\n", "aperture.models", false},
+		{"metrics rejects quota path", "  metrics_url: https://gateway.example.test/api/quotas\n", "aperture.metrics_url", false},
+		{"metrics rejects escaped route", "  metrics_url: https://gateway.example.test/%6detrics\n", "aperture.metrics_url", false},
+		{"metrics rejects a query", "  metrics_url: https://gateway.example.test/metrics?\n", "aperture.metrics_url", false},
 		{"agent without webhook", "  agent_observability: true\n  providers: [provider-a]\n  models: [model-a]\n", "aperture.agent_observability", false},
 		{"agent without tracing", "  enabled: true\n  token: synthetic-hook\n  agent_observability: true\n  providers: [provider-a]\n  models: [model-a]\n", "aperture.agent_observability", true},
 		{"agent without lists", "  enabled: true\n  token: synthetic-hook\n  agent_observability: true\n", "aperture.providers", false},

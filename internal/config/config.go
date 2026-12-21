@@ -151,7 +151,7 @@ func (c *Config) PrometheusPullEnabled() bool {
 // endpoint when the signal is explicitly enabled in this mode.
 func (c *Config) PrometheusOnly() bool { return c.Delivery.Mode == "prometheus" }
 
-// ApertureConfig controls completion delivery on the admin listener and quota polling.
+// ApertureConfig controls completion delivery on the admin listener and gateway polling.
 type ApertureConfig struct {
 	Enabled            bool     `yaml:"enabled" reload:"restart"`
 	Token              Secret   `yaml:"token" reload:"restart"`
@@ -159,6 +159,7 @@ type ApertureConfig struct {
 	Providers          []string `yaml:"providers" reload:"restart"`
 	Models             []string `yaml:"models" reload:"restart"`
 	QuotasURL          string   `yaml:"quotas_url" reload:"restart"`
+	MetricsURL         string   `yaml:"metrics_url" reload:"restart"`
 }
 
 // AdminConfig configures the optional always-on admin HTTP server that exposes

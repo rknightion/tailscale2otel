@@ -77,6 +77,9 @@
                         "enabled": {
                             "type": "boolean"
                         },
+                        "metrics_url": {
+                            "type": "string"
+                        },
                         "models": {
                             "type": "array",
                             "maxItems": 32,

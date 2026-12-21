@@ -123,6 +123,11 @@
           "description": "requires admin.enabled",
           "type": "boolean"
         },
+        "metrics_url": {
+          "default": "",
+          "description": "optional independent scrape of an authorised HTTPS /metrics endpoint",
+          "type": "string"
+        },
         "models": {
           "description": "allowed model identifiers, up to 32 entries. Unknown values are grouped as other",
           "items": {
