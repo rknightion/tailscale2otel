@@ -44,27 +44,42 @@ jobs:
       matrix:
         include:
           - package: ./internal/stream
+            package_slug: stream
             target: FuzzExtractRecords
           - package: ./internal/stream
+            package_slug: stream
             target: FuzzParseHECTime
           - package: ./internal/flowlog
+            package_slug: flowlog
             target: FuzzProcessorProcessAll
           - package: ./internal/audit
+            package_slug: audit
             target: FuzzProcessorProcessAll
           - package: ./internal/webhook
+            package_slug: webhook
             target: FuzzDecodeAcceptedBatch
           - package: ./internal/webhook
+            package_slug: webhook
             target: FuzzCanonicalDigest
           - package: ./internal/oas
+            package_slug: oas
             target: FuzzParseSpec
           - package: ./internal/oas
+            package_slug: oas
             target: FuzzClassifySelfDiff
           - package: ./internal/oas
+            package_slug: oas
             target: FuzzClassifyAgainstVendored
           - package: ./internal/ingresswal
+            package_slug: ingresswal
             target: FuzzDecodeRecord
           - package: ./internal/ingresswal
+            package_slug: ingresswal
             target: FuzzParseNames
+    env:
+      # Targets can share a name across packages. Use the same package-qualified
+      # artifact name for the upload and its report.
+      CORPUS_ARTIFACT: fuzz-corpus-${{ matrix.package_slug }}-${{ matrix.target }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -115,7 +130,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: fuzz-corpus-${{ matrix.target }}
+          name: ${{ env.CORPUS_ARTIFACT }}
           path: |
             **/testdata/corpus/**
           if-no-files-found: ignore
@@ -134,7 +149,7 @@ jobs:
             echo "- Target: \`${TARGET}\` in \`${PKG}\`"
             echo "- Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
             echo
-            echo "The failing input is attached to that run as \`fuzz-corpus-${TARGET}\`."
+            echo "The failing input is attached to that run as \`${CORPUS_ARTIFACT}\`."
             echo "Commit it under \`testdata/corpus/${TARGET}/\` so the seed corpus gates every"
             echo "later PR, then fix the decoder."
             echo
