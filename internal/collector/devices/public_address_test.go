@@ -165,8 +165,8 @@ func TestPublicAddressPosturePrivacy(t *testing.T) {
 		name, namespace, mode              string
 		protect, filter, logRaw, metricRaw bool
 	}{
-		{"existing detail", "ip", "always", false, false, true, true},
-		{"existing wildcard", "*", "off", false, false, false, true},
+		{"existing detail", "ip", "always", false, false, false, false},
+		{"existing wildcard", "*", "off", false, false, false, false},
 		{"existing filtered", "*", "always", false, true, false, false},
 		{"protected", "*", "always", true, false, false, false},
 		{"protected filtered", "ip", "always", true, true, false, false},
@@ -197,7 +197,7 @@ func TestPublicAddressPosturePrivacy(t *testing.T) {
 			if _, ok := pointByAttr(info, map[string]string{"attribute": "ip:country"}); !ok {
 				t.Fatal("lost unrelated country attribute")
 			}
-			if tc.protect && strings.Contains(fmt.Sprint(info), publicKeyName) {
+			if strings.Contains(fmt.Sprint(info), publicKeyName) {
 				t.Fatal("address key promoted")
 			}
 			if tc.mode == "always" && strings.Contains(logs, "ip:country") == tc.filter {
