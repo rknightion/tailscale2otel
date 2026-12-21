@@ -908,23 +908,17 @@ def tab_health_collection(scope):
                 "rDNS upstream queries/s",
                 "timeseries",
                 [
-                    prom_t(
-                        f"sum by (result) (rate(tailscale_rdns_queries_total[{RI}]))",
-                        legend="query {{result}}",
+                    # Stale-serving refreshes are a subset of all queries.
+                    named_series(
+                        {
+                            "query": f"sum by (result) (rate(tailscale_rdns_queries_total[{RI}]))",
+                            "refresh": f"sum by (result) (rate(tailscale_rdns_refreshes_total[{RI}]))",
+                        },
+                        " {{result}}",
                     ),
                     prom_t(
                         f"rate(tailscale_rdns_cache_evictions_total[{RI}])",
                         legend="evictions/s",
-                        refid="B",
-                    ),
-                    # Refreshes are a SUBSET of the queries above, not additional load —
-                    # they are the ones triggered by serving a stale name. Sustained
-                    # refresh failure is the warning that stale names are heading for
-                    # expiry rather than renewal.
-                    prom_t(
-                        f"sum by (result) (rate(tailscale_rdns_refreshes_total[{RI}]))",
-                        legend="refresh {{result}}",
-                        refid="C",
                     ),
                 ],
                 unit="cps",

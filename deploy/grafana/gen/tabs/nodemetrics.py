@@ -19,6 +19,7 @@ from builder import (
     ts_opts,
 )
 from maps import UP_MAP
+from variables import NODE_HISTOGRAM_BUCKETS
 
 from tabs._peerrelay import BYTES_METRIC as NODE_RELAY_BYTES
 from tabs._peerrelay import EXPECTED_METRIC, UP_METRIC, peerrelay_row
@@ -774,6 +775,40 @@ def tab_nodemetrics(scope):
             7,
         ),
     ]
+    raw_sentinel(
+        "has_node_histograms",
+        f"label_values({NODE_HISTOGRAM_BUCKETS}, __name__)",
+        scope,
+    )
+    # The dropdown identifies a single family so the aggregation never
+    # mixes values with different units or bucket layouts.
+    histogram_buckets = NODE_HISTOGRAM_BUCKETS.replace(
+        '__name__=~".+_bucket"', '__name__="$node_histogram"'
+    )
+    histograms = [
+        (
+            panel(
+                "Forwarded node histogram p95",
+                "timeseries",
+                [
+                    prom_t(
+                        "histogram_quantile(0.95, sum by (le, tailscale_tailnet, tailscale2otel_provider, tailscale_node) "
+                        f"(rate({histogram_buckets}[{RI}])))",
+                        legend="{{tailscale_tailnet}} / {{tailscale2otel_provider}} / {{tailscale_node}}",
+                    )
+                ],
+                unit="short",
+                custom=ts_custom(),
+                options=ts_opts(placement="right"),
+                desc="95th percentile of the selected forwarded histogram using its source unit. "
+                "Visible when a node exports explicit histogram buckets with node identity. "
+                "Select one provider when comparing nodes with different exporter settings.",
+                late_slot=21,
+            ),
+            24,
+            7,
+        ),
+    ]
     return [
         row("Scraper health", health),
         row("Traffic (tailscaled)", traffic),
@@ -784,4 +819,5 @@ def tab_nodemetrics(scope):
         row("Packet drops & peer relay (curated)", dropsrelay, present="has_node_curated"),
         peerrelay_row(),
         row("Routing & health", routing),
+        row("Forwarded histograms", histograms, present="has_node_histograms"),
     ]

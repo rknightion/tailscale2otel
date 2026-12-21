@@ -300,6 +300,7 @@ static `node_metrics` target (see the `node_metrics` section); there is no dedic
 | Key | Default | Description |
 |-----|---------|-------------|
 | `headscale.url` | `""` | Headscale origin only: scheme and host (with an optional port), with no non-root path, credentials, query, or fragment, e.g. `https://headscale.example.org`. Required when `provider: headscale`. Set via `TS2OTEL_HEADSCALE__URL`. |
+| `headscale.propagate_trace_context` | `false` | Send W3C trace context to the configured Headscale origin. Enable only for an origin you trust to receive trace context. |
 | `headscale.api_key` | `""` | Bearer API key for the Headscale server. Required when `provider: headscale`. Set via `TS2OTEL_HEADSCALE__API_KEY`. |
 | `headscale.api_key_file` | `""` | Read `headscale.api_key` from a file at startup instead of a literal value (Docker-secrets style). Setting both the value and the file is a config error. File content is whitespace-trimmed. |
 | `headscale.ip_prefixes` | `[]` | Tailnet address CIDRs allocated by this Headscale. Empty preserves the Tailscale defaults. Each entry must be canonical and fully inside RFC1918, `fc00::/7`, or `100.64.0.0/10`; validation prevents this configurable range set from admitting public addresses. Comma-separated via `TS2OTEL_HEADSCALE__IP_PREFIXES`. |
@@ -1314,7 +1315,7 @@ Object storage is the only source, so there is no `source` key. See
 | `collectors.acl.enabled` / `.interval` | `true` / `600s` | ACL size + a "policy changed" signal (detected by ETag), plus policy risk-scoring gauges (wildcard / unrestricted / auto-approver / SSH-wildcard / posture-gated rules). |
 | `collectors.acl.snapshot_enabled` | `false` | **Explicit PII consent:** ship the raw policy and its diffs, including every user email and group member, to the logs backend. This opt-in overrides `pii_filter` for those raw bodies, so logs retention holds tailnet identity data. |
 | `collectors.acl.snapshot_heartbeat` | `24h` | Refresh an unchanged raw policy snapshot at this cadence. Must be positive. |
-| `collectors.acl.validate` | `true` | Validate the tailnet's active policy each tick via `POST /tailnet/{tailnet}/acl/validate`. Despite the verb this is a **read** operation - upstream requires only the `policy_file:read` scope and it never modifies the policy; sending no body validates the *current* policy. It is the only non-GET call in ordinary Tailscale collection, so set `false` if you require a strictly GET-only client. Permission denial reports as unavailable, never as a passing validation. |
+| `collectors.acl.validate` | `true` | Validate the tailnet's active policy each tick via `POST /tailnet/{tailnet}/acl/validate`. The exporter sends the fetched policy document for validation and rejects an empty document locally. This read-only operation requires `policy_file:read` and leaves the active policy unchanged. It is the only non-GET call in ordinary Tailscale collection, so set `false` if you require a strictly GET-only client. Permission denial reports as unavailable, never as a passing validation. |
 | `collectors.dns.enabled` / `.interval` | `true` / `600s` | Nameserver / search-path / split-zone counts, the MagicDNS and override-local flags, the count of exit-node-eligible resolvers, and a per-resolver info gauge (`tailscale.dns.resolver`) labeled by address, kind, domain, and exit-node eligibility. |
 | `collectors.dns.snapshot_enabled` | `false` | Emit the complete DNS response to logs on change plus a heartbeat. |
 | `collectors.contacts.enabled` / `.interval` | `true` / `600s` | Tailnet security-contact gauges. |
@@ -1374,6 +1375,7 @@ attribute `service.instance.id` to the `instance` label, and that would clobber 
 | Key | Default | Description |
 |-----|---------|-------------|
 | `collectors.node_metrics.enabled` | `false` | Master switch. Even when `true`, the scraper only runs if `targets` is non-empty **or** `discovery.enabled` is `true`. |
+| `collectors.node_metrics.native_histograms` | `false` | Forward supported classic histogram families as OTLP histograms. See [Node histogram forwarding](node-histograms.md). |
 | `collectors.node_metrics.interval` | `60s` | Scrape cadence. |
 | `collectors.node_metrics.timeout` | `10s` | Per-target scrape timeout. |
 | `collectors.node_metrics.max_response_bytes` | `4194304` (4 MiB) | Per-target response-size cap. Must be `> 0` when enabled. |
@@ -1800,6 +1802,11 @@ relevant log collector(s) to `source: stream` so each log type is ingested by ex
 | --- | --- | --- |
 | `aperture.enabled` | `false` | Accept `POST /aperture-events` on the admin listener. Requires `admin.enabled: true`. |
 | `aperture.token` | `""` | Required when enabled. Set a dedicated random bearer token without whitespace via `TS2OTEL_APERTURE__TOKEN`. Keep it separate from the admin token. Restart after rotation. |
+| `aperture.agent_observability` | `false` | Export eligible timed inference spans through OTLP for Grafana Agent Observability. Requires `aperture.enabled`, `tracing.enabled` and both allowlists. |
+| `aperture.providers` | `[]` | Exact provider identifiers to include in the optional request breakdown. Set both allowlists to enable the breakdown. |
+| `aperture.models` | `[]` | Exact model identifiers for the same breakdown. Each allowlist accepts up to 32 distinct identifiers of 1 to 128 ASCII characters. Start with a letter or digit and use letters, digits, dots, underscores, colons, slashes and hyphens. `other` is reserved for unmatched values. |
+| `aperture.quotas_url` | `""` | Enable independent read-only polling of an authorised HTTPS endpoint with the exact path `/api/quotas`. The URL accepts an optional port and excludes credentials, query and fragment. |
+| `aperture.metrics_url` | `""` | Enable independent scraping of native gateway metrics through HTTPS at the exact path `/metrics`. The URL accepts an optional port and excludes credentials, query and fragment. The exporter identity needs the [Aperture `read_metrics` grant](https://tailscale.com/docs/aperture/configuration). |
 
 Enable the receiver with `TS2OTEL_APERTURE__ENABLED=true`. In Helm set
 `config.aperture.enabled` and supply the token environment variable from a Secret.
@@ -1840,9 +1847,14 @@ Each accepted completion adds to `tailscale.aperture.requests`. When supplied,
 `tailscale.aperture.tokens` by `token_type` (input, output, cached or reasoning).
 Types can overlap. The `tailscale.aperture.completed` log at receipt time preserves
 reported zeroes and omits missing or null numbers. These are process-wide totals
-across senders. Select All for tailnet and provider on Health / Cost & Cardinality.
-No request content, tools, identities, URLs, model names or authentication data
-are exported. No provider timings are inferred.
+across senders. Select All for tailnet and provider on **Exporter health > Aperture**.
+The receiver omits request content, tools, identities, URLs and authentication data.
+Provider and model breakdowns require both allowlists. Set them in YAML or supply
+comma-separated values via `TS2OTEL_APERTURE__PROVIDERS` and `TS2OTEL_APERTURE__MODELS`.
+Enable inference spans only for traffic without existing agent instrumentation.
+See [Aperture tracing](aperture-tracing.md) for the timed completion format,
+[gateway metrics](aperture-metrics.md) for native monitoring and
+[Aperture quotas](aperture-quotas.md) for the separate quota poll.
 
 With `self_observability.enabled` on, open **Exporter health > Data pipeline > Ingestion**
 and select All for tailnet and provider. The Aperture row shows receiver activity,

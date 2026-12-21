@@ -423,6 +423,11 @@ func NewProvider(ctx context.Context, opts Options) (*Provider, error) {
 	provider.tracer, provider.emitter, provider.card = tracer, emitter, card
 	provider.metricCounter, provider.logCounter, provider.spanCounter = metricCounter, logCounter, spanCounter
 	provider.delivery, provider.promReg, provider.batchQueues = delivery, promReg, opts.Batch.Tracker
+	emitter.classic = &histogramStore{limit: opts.CardinalityLimit, temporality: metricExp.Temporality(sdkmetric.InstrumentKindHistogram)}
+	if promReg != nil {
+		promReg.MustRegister(emitter.classic)
+	}
+	metricReader.classic = emitter.classic
 	metricReader.emitter = emitter
 	metricReader.Start()
 	logCtx, logCancel := context.WithCancel(context.Background())

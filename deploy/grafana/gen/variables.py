@@ -209,6 +209,26 @@ def _deployment_filters():
     )
 
 
+# An explicit-bucket histogram forwarded from a node target carries le and
+# tailscale_node. The legacy flattened counters end in _bucket_total.
+NODE_HISTOGRAM_BUCKETS = (
+    '{__name__=~".+_bucket",le!="",tailscale_node!="",'
+    'tailscale_tailnet=~"$tailnet",tailscale2otel_provider=~"$provider"}'
+)
+
+
+def _node_histogram():
+    variable = query_var(
+        "node_histogram",
+        "Forwarded histogram",
+        f"label_values({NODE_HISTOGRAM_BUCKETS}, __name__)",
+        multi=False,
+        allval=False,
+    )
+    variable["spec"]["allowCustomValue"] = False
+    return variable
+
+
 def _collector():
     return query_var(
         "collector",
@@ -325,6 +345,7 @@ DASHBOARD_CONTROLS = {
 # different things depending on which tab you were standing on.
 TAB_CONTROLS = {
     # -- tailscale2otel-tailnet --------------------------------------------
+    "Node Metrics": (_node_histogram,),
     "Inventory & Hygiene": (_os_type, _host_name, _device_filters),
     "Posture & Security": (_os_type, _host_name, _device_filters),
     "Connectivity & Routing": (_os_type, _host_name, _device_filters),
@@ -337,6 +358,7 @@ TAB_CONTROLS = {
     # widening that bar. Each arrived with a panel that #526 moved onto this
     # dashboard from one where the variable was global — a query keeps its
     # `$var` reference when it moves, and the variable does not follow it.
+    "Aperture": (_provider, _log_filter),
     "Ingestion": (_provider,),  # the audit-pipeline rows, ex-Events & Logs
     "Delivery": (_log_filter,),  # the SIEM delivery-error log panel
     "Cost & Cardinality": (_topn,),  # the top-N series tables

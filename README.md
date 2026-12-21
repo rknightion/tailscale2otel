@@ -22,9 +22,9 @@ own work.
 
 | | |
 |---|---|
-| **366** metrics + **36** log-event types | across **18** collectors |
+| **381** metrics + **36** log-event types | across **18** collectors |
 | **20** Tailscale API endpoints consumed | polled, streamed, or webhook-driven |
-| **148** shipped rules | **125** alert + **23** recording, Grafana-managed |
+| **149** shipped rules | **126** alert + **23** recording, Grafana-managed |
 | **2** Grafana dashboards | tailnet + exporter health, v2 dynamic (Grafana 13+) |
 | **OTLP** push (gRPC/HTTP) | **and/or** a Prometheus pull endpoint |
 
@@ -251,10 +251,10 @@ receiver auth, object-gap handling, and `auto_configure` are in
   nothing, and 11.5 rejects it with the misleading `Dashboard title cannot be empty`. This
   repository publishes them through GitSync; other deployments can import or provision the two JSON
   resources. See [Dashboards](https://m7kni.io/tailscale2otel/dashboards/).
-- **Alerts** - [`deploy/alerts/grafana-managed/`](./deploy/alerts/grafana-managed/) ships **125 alert
-  rules and 23 recording rules** (148 total) as `rules.alerting.grafana.app` manifests, one JSON per
+- **Alerts** - [`deploy/alerts/grafana-managed/`](./deploy/alerts/grafana-managed/) ships **126 alert
+  rules and 23 recording rules** (149 total) as `rules.alerting.grafana.app` manifests, one JSON per
   rule. Push them with `gcx resources push -p deploy/alerts/grafana-managed`. Every alert carries a
-  `runbook_url`, and 118 of 125 link a canonical dashboard panel. See
+  `runbook_url`, and 119 of 126 link a canonical dashboard panel. See
   [Alerts](https://m7kni.io/tailscale2otel/alerts/) and
   [Runbooks](https://m7kni.io/tailscale2otel/runbooks/).
 - **Admin status page** - on by default at `127.0.0.1:9091`. Liveness/readiness probes at `/healthz` and
@@ -308,7 +308,7 @@ reference](https://m7kni.io/tailscale2otel/configuration/#reload-classifications
 | [Getting started](https://m7kni.io/tailscale2otel/getting-started/) | First telemetry through OTLP, Prometheus or stdout |
 | [Installation](https://m7kni.io/tailscale2otel/installation/) | Docker, Helm, compose, binaries |
 | [Configuration](https://m7kni.io/tailscale2otel/configuration/) | Every key, default and gotcha |
-| [Metrics catalog](https://m7kni.io/tailscale2otel/metrics/) | All 366 metrics and 36 log events |
+| [Metrics catalog](https://m7kni.io/tailscale2otel/metrics/) | All 381 metrics and 36 log events |
 | [Node metrics](https://m7kni.io/tailscale2otel/node-metrics/) | Central `tailscaled` scraping |
 | [Streaming & webhooks](https://m7kni.io/tailscale2otel/streaming-webhooks/) | HEC receiver and webhooks |
 | [Architecture](https://m7kni.io/tailscale2otel/architecture/) | How it fits together |

@@ -13,10 +13,10 @@
   "spec": {
     "annotations": {
       "__dashboardUid__": "tailscale2otel-health",
-      "__panelId__": "83",
-      "description": "p99 stream-receiver request latency above 5s \u2014 receiver backpressure.",
+      "__panelId__": "10015",
+      "description": "Check in-flight work and the delivery path for the {{ $labels.source }} receiver.",
       "runbook_url": "https://m7kni.io/tailscale2otel/runbooks/#ingest-receivers",
-      "summary": "Stream-receiver p99 request latency is above 5s"
+      "summary": "The {{ $labels.source }} receiver p99 request latency is above 5s"
     },
     "execErrState": "Error",
     "expressions": {
@@ -28,11 +28,11 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(tailscale_stream_request_duration_seconds_bucket[10m])))",
-          "instant": false,
+          "expr": "histogram_quantile(0.99, sum by (source, le) (label_replace(rate(tailscale_stream_request_duration_seconds_bucket[10m]), \"source\", \"stream\", \"\", \"\") or label_replace(rate(tailscale_webhook_request_duration_seconds_bucket[10m]), \"source\", \"webhook\", \"\", \"\") or label_replace(rate(tailscale_aperture_request_duration_seconds_bucket[10m]), \"source\", \"aperture\", \"\", \"\"))) >= 0",
+          "instant": true,
           "intervalMs": 1000,
           "maxDataPoints": 43200,
-          "range": true,
+          "range": false,
           "refId": "A"
         },
         "relativeTimeRange": {

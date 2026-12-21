@@ -18,6 +18,7 @@ type sample struct {
 	value      float64
 	help       string
 	cumulative bool
+	histogram  string // base family of a declared classic histogram component
 }
 
 // familyType is the parsed "# TYPE" of a metric family.
@@ -158,7 +159,14 @@ func parseSample(line string, types map[string]familyType, helps map[string]stri
 		// Counter components must not be NaN; drop the sample entirely.
 		return sample{}, false
 	}
+	var histogram string
+	if base, ft, ok := componentFamily(name, types); ok && ft == typeHistogram {
+		if _, declared := types[name]; !declared {
+			histogram = base
+		}
+	}
 	return sample{
+		histogram:  histogram,
 		name:       name,
 		labels:     labels,
 		value:      value,

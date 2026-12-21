@@ -42,6 +42,7 @@ LABELS = catalog_labels()
 # inherit process ownership merely by sharing their prefix.
 PROCESS_OWNED_FAMILIES = (
     "process_",
+    "tailscale_aperture_",
     "tailscale_rdns_",
     "tailscale_geoip_",
     "tailscale_organization_",
@@ -70,7 +71,12 @@ PROCESS_OWNED_CHECKPOINT_STATS = {
 }
 
 
-def expected_process_owned(metric):
+def expected_process_owned(metric, labels=""):
+    if metric.startswith("tailscale2otel_scrape_") and any(
+        f'tailscale_collector="{name}"' in labels
+        for name in ("peerstatus", "aperturequota", "aperturemetrics")
+    ):
+        return True
     if metric == "tailscale_peer_last_protocol_count_ratio":
         return True
     return metric in PROCESS_OWNED_CHECKPOINT_STATS or metric.startswith(PROCESS_OWNED_FAMILIES)
@@ -86,7 +92,16 @@ LOCAL = {
 
 
 def trace_accepts(
-    expr, name, collector=None, selected="devices", tailnet=None, selected_tailnet=".*"
+    expr,
+    name,
+    collector=None,
+    selected="devices",
+    tailnet=None,
+    selected_tailnet=".*",
+    *,
+    receiver="",
+    records_generation=False,
+    operation="",
 ):
     """Evaluate the emitted span predicate, NOT the production rewrite trigger.
 
@@ -102,7 +117,15 @@ def trace_accepts(
             raise AssertionError("Unsupported TraceQL span-set combination: " + expr)
         return any(
             trace_accepts(
-                "{" + stage.group(1) + "}", name, collector, selected, tailnet, selected_tailnet
+                "{" + stage.group(1) + "}",
+                name,
+                collector,
+                selected,
+                tailnet,
+                selected_tailnet,
+                receiver=receiver,
+                records_generation=records_generation,
+                operation=operation,
             )
             for stage in selectors
         )
@@ -124,6 +147,10 @@ def trace_accepts(
         "resource.service.name": "tailscale2otel",
         "span.tailscale.collector": collector or "",
         "span.tailscale.tailnet": tailnet,
+        "span.tailscale2otel.receiver": receiver,
+        "span.agento11y.record": records_generation,
+        "span.gen_ai.operation.name": operation,
+        "true": True,
         "span.tailscale.endpoint": "/devices"
         if name.startswith(("tailscale.api ", "headscale.api "))
         else "",
@@ -204,18 +231,10 @@ def violations(doc):
                         attrs = LABELS.get(metric, set())
                         expected = {}
                         labels = match.group("labels") or ""
-                        peer_health = (
-                            metric
-                            in {
-                                "tailscale2otel_scrape_success_ratio",
-                                "tailscale2otel_scrape_last_timestamp_seconds",
-                            }
-                            and 'tailscale_collector="peerstatus"' in labels
-                        )
-                        if peer_health or metric == "tailscale_peer_last_protocol_count_ratio":
+                        if expected_process_owned(metric, labels):
                             if "tailscale_tailnet" in labels:
                                 offenders.append((identity, metric, "process-only", labels))
-                        elif "tailnet" in names and not expected_process_owned(metric):
+                        elif "tailnet" in names:
                             expected["tailscale_tailnet"] = "tailnet"
                         if "provider" in names:
                             expected["tailscale2otel_provider"] = "provider"
@@ -243,6 +262,10 @@ def violations(doc):
                         ("tailscale_tailnet", "tailnet"),
                         ("tailscale2otel_provider", "provider"),
                     ):
+                        if var == "tailnet" and "tailscale.aperture.completed" in expr:
+                            if label in expr:
+                                offenders.append((identity, ds, "process-only", expr))
+                            continue
                         if var in names and f'{label}=~"${var}"' not in expr:
                             offenders.append((identity, ds, var, expr))
                     if (
@@ -509,7 +532,11 @@ class SelectorScopeTest(unittest.TestCase):
                     )
                     for m in selectors(expr):
                         labels = m.group("labels") or ""
-                        if not expected_process_owned(m.group("metric")):
+                        if expected_process_owned(m.group("metric"), labels):
+                            self.assertNotIn(
+                                "tailscale_tailnet", labels, (tab["spec"]["title"], vs["name"])
+                            )
+                        else:
                             self.assertIn(
                                 'tailscale_tailnet=~"$tailnet"',
                                 labels,

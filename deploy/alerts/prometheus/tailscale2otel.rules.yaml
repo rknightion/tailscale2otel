@@ -167,7 +167,7 @@ groups:
           summary: "Collector {{ $labels.tailscale_collector }} scrape errors elevated"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#collector-scrape-health"
       - alert: "MetricCardinalityCapped"
-        expr: "(max(tailscale2otel_series_overflowing_ratio)) > 0"
+        expr: "(count(count by (__name__) ({otel_metric_overflow=\"true\", __name__=~\"tailscale.*\"}))) > 0"
         for: "5m"
         labels:
           severity: "warning"
@@ -976,7 +976,7 @@ groups:
           summary: "Log stream {{ $labels.tailscale_logstream_type }} rejecting spoofed entries"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#log-streaming"
       - alert: "ReceiverRejectingIngest"
-        expr: "((sum(rate(tailscale_stream_rejected_total[10m])) or vector(0)) + (sum(rate(tailscale_webhook_rejected_total[10m])) or vector(0))) > 0"
+        expr: "(sum by (source) (label_replace(rate(tailscale_stream_rejected_total[10m]), \"source\", \"stream\", \"\", \"\") or label_replace(rate(tailscale_webhook_rejected_total[10m]), \"source\", \"webhook\", \"\", \"\") or label_replace(rate(tailscale_aperture_rejected_total[10m]), \"source\", \"aperture\", \"\", \"\"))) > 0"
         for: "10m"
         labels:
           severity: "warning"
@@ -984,10 +984,10 @@ groups:
           domain: "infra"
           skipinvestigation: "true"
         annotations:
-          summary: "Stream/webhook receiver is rejecting inbound ingest"
+          summary: "The {{ $labels.source }} receiver is rejecting inbound ingest"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#ingest-receivers"
       - alert: "ReceiverRequestLatencyHighP99"
-        expr: "(histogram_quantile(0.99, sum by (le) (rate(tailscale_stream_request_duration_seconds_bucket[10m])))) > 5"
+        expr: "(histogram_quantile(0.99, sum by (source, le) (label_replace(rate(tailscale_stream_request_duration_seconds_bucket[10m]), \"source\", \"stream\", \"\", \"\") or label_replace(rate(tailscale_webhook_request_duration_seconds_bucket[10m]), \"source\", \"webhook\", \"\", \"\") or label_replace(rate(tailscale_aperture_request_duration_seconds_bucket[10m]), \"source\", \"aperture\", \"\", \"\"))) >= 0) > 5"
         for: "10m"
         labels:
           severity: "warning"
@@ -995,8 +995,19 @@ groups:
           domain: "observability"
           skipinvestigation: "true"
         annotations:
-          summary: "Stream-receiver p99 request latency is above 5s"
+          summary: "The {{ $labels.source }} receiver p99 request latency is above 5s"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#ingest-receivers"
+      - alert: "ApertureQuotaLow"
+        expr: "(sum(tailscale_aperture_quota_buckets_ratio{balance_band=~\"low|depleted\"} and on (job, instance) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"aperturequota\"} == 1))) > 0"
+        for: "10m"
+        labels:
+          severity: "advisory"
+          service: "tailscale2otel"
+          domain: "observability"
+          skipinvestigation: "true"
+        annotations:
+          summary: "An Aperture quota bucket has less than 20% remaining"
+          runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#aperture-quotas"
       - alert: "AcceptedIngestDataStale"
         expr: "(clamp_min(time() - max by (source, signal) (last_over_time(tailscale2otel_ingest_last_event_timestamp_seconds[30d])), 0)) > 3600"
         for: "15m"
@@ -1465,7 +1476,7 @@ groups:
           service: "tailscale2otel"
           domain: "observability"
       - record: "tailscale2otel:ingest_rejected:rate5m"
-        expr: "sum by (source, tailscale_tailnet) (label_replace(rate(tailscale_stream_rejected_total[5m]), \"source\", \"stream\", \"\", \"\") or label_replace(rate(tailscale_webhook_rejected_total[5m]), \"source\", \"webhook\", \"\", \"\") or label_replace(rate(tailscale2otel_objectstore_skipped_total[5m]), \"source\", \"objectstore\", \"\", \"\"))"
+        expr: "sum by (source, tailscale_tailnet) (label_replace(rate(tailscale_stream_rejected_total[5m]), \"source\", \"stream\", \"\", \"\") or label_replace(rate(tailscale_webhook_rejected_total[5m]), \"source\", \"webhook\", \"\", \"\") or label_replace(rate(tailscale_aperture_rejected_total[5m]), \"source\", \"aperture\", \"\", \"\") or label_replace(rate(tailscale2otel_objectstore_skipped_total{reason!=\"recorder_pending\"}[5m]), \"source\", \"objectstore\", \"\", \"\"))"
         labels:
           service: "tailscale2otel"
           domain: "observability"

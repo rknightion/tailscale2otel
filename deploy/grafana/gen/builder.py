@@ -915,6 +915,11 @@ _SENTINEL_ORDER = [
     "has_public_address_comparisons",
     "has_aperture",
     "has_aperture_receiver",
+    "has_aperture_features",
+    "has_aperture_quota",
+    "has_aperture_models",
+    "has_node_histograms",
+    "has_aperture_gateway",
 ]
 
 # --- scopes (#526) ----------------------------------------------------------

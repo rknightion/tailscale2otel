@@ -756,7 +756,7 @@ func TestRoundTrip_EmitsAPISpan(t *testing.T) {
 		},
 	}
 	req, _ := http.NewRequestWithContext(context.Background(), http.MethodGet,
-		"https://api.tailscale.com/api/v2/tailnet/example.com/devices", nil)
+		"https://api.example.com:8443/api/v2/tailnet/example.com/devices", nil)
 	resp, err := rt.RoundTrip(req)
 	if err != nil {
 		t.Fatalf("RoundTrip: %v", err)
@@ -774,8 +774,10 @@ func TestRoundTrip_EmitsAPISpan(t *testing.T) {
 		t.Error("onRequest ctx must carry the sampled API span (for exemplars)")
 	}
 
-	// Guard the attribute keys/values against accidental renames.
 	attrs := spanAttrMap(spans[0].Attributes())
+	if addr, port := attrs["server.address"].AsString(), attrs["server.port"].AsInt64(); addr != "api.example.com" || port != 8443 {
+		t.Errorf("server.address and port = %q %d, want api.example.com 8443", addr, port)
+	}
 	if got := attrs[attribute.Key("http.request.method")].AsString(); got != "GET" {
 		t.Errorf("http.request.method = %q, want GET", got)
 	}

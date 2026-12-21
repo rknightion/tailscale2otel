@@ -21,6 +21,7 @@ was called "-overview" in the first place.
 
 import collections
 
+from tabs.aperture import tab_aperture
 from tabs.cardinality import tab_cardinality
 from tabs.derp_regions import tab_derp_regions
 from tabs.devices_connectivity import tab_devices_connectivity
@@ -169,6 +170,7 @@ HEALTH = DashboardSpec(
                 TabDef("Cost & Cardinality", tab_cardinality, None),
             ),
         ),
+        TabDef("Aperture", tab_aperture, "has_aperture_features"),
     ),
     sibling="tailscale2otel-tailnet",
     sibling_title="← Tailnet",

@@ -292,15 +292,16 @@ func instanceID(cfg *config.Config) string {
 // is what Provider hands over when tracing.enabled=false) makes this free.
 func hsapiOptions(cfg *config.Config, tracer trace.Tracer) hsapi.Options {
 	return hsapi.Options{
-		URL:              cfg.Headscale.URL,
-		APIKey:           cfg.Headscale.APIKey.Reveal(),
-		Timeout:          cfg.Headscale.HTTP.Timeout.D(),
-		MaxAttempts:      cfg.Headscale.HTTP.Retry.MaxAttempts,
-		BaseDelay:        cfg.Headscale.HTTP.Retry.BaseDelay.D(),
-		MaxDelay:         cfg.Headscale.HTTP.Retry.MaxDelay.D(),
-		RateLimit:        cfg.Headscale.HTTP.RateLimit,
-		MaxResponseBytes: cfg.Headscale.MaxResponseBytes,
-		Tracer:           tracer,
+		URL:                   cfg.Headscale.URL,
+		PropagateTraceContext: cfg.Headscale.PropagateTraceContext,
+		APIKey:                cfg.Headscale.APIKey.Reveal(),
+		Timeout:               cfg.Headscale.HTTP.Timeout.D(),
+		MaxAttempts:           cfg.Headscale.HTTP.Retry.MaxAttempts,
+		BaseDelay:             cfg.Headscale.HTTP.Retry.BaseDelay.D(),
+		MaxDelay:              cfg.Headscale.HTTP.Retry.MaxDelay.D(),
+		RateLimit:             cfg.Headscale.HTTP.RateLimit,
+		MaxResponseBytes:      cfg.Headscale.MaxResponseBytes,
+		Tracer:                tracer,
 	}
 }
 
@@ -416,6 +417,7 @@ func nodeMetricsOptions(nm config.NodeMetricsConfig, api nodeDiscoveryAPI, cache
 		targets = append(targets, nt)
 	}
 	opts := nodemetrics.Options{
+		NativeHistograms: nm.NativeHistograms,
 		Targets:          targets,
 		Interval:         nm.Interval.D(),
 		Timeout:          nm.Timeout.D(),

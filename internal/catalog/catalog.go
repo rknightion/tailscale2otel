@@ -16,6 +16,8 @@ import (
 	"github.com/rknightion/tailscale2otel/v5/internal/audit"
 	"github.com/rknightion/tailscale2otel/v5/internal/collector"
 	"github.com/rknightion/tailscale2otel/v5/internal/collector/acl"
+	"github.com/rknightion/tailscale2otel/v5/internal/collector/aperturemetrics"
+	"github.com/rknightion/tailscale2otel/v5/internal/collector/aperturequota"
 	"github.com/rknightion/tailscale2otel/v5/internal/collector/contacts"
 	"github.com/rknightion/tailscale2otel/v5/internal/collector/devices"
 	"github.com/rknightion/tailscale2otel/v5/internal/collector/dns"
@@ -66,6 +68,8 @@ var metricSources = []func() []metricdoc.Metric{
 	pam.SessionCatalog,
 	services.Catalog,
 	flowlogs.Catalog,
+	aperturemetrics.Catalog,
+	aperturequota.Catalog,
 	peerstatus.Catalog,
 	nodemetrics.Catalog,
 	objectstore.Catalog,

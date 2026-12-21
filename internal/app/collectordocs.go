@@ -6,6 +6,8 @@ import (
 	"github.com/rknightion/tailscale2otel/v5/internal/app/statusdata"
 	"github.com/rknightion/tailscale2otel/v5/internal/audit"
 	"github.com/rknightion/tailscale2otel/v5/internal/collector/acl"
+	"github.com/rknightion/tailscale2otel/v5/internal/collector/aperturemetrics"
+	"github.com/rknightion/tailscale2otel/v5/internal/collector/aperturequota"
 	"github.com/rknightion/tailscale2otel/v5/internal/collector/contacts"
 	"github.com/rknightion/tailscale2otel/v5/internal/collector/devices"
 	"github.com/rknightion/tailscale2otel/v5/internal/collector/dns"
@@ -106,6 +108,14 @@ var collectorDocs = map[string]collectorDoc{
 	"services": {
 		about:   "Reports Tailscale Services (VIP) — service count plus per-service exposed-port rules and (optionally) backing-host counts bucketed by approval/config state.",
 		metrics: services.Catalog,
+	},
+	"aperturemetrics": {
+		about:   "Reports aggregate activity, response classes, storage, failures and durations from the Aperture gateway.",
+		metrics: aperturemetrics.Catalog,
+	},
+	"aperturequota": {
+		about:   "Counts Aperture quota buckets by remaining balance and pause state.",
+		metrics: aperturequota.Catalog,
 	},
 	"peerstatus": {
 		about:   "Counts visible peers by the last protocol reported by one local Tailscale daemon.",

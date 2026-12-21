@@ -24,6 +24,8 @@ import "net/http"
 // here — never the other way round.
 // TestBoundedStatusDescriptionsCoverEveryLiteralSetStatus enforces that.
 var boundedStatusDescriptions = map[string]bool{
+	// HTTP status and error.type carry the failure class without a description.
+	"": true,
 	// internal/webhook (HMAC-verified webhook receiver).
 	"method not allowed":                   true,
 	"request body exceeds max size":        true,

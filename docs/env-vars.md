@@ -39,6 +39,7 @@ A `TS2OTEL_*` variable that matches no known key is logged as a startup `WARN`.
 | `TS2OTEL_HEADSCALE__URL` | `""` | `restart` | Headscale origin only (scheme + host, optional port; no path, credentials, query, or fragment), e.g. https://headscale.example.org (TS2OTEL_HEADSCALE__URL) |
 | `TS2OTEL_HEADSCALE__API_KEY` | `""` | `restart` | Bearer API key — keep in env (TS2OTEL_HEADSCALE__API_KEY) |
 | `TS2OTEL_HEADSCALE__API_KEY_FILE` | `""` | `restart` | read the value from this file instead (Docker secrets); set the value or the file, not both; content is whitespace-trimmed |
+| `TS2OTEL_HEADSCALE__PROPAGATE_TRACE_CONTEXT` | `false` | `restart` | send W3C trace context to the configured trusted Headscale origin |
 | `TS2OTEL_HEADSCALE__IP_PREFIXES` | `[]` | `restart` | tailnet address CIDRs allocated by this Headscale; empty = Tailscale defaults. Must be canonical and fully inside RFC1918, fc00::/7, or 100.64.0.0/10 _(comma-separated list)_ |
 | `TS2OTEL_HEADSCALE__HTTP__TIMEOUT` | `30s` | `restart` | per-attempt timeout; retry queueing/rate-limit wait is outside this budget |
 | `TS2OTEL_HEADSCALE__HTTP__RETRY__MAX_ATTEMPTS` | `0` | `restart` | retry policy for retryable transport errors, HTTP 429 and HTTP 5xx |
@@ -356,6 +357,7 @@ A `TS2OTEL_*` variable that matches no known key is logged as a startup `WARN`.
 | `TS2OTEL_COLLECTORS__PEER_STATUS__ENABLED` | `false` | `restart` | count peers by last protocol every minute |
 | `TS2OTEL_COLLECTORS__PEER_STATUS__SOCKET` | `/var/run/tailscale/tailscaled.sock` | `restart` | absolute path to the local tailscaled socket |
 | `TS2OTEL_COLLECTORS__NODE_METRICS__ENABLED` | `false` | `restart` | OPTIONAL: scrape tailscaled per-node Prometheus /metrics and forward them centrally. Off by default; see docs/node-metrics.md |
+| `TS2OTEL_COLLECTORS__NODE_METRICS__NATIVE_HISTOGRAMS` | `false` | `restart` | forward supported classic histogram families as OTLP histograms |
 | `TS2OTEL_COLLECTORS__NODE_METRICS__INTERVAL` | `60s` | `restart` | how often each target is scraped |
 | `TS2OTEL_COLLECTORS__NODE_METRICS__TIMEOUT` | `10s` | `restart` | per-scrape HTTP timeout |
 | `TS2OTEL_COLLECTORS__NODE_METRICS__MAX_RESPONSE_BYTES` | `4194304` | `restart` | per-target response cap (4 MiB) — bounds memory |
@@ -412,6 +414,11 @@ A `TS2OTEL_*` variable that matches no known key is logged as a startup `WARN`.
 | `TS2OTEL_STREAMING__PER_ROUTE_MAX_CONCURRENT_REQUESTS` | `0` | `restart` | per-tailnet admission cap; 0 selects an automatic fair share of the global budget |
 | `TS2OTEL_APERTURE__ENABLED` | `false` | `restart` | requires admin.enabled |
 | `TS2OTEL_APERTURE__TOKEN` | `""` | `restart` | dedicated bearer token via TS2OTEL_APERTURE__TOKEN |
+| `TS2OTEL_APERTURE__AGENT_OBSERVABILITY` | `false` | `restart` | export eligible timed completions through OTLP. Requires aperture.enabled, tracing.enabled and both allowlists |
+| `TS2OTEL_APERTURE__PROVIDERS` | `[]` | `restart` | allowed provider identifiers, up to 32 entries, to enable provider/model request counts with models _(comma-separated list)_ |
+| `TS2OTEL_APERTURE__MODELS` | `[]` | `restart` | allowed model identifiers, up to 32 entries. Unknown values are grouped as other _(comma-separated list)_ |
+| `TS2OTEL_APERTURE__QUOTAS_URL` | `""` | `restart` | optional independent poll of an authorised HTTPS /api/quotas endpoint |
+| `TS2OTEL_APERTURE__METRICS_URL` | `""` | `restart` | optional independent scrape of an authorised HTTPS /metrics endpoint |
 | `TS2OTEL_WEBHOOK__ENABLED` | `false` | `restart` | run the receiver for real-time Tailscale webhook events |
 | `TS2OTEL_WEBHOOK__LISTEN` | `:8089` | `restart` | bind address for the webhook receiver |
 | `TS2OTEL_WEBHOOK__PATH` | `/tailscale/webhook` | `restart` | endpoint path Tailscale POSTs events to |

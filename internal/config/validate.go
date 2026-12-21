@@ -2481,6 +2481,34 @@ func (c *Config) validationChecks() []configCheck {
 		}
 		return nil
 	})
+	add("aperture.agent_observability", "Enable aperture.enabled and tracing.enabled or turn off Agent Observability.", func() error {
+		if c.Aperture.AgentObservability && (!c.Aperture.Enabled || !c.Tracing.Enabled) {
+			return fmt.Errorf("aperture.agent_observability requires aperture.enabled and tracing.enabled")
+		}
+		return nil
+	})
+	add("aperture.providers", "Set both aperture.providers and aperture.models, or leave both empty.", func() error {
+		providers, models := len(c.Aperture.Providers), len(c.Aperture.Models)
+		if (providers == 0) != (models == 0) || (c.Aperture.AgentObservability && providers == 0) {
+			return fmt.Errorf("aperture.providers and aperture.models must both be set for a model breakdown or Agent Observability")
+		}
+		return validateApertureAllowlist("aperture.providers", c.Aperture.Providers)
+	})
+	add("aperture.models", "Use distinct bounded model identifiers and reserve other for the fallback.", func() error {
+		return validateApertureAllowlist("aperture.models", c.Aperture.Models)
+	})
+	add("aperture.quotas_url", "Use an HTTPS endpoint ending in /api/quotas with any required access granted to the exporter identity.", func() error {
+		if c.Aperture.QuotasURL != "" && !validApertureGatewayURL(c.Aperture.QuotasURL, "/api/quotas") {
+			return fmt.Errorf("aperture.quotas_url must be an absolute HTTPS URL with the exact path /api/quotas, a valid optional port, and no credentials, query or fragment")
+		}
+		return nil
+	})
+	add("aperture.metrics_url", "Use an HTTPS endpoint ending in /metrics with access granted to the exporter identity.", func() error {
+		if c.Aperture.MetricsURL != "" && !validApertureGatewayURL(c.Aperture.MetricsURL, "/metrics") {
+			return fmt.Errorf("aperture.metrics_url must be an absolute HTTPS URL with the exact path /metrics, a valid optional port, and no credentials, query or fragment")
+		}
+		return nil
+	})
 
 	// Profiling is opt-in. The pprof handlers are mounted on the admin server, so
 	// they need it enabled; the Pyroscope push agent needs a server to push to.

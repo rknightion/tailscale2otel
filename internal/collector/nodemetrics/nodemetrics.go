@@ -264,6 +264,8 @@ type Discoverer interface {
 // is nil the Collector scrapes only the static Targets and DiscoveryInterval is
 // ignored.
 type Options struct {
+	// NativeHistograms forwards complete classic distributions instead of individual component counters.
+	NativeHistograms  bool
 	Targets           []Target
 	Interval          time.Duration
 	Timeout           time.Duration
@@ -350,6 +352,9 @@ type resolvedTarget struct {
 
 // Collector implements collector.SnapshotCollector for node /metrics scraping.
 type Collector struct {
+	nativeHistograms  bool
+	histPrev          map[string]*classicHistogram // guarded by mu
+	histBytes         int
 	static            []resolvedTarget // built once in New from opts.Targets
 	interval          time.Duration
 	client            *http.Client
@@ -476,6 +481,7 @@ func New(opts Options) *Collector {
 	}
 	static := dedupTargets(resolveTargets(opts.Targets, timeout, logger))
 	return &Collector{
+		nativeHistograms:   opts.NativeHistograms,
 		static:             static,
 		interval:           opts.Interval,
 		client:             client,
@@ -952,6 +958,12 @@ func unionTargets(static, discovered []resolvedTarget) []resolvedTarget {
 func (c *Collector) pruneStale(gen uint64) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	for key, h := range c.histPrev {
+		if gen-h.gen >= staleGenerations {
+			c.histBytes -= h.size(key)
+			delete(c.histPrev, key)
+		}
+	}
 	for k, pe := range c.prev {
 		if gen-pe.gen >= staleGenerations {
 			delete(c.prev, k)
@@ -1039,7 +1051,15 @@ func (c *Collector) fetchAndEmit(ctx context.Context, t *Target, targetID string
 		return newScrapeFailure(scrapeFailureOther, err)
 	}
 	for i := range samples {
+		if c.nativeHistograms && samples[i].histogram != "" {
+			continue
+		}
 		c.emitSample(&samples[i], t, targetID, instance, e)
+	}
+	if c.nativeHistograms {
+		if err := c.emitHistograms(samples, t, targetID, instance, e); err != nil {
+			return newScrapeFailure(scrapeFailureOther, err)
+		}
 	}
 	return nil
 }

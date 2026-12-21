@@ -702,7 +702,7 @@ func TestDurableAppendSpanAttributes(t *testing.T) {
 				t.Fatal("durable admission applied records inline")
 			}
 			spans := sr.Ended()
-			if len(spans) != 1 || spans[0].Name() != "stream.receive" {
+			if len(spans) != 1 || spans[0].Name() != "POST /services/collector/event" {
 				t.Fatalf("receive spans = %v", spans)
 			}
 			attrs := make(map[string]int64)
@@ -719,8 +719,19 @@ func TestDurableAppendSpanAttributes(t *testing.T) {
 					t.Errorf("%s=%d present=%v, want %d", key, got, ok, want)
 				}
 			}
+			if attrs["http.response.status_code"] != int64(wantStatus) {
+				t.Errorf("span response status = %d, want %d", attrs["http.response.status_code"], wantStatus)
+			}
 			if fail && spans[0].Status().Code != codes.Error {
 				t.Fatal("failed append span is not Error")
+			}
+			if fail {
+				for _, attr := range spans[0].Attributes() {
+					if attr.Key == "error.type" && attr.Value.AsString() == "503" {
+						return
+					}
+				}
+				t.Fatal("failed append span lacks error.type=503")
 			}
 		})
 	}

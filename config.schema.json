@@ -113,10 +113,39 @@
     "aperture": {
       "additionalProperties": false,
       "properties": {
+        "agent_observability": {
+          "default": false,
+          "description": "export eligible timed completions through OTLP. Requires aperture.enabled, tracing.enabled and both allowlists",
+          "type": "boolean"
+        },
         "enabled": {
           "default": false,
           "description": "requires admin.enabled",
           "type": "boolean"
+        },
+        "metrics_url": {
+          "default": "",
+          "description": "optional independent scrape of an authorised HTTPS /metrics endpoint",
+          "type": "string"
+        },
+        "models": {
+          "description": "allowed model identifiers, up to 32 entries. Unknown values are grouped as other",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "providers": {
+          "description": "allowed provider identifiers, up to 32 entries, to enable provider/model request counts with models",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "quotas_url": {
+          "default": "",
+          "description": "optional independent poll of an authorised HTTPS /api/quotas endpoint",
+          "type": "string"
         },
         "token": {
           "description": "dedicated bearer token via TS2OTEL_APERTURE__TOKEN",
@@ -1363,6 +1392,11 @@
               },
               "type": "array"
             },
+            "native_histograms": {
+              "default": false,
+              "description": "forward supported classic histogram families as OTLP histograms",
+              "type": "boolean"
+            },
             "targets": {
               "description": "static targets (FILE-ONLY — a list of objects can't be set via env). Example:",
               "items": {
@@ -2299,6 +2333,11 @@
           "default": 4194304,
           "description": "cap (4 MiB) on ONE Headscale API response body before decoding; ~5800 nodes at ~715 B each — raise it (and the container memory limit) on a bigger deployment, these endpoints are not paginated",
           "type": "integer"
+        },
+        "propagate_trace_context": {
+          "default": false,
+          "description": "send W3C trace context to the configured trusted Headscale origin",
+          "type": "boolean"
         },
         "url": {
           "default": "",

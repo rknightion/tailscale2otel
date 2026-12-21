@@ -13,6 +13,20 @@ attribute below is a bounded enum or a configured low-cardinality name, so each 
 
 | Metric | Instrument | Unit | Attributes | Description |
 | --- | --- | --- | --- | --- |
+| `tailscale.aperture.duplicates` | counter | `{request}` |  | Aperture replays acknowledged without counting another completion. |
+| `tailscale.aperture.estimated_cost` | counter | `{USD}` |  | Estimated Aperture cost in US dollars when reported. |
+| `tailscale.aperture.gateway.families` | gauge | `1` |  | Metric families parsed from the latest Aperture gateway metrics scrape. |
+| `tailscale.aperture.gateway.samples` | gauge | `1` |  | Data points parsed from the latest Aperture gateway metrics scrape. |
+| `tailscale.aperture.inflight` | updowncounter | `{request}` |  | HTTP requests currently being handled at the Aperture endpoint. |
+| `tailscale.aperture.last_received_timestamp` | gauge | `s` |  | Unix time of the last unique completion accepted by this process. |
+| `tailscale.aperture.model.requests` | counter | `{request}` |  | Unique Aperture completions by configured `gen_ai.provider.name` and `gen_ai.request.model`. Unmatched values use `other`. These attributes come from the external GenAI 0.1.0 development registry. |
+| `tailscale.aperture.quota.buckets` | gauge | `1` | `balance_band` | Aperture quota buckets by remaining balance band. |
+| `tailscale.aperture.quota.paused` | gauge | `1` |  | Aperture quota buckets reported as paused. |
+| `tailscale.aperture.rejected` | counter | `{request}` | `reason` | Aperture HTTP requests rejected by the receiver, by bounded reason. |
+| `tailscale.aperture.request.duration` | histogram | `s` |  | Time spent handling each Aperture delivery, including rejections and replays. |
+| `tailscale.aperture.requests` | counter | `{request}` |  | Completed Aperture requests accepted after replay suppression. |
+| `tailscale.aperture.tokens` | counter | `{token}` | `token_type` | Reported Aperture tokens by type. The reported types can overlap. |
+| `tailscale.app_connector.apps` | gauge | `1` | `online_candidates` | Configured app connector entries by number of distinct online local devices carrying a connector tag. |
 | `tailscale.peer.last_protocol.count` | gauge | `1` | `tailscale.peer.protocol_class` | Peers by last observed protocol on this observer, including offline peers. |
 | `tailscale2otel.api.duration` | histogram | `s` | `endpoint`, `http.response.status_code` | Tailscale API request wall-clock latency in seconds, by endpoint and HTTP status code. |
 | `tailscale2otel.api.rate_limit.wait` | histogram | `s` | `endpoint` | Time a Tailscale API request spent blocked on the client-side rate limiter, by endpoint. |
@@ -53,18 +67,55 @@ attribute below is a bounded enum or a configured low-cardinality name, so each 
 
 ## Spans
 
-### `headscale.api` (client)
+### `aperture.inference` (client)
 
-Outbound Headscale API HTTP call; runtime span names append the logical endpoint (`headscale.api <endpoint>`). References standard OpenTelemetry HTTP attributes instead of redefining them.
+Opt-in Aperture inference span from a trusted adapter with real model operation timestamps. The span uses the reported model timing, links to its webhook delivery, and takes the name `{gen_ai.operation.name} {gen_ai.request.model}`.
+Its provider, model, operation and optional inclusive token attributes follow the [GenAI 0.1.0 development registry](https://github.com/open-telemetry/semantic-conventions-genai/blob/d0e74ba6c48bcc4ded473b1828a8212f06b23753/model/gen-ai/registry.yaml).
+Only this opt-in span carries the Grafana `agento11y.record=true` attribute.
+The pinned Weaver 0.30.0 cannot load the upstream GenAI 0.1.0 registry because it rejects a scalar example in the published schema.
+Weaver validates the local span group, while the inference fixture checks the emitted GenAI attributes and types.
 
 | Attribute | Requirement |
 | --- | --- |
+| `agento11y.record` | required |
+
+### `aperture.receive` (server)
+
+Inbound Aperture completion webhook handling, including rejections and replays. The ordinary delivery span is named `POST /aperture-events`. Its duration measures handling of the HTTP delivery. Responses in the 4xx range leave span status unset. Responses in the 5xx range set Error status and classify the error by numeric status code.
+
+| Attribute | Requirement |
+| --- | --- |
+| `error.type` | conditionally required: for a response in the 5xx range |
+| `http.request.method` | required |
+| `http.response.status_code` | conditionally required: when a response is sent |
+| `http.route` | required |
+| `tailscale2otel.receiver` | required |
+| `tailscale2otel.span.class` | required |
+| `url.path` | conditionally required: when the request path equals the configured route |
+| `url.scheme` | required |
+
+### `headscale.api` (client)
+
+Outbound Headscale API HTTP call; runtime span names append the logical endpoint (`headscale.api <endpoint>`). The span covers one logical API invocation including retries. It records the configured destination host and integer port with a bounded logical endpoint. Errors carry a bounded classification or numeric response status.
+
+| Attribute | Requirement |
+| --- | --- |
+| `error.type` | conditionally required: when the invocation fails or receives a response of 400 or higher |
 | `headscale.endpoint` | required |
 | `headscale.rate_limit.wait_ms` | conditionally required: when the request waited on the client-side rate limiter |
 | `http.request.method` | required |
 | `http.request.resend_count` | conditionally required: when the request was retried |
 | `http.response.status_code` | conditionally required: when a response arrived |
 | `server.address` | required |
+| `server.port` | required |
+
+### `ingress.replay` (internal)
+
+Durable ingress WAL application attempt in the replay worker. The worker starts a new trace and links to the accepting receiver span when the persisted envelope contains its context. Logs emitted by the replay use the replay span context. A failed replay sets Error status.
+
+| Attribute | Requirement |
+| --- | --- |
+| `tailscale2otel.span.class` | required |
 
 ### `nodemetrics.scrape` (client)
 
@@ -101,42 +152,73 @@ One scheduled collector scrape execution; runtime span names append the collecto
 
 ### `stream.receive` (server)
 
-Inbound streaming (HEC) receiver HTTP batch handling.
+Inbound streaming (HEC) receiver HTTP batch handling. The name uses the HTTP method and configured route, with HTTP as the fallback for unknown methods. Server rejection responses in the 4xx range leave span status unset. Responses in the 5xx range set Error status and classify the error by numeric status code.
 
 | Attribute | Requirement |
 | --- | --- |
+| `error.type` | conditionally required: for a response in the 5xx range |
 | `http.request.body.size` | recommended |
+| `http.request.method` | required |
+| `http.response.status_code` | conditionally required: when a response is sent |
+| `http.route` | conditionally required: when the configured route is available |
 | `tailscale.stream.audits` | recommended |
 | `tailscale.stream.flows` | recommended |
 | `tailscale.stream.skipped` | recommended |
+| `tailscale2otel.receiver` | required |
 | `tailscale2otel.span.class` | required |
+| `url.path` | conditionally required: when the request path equals the configured route |
+| `url.scheme` | required |
 
 ### `tailscale.api` (client)
 
-Outbound Tailscale API HTTP call; runtime span names append the logical endpoint (`tailscale.api <endpoint>`). References standard OpenTelemetry HTTP attributes instead of redefining them.
+Outbound Tailscale API HTTP call; runtime span names append the logical endpoint (`tailscale.api <endpoint>`). The span covers one logical API invocation including retries. Its HTTP client attributes separate the destination host and integer port. Errors carry a bounded classification or numeric response status.
 
 | Attribute | Requirement |
 | --- | --- |
+| `error.type` | conditionally required: when the invocation fails or receives a response of 400 or higher |
 | `http.request.method` | required |
 | `http.request.resend_count` | conditionally required: when the request was retried |
 | `http.response.status_code` | conditionally required: when a response arrived |
 | `server.address` | required |
+| `server.port` | required |
 | `tailscale.endpoint` | required |
 | `tailscale.rate_limit.wait_ms` | conditionally required: when the request waited on the client-side rate limiter |
 | `url.full` | required |
 
 ### `webhook.receive` (server)
 
-Inbound Tailscale webhook HTTP batch handling.
+Inbound Tailscale webhook HTTP batch handling. The name uses the HTTP method and configured route, with HTTP as the fallback for unknown methods. Server rejection responses in the 4xx range leave span status unset. Responses in the 5xx range set Error status and classify the error by numeric status code.
 
 | Attribute | Requirement |
 | --- | --- |
+| `error.type` | conditionally required: for a response in the 5xx range |
 | `http.request.body.size` | recommended |
+| `http.request.method` | required |
+| `http.response.status_code` | conditionally required: when a response is sent |
+| `http.route` | conditionally required: when the configured route is available |
 | `tailscale.webhook.events` | recommended |
+| `tailscale2otel.receiver` | required |
 | `tailscale2otel.span.class` | required |
+| `url.path` | conditionally required: when the request path equals the configured route |
+| `url.scheme` | required |
 
 
 ## Attributes
+
+### `agento11y.record`
+
+Grafana Agent Observability opt-in flag, set to true only on eligible inference spans.
+
+### `balance_band`
+
+Bounded remaining-balance category for an Aperture quota bucket.
+
+| Value | Meaning |
+| --- | --- |
+| `depleted` | No remaining balance. |
+| `low` | Positive remaining balance below 20% of capacity. |
+| `healthy` | At least 20% of capacity remains. |
+| `unknown` | Reported quota fields do not establish a valid balance band. |
 
 ### `component`
 
@@ -205,6 +287,17 @@ Type `string`, for example `Self-observability`.
 Source OTel metric name tracked by cardinality self-observability gauges.
 Type `string`, for example `tailscale.network.io`.
 
+### `online_candidates`
+
+Count category for distinct online local devices carrying an app connector tag.
+
+| Value | Meaning |
+| --- | --- |
+| `none` | No applicable device has a known control-plane connection. |
+| `one` | Exactly one applicable device has a control-plane connection. |
+| `multiple` | At least two applicable devices have control-plane connections. |
+| `unknown` | Available policy and device data cannot settle the category. |
+
 ### `outcome`
 
 Bounded outcome classification on export duration metrics.
@@ -237,6 +330,7 @@ Bounded OTLP or ingestion signal class.
 | `audit` | Configuration audit log ingestion signal. |
 | `webhook` | Webhook event ingestion signal. |
 | `k8s_audit` | Kubernetes API audit log ingestion signal. |
+| `completion` | Aperture completion ingestion signal. |
 
 ### `source`
 
@@ -248,6 +342,7 @@ Bounded ingestion path on tailscale2otel.ingest.* and WAL expiry metrics.
 | `stream` | Streaming (HEC) receiver path. |
 | `webhook` | Webhook receiver path. |
 | `objectstore` | Object-store log ingestion path. |
+| `aperture` | Aperture completion webhook ingestion path. |
 
 ### `tailscale.acl.etag`
 
@@ -540,6 +635,16 @@ Control-plane provider configured for this exporter runtime.
 | `tailscale` | Tailscale control plane. |
 | `headscale` | Self-hosted Headscale control plane. |
 
+### `tailscale2otel.receiver`
+
+Bounded inbound HTTP handler identity independent of the configured route.
+
+| Value | Meaning |
+| --- | --- |
+| `stream` | Streaming (HEC) receiver. |
+| `webhook` | Tailscale event webhook receiver. |
+| `aperture` | Aperture completion webhook receiver. |
+
 ### `tailscale2otel.span.class`
 
 Workload class attached at span start for per-class head sampling.
@@ -549,6 +654,17 @@ Workload class attached at span start for per-class head sampling.
 | `scrape` | Collector polling scrape root span. |
 | `receiver` | Inbound streaming or webhook receiver root span. |
 | `background` | Background maintenance or release-check root span. |
+
+### `token_type`
+
+Aperture webhook token counter category.
+
+| Value | Meaning |
+| --- | --- |
+| `input` | Reported input tokens. |
+| `output` | Reported output tokens. |
+| `cached` | Reported cached tokens, which may overlap input. |
+| `reasoning` | Reported reasoning tokens, which may overlap output. |
 
 ### `version`
 

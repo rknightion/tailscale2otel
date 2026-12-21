@@ -47,8 +47,6 @@ import (
 	"time"
 
 	"go.opentelemetry.io/otel/attribute"
-	"go.opentelemetry.io/otel/codes"
-	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/trace"
 	tracenoop "go.opentelemetry.io/otel/trace/noop"
 
@@ -67,11 +65,6 @@ import (
 // requestDurationBucketsSeconds are the explicit histogram bucket boundaries
 // for tailscale.webhook.request.duration (in seconds).
 var requestDurationBucketsSeconds = []float64{0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10}
-
-// receiverPropagator extracts W3C TraceContext from incoming request headers.
-// Tailscale's sender won't send a traceparent header, so extraction yields an
-// empty parent and the span becomes a root — that's correct.
-var receiverPropagator = propagation.TraceContext{}
 
 // noopWebhookTracer is a package-level cached noop tracer used when no tracer
 // is configured, avoiding per-request allocations.
@@ -835,15 +828,7 @@ func (s *Server) handleWithAdmission(w http.ResponseWriter, r *http.Request, adm
 	if tr == nil {
 		tr = noopWebhookTracer
 	}
-	ctx := receiverPropagator.Extract(r.Context(), propagation.HeaderCarrier(r.Header))
-	// See internal/stream for why the policy and the class must both be applied
-	// at Start rather than after (#372, #373).
-	ctx, parentOpts := telemetry.RemoteParentContext(ctx, s.remoteParent)
-	startOpts := append([]trace.SpanStartOption{
-		trace.WithSpanKind(trace.SpanKindServer),
-		trace.WithAttributes(telemetry.SpanClassKey.String(telemetry.SpanClassReceiver)),
-	}, parentOpts...)
-	ctx, span := tr.Start(ctx, "webhook.receive", startOpts...)
+	ctx, span := telemetry.StartHTTPReceiver(r, s.opts.Path, "webhook", tr, s.remoteParent)
 	defer span.End()
 	r = r.WithContext(ctx)
 
@@ -852,7 +837,7 @@ func (s *Server) handleWithAdmission(w http.ResponseWriter, r *http.Request, adm
 	s.e.UpDownCounter(docWebhookInflight.Name, docWebhookInflight.Unit, docWebhookInflight.Description, 1, nil)
 	defer func() {
 		s.e.UpDownCounter(docWebhookInflight.Name, docWebhookInflight.Unit, docWebhookInflight.Description, -1, nil)
-		// HistogramCtx (not Histogram): ctx carries the "webhook.receive" span
+		// HistogramCtx (not Histogram): ctx carries the webhook receiver span
 		// started above, so a sampled request attaches an exemplar to this
 		// duration histogram (#367).
 		s.e.HistogramCtx(ctx, docWebhookRequestDuration.Name, docWebhookRequestDuration.Unit, docWebhookRequestDuration.Description,
@@ -861,7 +846,7 @@ func (s *Server) handleWithAdmission(w http.ResponseWriter, r *http.Request, adm
 
 	if r.Method != http.MethodPost {
 		w.Header().Set("Allow", http.MethodPost)
-		span.SetStatus(codes.Error, "method not allowed")
+		telemetry.SetHTTPServerStatus(span, http.StatusMethodNotAllowed)
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
@@ -871,14 +856,14 @@ func (s *Server) handleWithAdmission(w http.ResponseWriter, r *http.Request, adm
 	// to change the verification key halfway through one request.
 	secret := s.currentSecret()
 	if s.secretlessUnsafe(secret) {
-		span.SetStatus(codes.Error, "auth required")
+		telemetry.SetHTTPServerStatus(span, http.StatusForbidden)
 		s.rejectStatus(w, http.StatusForbidden, "auth_required",
 			"webhook receiver refuses unauthenticated requests on a network-reachable bind", nil)
 		return
 	}
 	if secret == "" {
 		if reason := httpguard.TokenlessReceiverReason(r); reason != "" {
-			span.SetStatus(codes.Error, "cross-site request")
+			telemetry.SetHTTPServerStatus(span, http.StatusForbidden)
 			s.rejectStatus(w, http.StatusForbidden, "cross_site",
 				"webhook receiver rejected a browser-shaped tokenless request", errors.New(reason))
 			return
@@ -892,9 +877,9 @@ func (s *Server) handleWithAdmission(w http.ResponseWriter, r *http.Request, adm
 		// budgets must be taken before reading any body bytes.
 		release, admitted := s.acquire(r.Context())
 		if !admitted {
-			span.SetStatus(codes.Error, "overloaded")
 			s.logger.Warn("webhook: refusing request, receiver at capacity", "max_concurrent_requests", s.maxConcurrentRequests)
 			w.Header().Set("Retry-After", "1")
+			telemetry.SetHTTPServerStatus(span, http.StatusServiceUnavailable)
 			s.rejectStatus(w, http.StatusServiceUnavailable, "overloaded", "receiver at capacity, retry shortly", nil)
 			return
 		}
@@ -905,18 +890,18 @@ func (s *Server) handleWithAdmission(w http.ResponseWriter, r *http.Request, adm
 	if err != nil {
 		var maxErr *http.MaxBytesError
 		if errors.As(err, &maxErr) {
-			span.SetStatus(codes.Error, "request body exceeds max size")
+			telemetry.SetHTTPServerStatus(span, http.StatusRequestEntityTooLarge)
 			s.rejectStatus(w, http.StatusRequestEntityTooLarge, "too_large", "request body exceeds max size", err)
 			return
 		}
-		span.SetStatus(codes.Error, "failed to read request body")
+		telemetry.SetHTTPServerStatus(span, http.StatusUnauthorized)
 		s.reject(w, "read_error", "failed to read request body", err)
 		return
 	}
 
 	if secret != "" {
 		if reason, err := s.verifyWithSecret(r.Header.Get(signatureHeader), body, secret); err != nil {
-			span.SetStatus(codes.Error, reason)
+			telemetry.SetHTTPServerStatus(span, http.StatusUnauthorized)
 			s.reject(w, reason, "signature verification failed", err)
 			return
 		}
@@ -925,12 +910,12 @@ func (s *Server) handleWithAdmission(w http.ResponseWriter, r *http.Request, adm
 	batch, err := decodeAcceptedBatch(body)
 	if err != nil {
 		if errors.Is(err, errTooManyEvents) {
-			span.SetStatus(codes.Error, "webhook batch exceeds event limit")
+			telemetry.SetHTTPServerStatus(span, http.StatusRequestEntityTooLarge)
 			s.rejectStatus(w, http.StatusRequestEntityTooLarge, "too_many_events",
 				"webhook batch exceeds event limit", err)
 			return
 		}
-		span.SetStatus(codes.Error, "failed to parse webhook body")
+		telemetry.SetHTTPServerStatus(span, http.StatusUnauthorized)
 		s.reject(w, "invalid_body", "failed to parse webhook body", err)
 		return
 	}
@@ -938,15 +923,15 @@ func (s *Server) handleWithAdmission(w http.ResponseWriter, r *http.Request, adm
 	if s.durableAppend != nil {
 		acceptedAt := s.now()
 		if err := r.Context().Err(); err != nil {
-			span.SetStatus(codes.Error, "durability unavailable")
 			w.Header().Set("Retry-After", "1")
+			telemetry.SetHTTPServerStatus(span, http.StatusServiceUnavailable)
 			s.rejectStatus(w, http.StatusServiceUnavailable, "wal_unavailable",
 				"webhook durability unavailable, retry shortly", nil)
 			return
 		}
 		if err := s.durableAppend(r.Context(), body, acceptedAt); err != nil {
-			span.SetStatus(codes.Error, "durability unavailable")
 			w.Header().Set("Retry-After", "1")
+			telemetry.SetHTTPServerStatus(span, http.StatusServiceUnavailable)
 			s.rejectStatus(w, http.StatusServiceUnavailable, "wal_unavailable",
 				"webhook durability unavailable, retry shortly", nil)
 			return
@@ -963,6 +948,7 @@ func (s *Server) handleWithAdmission(w http.ResponseWriter, r *http.Request, adm
 		)
 	}
 
+	telemetry.SetHTTPServerStatus(span, http.StatusOK)
 	w.WriteHeader(http.StatusOK)
 }
 

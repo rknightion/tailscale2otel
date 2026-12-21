@@ -494,6 +494,105 @@
     },
     {
       "kind": "metric",
+      "name": "tailscale.aperture.gateway.duration.lifetime_count",
+      "prom_name": "tailscale_aperture_gateway_duration_lifetime_count_ratio",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.aperture.gateway.duration.lifetime_sum",
+      "prom_name": "tailscale_aperture_gateway_duration_lifetime_sum_seconds",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.aperture.gateway.failures.lifetime",
+      "prom_name": "tailscale_aperture_gateway_failures_lifetime_ratio",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.aperture.gateway.families",
+      "prom_name": "tailscale_aperture_gateway_families_ratio",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.aperture.gateway.hook_calls.lifetime",
+      "prom_name": "tailscale_aperture_gateway_hook_calls_lifetime_ratio",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.aperture.gateway.inflight",
+      "prom_name": "tailscale_aperture_gateway_inflight_ratio",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.aperture.gateway.responses.lifetime",
+      "prom_name": "tailscale_aperture_gateway_responses_lifetime_ratio",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.aperture.gateway.samples",
+      "prom_name": "tailscale_aperture_gateway_samples_ratio",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.aperture.gateway.storage",
+      "prom_name": "tailscale_aperture_gateway_storage_bytes",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.aperture.gateway.unknown_models",
+      "prom_name": "tailscale_aperture_gateway_unknown_models_ratio",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.aperture.gateway.users",
+      "prom_name": "tailscale_aperture_gateway_users_ratio",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
       "name": "tailscale.aperture.inflight",
       "prom_name": "tailscale_aperture_inflight",
       "surface": "operational",
@@ -513,11 +612,42 @@
     },
     {
       "kind": "metric",
+      "name": "tailscale.aperture.model.requests",
+      "prom_name": "tailscale_aperture_model_requests_total",
+      "surface": "operational",
+      "dispositions": [
+        "visualized",
+        "drives_a_variable"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.aperture.quota.buckets",
+      "prom_name": "tailscale_aperture_quota_buckets_ratio",
+      "surface": "operational",
+      "dispositions": [
+        "visualized",
+        "alertable"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.aperture.quota.paused",
+      "prom_name": "tailscale_aperture_quota_paused_ratio",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
       "name": "tailscale.aperture.rejected",
       "prom_name": "tailscale_aperture_rejected_total",
       "surface": "operational",
       "dispositions": [
-        "visualized"
+        "visualized",
+        "alertable",
+        "recorded"
       ]
     },
     {
@@ -526,7 +656,8 @@
       "prom_name": "tailscale_aperture_request_duration_seconds",
       "surface": "operational",
       "dispositions": [
-        "visualized"
+        "visualized",
+        "alertable"
       ]
     },
     {
@@ -543,6 +674,15 @@
       "kind": "metric",
       "name": "tailscale.aperture.tokens",
       "prom_name": "tailscale_aperture_tokens_total",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.app_connector.apps",
+      "prom_name": "tailscale_app_connector_apps_ratio",
       "surface": "operational",
       "dispositions": [
         "visualized"
@@ -2562,7 +2702,8 @@
       "prom_name": "tailscale_webhook_request_duration_seconds",
       "surface": "operational",
       "dispositions": [
-        "visualized"
+        "visualized",
+        "alertable"
       ]
     },
     {
@@ -3768,8 +3909,7 @@
       "prom_name": "tailscale2otel_series_overflowing_ratio",
       "surface": "self_obs",
       "dispositions": [
-        "visualized",
-        "alertable"
+        "visualized"
       ]
     },
     {

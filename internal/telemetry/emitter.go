@@ -27,8 +27,9 @@ const collisionSeenCap = 10_000
 
 // otelEmitter implements Emitter on top of the OpenTelemetry Go SDK.
 type otelEmitter struct {
-	meter  metric.Meter
-	logger log.Logger
+	classic *histogramStore
+	meter   metric.Meter
+	logger  log.Logger
 	// card counts distinct time series per source metric for the
 	// tailscale2otel.series.active self-metric. Nil disables tracking; Observe is
 	// nil-safe so the emit path needs no guard.

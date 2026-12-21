@@ -151,10 +151,15 @@ func (c *Config) PrometheusPullEnabled() bool {
 // endpoint when the signal is explicitly enabled in this mode.
 func (c *Config) PrometheusOnly() bool { return c.Delivery.Mode == "prometheus" }
 
-// ApertureConfig controls completion delivery on the admin listener.
+// ApertureConfig controls completion delivery on the admin listener and gateway polling.
 type ApertureConfig struct {
-	Enabled bool   `yaml:"enabled" reload:"restart"`
-	Token   Secret `yaml:"token" reload:"restart"`
+	Enabled            bool     `yaml:"enabled" reload:"restart"`
+	Token              Secret   `yaml:"token" reload:"restart"`
+	AgentObservability bool     `yaml:"agent_observability" reload:"restart"`
+	Providers          []string `yaml:"providers" reload:"restart"`
+	Models             []string `yaml:"models" reload:"restart"`
+	QuotasURL          string   `yaml:"quotas_url" reload:"restart"`
+	MetricsURL         string   `yaml:"metrics_url" reload:"restart"`
 }
 
 // AdminConfig configures the optional always-on admin HTTP server that exposes
@@ -508,8 +513,9 @@ type VersionCheckDevices struct {
 // HeadscaleConfig holds Headscale control-plane connection settings (used when
 // provider: headscale). Auth is a Bearer API key; keep it in env (TS2OTEL_*).
 type HeadscaleConfig struct {
-	URL    string `yaml:"url" reload:"restart"`
-	APIKey Secret `yaml:"api_key" reload:"restart"`
+	URL                   string `yaml:"url" reload:"restart"`
+	APIKey                Secret `yaml:"api_key" reload:"restart"`
+	PropagateTraceContext bool   `yaml:"propagate_trace_context" reload:"restart"`
 	// APIKeyFile reads APIKey from a file at Load (Docker-secrets style). Value
 	// XOR file: setting both is a Validate error. The file content is trimmed of
 	// surrounding whitespace before use.
@@ -1534,11 +1540,12 @@ type PeerStatusConfig struct {
 // default and disabled when no targets are configured. Node identity is carried
 // as a label, not as an OTEL Resource.
 type NodeMetricsConfig struct {
-	Enabled   bool                 `yaml:"enabled" reload:"restart"`
-	Interval  Duration             `yaml:"interval" reload:"restart"`
-	Timeout   Duration             `yaml:"timeout" reload:"restart"`
-	Targets   []NodeMetricsTarget  `yaml:"targets" reload:"restart"`
-	Discovery NodeMetricsDiscovery `yaml:"discovery"`
+	Enabled          bool                 `yaml:"enabled" reload:"restart"`
+	NativeHistograms bool                 `yaml:"native_histograms" reload:"restart"`
+	Interval         Duration             `yaml:"interval" reload:"restart"`
+	Timeout          Duration             `yaml:"timeout" reload:"restart"`
+	Targets          []NodeMetricsTarget  `yaml:"targets" reload:"restart"`
+	Discovery        NodeMetricsDiscovery `yaml:"discovery"`
 
 	// Scrape limits bound memory and telemetry cardinality per target.
 	MaxResponseBytes int64 `yaml:"max_response_bytes" reload:"restart"` // maximum response bytes read from one scrape

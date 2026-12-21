@@ -265,7 +265,9 @@ def tab_health_ingestion(scope):
                 "Unresolved gaps & oldest gap age",
                 "timeseries",
                 [
-                    prom_t("max(tailscale2otel_objectstore_gaps_ratio)", legend="failed objects"),
+                    prom_t(
+                        "max(tailscale2otel_objectstore_gaps_ratio)", legend="unresolved objects"
+                    ),
                     prom_t(
                         "max(tailscale2otel_objectstore_gap_oldest_age_seconds)",
                         legend="oldest gap age",
@@ -285,9 +287,9 @@ def tab_health_ingestion(scope):
                         ],
                     }
                 ],
-                desc="FAILED objects awaiting retry or operator acknowledgement, and the age of "
-                "the oldest. A gap aging without the count falling is an object failing "
-                "repeatedly rather than recovering.",
+                desc="Objects awaiting retry or operator acknowledgement, and the age of the "
+                "oldest. Recorder gaps include empty session placeholders awaiting their first "
+                "upload. A persistent gap can indicate a stalled upload or repeated ingest failure.",
             ),
             12,
             7,
@@ -556,20 +558,13 @@ def tab_health_ingestion(scope):
                         "max(tailscale2otel_ingress_wal_pending_entries_fill_ratio)",
                         legend="entries fill",
                     ),
-                    prom_t(
-                        "max(tailscale2otel_ingress_wal_pending_entries_ratio)",
-                        legend="pending entries",
-                        refid="C",
-                    ),
-                    prom_t(
-                        "max(tailscale2otel_ingress_wal_orphan_stages_ratio)",
-                        legend="retained staging files",
-                        refid="D",
-                    ),
-                    prom_t(
-                        "max(tailscale2otel_ingress_wal_completion_markers_ratio)",
-                        legend="completion markers",
-                        refid="E",
+                    named_series(
+                        {
+                            "pending entries": "max(tailscale2otel_ingress_wal_pending_entries_ratio)",
+                            "retained staging files": "max(tailscale2otel_ingress_wal_orphan_stages_ratio)",
+                            "completion markers": "max(tailscale2otel_ingress_wal_completion_markers_ratio)",
+                        },
+                        " (count)",
                     ),
                 ],
                 unit="percentunit",
@@ -582,7 +577,7 @@ def tab_health_ingestion(scope):
                     {
                         "matcher": {
                             "id": "byRegexp",
-                            "options": "pending entries|retained staging files|completion markers",
+                            "options": r".* \(count\)$",
                         },
                         "properties": [
                             {"id": "unit", "value": "short"},
@@ -761,8 +756,8 @@ def tab_health_ingestion(scope):
                 custom=ts_custom(),
                 options=ts_opts(placement="right"),
                 desc="POST /aperture-events counts unique completions as accepted. Replays "
-                "are suppressed and rejections are grouped by reason. Select All tailnets "
-                "for these process-wide totals. Rates need at least two samples.",
+                "are suppressed and rejections are grouped by reason. These totals cover the "
+                "exporter process. Rates need at least two samples.",
                 late_slot=5,
             ),
             10,
@@ -824,22 +819,14 @@ def tab_health_ingestion(scope):
                 "Receiver in-flight & latency (stream)",
                 "timeseries",
                 [
-                    prom_t("tailscale_stream_inflight", legend="in-flight stream"),
-                    prom_t("tailscale_webhook_inflight", legend="in-flight webhook", refid="B"),
-                    prom_t(
-                        hq("0.5", "tailscale_stream_request_duration_seconds"),
-                        legend="p50 latency",
-                        refid="C",
+                    named_series(
+                        {
+                            "in-flight stream": "tailscale_stream_inflight",
+                            "in-flight webhook": "tailscale_webhook_inflight",
+                        }
                     ),
-                    prom_t(
-                        hq("0.95", "tailscale_stream_request_duration_seconds"),
-                        legend="p95 latency",
-                        refid="D",
-                    ),
-                    prom_t(
-                        hq("0.99", "tailscale_stream_request_duration_seconds"),
-                        legend="p99 latency",
-                        refid="E",
+                    latency_series(
+                        lambda q: hq(q, "tailscale_stream_request_duration_seconds"), " latency"
                     ),
                 ],
                 unit="short",
@@ -856,13 +843,14 @@ def tab_health_ingestion(scope):
         ),
         (
             panel(
-                "Receiver rejected/s (stream + webhook)",
+                "Receiver rejected/s",
                 "timeseries",
                 [
                     named_series(
                         {
                             "stream": f"sum by (reason) (rate(tailscale_stream_rejected_total[{RI}]))",
                             "webhook": f"sum by (reason) (rate(tailscale_webhook_rejected_total[{RI}]))",
+                            "aperture": f"sum by (reason) (rate(tailscale_aperture_rejected_total[{RI}]))",
                         },
                         " {{reason}}",
                     )
@@ -870,11 +858,33 @@ def tab_health_ingestion(scope):
                 unit="cps",
                 custom=ts_custom(),
                 options=ts_opts(),
-                novalue="0",
-                desc="Requests rejected by either receiver, by reason — combines stream and "
-                "webhook onto one axis.",
+                novalue="No rejection samples in view",
+                desc="Requests rejected by the stream, webhook and Aperture receivers, grouped by reason.",
             ),
             8,
+            7,
+        ),
+        (
+            panel(
+                "Receiver p99 latency by source",
+                "timeseries",
+                [
+                    named_series(
+                        {
+                            "stream": hq("0.99", "tailscale_stream_request_duration_seconds"),
+                            "webhook": hq("0.99", "tailscale_webhook_request_duration_seconds"),
+                            "aperture": hq("0.99", "tailscale_aperture_request_duration_seconds"),
+                        }
+                    ),
+                ],
+                unit="s",
+                custom=ts_custom(),
+                options=ts_opts(placement="right"),
+                desc="Compare the 99th percentile HTTP handling time of each receiver. Included "
+                "requests depend on receiver activity and self-monitoring settings. Idle receivers can be absent.",
+                late_slot=15,
+            ),
+            24,
             7,
         ),
     ]

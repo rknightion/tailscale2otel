@@ -6,6 +6,24 @@ package semconv
 
 import "go.opentelemetry.io/otel/attribute"
 
+// Agento11yRecordKey is agento11y.record: Grafana Agent Observability opt-in flag, set to true only on eligible inference spans.
+const Agento11yRecordKey = attribute.Key("agento11y.record")
+
+// BalanceBandKey is balance_band: Bounded remaining-balance category for an Aperture quota bucket.
+const BalanceBandKey = attribute.Key("balance_band")
+
+// Values of balance_band.
+var (
+	// BalanceBandDepleted is the value "depleted": No remaining balance.
+	BalanceBandDepleted = BalanceBandKey.String("depleted")
+	// BalanceBandLow is the value "low": Positive remaining balance below 20% of capacity.
+	BalanceBandLow = BalanceBandKey.String("low")
+	// BalanceBandHealthy is the value "healthy": At least 20% of capacity remains.
+	BalanceBandHealthy = BalanceBandKey.String("healthy")
+	// BalanceBandUnknown is the value "unknown": Reported quota fields do not establish a valid balance band.
+	BalanceBandUnknown = BalanceBandKey.String("unknown")
+)
+
 // ComponentKey is component: Bounded subsystem name on component-error and TLS-reload metrics.
 const ComponentKey = attribute.Key("component")
 
@@ -70,6 +88,21 @@ const MetricGroupKey = attribute.Key("metric.group")
 // MetricNameKey is metric.name: Source OTel metric name tracked by cardinality self-observability gauges.
 const MetricNameKey = attribute.Key("metric.name")
 
+// OnlineCandidatesKey is online_candidates: Count category for distinct online local devices carrying an app connector tag.
+const OnlineCandidatesKey = attribute.Key("online_candidates")
+
+// Values of online_candidates.
+var (
+	// OnlineCandidatesNone is the value "none": No applicable device has a known control-plane connection.
+	OnlineCandidatesNone = OnlineCandidatesKey.String("none")
+	// OnlineCandidatesOne is the value "one": Exactly one applicable device has a control-plane connection.
+	OnlineCandidatesOne = OnlineCandidatesKey.String("one")
+	// OnlineCandidatesMultiple is the value "multiple": At least two applicable devices have control-plane connections.
+	OnlineCandidatesMultiple = OnlineCandidatesKey.String("multiple")
+	// OnlineCandidatesUnknown is the value "unknown": Available policy and device data cannot settle the category.
+	OnlineCandidatesUnknown = OnlineCandidatesKey.String("unknown")
+)
+
 // OutcomeKey is outcome: Bounded outcome classification on export duration metrics.
 const OutcomeKey = attribute.Key("outcome")
 
@@ -106,6 +139,8 @@ var (
 	SignalWebhook = SignalKey.String("webhook")
 	// SignalK8sAudit is the value "k8s_audit": Kubernetes API audit log ingestion signal.
 	SignalK8sAudit = SignalKey.String("k8s_audit")
+	// SignalCompletion is the value "completion": Aperture completion ingestion signal.
+	SignalCompletion = SignalKey.String("completion")
 )
 
 // SourceKey is source: Bounded ingestion path on tailscale2otel.ingest.* and WAL expiry metrics.
@@ -121,6 +156,8 @@ var (
 	SourceWebhook = SourceKey.String("webhook")
 	// SourceObjectstore is the value "objectstore": Object-store log ingestion path.
 	SourceObjectstore = SourceKey.String("objectstore")
+	// SourceAperture is the value "aperture": Aperture completion webhook ingestion path.
+	SourceAperture = SourceKey.String("aperture")
 )
 
 // TailscaleAclEtagKey is tailscale.acl.etag: ACL policy ETag revision reported by the Tailscale API.
@@ -362,6 +399,19 @@ var (
 	ProviderHeadscale = ProviderKey.String("headscale")
 )
 
+// ReceiverKey is tailscale2otel.receiver: Bounded inbound HTTP handler identity independent of the configured route.
+const ReceiverKey = attribute.Key("tailscale2otel.receiver")
+
+// Values of tailscale2otel.receiver.
+var (
+	// ReceiverStream is the value "stream": Streaming (HEC) receiver.
+	ReceiverStream = ReceiverKey.String("stream")
+	// ReceiverWebhook is the value "webhook": Tailscale event webhook receiver.
+	ReceiverWebhook = ReceiverKey.String("webhook")
+	// ReceiverAperture is the value "aperture": Aperture completion webhook receiver.
+	ReceiverAperture = ReceiverKey.String("aperture")
+)
+
 // SpanClassKey is tailscale2otel.span.class: Workload class attached at span start for per-class head sampling.
 const SpanClassKey = attribute.Key("tailscale2otel.span.class")
 
@@ -373,6 +423,21 @@ var (
 	SpanClassReceiver = SpanClassKey.String("receiver")
 	// SpanClassBackground is the value "background": Background maintenance or release-check root span.
 	SpanClassBackground = SpanClassKey.String("background")
+)
+
+// TokenTypeKey is token_type: Aperture webhook token counter category.
+const TokenTypeKey = attribute.Key("token_type")
+
+// Values of token_type.
+var (
+	// TokenTypeInput is the value "input": Reported input tokens.
+	TokenTypeInput = TokenTypeKey.String("input")
+	// TokenTypeOutput is the value "output": Reported output tokens.
+	TokenTypeOutput = TokenTypeKey.String("output")
+	// TokenTypeCached is the value "cached": Reported cached tokens, which may overlap input.
+	TokenTypeCached = TokenTypeKey.String("cached")
+	// TokenTypeReasoning is the value "reasoning": Reported reasoning tokens, which may overlap output.
+	TokenTypeReasoning = TokenTypeKey.String("reasoning")
 )
 
 // VersionKey is version: Exporter build version carried on tailscale2otel.build_info (kept off the metrics Resource).

@@ -42,7 +42,7 @@ func TestRegistryCoversKnownKeys(t *testing.T) {
 			t.Errorf("key %q = %v, want %v", k, got, want)
 		}
 	}
-	for _, k := range []string{"source.address", "destination.address", "tailscale.dns.resolver.address", "tailscale.src.node", "tailscale.dst.node"} {
+	for _, k := range []string{"server.address", "source.address", "destination.address", "tailscale.dns.resolver.address", "tailscale.src.node", "tailscale.dst.node"} {
 		if !ipValueKeys[k] {
 			t.Errorf("key %q should be IP-value-classified", k)
 		}
@@ -77,7 +77,11 @@ func TestSpanAttributeKeysAreClassified(t *testing.T) {
 		"tailscale.endpoint":           CatEndpointPaths,
 		"url.full":                     CatEndpointPaths,
 		"http.request.method":          "",
-		"server.address":               "",
+		"server.port":                  "",
+		"http.route":                   CatEndpointPaths,
+		"url.path":                     CatEndpointPaths,
+		"url.scheme":                   "",
+		"tailscale2otel.receiver":      "",
 		"http.request.resend_count":    "",
 		"tailscale.rate_limit.wait_ms": "",
 		"http.response.status_code":    "",

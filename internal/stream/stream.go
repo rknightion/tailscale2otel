@@ -117,8 +117,6 @@ import (
 
 	"github.com/klauspost/compress/zstd"
 	"go.opentelemetry.io/otel/attribute"
-	"go.opentelemetry.io/otel/codes"
-	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/trace"
 	tracenoop "go.opentelemetry.io/otel/trace/noop"
 
@@ -132,11 +130,6 @@ import (
 	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
 	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
 )
-
-// receiverPropagator extracts W3C TraceContext from incoming request headers.
-// Tailscale's sender won't send a traceparent header, so extraction yields an
-// empty parent and the span becomes a root — that's correct.
-var receiverPropagator = propagation.TraceContext{}
 
 // noopStreamTracer is a package-level cached noop tracer used when no tracer is
 // configured, avoiding per-request allocations.
@@ -774,8 +767,8 @@ func (s *Server) phase2DeadlineExceeded(ctx context.Context, w http.ResponseWrit
 	if ctx.Err() == nil {
 		return false
 	}
-	span.SetStatus(codes.Error, "processing deadline exceeded")
-	s.writeError(w, http.StatusServiceUnavailable, "request processing deadline exceeded")
+
+	s.writeError(w, span, http.StatusServiceUnavailable, "request processing deadline exceeded")
 	return true
 }
 
@@ -850,18 +843,7 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 	if tr == nil {
 		tr = noopStreamTracer
 	}
-	ctx := receiverPropagator.Extract(r.Context(), propagation.HeaderCarrier(r.Header))
-	// An inbound traceparent's sampled bit would otherwise let an authenticated
-	// sender override the local sampling ratio, so the trust policy is applied
-	// before the span starts (#373); "link" needs a Start option, which is why it
-	// cannot live in the Sampler. The class attribute must also be set at Start —
-	// the sampler reads it from SamplingParameters (#372).
-	ctx, parentOpts := telemetry.RemoteParentContext(ctx, s.remoteParent)
-	startOpts := append([]trace.SpanStartOption{
-		trace.WithSpanKind(trace.SpanKindServer),
-		trace.WithAttributes(telemetry.SpanClassKey.String(telemetry.SpanClassReceiver)),
-	}, parentOpts...)
-	ctx, span := tr.Start(ctx, "stream.receive", startOpts...)
+	ctx, span := telemetry.StartHTTPReceiver(r, s.path, "stream", tr, s.remoteParent)
 	defer span.End()
 	r = r.WithContext(ctx)
 
@@ -872,7 +854,7 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 	// Request duration histogram: record wall-clock time of the whole handler.
 	start := time.Now()
 	defer func() {
-		// HistogramCtx (not Histogram): ctx carries the "stream.receive" span
+		// HistogramCtx (not Histogram): ctx carries the stream receiver span
 		// started above, so a sampled request attaches an exemplar to this
 		// duration histogram (#367).
 		s.emitter.HistogramCtx(ctx, docStreamRequestDuration.Name, docStreamRequestDuration.Unit,
@@ -882,8 +864,7 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method != http.MethodPost {
 		w.Header().Set("Allow", http.MethodPost)
-		span.SetStatus(codes.Error, "method not allowed")
-		s.writeError(w, http.StatusMethodNotAllowed, "method not allowed")
+		s.writeError(w, span, http.StatusMethodNotAllowed, "method not allowed")
 		return
 	}
 
@@ -897,10 +878,9 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 	// audit records from anyone who can route to it. Refuse outright and name both
 	// remedies, rather than ingesting attacker-supplied telemetry.
 	if s.tokenlessUnsafe(token) {
-		span.SetStatus(codes.Error, "auth required")
 		s.emitter.Counter(docStreamRejected.Name, docStreamRejected.Unit, docStreamRejected.Description, 1,
 			telemetry.Attrs{attrReason: reasonAuthRequired})
-		s.writeError(w, http.StatusForbidden,
+		s.writeError(w, span, http.StatusForbidden,
 			"streaming receiver refuses unauthenticated requests: set streaming.token, or bind streaming.listen to a loopback address")
 		return
 	}
@@ -912,11 +892,10 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 	// is deliberately scoped to the tokenless mode — see crossSiteReason.
 	if token == "" {
 		if why := httpguard.TokenlessReceiverReason(r); why != "" {
-			span.SetStatus(codes.Error, "cross-site request")
 			s.logger.Warn("stream: refusing browser-originated request to the untokened receiver", "cause", why)
 			s.emitter.Counter(docStreamRejected.Name, docStreamRejected.Unit, docStreamRejected.Description, 1,
 				telemetry.Attrs{attrReason: reasonCrossSite})
-			s.writeError(w, http.StatusForbidden,
+			s.writeError(w, span, http.StatusForbidden,
 				"untokened streaming receiver refuses cross-site or browser-originated requests ("+why+
 					"): set streaming.token, or post from a local non-browser client with a loopback Host")
 			return
@@ -924,10 +903,9 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if !s.authorizedWithToken(r, token) {
-		span.SetStatus(codes.Error, "unauthorized")
 		s.emitter.Counter(docStreamRejected.Name, docStreamRejected.Unit, docStreamRejected.Description, 1,
 			telemetry.Attrs{attrReason: reasonAuth})
-		s.writeError(w, http.StatusUnauthorized, "invalid or missing token")
+		s.writeError(w, span, http.StatusUnauthorized, "invalid or missing token")
 		return
 	}
 
@@ -938,12 +916,11 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 	// aggregate buffered memory. Released via defer on every exit path below.
 	release, admitted := s.acquire(r.Context())
 	if !admitted {
-		span.SetStatus(codes.Error, "overloaded")
 		s.logger.Warn("stream: refusing request, receiver at capacity", "max_concurrent_requests", s.maxConcurrentRequests)
 		s.emitter.Counter(docStreamRejected.Name, docStreamRejected.Unit, docStreamRejected.Description, 1,
 			telemetry.Attrs{attrReason: reasonOverloaded})
 		w.Header().Set("Retry-After", "1")
-		s.writeError(w, http.StatusServiceUnavailable, "receiver at capacity, retry shortly")
+		s.writeError(w, span, http.StatusServiceUnavailable, "receiver at capacity, retry shortly")
 		return
 	}
 	defer release()
@@ -951,18 +928,16 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 	raw, err := s.readBody(r)
 	if err != nil {
 		if errors.Is(err, errBodyTooLarge) {
-			span.SetStatus(codes.Error, "body too large")
 			s.logger.Warn("stream: request body exceeds max size", "limit_bytes", s.maxBody)
 			s.emitter.Counter(docStreamRejected.Name, docStreamRejected.Unit, docStreamRejected.Description, 1,
 				telemetry.Attrs{attrReason: reasonTooLarge})
-			s.writeError(w, http.StatusRequestEntityTooLarge, "body too large")
+			s.writeError(w, span, http.StatusRequestEntityTooLarge, "body too large")
 			return
 		}
-		span.SetStatus(codes.Error, "could not read body")
 		s.logger.Warn("stream: reading/decompressing body failed", "error", err)
 		s.emitter.Counter(docStreamRejected.Name, docStreamRejected.Unit, docStreamRejected.Description, 1,
 			telemetry.Attrs{attrReason: reasonUnparsable})
-		s.writeError(w, http.StatusBadRequest, "could not read body")
+		s.writeError(w, span, http.StatusBadRequest, "could not read body")
 		return
 	}
 
@@ -972,18 +947,16 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 		// (413 + a dedicated reason) because it is the same class of failure — the
 		// request is refused for its size, not for being malformed.
 		if errors.Is(err, errTooManyRecords) {
-			span.SetStatus(codes.Error, "too many records")
 			s.logger.Warn("stream: request exceeds max record count", "limit_records", maxRecordsPerRequest)
 			s.emitter.Counter(docStreamRejected.Name, docStreamRejected.Unit, docStreamRejected.Description, 1,
 				telemetry.Attrs{attrReason: reasonTooManyRecords})
-			s.writeError(w, http.StatusRequestEntityTooLarge, "too many records in body")
+			s.writeError(w, span, http.StatusRequestEntityTooLarge, "too many records in body")
 			return
 		}
-		span.SetStatus(codes.Error, "could not parse body")
 		s.logger.Warn("stream: parsing body failed", "error", err)
 		s.emitter.Counter(docStreamRejected.Name, docStreamRejected.Unit, docStreamRejected.Description, 1,
 			telemetry.Attrs{attrReason: reasonUnparsable})
-		s.writeError(w, http.StatusBadRequest, "could not parse body")
+		s.writeError(w, span, http.StatusBadRequest, "could not parse body")
 		return
 	}
 
@@ -993,12 +966,11 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 	// valid-prefix salvage (#96) — the salvageable records are deliberately
 	// discarded here rather than routed to a processor.
 	if outcome.corrupt {
-		span.SetStatus(codes.Error, "corrupt batch")
 		s.logger.Warn("stream: rejecting structurally corrupt batch (no partial emit)",
 			"dropped_bytes", outcome.droppedBytes)
 		s.emitter.Counter(docStreamRejected.Name, docStreamRejected.Unit, docStreamRejected.Description, 1,
 			telemetry.Attrs{attrReason: reasonMalformed})
-		s.writeError(w, http.StatusBadRequest, "corrupt or truncated batch")
+		s.writeError(w, span, http.StatusBadRequest, "corrupt or truncated batch")
 		return
 	}
 
@@ -1072,11 +1044,10 @@ classifyLoop:
 	// caps (413), atomically — pendingFlows/pendingAudits are discarded unread, so
 	// the request contributes zero records.
 	if connOverflow {
-		span.SetStatus(codes.Error, "too many connections")
 		s.logger.Warn("stream: request exceeds max connection count", "limit_connections", maxConnectionsPerRequest)
 		s.emitter.Counter(docStreamRejected.Name, docStreamRejected.Unit, docStreamRejected.Description, 1,
 			telemetry.Attrs{attrReason: reasonTooManyConnections})
-		s.writeError(w, http.StatusRequestEntityTooLarge, "too many connection entries in body")
+		s.writeError(w, span, http.StatusRequestEntityTooLarge, "too many connection entries in body")
 		return
 	}
 
@@ -1085,7 +1056,7 @@ classifyLoop:
 	// wire-format change surfaces as retries + an alert rather than silent record
 	// loss behind a 200. decode_errors{type=...} records which wire type broke.
 	if flowDecodeErr > 0 || auditDecodeErr > 0 {
-		span.SetStatus(codes.Error, "record decode failure")
+
 		if flowDecodeErr > 0 {
 			s.emitter.Counter(docStreamDecodeErrors.Name, docStreamDecodeErrors.Unit, docStreamDecodeErrors.Description,
 				float64(flowDecodeErr), telemetry.Attrs{attrType: typeFlow})
@@ -1098,7 +1069,7 @@ classifyLoop:
 			"flow_decode_errors", flowDecodeErr, "audit_decode_errors", auditDecodeErr)
 		s.emitter.Counter(docStreamRejected.Name, docStreamRejected.Unit, docStreamRejected.Description, 1,
 			telemetry.Attrs{attrReason: reasonDecodeError})
-		s.writeError(w, http.StatusBadRequest, "batch contains an undecodable record")
+		s.writeError(w, span, http.StatusBadRequest, "batch contains an undecodable record")
 		return
 	}
 	batch.classifyUnknown = classifyUnknown
@@ -1117,11 +1088,10 @@ classifyLoop:
 		flowlog.ObserveDataQuality(s.emitter, semconv.IngestSourceStream, violations)
 	}
 	if semanticInvalid {
-		span.SetStatus(codes.Error, "semantic validation failure")
 		s.logger.Warn("stream: rejecting batch with semantically invalid flow record(s) (no partial emit)")
 		s.emitter.Counter(docStreamRejected.Name, docStreamRejected.Unit, docStreamRejected.Description, 1,
 			telemetry.Attrs{attrReason: reasonSemantic})
-		s.writeError(w, http.StatusBadRequest, "batch contains a semantically invalid flow record")
+		s.writeError(w, span, http.StatusBadRequest, "batch contains a semantically invalid flow record")
 		return
 	}
 
@@ -1134,19 +1104,19 @@ classifyLoop:
 			return
 		}
 		if err := s.durableAppend(r.Context(), raw, time.Now()); err != nil {
-			span.SetStatus(codes.Error, "durable append failed")
+
 			// WAL errors may contain filesystem paths or backend free text.
 			// Keep receiver diagnostics closed and bounded.
 			s.logger.Warn("stream: durable append unavailable")
 			s.emitter.Counter(docStreamRejected.Name, docStreamRejected.Unit, docStreamRejected.Description, 1,
 				telemetry.Attrs{attrReason: reasonWALUnavailable})
 			w.Header().Set("Retry-After", "1")
-			s.writeError(w, http.StatusServiceUnavailable, "durable append failed, retry shortly")
+			s.writeError(w, span, http.StatusServiceUnavailable, "durable append failed, retry shortly")
 			return
 		}
 		// These counts describe records admitted to the WAL, not records applied.
 		s.recordBatchAttributes(span, batch, len(raw))
-		s.writeAck(w)
+		s.writeAck(w, span)
 		return
 	}
 
@@ -1168,7 +1138,7 @@ classifyLoop:
 	if s.phase2DeadlineExceeded(r.Context(), w, span) {
 		return
 	}
-	s.writeAck(w)
+	s.writeAck(w, span)
 }
 
 func (s *Server) recordBatchAttributes(span trace.Span, batch decodedBatch, rawLen int) {
@@ -2095,14 +2065,16 @@ func parseHECTime(raw json.RawMessage) time.Time {
 }
 
 // writeAck writes the Splunk-HEC success acknowledgement.
-func (s *Server) writeAck(w http.ResponseWriter) {
+func (s *Server) writeAck(w http.ResponseWriter, span trace.Span) {
+	telemetry.SetHTTPServerStatus(span, http.StatusOK)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	_, _ = io.WriteString(w, `{"text":"Success","code":0}`)
 }
 
 // writeError writes a Splunk-HEC-style error body with the given status.
-func (s *Server) writeError(w http.ResponseWriter, status int, text string) {
+func (s *Server) writeError(w http.ResponseWriter, span trace.Span, status int, text string) {
+	telemetry.SetHTTPServerStatus(span, status)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	body := struct {

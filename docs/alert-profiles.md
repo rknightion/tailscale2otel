@@ -40,21 +40,21 @@ materializing another profile is a command, not a checked-in directory.
 
 The smallest set worth waking someone up to. Enables only coverage_critical (the exporter itself is down) and core-policy rules (a signal every running exporter always emits, so its absence is always abnormal) — nothing that needs an optional collector or feature turned on, and nothing that needs a site-specific threshold tuned first. Recording rules keep their recommended paused state; they never page on their own.
 
-- Alert rules: **11 enabled**, 114 paused
+- Alert rules: **11 enabled**, 115 paused
 - Recording rules: **8 enabled**, 15 paused
 
 ## `recommended`
 
 Preserves every rule's authored paused state from the current catalogue. An explicit recommended render is byte-identical to what `--out` produces with no `--profile` flag.
 
-- Alert rules: **55 enabled**, 70 paused
+- Alert rules: **55 enabled**, 71 paused
 - Recording rules: **8 enabled**, 15 paused
 
 ## `strict`
 
 Enables every alert and every recording rule EXCEPT the explicit exceptions below, which stay paused because enabling them blind is actively misleading rather than merely noisy — a documented placeholder threshold, a per-plan ingest-cost budget, or a signal that is legitimately absent on a healthy, idle deployment.
 
-- Alert rules: **121 enabled**, 4 paused
+- Alert rules: **122 enabled**, 4 paused
 - Recording rules: **23 enabled**, 0 paused
 
 Explicit exceptions (stay paused, with a reason):
@@ -104,7 +104,7 @@ These derived series are written by the recording-rule catalogue. The descriptio
 | `ts2o-rec-ingest-freshness` | `tailscale2otel:ingest_event_freshness_seconds` | paused | paused | enabled | Seconds since the greatest accepted event timestamp per source/signal. Use only with workload-specific staleness thresholds; sparse sources can be legitimately idle. |
 | `ts2o-rec-ingest-freshness-by-tailnet` | `tailscale2otel:ingest_freshness:by_tailnet` | paused | paused | enabled | Seconds since the newest accepted event, per source, signal AND tailnet. The per-tailnet companion to tailscale2otel:ingest_event_freshness_seconds, which stays as the fleet-wide view — both are kept because they answer different questions and the aggregate is the one an SLO should burn against. Same caveat as the aggregate: sparse sources are legitimately idle, so use it only with workload-specific thresholds. |
 | `ts2o-rec-ingest-records-by-source` | `tailscale2otel:ingest_records:rate5m` | paused | paused | enabled | Accepted record rate per ingestion path, signal AND tailnet. `source`=poll\|stream\|webhook\|objectstore, `signal`=flow\|audit\|webhook. The canonical cross-source comparison: poll vs HEC vs webhook vs object store on one footing. Keeps tailscale_tailnet so a single silent tailnet cannot hide behind a healthy fleet total. Grouping by an absent label is harmless, so this still works when the operator has disabled the tailnet attribute category. |
-| `ts2o-rec-ingest-rejected-by-source` | `tailscale2otel:ingest_rejected:rate5m` | paused | paused | enabled | Rejection rate unified across ingestion paths, which otherwise use three differently-named metrics and cannot be compared on one panel. Uses the label_replace + `or` union rather than addition for the same reason the path-fraction helper does: `+` is a one-to-one join that silently drops any source present in only one of the operands, which is the normal case here since receivers are independently optional. |
+| `ts2o-rec-ingest-rejected-by-source` | `tailscale2otel:ingest_rejected:rate5m` | paused | paused | enabled | Rejections per second for each configured stream, webhook, Aperture or object-store source. The union preserves each source when the others are absent. An empty recorder placeholder waiting for data is excluded from the rejection rate. |
 | `ts2o-rec-keys-expiring-7d` | `tailscale:device_keys_expiring_7d:count` | paused | paused | enabled | Device node keys expiring within 7 days (and not already expired). |
 | `ts2o-rec-node-dropped-packets` | `tailscale:node_dropped_packets:rate5m` | paused | paused | enabled | Per-node outbound dropped-packet rate (5m). |
 | `ts2o-rec-objectstore-backlog` | `tailscale2otel:objectstore_backlog:max` | paused | paused | enabled | Objects listed but not yet ingested. Fully aggregated — the object-store path is a single pipeline, so no label is meaningful. A lower bound while objectstore.scan.truncated is 1. |

@@ -1,0 +1,44 @@
+rule_files:
+  - ../prometheus/tailscale2otel.rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: low quota raises an advisory while quota reads succeed
+    interval: 1m
+    input_series:
+      - series: 'tailscale_aperture_quota_buckets_ratio{balance_band="healthy",job="tailscale2otel",instance="fixture"}'
+        values: '2+0x20'
+      - series: 'tailscale_aperture_quota_buckets_ratio{balance_band="low",job="tailscale2otel",instance="fixture"}'
+        values: '1+0x20'
+      - series: 'tailscale2otel_scrape_success_ratio{tailscale_collector="aperturequota",job="tailscale2otel",instance="fixture"}'
+        values: '1+0x15 0+0x4'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: ApertureQuotaLow
+        exp_alerts:
+          - exp_labels:
+              severity: advisory
+              domain: observability
+              service: tailscale2otel
+              skipinvestigation: "true"
+            exp_annotations:
+              summary: "An Aperture quota bucket has less than 20% remaining"
+              runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#aperture-quotas"
+      - eval_time: 20m
+        alertname: ApertureQuotaLow
+        exp_alerts: []
+
+  - name: empty recorder placeholders do not count as object-store rejections
+    interval: 1m
+    input_series:
+      - series: 'tailscale2otel_objectstore_skipped_total{reason="recorder_pending",tailscale_tailnet="fixture"}'
+        values: '0+900x20'
+      - series: 'tailscale2otel_objectstore_skipped_total{reason="decode_error",tailscale_tailnet="fixture"}'
+        values: '0+180x20'
+    promql_expr_test:
+      - expr: 'tailscale2otel:ingest_rejected:rate5m'
+        eval_time: 20m
+        exp_samples:
+          - labels: 'tailscale2otel:ingest_rejected:rate5m{domain="observability",service="tailscale2otel",source="objectstore",tailscale_tailnet="fixture"}'
+            value: 3

@@ -59,6 +59,11 @@ Guides = [
 
 [[site.nav]]
 "Telemetry assessments" = [
+    { "Aperture gateway metrics" = "aperture-metrics.md" },
+    { "Aperture quotas" = "aperture-quotas.md" },
+    { "Aperture tracing" = "aperture-tracing.md" },
+    { "App connector coverage" = "app-connectors.md" },
+    { "Node histograms" = "node-histograms.md" },
     { "Peer protocol coverage" = "peer-protocols.md" },
     { "Public address changes" = "public-address-changes.md" },
     { "Auth key posture assignments" = "key-assignments.md" },

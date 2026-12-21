@@ -14,8 +14,9 @@ import (
 	"time"
 
 	"github.com/rknightion/tailscale2otel/v5/internal/httpretry"
+	"github.com/rknightion/tailscale2otel/v5/internal/redact"
+	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
 	"go.opentelemetry.io/otel/attribute"
-	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
 	tracenoop "go.opentelemetry.io/otel/trace/noop"
 	"golang.org/x/oauth2"
@@ -366,10 +367,8 @@ func (t *retryTransport) observe(spanCtx context.Context, req *http.Request, res
 	if err == nil && resp != nil {
 		status = resp.StatusCode
 	}
-	errStr := ""
-	if err != nil {
-		errStr = sanitizeTransportError(err)
-	}
+	diagnostic := classifyTransportError(err)
+	errStr := diagnostic.Message
 	if span.IsRecording() {
 		// §0.2 tier-2 useful identifiers: the full path carries the tailnet name +
 		// device id, so an operator can see WHICH device's request was slow/failed
@@ -378,24 +377,18 @@ func (t *retryTransport) observe(spanCtx context.Context, req *http.Request, res
 		// (multi-MB on the flow-log pull; already decoded into metrics+logs).
 		span.SetAttributes(
 			attribute.String("tailscale.endpoint", endpointLabel(req.URL.Path)),
-			attribute.String("url.full", req.URL.String()),
+			attribute.String("url.full", redact.URL(req.URL.String())),
 			attribute.String("http.request.method", req.Method),
-			attribute.String("server.address", req.URL.Host),
 			attribute.Int("http.request.resend_count", attempts-1),
 		)
 		if waitTotal > 0 {
 			span.SetAttributes(attribute.Int64("tailscale.rate_limit.wait_ms", waitTotal.Milliseconds()))
 		}
-		if status != 0 {
-			span.SetAttributes(attribute.Int("http.response.status_code", status))
-		}
-		switch {
-		case err != nil:
+		telemetry.SetHTTPClientAddress(span, req.URL)
+		if err != nil {
 			span.RecordError(errors.New(errStr))
-			span.SetStatus(codes.Error, errStr)
-		case status >= 400:
-			span.SetStatus(codes.Error, http.StatusText(status))
 		}
+		telemetry.SetHTTPClientStatus(span, status, diagnostic.Class)
 	}
 	span.End()
 	if t.onRequest != nil {

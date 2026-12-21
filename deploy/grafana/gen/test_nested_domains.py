@@ -86,8 +86,9 @@ HEALTH_LEAF_TABS = {
     "Delivery",
     "Runtime",
     "Cost & Cardinality",
+    "Aperture",
 }
-HEALTH_TOP_LEVEL = ["Overview", "Data pipeline", "Runtime & capacity"]
+HEALTH_TOP_LEVEL = ["Overview", "Data pipeline", "Runtime & capacity", "Aperture"]
 
 EXPECTED_TOP_LEVEL = [
     "Overview",

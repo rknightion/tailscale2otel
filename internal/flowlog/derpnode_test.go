@@ -195,8 +195,11 @@ func TestRelayedPhysical_LogKeepsAddressOmitsNode(t *testing.T) {
 		t.Errorf("%s = %q, want the raw marker 127.3.3.40 — the log records what the wire said",
 			semconv.DestinationAddress, got)
 	}
-	if got := attrs[semconv.DestinationPort]; got != relayedRegion {
-		t.Errorf("%s = %q, want %q", semconv.DestinationPort, got, relayedRegion)
+	if got, ok := attrs[semconv.DestinationPort]; ok {
+		t.Errorf("DERP marker records a socket port: %v", got)
+	}
+	if got := attrs[semconv.AttrDERPRegionID]; got != relayedRegion {
+		t.Errorf("%s = %q, want %q", semconv.AttrDERPRegionID, got, relayedRegion)
 	}
 	if got, want := attrs[semconv.AttrSrcNode], unverifiedName("gfmbp"); got != want {
 		t.Errorf("%s = %q, want %q", semconv.AttrSrcNode, got, want)

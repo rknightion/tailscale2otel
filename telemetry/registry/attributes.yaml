@@ -3,6 +3,11 @@ groups:
     type: attribute_group
     brief: Attributes tailscale2otel records on its self-observability metrics and spans.
     attributes:
+      - id: agento11y.record
+        type: boolean
+        stability: development
+        brief: "Grafana Agent Observability opt-in flag, set to true only on eligible inference spans."
+        note: "[Grafana Agent Observability OTLP setup](https://grafana.com/docs/grafana-cloud/observe-and-act/agent-observability/get-started/opentelemetry/)"
       - id: tailscale2otel.provider
         type:
           members:
@@ -33,6 +38,86 @@ groups:
               stability: development
         stability: development
         brief: Workload class attached at span start for per-class head sampling.
+      - id: tailscale2otel.receiver
+        type:
+          members:
+            - id: stream
+              value: "stream"
+              brief: "Streaming (HEC) receiver."
+              stability: development
+            - id: webhook
+              value: "webhook"
+              brief: "Tailscale event webhook receiver."
+              stability: development
+            - id: aperture
+              value: "aperture"
+              brief: "Aperture completion webhook receiver."
+              stability: development
+        stability: development
+        brief: Bounded inbound HTTP handler identity independent of the configured route.
+      - id: balance_band
+        type:
+          members:
+            - id: depleted
+              value: "depleted"
+              brief: "No remaining balance."
+              stability: development
+            - id: low
+              value: "low"
+              brief: "Positive remaining balance below 20% of capacity."
+              stability: development
+            - id: healthy
+              value: "healthy"
+              brief: "At least 20% of capacity remains."
+              stability: development
+            - id: unknown
+              value: "unknown"
+              brief: "Reported quota fields do not establish a valid balance band."
+              stability: development
+        stability: development
+        brief: Bounded remaining-balance category for an Aperture quota bucket.
+      - id: online_candidates
+        type:
+          members:
+            - id: none
+              value: "none"
+              brief: "No applicable device has a known control-plane connection."
+              stability: development
+            - id: one
+              value: "one"
+              brief: "Exactly one applicable device has a control-plane connection."
+              stability: development
+            - id: multiple
+              value: "multiple"
+              brief: "At least two applicable devices have control-plane connections."
+              stability: development
+            - id: unknown
+              value: "unknown"
+              brief: "Available policy and device data cannot settle the category."
+              stability: development
+        stability: development
+        brief: Count category for distinct online local devices carrying an app connector tag.
+      - id: token_type
+        type:
+          members:
+            - id: input
+              value: "input"
+              brief: "Reported input tokens."
+              stability: development
+            - id: output
+              value: "output"
+              brief: "Reported output tokens."
+              stability: development
+            - id: cached
+              value: "cached"
+              brief: "Reported cached tokens, which may overlap input."
+              stability: development
+            - id: reasoning
+              value: "reasoning"
+              brief: "Reported reasoning tokens, which may overlap output."
+              stability: development
+        stability: development
+        brief: Aperture webhook token counter category.
       - id: component
         type:
           members:
@@ -181,6 +266,10 @@ groups:
               value: "k8s_audit"
               brief: "Kubernetes API audit log ingestion signal."
               stability: development
+            - id: completion
+              value: "completion"
+              brief: "Aperture completion ingestion signal."
+              stability: development
         stability: development
         brief: Bounded OTLP or ingestion signal class.
       - id: source
@@ -201,6 +290,10 @@ groups:
             - id: objectstore
               value: "objectstore"
               brief: "Object-store log ingestion path."
+              stability: development
+            - id: aperture
+              value: "aperture"
+              brief: "Aperture completion webhook ingestion path."
               stability: development
         stability: development
         brief: Bounded ingestion path on tailscale2otel.ingest.* and WAL expiry metrics.

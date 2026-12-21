@@ -147,14 +147,15 @@ stops being distinguishable. `export-volume-high` is the cost-side companion.
 **Not legitimate.** A newly-added label with unbounded values. If overflow appeared right after an
 upgrade or a config change, suspect that first.
 
-**First step.** **Metrics overflowing now** and **Per-metric utilization (top-N)** on the **Cost &
-Cardinality** tab of `tailscale2otel-health` name the offending metric family. Decide between raising `cardinality.metric_limit` (costs ingest)
-and lowering the source cardinality (flow rollups, dropping `source_port`, narrowing collectors).
+**First step.** Open **Overflowing families** on the **Cost & Cardinality** tab of
+`tailscale2otel-health` to see which metric families have SDK overflow points in the backend.
+**Per-metric utilization (top-N)** shows the exporter's estimates of how close families are to
+their budget. Use it to investigate the affected families and their label values.
 
-**Resolved when.** `tailscale2otel_series_overflowing_ratio` is `0` and the busiest family is back
-under 80% of its budget. Note these rules are `optional`: setting `metric_limit` to `0`/unlimited
-suppresses the gauges entirely, so the alert going quiet may mean "no longer measured" rather than
-"fixed".
+**Resolved when.** The affected metric families are still arriving and no longer carry
+`otel_metric_overflow="true"`. The separate headroom warning clears when the busiest family
+falls below 80% of its budget. Missing telemetry can also clear either optional alert. Check
+that exports continue before treating silence as recovery.
 
 ## Tailscale API health {#tailscale-api-health}
 
@@ -888,12 +889,12 @@ cadence.
 **Rules:** `ts2o-receiver-rejections`, `ts2o-receiver-latency-high`, `ts2o-ingest-data-stale`,
 `ts2o-stream-records-skipped`, `ts2o-webhook-schema-drift`
 
-**What it means.** The exporter's own inbound paths - the Splunk-HEC stream receiver and the
-HMAC-verified webhook receiver - are rejecting events, responding slowly, accepting nothing recent,
-skipping records it cannot classify, or seeing a payload field drift out from under its schema.
+**What it means.** The Splunk HEC stream, signed Tailscale webhook or Aperture completion receiver
+is rejecting requests or processing them slowly. Separate rules cover stale event timestamps,
+unclassified stream records and changes to the signed webhook payload schema.
 
 An enabled network-reachable receiver without a credential is rejected at startup in v5. Supply the
-credential, or bind the listener to loopback, which is supported without one.
+receiver's credential. Aperture requires its dedicated bearer token even when bound to loopback.
 
 `ts2o-stream-records-skipped` counts stream records skipped by reason. The two documented reasons
 are `unclassified` (the record matched neither the flow-log nor the audit-log shape) and
@@ -906,31 +907,41 @@ goes red, and whatever downstream signal that field used to feed is quietly no l
 That silence is the entire reason this rule exists: without it, a schema change is invisible until
 someone notices a panel has gone empty.
 
-**Legitimate causes.** Both receivers are **off by default**, so all five series are absent in a
-poll-only deployment (`optional`). `ingest-data-stale` in particular ships paused because quiet
-tailnets and sparse webhook/audit sources are legitimately idle for hours - enable it only for
-`source`/`signal` pairs you expect to deliver continuously, with label filters or a tuned threshold
-for that workload. Firing it on everything produces noise, not coverage. A brief burst of
-`unclassified` skips right after Tailscale ships a payload change is expected until the collector is
-updated.
+**Legitimate causes.** All three receivers are off by default. Quiet tailnets and sparse webhook
+sources can go hours without a delivery. Enable `ts2o-ingest-data-stale` only for sources with
+event timestamps and a known delivery cadence. Aperture reports the time the exporter last
+received a completion. Use a known request to check for a missed delivery.
 
 **Not legitimate.** A rejection rate above zero on a configured receiver. Rejections mean spoofed,
 oversized or undecodable events - either the sender is misconfigured or the HEC/webhook secret does
 not match. A sustained skip rate for either reason, or a webhook field parked at `unknown` for more
 than a brief window: something now depends on stale or missing data and nobody has noticed.
 
-**First step.** All on the **Ingestion** tab of `tailscale2otel-health`: **Receiver rejected/s (stream
-+ webhook)** (broken down by reason), **Receiver in-flight & latency (stream)** and **Accepted event
-freshness & age p95, timestamp skew/s**. The rejection reason distinguishes an auth mismatch from a
-decode failure. **Stream records accepted vs skipped/s** shows which reason is climbing; **Webhook
-accepted vs duplicates & schema drift/s** names when a field drifted - cross-check the vendored
-OpenAPI spec (`spec/tailscale-api.json`) for whether it should be refreshed. Also confirm you have not
-enabled both poll and stream for the same log type - that double-counts, and cross-source dedup is
-only a best-effort failsafe.
+**First step.** On the **Ingestion** tab of `tailscale2otel-health`, check **Receiver rejected/s**
+for the source and reason. Use **Receiver p99 latency by source** to isolate slow handlers.
+For Aperture, check **Aperture in-flight requests & latency** and **Time since last Aperture
+completion**. Handler latency covers receipt and processing. The model call finishes before
+the completion delivery starts. For stream skips and signed webhook drift, use
+**Stream records accepted vs skipped/s** and **Webhook accepted vs duplicates & schema drift/s**.
+Use one ingestion path for each flow or audit log source to avoid duplicate records.
 
-**Resolved when.** Rejections return to zero, the newest accepted event timestamp is inside the
-expected window for that source, the skip rate for both reasons returns to zero, and no field remains
-at `unknown` status.
+**Resolved when.** A known delivery succeeds on the affected receiver and processing latency is
+back within the threshold. For steady event sources, also check that the newest event timestamp
+is within the expected window for that source.
+
+## Aperture quotas {#aperture-quotas}
+
+**Rule:** `ts2o-aperture-quota-low`
+
+This paused advisory detects buckets with less than 20% remaining, including depleted buckets.
+It requires a successful Aperture quota scrape. The exporter reports aggregate balance bands
+and leaves bucket identity in Aperture.
+
+**First step.** Use **Aperture quota buckets by balance band** to confirm the count. Check the
+balance, paused state and refill schedule in the Aperture admin dashboard. Determine whether
+usage or a policy change explains the low allowance before adjusting the quota.
+
+**Resolved when.** The quota scrape succeeds and no buckets are low or depleted.
 
 ## Object-store ingestion {#object-store-ingestion}
 

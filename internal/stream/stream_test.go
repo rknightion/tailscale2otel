@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/klauspost/compress/zstd"
+	"go.opentelemetry.io/otel/codes"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
@@ -1284,7 +1285,7 @@ func spanNames(spans []sdktrace.ReadOnlySpan) []string {
 }
 
 // TestStreamHandle_EmitsSpan verifies that a configured tracer yields one
-// server span named "stream.receive" per request, regardless of outcome.
+// server span named "POST /services/collector/event" per request, regardless of outcome.
 func TestStreamHandle_EmitsSpan(t *testing.T) {
 	sr := tracetest.NewSpanRecorder()
 	tp := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(sr))
@@ -1304,9 +1305,10 @@ func TestStreamHandle_EmitsSpan(t *testing.T) {
 	_ = resp // status is not the subject of this test
 
 	spans := sr.Ended()
-	if len(spans) != 1 || spans[0].Name() != "stream.receive" {
-		t.Fatalf("got %v, want one span named stream.receive", spanNames(spans))
+	if len(spans) != 1 || spans[0].Name() != "POST /services/collector/event" {
+		t.Fatalf("got %v, want one POST /services/collector/event span", spanNames(spans))
 	}
+	assertServerSpan(t, spans[0], resp.Code)
 }
 
 // TestStreamHandle_RequestDurationCarriesExemplar is the #367 acceptance test
@@ -1340,7 +1342,7 @@ func TestStreamHandle_RequestDurationCarriesExemplar(t *testing.T) {
 }
 
 // TestStreamHandle_EmitsSpanOnAuthReject verifies that the span is emitted and
-// marked Error even when the request is rejected for bad auth.
+// records a rejected HTTP request without marking the server span as an error.
 func TestStreamHandle_EmitsSpanOnAuthReject(t *testing.T) {
 	sr := tracetest.NewSpanRecorder()
 	tp := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(sr))
@@ -1362,7 +1364,23 @@ func TestStreamHandle_EmitsSpanOnAuthReject(t *testing.T) {
 	}
 
 	spans := sr.Ended()
-	if len(spans) != 1 || spans[0].Name() != "stream.receive" {
-		t.Fatalf("got %v, want one span named stream.receive", spanNames(spans))
+	if len(spans) != 1 || spans[0].Name() != "POST /services/collector/event" {
+		t.Fatalf("got %v, want one POST /services/collector/event span", spanNames(spans))
+	}
+	assertServerSpan(t, spans[0], w.Code)
+}
+
+func assertServerSpan(t *testing.T, span sdktrace.ReadOnlySpan, status int) {
+	t.Helper()
+	attrs := make(map[string]any)
+	for _, attr := range span.Attributes() {
+		attrs[string(attr.Key)] = attr.Value.AsInterface()
+	}
+	if attrs["http.request.method"] != "POST" || attrs["http.route"] != "/services/collector/event" ||
+		attrs["tailscale2otel.receiver"] != "stream" || attrs["http.response.status_code"] != int64(status) {
+		t.Fatalf("HTTP attributes do not describe the response %d: %v", status, attrs)
+	}
+	if span.Status().Code != codes.Unset || attrs["error.type"] != nil {
+		t.Errorf("server rejection has error status or type: %v %v", span.Status(), attrs["error.type"])
 	}
 }

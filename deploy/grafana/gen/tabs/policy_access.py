@@ -28,6 +28,7 @@ from builder import (
     row,
     stat_opts,
     thr,
+    ts_custom,
     ts_opts,
 )
 from maps import BOOL_HEALTHY_ON
@@ -305,9 +306,35 @@ def tab_policy_access(scope):
         ),
     ]
 
+    connectors = [
+        (
+            panel(
+                "App connector coverage by online candidates",
+                "timeseries",
+                [
+                    prom_t(
+                        "tailscale_app_connector_apps_ratio",
+                        legend="{{tailscale_tailnet}} / {{online_candidates}}",
+                    )
+                ],
+                unit="short",
+                custom=ts_custom(),
+                options=ts_opts(placement="right"),
+                novalue="No app connector inventory in view",
+                desc="Configured apps grouped by the number of fresh online connector candidates. "
+                "Unknown includes incomplete device inventory. Candidate counts alone cannot "
+                "verify DNS resolution or reachability through the connector.",
+                late_slot=20,
+            ),
+            24,
+            7,
+        ),
+    ]
+
     return [
         row("Access control (ACL)", acl),
         # policy validation health, next to the ACL snapshot it validates
         row("ACL policy validation", aclvalidation),
+        row("App connector coverage", connectors),
         row("Policy history (explicit raw-body opt-in)", snapshots),
     ]

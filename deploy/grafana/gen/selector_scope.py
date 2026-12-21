@@ -13,6 +13,7 @@ import re
 PROCESS_PREFIXES = (
     "process_",  # runProcessReporter
     "tailscale_rdns_",
+    "tailscale_aperture_",
     "tailscale_geoip_",  # shared resolver/database
     "tailscale_organization_",  # organization roster, primary process only
     "tailscale2otel_admin_",
@@ -73,7 +74,10 @@ TOKENS = re.compile(
 
 def selectors(expr):
     # A family selector is a real vector selector even without a metric token.
-    yield from re.finditer(r'(?P<metric>)(?P<labels>\{(?=[^}]*__name__=~"tailscale)[^}]*\})', expr)
+    yield from re.finditer(
+        r'(?P<metric>)(?P<labels>\{(?=[^}]*__name__(?:=~"tailscale|="\$node_histogram"))[^}]*\})',
+        expr,
+    )
     for match in TOKENS.finditer(expr):
         metric = match.group("metric")
         if metric and (
@@ -157,8 +161,11 @@ def scope_promql(expr, variables):
         labels = (match.group("labels") or "{}")[1:-1]
         additions = []
         for label, variable in metric_controls(match.group("metric"), variables).items():
-            # Local status health shares scrape metric names with per-tailnet collectors.
-            if label == "tailscale_tailnet" and 'tailscale_collector="peerstatus"' in labels:
+            # Process collectors share scrape metrics with per-tailnet collectors.
+            if label == "tailscale_tailnet" and any(
+                f'tailscale_collector="{collector}"' in labels
+                for collector in ("peerstatus", "aperturequota", "aperturemetrics")
+            ):
                 continue
             matcher = f'{label}=~"${variable}"'
             if matcher not in labels:
@@ -189,7 +196,11 @@ def scope_loki(expr, variables, raw_stream=False):
         ("tailscale_tailnet", "tailnet"),
         ("tailscale2otel_provider", "provider"),
     ):
-        if variable in variables and (f'{label}=~"${variable}"') not in expr:
+        if (
+            variable in variables
+            and (variable != "tailnet" or "tailscale.aperture.completed" not in expr)
+            and (f'{label}=~"${variable}"') not in expr
+        ):
             additions.append(f'| {label}=~"${variable}"')
     if "tailscale.device.change" in expr:
         for label in ("host_name", "os_type"):

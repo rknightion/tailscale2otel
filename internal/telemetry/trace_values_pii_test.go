@@ -2,6 +2,8 @@ package telemetry
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -92,5 +94,36 @@ func TestPIISpanExporterTailnetAliasAndDefault(t *testing.T) {
 	exp := tracetest.NewInMemoryExporter()
 	if got := newPIISpanExporter(exp, nil, "example.com"); got != exp {
 		t.Error("default exporter must remain unwrapped")
+	}
+}
+
+func TestHTTPReceiverRouteFollowsPrivacyPolicy(t *testing.T) {
+	for _, tc := range []struct {
+		receiver, route, wantRoute, wantName string
+		cats                                 pii.Categories
+	}{
+		{"stream", "/hec/example.com", "/hec/[redacted]", "POST /hec/[redacted]", pii.Categories{pii.CatTailnetName: false}},
+		{"webhook", "/events/private", "", "POST", pii.Categories{pii.CatEndpointPaths: false}},
+		{"aperture", "/aperture-events", "", "POST", pii.Categories{pii.CatEndpointPaths: false}},
+		{"aperture", "/aperture-events", "/aperture-events", "POST /aperture-events", pii.Categories{pii.CatTailnetName: false}},
+	} {
+		t.Run(tc.wantName+"/"+tc.receiver, func(t *testing.T) {
+			exp := tracetest.NewInMemoryExporter()
+			tp := sdktrace.NewTracerProvider(sdktrace.WithSyncer(newPIISpanExporter(exp, tc.cats, "example.com")))
+			t.Cleanup(func() { _ = tp.Shutdown(context.Background()) })
+			r := httptest.NewRequest(http.MethodPost, tc.route, nil)
+			_, span := StartHTTPReceiver(r, tc.route, tc.receiver, tp.Tracer("test"), "trust")
+			SetHTTPServerStatus(span, http.StatusOK)
+			span.End()
+			spans := exp.GetSpans()
+			if len(spans) != 1 {
+				t.Fatalf("expected one receiver span, got %d", len(spans))
+			}
+			attrs := spanAttrMap(t, spans[0])
+			if spans[0].Name != tc.wantName || attrs["http.route"].AsString() != tc.wantRoute ||
+				attrs["url.path"].AsString() != tc.wantRoute || attrs["tailscale2otel.receiver"].AsString() != tc.receiver {
+				t.Errorf("receiver span name/attributes mismatch: %q %v", spans[0].Name, attrs)
+			}
+		})
 	}
 }

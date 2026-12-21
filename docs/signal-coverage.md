@@ -48,8 +48,8 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 
 | surface | signals | visualized | alertable | recorded | drives a variable |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| operational | 293 | 292 | 69 | 11 | 52 |
-| self_obs | 109 | 109 | 44 | 9 | 10 |
+| operational | 308 | 307 | 73 | 12 | 53 |
+| self_obs | 109 | 109 | 43 | 9 | 10 |
 
 ## Operational signals
 
@@ -105,12 +105,27 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale.acl.wildcard_rules` | metric | `tailscale_acl_wildcard_rules_ratio` | visualized |  |
 | `tailscale.aperture.duplicates` | metric | `tailscale_aperture_duplicates_total` | visualized |  |
 | `tailscale.aperture.estimated_cost` | metric | `tailscale_aperture_estimated_cost_total` | visualized |  |
+| `tailscale.aperture.gateway.duration.lifetime_count` | metric | `tailscale_aperture_gateway_duration_lifetime_count_ratio` | visualized |  |
+| `tailscale.aperture.gateway.duration.lifetime_sum` | metric | `tailscale_aperture_gateway_duration_lifetime_sum_seconds` | visualized |  |
+| `tailscale.aperture.gateway.failures.lifetime` | metric | `tailscale_aperture_gateway_failures_lifetime_ratio` | visualized |  |
+| `tailscale.aperture.gateway.families` | metric | `tailscale_aperture_gateway_families_ratio` | visualized |  |
+| `tailscale.aperture.gateway.hook_calls.lifetime` | metric | `tailscale_aperture_gateway_hook_calls_lifetime_ratio` | visualized |  |
+| `tailscale.aperture.gateway.inflight` | metric | `tailscale_aperture_gateway_inflight_ratio` | visualized |  |
+| `tailscale.aperture.gateway.responses.lifetime` | metric | `tailscale_aperture_gateway_responses_lifetime_ratio` | visualized |  |
+| `tailscale.aperture.gateway.samples` | metric | `tailscale_aperture_gateway_samples_ratio` | visualized |  |
+| `tailscale.aperture.gateway.storage` | metric | `tailscale_aperture_gateway_storage_bytes` | visualized |  |
+| `tailscale.aperture.gateway.unknown_models` | metric | `tailscale_aperture_gateway_unknown_models_ratio` | visualized |  |
+| `tailscale.aperture.gateway.users` | metric | `tailscale_aperture_gateway_users_ratio` | visualized |  |
 | `tailscale.aperture.inflight` | metric | `tailscale_aperture_inflight` | visualized, drives_a_variable |  |
 | `tailscale.aperture.last_received_timestamp` | metric | `tailscale_aperture_last_received_timestamp_seconds` | visualized |  |
-| `tailscale.aperture.rejected` | metric | `tailscale_aperture_rejected_total` | visualized |  |
-| `tailscale.aperture.request.duration` | metric | `tailscale_aperture_request_duration_seconds` | visualized |  |
+| `tailscale.aperture.model.requests` | metric | `tailscale_aperture_model_requests_total` | visualized, drives_a_variable |  |
+| `tailscale.aperture.quota.buckets` | metric | `tailscale_aperture_quota_buckets_ratio` | visualized, alertable |  |
+| `tailscale.aperture.quota.paused` | metric | `tailscale_aperture_quota_paused_ratio` | visualized |  |
+| `tailscale.aperture.rejected` | metric | `tailscale_aperture_rejected_total` | visualized, alertable, recorded |  |
+| `tailscale.aperture.request.duration` | metric | `tailscale_aperture_request_duration_seconds` | visualized, alertable |  |
 | `tailscale.aperture.requests` | metric | `tailscale_aperture_requests_total` | visualized, drives_a_variable |  |
 | `tailscale.aperture.tokens` | metric | `tailscale_aperture_tokens_total` | visualized |  |
+| `tailscale.app_connector.apps` | metric | `tailscale_app_connector_apps_ratio` | visualized |  |
 | `tailscale.config.audit.changes` | metric | `tailscale_config_audit_changes_total` | visualized, alertable, drives_a_variable |  |
 | `tailscale.config.audit.deferred.delay` | metric | `tailscale_config_audit_deferred_delay_seconds` | visualized |  |
 | `tailscale.config.audit.events` | metric | `tailscale_config_audit_events_total` | visualized, drives_a_variable |  |
@@ -319,7 +334,7 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale.webhook.events` | metric | `tailscale_webhook_events_total` | visualized, alertable, drives_a_variable |  |
 | `tailscale.webhook.inflight` | metric | `tailscale_webhook_inflight` | visualized |  |
 | `tailscale.webhook.rejected` | metric | `tailscale_webhook_rejected_total` | visualized, alertable, recorded |  |
-| `tailscale.webhook.request.duration` | metric | `tailscale_webhook_request_duration_seconds` | visualized |  |
+| `tailscale.webhook.request.duration` | metric | `tailscale_webhook_request_duration_seconds` | visualized, alertable |  |
 | `tailscale.webhook.schema_drift` | metric | `tailscale_webhook_schema_drift_total` | visualized, alertable |  |
 | `tailscale.webhook_endpoint.age` | metric | `tailscale_webhook_endpoint_age_seconds` | visualized |  |
 | `tailscale.webhook_endpoint.subscriptions` | metric | `tailscale_webhook_endpoint_subscriptions_ratio` | visualized |  |
@@ -452,7 +467,7 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale2otel.series.active` | metric | `tailscale2otel_series_active` | visualized, alertable, recorded, drives_a_variable |  |
 | `tailscale2otel.series.by_group` | metric | `tailscale2otel_series_by_group` | visualized, recorded |  |
 | `tailscale2otel.series.limit` | metric | `tailscale2otel_series_limit` | visualized, alertable |  |
-| `tailscale2otel.series.overflowing` | metric | `tailscale2otel_series_overflowing_ratio` | visualized, alertable |  |
+| `tailscale2otel.series.overflowing` | metric | `tailscale2otel_series_overflowing_ratio` | visualized |  |
 | `tailscale2otel.subrequest.attempts` | metric | `tailscale2otel_subrequest_attempts_total` | visualized |  |
 | `tailscale2otel.subrequest.coverage` | metric | `tailscale2otel_subrequest_coverage_ratio` | visualized, alertable |  |
 | `tailscale2otel.subrequest.failures` | metric | `tailscale2otel_subrequest_failures_total` | visualized |  |

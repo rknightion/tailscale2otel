@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import re
 import unittest
 from pathlib import Path
 from typing import ClassVar
@@ -216,8 +217,6 @@ class TraceSpanCoverageTest(unittest.TestCase):
         "tailscale.api ": "internal/tsapi/transport.go",
         "headscale.api ": "internal/hsapi/client.go",
         "nodemetrics.scrape": "internal/collector/nodemetrics/nodemetrics.go",
-        "stream.receive": "internal/stream/stream.go",
-        "webhook.receive": "internal/webhook/webhook.go",
         "release.check ": "internal/release/release.go",
     }
 
@@ -238,6 +237,25 @@ class TraceSpanCoverageTest(unittest.TestCase):
                 all_queries,
                 f"{span_prefix} spans have no dashboard discovery/query route",
             )
+
+    def test_http_receiver_classes_are_discoverable_with_configurable_span_names(self):
+        repo = Path(__file__).resolve().parents[3]
+        starter = (repo / "internal/telemetry/http.go").read_text()
+        self.assertIn('attribute.String("tailscale2otel.receiver", receiver)', starter)
+        receiver_sources = {
+            "stream": "internal/stream/stream.go",
+            "webhook": "internal/webhook/webhook.go",
+            "aperture": "internal/aperture/receiver.go",
+        }
+        all_queries = " ".join(q for p in panels(self.doc) for q in queries(p))
+        predicates = re.findall(r'span\.tailscale2otel\.receiver =~ "([^"]+)"', all_queries)
+        for receiver, source in receiver_sources.items():
+            with self.subTest(receiver=receiver):
+                self.assertRegex(
+                    (repo / source).read_text(),
+                    rf'telemetry\.StartHTTPReceiver\(\w+, [^,]+, "{receiver}",',
+                )
+                self.assertTrue(any(re.fullmatch(p, receiver) for p in predicates))
 
 
 class PyroscopeRouteTest(unittest.TestCase):

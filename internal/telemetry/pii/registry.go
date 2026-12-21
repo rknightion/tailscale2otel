@@ -68,6 +68,8 @@ var keyCategory = map[string]Category{
 
 	// Span-only keys (#212). Spans go through the same policy as metrics and logs
 	// via telemetry.piiSpanExporter, so these must be classified here too.
+	"http.route":           CatEndpointPaths,   // configured receiver route
+	"url.path":             CatEndpointPaths,   // may repeat the configured receiver route
 	"url.full":             CatEndpointPaths,   // full request URL: carries the tailnet name + device id
 	"tailscale.endpoint":   CatEndpointPaths,   // elided endpoint label (same class as the "endpoint" metric attr)
 	"exception.message":    CatFreeTextDetails, // RecordError: sanitized error text, may embed identifiers
@@ -80,6 +82,7 @@ var urlValueKeys = map[string]bool{"url.full": true}
 // ipValueKeys are keys whose VALUE is an IP that must be range-classified. For mixed
 // keys (src/dst.node, exit_node, node), a non-IP value falls back to ipKeyFallback[key].
 var ipValueKeys = map[string]bool{
+	"server.address":                 true,
 	"source.address":                 true,
 	"destination.address":            true,
 	"tailscale.dns.resolver.address": true,
@@ -91,6 +94,7 @@ var ipValueKeys = map[string]bool{
 
 // ipKeyFallback is the category for an ipValueKey whose value is NOT an IP.
 var ipKeyFallback = map[string]Category{
+	"server.address":      CatHostnames,
 	"tailscale.src.node":  CatHostnames,
 	"tailscale.dst.node":  CatHostnames,
 	"tailscale.exit_node": CatHostnames,
@@ -156,7 +160,12 @@ var geoNonIdentifier = map[string]bool{
 
 // nonIdentifier is the explicit allowlist of keys that are never PII/identifiers.
 var nonIdentifier = map[string]bool{
-	// Aperture emits four fixed token classes and numeric usage and cost only.
+	// App connector counts and gateway summaries use fixed buckets.
+	"online_candidates": true, "balance_band": true,
+	"storage": true, "status_class": true, "failure_kind": true,
+	// Both labels require explicit public identifier allowlists and fall back to other.
+	"gen_ai.provider.name": true, "gen_ai.request.model": true,
+	// Aperture usage uses four fixed token classes and numeric usage and cost.
 	"token_type": true, "estimated_dollars": true,
 	"input_tokens": true, "output_tokens": true,
 	"cached_tokens": true, "reasoning_tokens": true,
@@ -280,7 +289,9 @@ var nonIdentifier = map[string]bool{
 	// Span-only keys (#212) — see the span block in keyCategory above for the
 	// identifier-bearing ones. Everything here is a method, a count, a duration or
 	// a code-defined enum.
-	"server.address":               true, // control-plane API host (api.tailscale.com), not a tailnet identifier
+	"server.port":                  true, // numeric HTTP destination port
+	"url.scheme":                   true, // http or https
+	"tailscale2otel.receiver":      true, // streaming, webhook or Aperture handler
 	"http.request.method":          true, // GET/POST/…
 	"http.request.resend_count":    true, // numeric retry count
 	"http.request.body.size":       true, // numeric byte count (stream + webhook receivers)

@@ -11,6 +11,7 @@ import (
 // event must belong to. A typo'd or new Group fails here (and would also fail
 // Render's coverage check), so the docs structure stays in sync with the code.
 var canonicalGroups = map[string]bool{
+	"Aperture":               true,
 	"Self-observability":     true,
 	"Network / flow":         true,
 	"Devices":                true,
