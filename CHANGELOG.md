@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.9.0](https://github.com/rknightion/tailscale2otel/compare/v5.8.0...v5.9.0) (2026-12-21)
+
+
+### Features
+
+* **grafana:** show Aperture on Tailnet and infrastructure on Exporter health ([#1615](https://github.com/rknightion/tailscale2otel/issues/1615)) ([587c40f](https://github.com/rknightion/tailscale2otel/commit/587c40fc1a1cb122f329fbbc4cf469856fca3635))
+
 ## [5.8.0](https://github.com/rknightion/tailscale2otel/compare/v5.7.0...v5.8.0) (2026-12-21)
 
 
