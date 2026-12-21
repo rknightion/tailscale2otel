@@ -21,3 +21,19 @@ A histogram or summary counts as one data point per label set.
 Raw metric names and labels are never promoted into exporter telemetry.
 A failed scrape clears the aggregate snapshot.
 Use the `aperturemetrics` scrape success and freshness alongside the counts.
+
+## Gateway signals
+
+The exporter maps verified native families into fixed gauges for in-flight requests,
+active users, unknown model pricing and database and write-ahead log sizes.
+Response and hook call totals are grouped as `2xx`, `3xx`, `4xx`, `429`, `5xx` or
+`other`. HTTP 429 has its own band and is excluded from `4xx`.
+A present status family supplies zero for any absent status band.
+Failure totals distinguish authentication, routing, quota, SQLite lock and usage reporting failures.
+
+Duration snapshots pair a sum in seconds with an observation count for each of
+`llm` and `hook`. Divide the sum by a positive count for the gateway's lifetime mean.
+The totals are gauges that reflect the gateway's current lifetime counters.
+They can decrease when the gateway restarts or stops exporting part of a family.
+A family that is missing or has the wrong type is omitted from that scrape.
+Raw IDs, quota names, pricing revisions and model names are not exported.

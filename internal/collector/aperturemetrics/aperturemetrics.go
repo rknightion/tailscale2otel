@@ -43,47 +43,35 @@ func (*Collector) DefaultInterval() time.Duration { return time.Minute }
 
 // Collect replaces the aggregate snapshot and records gateway scrape health.
 func (c *Collector) Collect(ctx context.Context, emitter telemetry.Emitter) error {
-	counts, err := c.read(ctx)
+	families, err := c.read(ctx)
 	apistate.Observe(emitter, nil, c.Name(), "aperture_metrics", apistate.Disposition{}, err, time.Now())
-	var samples, families []telemetry.GaugePoint
-	if err == nil {
-		samples = []telemetry.GaugePoint{{Value: float64(counts.samples)}}
-		families = []telemetry.GaugePoint{{Value: float64(counts.families)}}
-	}
-	emitter.GaugeSnapshot(docSamples.Name, docSamples.Unit, docSamples.Description, samples)
-	emitter.GaugeSnapshot(docFamilies.Name, docFamilies.Unit, docFamilies.Description, families)
+	families.emit(emitter)
 	return err
 }
 
-type scrapeCounts struct{ samples, families int }
-
-func (c *Collector) read(ctx context.Context) (scrapeCounts, error) {
+func (c *Collector) read(ctx context.Context) (scrape, error) {
 	resp, err := aperturehttp.Get(ctx, c.client, c.endpoint, string(expfmt.FmtText))
 	if err != nil {
-		return scrapeCounts{}, err
+		return nil, err
 	}
 	defer resp.Body.Close()
 	if resp.ContentLength > maxBody {
-		return scrapeCounts{}, errTooLarge
+		return nil, errTooLarge
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
 	if ctx.Err() != nil {
-		return scrapeCounts{}, ctx.Err()
+		return nil, ctx.Err()
 	}
 	if err != nil {
-		return scrapeCounts{}, errors.New("could not read Aperture metrics")
+		return nil, errors.New("could not read Aperture metrics")
 	}
 	if len(body) > maxBody {
-		return scrapeCounts{}, errTooLarge
+		return nil, errTooLarge
 	}
 	parser := expfmt.NewTextParser(model.LegacyValidation)
 	families, err := parser.TextToMetricFamilies(bytes.NewReader(body))
 	if err != nil {
-		return scrapeCounts{}, errors.New("could not parse Aperture metrics")
+		return nil, errors.New("could not parse Aperture metrics")
 	}
-	var samples int
-	for _, f := range families {
-		samples += len(f.Metric)
-	}
-	return scrapeCounts{samples: samples, families: len(families)}, nil
+	return scrape(families), nil
 }
