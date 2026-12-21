@@ -160,7 +160,13 @@ def _federated_inventory():
 
 
 def tab_security_identity(scope):
-    sentinel("has_key_scopes", "tailscale_key_scopes_ratio", scope)
+    # OAuth clients can carry tag restrictions without reporting any scopes.
+    sentinel(
+        "has_key_scopes",
+        '{__name__=~"tailscale_key_scopes_ratio|tailscale_key_scope_class_ratio|'
+        'tailscale_key_allowed_tags_ratio|tailscale_key_tag_scope_ratio"}',
+        scope,
+    )
     sentinel("has_invites_dev", "tailscale_device_invites_count_ratio", scope)
     pii_sentinel(
         "pii_actor",
@@ -378,7 +384,9 @@ def tab_security_identity(scope):
                 "stat",
                 [
                     prom_t(
-                        "count({} == 0)".format(lot("tailscale_key_allowed_tags_ratio", WIN_SLOW)),
+                        "sum({} == bool 0)".format(
+                            lot("tailscale_key_allowed_tags_ratio", WIN_SLOW)
+                        ),
                         instant=True,
                     )
                 ],

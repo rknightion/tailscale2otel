@@ -83,6 +83,7 @@ from builder import (
     panel,
     prom_t,
     q_hist,
+    raw_sentinel,
     row,
     sel,
     sentinel,
@@ -141,17 +142,36 @@ def tab_health_ingestion(scope):
     # "Events & Logs" tab; that tab does not survive the split (#526 decision
     # 9), so the rows that still need them declare them fresh, scoped to the
     # one tab that now consumes them.
-    sentinel("has_stream", "tailscale_stream_records_total", scope)
+    # Rejections and malformed payloads may precede the first accepted record.
+    sentinel(
+        "has_stream",
+        '{__name__=~"tailscale_stream_records_total|tailscale_stream_rejected_total|'
+        'tailscale_stream_decode_errors_total"}',
+        scope,
+    )
     # Same reason as the Collection tab's three: tabs/diagnostics.py used to declare
     # has_selfobs at DASHBOARD scope for everyone, and it is gone. The Overview tab's
     # copy is tab-scoped and therefore invisible here. Duplicating the name across two
     # TAB scopes is verified-safe: Grafana resolves a tab-scoped variable per tab, so
     # each tab's rows gate on their own declaration (probed live, #526).
     sentinel("has_selfobs", "tailscale2otel_series_active", scope)
-    sentinel("has_webhook", "tailscale_webhook_events_total", scope)
+    sentinel(
+        "has_webhook",
+        '{__name__=~"tailscale_webhook_events_total|tailscale_webhook_rejected_total"}',
+        scope,
+    )
     # The receiver publishes zero in flight even before the first delivery.
     sentinel("has_aperture_receiver", "tailscale_aperture_inflight", scope)
-    sentinel("has_recv_dur", "tailscale_stream_request_duration_seconds_count", scope)
+    # Aperture runs at process scope. Separate operands keep the tailnet
+    # matcher on stream and webhook only, even when a tailnet is selected.
+    raw_sentinel(
+        "has_recv_dur",
+        "query_result(count("
+        "present_over_time(tailscale_stream_request_duration_seconds_count[$__range]) or "
+        "present_over_time(tailscale_webhook_request_duration_seconds_count[$__range]) or "
+        "present_over_time(tailscale_aperture_request_duration_seconds_count[$__range])))",
+        scope,
+    )
     sentinel("has_ingest", "tailscale2otel_ingest_records_total", scope)
     # Moved from tabs/events.py (#526 decision 9, final piece): gates "Audit pipeline
     # latency" and "Audit schema drift" below. Declared fresh at THIS tab's scope — the

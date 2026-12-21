@@ -87,7 +87,12 @@ _USERS_AGG = "max by (tailscale_user_role, tailscale_user_status, tailscale_user
 
 def tab_policy_identity(scope):
     sentinel("has_users_pe", "tailscale_user_connected_ratio", scope)
-    sentinel("has_keys", "tailscale_key_expiry_seconds", scope)
+    # Non-expiring auth keys still report preauthorisation.
+    sentinel(
+        "has_keys",
+        '{__name__=~"tailscale_key_expiry_seconds|tailscale_key_preauthorized_ratio"}',
+        scope,
+    )
     pii_sentinel("pii_usernames", PII + '{category="user_display_names"} == 0', scope)
 
     users = [
@@ -468,13 +473,7 @@ def tab_policy_identity(scope):
             panel(
                 "Preauthorized auth keys",
                 "stat",
-                [
-                    prom_t(
-                        "sum({} == 1)".format(
-                            lot(sel("tailscale_key_preauthorized_ratio"), WIN_SLOW)
-                        )
-                    )
-                ],
+                [prom_t("sum({})".format(lot(sel("tailscale_key_preauthorized_ratio"), WIN_SLOW)))],
                 unit="short",
                 options=stat_opts(),
                 novalue="No per-key data — needs the keys collector and "
