@@ -222,7 +222,7 @@ var (
 		Severity:    "INFO",
 		Description: "Per-connection (per_connection) or per-record (per_record) network-flow detail: the 5-tuple, transport, traffic type, source/destination node, and tx/rx bytes & packets. With `enrichment.geoip` on, external (non-Tailscale) endpoints also carry geolocation and autonomous-system attributes — the full set, including the ones that are deliberately never allowed onto a metric.",
 		Attributes: []string{
-			semconv.SourceAddress, semconv.SourcePort, semconv.DestinationAddress, semconv.DestinationPort,
+			semconv.SourceAddress, semconv.SourcePort, semconv.DestinationAddress, semconv.DestinationPort, semconv.AttrDERPRegionID,
 			semconv.NetworkTransport, semconv.NetworkType, semconv.AttrTrafficType,
 			semconv.AttrSrcNode, semconv.AttrDstNode, semconv.AttrDstService, semconv.AttrNodeID, attrNodeHostname,
 			semconv.AttrFlowWindowStart, semconv.AttrFlowWindowEnd,

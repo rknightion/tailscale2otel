@@ -626,7 +626,7 @@ func (p *Processor) processConn(ctx context.Context, flow FlowLog, trafficType s
 	}
 
 	if p.logMode == logPerConnection && budget.allow() {
-		p.emitConnLog(ctx, flow, trafficType, cc, transport, netType, srcAddr, srcPort, dstAddr, dstPort, srcNode, dstNode, dstService, srcGeo, dstGeo, reporter, e, refs)
+		p.emitConnLog(ctx, flow, trafficType, cc, transport, netType, srcAddr, srcPort, dstAddr, dstPort, srcNode, dstNode, dstService, derpRegion, srcGeo, dstGeo, reporter, e, refs)
 		budget.afterEmit(ctx)
 	}
 }
@@ -799,11 +799,11 @@ func classifyPath(trafficType, dstAddr, dstPort string) (path, region string) {
 // relayedDestination reports whether a connection's destination is the DERP
 // marker rather than a peer, and so carries no destination NAME of any kind.
 //
-// The marker is an endpoint the record genuinely carried, so the raw address and
-// port are kept everywhere they were kept before — on the flow log, on the flow
-// store, and under destination.port when that dimension is on. What it does not
-// carry is a peer: 127.3.3.40 is not a device, and the value beside it is a DERP
-// region ID, not a port. So the two dimensions that NAME something —
+// The marker is an endpoint the record genuinely carried. The flow log keeps
+// the address and records the region under tailscale.derp.region_id. The flow
+// store and opt-in metric labels keep their established wire representation.
+// The marker 127.3.3.40 does not identify a peer or a socket. The attributes
+// that name a destination —
 // tailscale.dst.node (a device) and tailscale.dst.service (an IANA service) —
 // would both be inventions rather than readings, and are omitted the same way
 // this processor omits every endpoint the record does not really carry.
@@ -1103,7 +1103,7 @@ func dirAttrs(base telemetry.Attrs, direction string) telemetry.Attrs {
 }
 
 // emitConnLog emits one per-connection flow log event.
-func (p *Processor) emitConnLog(ctx context.Context, flow FlowLog, trafficType string, cc ConnectionCounts, transport, netType, srcAddr, srcPort, dstAddr, dstPort, srcNode, dstNode, dstService string, srcGeo, dstGeo geoip.Result, reporter reporterDiagnosis, e telemetry.Emitter, refs nodeRefIndex) {
+func (p *Processor) emitConnLog(ctx context.Context, flow FlowLog, trafficType string, cc ConnectionCounts, transport, netType, srcAddr, srcPort, dstAddr, dstPort, srcNode, dstNode, dstService, derpRegion string, srcGeo, dstGeo geoip.Result, reporter reporterDiagnosis, e telemetry.Emitter, refs nodeRefIndex) {
 	body := fmt.Sprintf("%s %s %s -> %s tx=%dB rx=%dB", transport, trafficType, cc.Src, cc.Dst, cc.TxBytes, cc.RxBytes)
 	attrs := telemetry.Attrs{
 		semconv.NetworkTransport:         transport,
@@ -1128,15 +1128,17 @@ func (p *Processor) emitConnLog(ctx context.Context, flow FlowLog, trafficType s
 		// A protocol with no ports, and every physical entry's source, carry the
 		// endpoint without one. The address is what the wire said and stays; the
 		// port is omitted rather than logged as a zero that reads like a port.
-		if srcPort != "" {
-			attrs[semconv.SourcePort] = srcPort
+		if port, err := strconv.ParseUint(srcPort, 10, 16); err == nil && port != 0 {
+			attrs[semconv.SourcePort] = int64(port)
 		}
 		attrs[semconv.AttrSrcNode] = srcNode
 	}
 	if cc.Dst != "" {
 		attrs[semconv.DestinationAddress] = dstAddr
-		if dstPort != "" {
-			attrs[semconv.DestinationPort] = dstPort
+		if derpRegion != "" {
+			attrs[semconv.AttrDERPRegionID] = derpRegion
+		} else if port, err := strconv.ParseUint(dstPort, 10, 16); err == nil && port != 0 {
+			attrs[semconv.DestinationPort] = int64(port)
 		}
 		// A destination the record carried but that names no device — the DERP
 		// marker — keeps its address here and gets no node. The log is the

@@ -227,8 +227,24 @@ func TestRuntimeTraceExportOwnership(t *testing.T) {
 				if observed[owner] == nil {
 					observed[owner] = map[string]int{}
 				}
-				observed[owner][span.Name]++
-				if reveal && (span.Name == "stream.receive" || span.Name == "webhook.receive") {
+				class := span.Name
+				if receiver := attrs["tailscale2otel.receiver"]; receiver == "stream" || receiver == "webhook" {
+					class = receiver
+					if route := attrs["http.route"]; route == "" || span.Name != "POST "+route || span.Kind != tracepb.Span_SPAN_KIND_SERVER {
+						t.Errorf("invalid receiver span name, kind or route: %q %s %q", span.Name, span.Kind, route)
+					}
+					var status int64
+					for _, attr := range span.Attributes {
+						if attr.Key == "http.response.status_code" {
+							status = attr.Value.GetIntValue()
+						}
+					}
+					if status != http.StatusOK {
+						t.Errorf("receiver span has response status %d, want 200", status)
+					}
+				}
+				observed[owner][class]++
+				if reveal && (class == "stream" || class == "webhook") {
 					expected := names[0]
 					if hex.EncodeToString(span.TraceId) == fmt.Sprintf("%032x", 2) {
 						expected = names[1]
@@ -257,14 +273,14 @@ func TestRuntimeTraceExportOwnership(t *testing.T) {
 			}
 			if reveal {
 				for _, name := range names {
-					for _, class := range []string{"scrape nodemetrics", "tailscale.api devices", "nodemetrics.scrape", "stream.receive", "webhook.receive"} {
+					for _, class := range []string{"scrape nodemetrics", "tailscale.api devices", "nodemetrics.scrape", "stream", "webhook"} {
 						if observed[name][class] == 0 {
 							t.Errorf("missing %s span for %s (observed %v)", class, name, observed)
 						}
 					}
 				}
 			} else {
-				for _, class := range []string{"scrape nodemetrics", "tailscale.api devices", "nodemetrics.scrape", "stream.receive", "webhook.receive"} {
+				for _, class := range []string{"scrape nodemetrics", "tailscale.api devices", "nodemetrics.scrape", "stream", "webhook"} {
 					if observed[""][class] < 2 {
 						t.Errorf("PII-disabled fixture missing runtime coverage: %s=%d", class, observed[""][class])
 					}

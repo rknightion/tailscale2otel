@@ -3,6 +3,7 @@ package telemetry
 import (
 	"context"
 	"slices"
+	"strings"
 
 	"go.opentelemetry.io/otel/attribute"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
@@ -89,8 +90,10 @@ func (e piiSpanExporter) ExportSpans(ctx context.Context, spans []sdktrace.ReadO
 func (e piiSpanExporter) Shutdown(ctx context.Context) error { return e.next.Shutdown(ctx) }
 
 // filterSpan returns a sanitized view of s, or s itself when the policy changes
-// nothing. Four surfaces are covered:
+// nothing. The policy checks four surfaces:
 //
+//   - receiver span names: the route suffix follows the same policy as the
+//     configured http.route value;
 //   - span attributes: keys resolving to a disabled category are dropped
 //     (Redactor.Merge — the exact policy metrics and logs use), and surviving
 //     values are scrubbed for disabled identifiers;
@@ -116,11 +119,22 @@ func (e piiSpanExporter) filterSpan(s sdktrace.ReadOnlySpan) (sdktrace.ReadOnlyS
 		}
 	}
 
-	f := piiFilteredSpan{ReadOnlySpan: s, attrs: attrs, events: s.Events(), links: s.Links(), status: s.Status()}
+	f := piiFilteredSpan{ReadOnlySpan: s, name: s.Name(), attrs: attrs, events: s.Events(), links: s.Links(), status: s.Status()}
 	changed := false
 	if filtered, ok := e.filterKVs(attrs, all); ok {
 		f.attrs = filtered
 		changed = true
+	}
+	if route, _ := all["http.route"].(string); all["tailscale2otel.receiver"] != nil && route != "" {
+		method, _, _ := strings.Cut(f.name, " ")
+		f.name = method
+		for _, attr := range f.attrs {
+			if attr.Key == "http.route" {
+				f.name += " " + attr.Value.AsString()
+				break
+			}
+		}
+		changed = changed || f.name != s.Name()
 	}
 	if d := e.red.RedactStatusDescription(f.status.Description, all); d != f.status.Description {
 		f.status.Description = d
@@ -248,20 +262,22 @@ func keepPresent(kvs []attribute.KeyValue, kept map[string]any) []attribute.KeyV
 	return out
 }
 
-// piiFilteredSpan is a read-only view over a span with sanitized attributes,
-// events, links and status. Embedding the ReadOnlySpan interface (rather than
+// piiFilteredSpan is a read-only view over a span with a sanitized name,
+// attributes, events, links and status. Embedding the ReadOnlySpan interface (rather than
 // implementing it) is required: the interface has an unexported method, so only
 // promotion can satisfy it outside the SDK package. Everything not overridden —
-// name, span context, timings, resource, scope, dropped counts — passes straight
+// span context, timings, resource, scope, dropped counts — passes straight
 // through to the wrapped span.
 type piiFilteredSpan struct {
 	sdktrace.ReadOnlySpan
+	name   string
 	attrs  []attribute.KeyValue
 	events []sdktrace.Event
 	links  []sdktrace.Link
 	status sdktrace.Status
 }
 
+func (s piiFilteredSpan) Name() string                     { return s.name }
 func (s piiFilteredSpan) Attributes() []attribute.KeyValue { return s.attrs }
 func (s piiFilteredSpan) Events() []sdktrace.Event         { return s.events }
 func (s piiFilteredSpan) Links() []sdktrace.Link           { return s.links }

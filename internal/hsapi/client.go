@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"strings"
@@ -16,9 +17,9 @@ import (
 	"github.com/rknightion/tailscale2otel/v5/internal/httpguard"
 	"github.com/rknightion/tailscale2otel/v5/internal/httpretry"
 	"github.com/rknightion/tailscale2otel/v5/internal/jsonbudget"
-	"github.com/rknightion/tailscale2otel/v5/internal/redact"
+	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
 	"go.opentelemetry.io/otel/attribute"
-	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/trace"
 	tracenoop "go.opentelemetry.io/otel/trace/noop"
 )
@@ -50,6 +51,11 @@ type Options struct {
 	// replaced with a no-op at span-start (see noopAPITracer), so callers never
 	// need a nil-guard.
 	Tracer trace.Tracer
+
+	// PropagateTraceContext sends W3C trace context to the configured Headscale
+	// origin. Enable it only for an origin trusted with trace IDs and tracestate.
+	// The client refuses HTTP redirects and never propagates baggage.
+	PropagateTraceContext bool
 
 	// OnRequest, when non-nil, is called exactly once after each getJSON call
 	// completes, with the span-carrying context (for trace-exemplar linkage)
@@ -90,9 +96,10 @@ func endpointLabel(path string) string {
 
 // Client talks to a Headscale server.
 type Client struct {
-	baseURL string
-	apiKey  string
-	http    *http.Client
+	baseURL               string
+	apiKey                string
+	http                  *http.Client
+	propagateTraceContext bool
 
 	// maxResponseBytes is the response decode byte budget, resolved once in
 	// NewClient (#488).
@@ -131,12 +138,13 @@ func NewClient(opts Options) *Client {
 		limiter:        httpretry.NewWaiter(opts.RateLimit),
 	}
 	return &Client{
-		baseURL:          strings.TrimRight(opts.URL, "/"),
-		apiKey:           opts.APIKey,
-		http:             httpguard.NoRedirectClient(&http.Client{Transport: transport}),
-		maxResponseBytes: maxBytes,
-		tracer:           tracer,
-		onRequest:        opts.OnRequest,
+		baseURL:               strings.TrimRight(opts.URL, "/"),
+		apiKey:                opts.APIKey,
+		http:                  httpguard.NoRedirectClient(&http.Client{Transport: transport}),
+		maxResponseBytes:      maxBytes,
+		tracer:                tracer,
+		propagateTraceContext: opts.PropagateTraceContext,
+		onRequest:             opts.OnRequest,
 	}
 }
 
@@ -175,6 +183,14 @@ func (c *Client) getJSON(ctx context.Context, path string, out any) error {
 	if err != nil {
 		c.observe(spanCtx, span, label, start, 0, 0, 0, err)
 		return err
+	}
+	if span.IsRecording() {
+		telemetry.SetHTTPClientAddress(span, req.URL)
+		// The origin is validated above and the suffix is a static API route.
+		span.SetAttributes(attribute.String("url.full", req.URL.String()))
+	}
+	if c.propagateTraceContext && req.URL.Scheme == base.Scheme && req.URL.Host == base.Host {
+		propagation.TraceContext{}.Inject(spanCtx, propagation.HeaderCarrier(req.Header))
 	}
 	req.Header.Set("Authorization", "Bearer "+c.apiKey)
 	req.Header.Set("Accept", "application/json")
@@ -240,7 +256,6 @@ func (c *Client) observe(spanCtx context.Context, span trace.Span, label string,
 		span.SetAttributes(
 			attribute.String("headscale.endpoint", label),
 			attribute.String("http.request.method", http.MethodGet),
-			attribute.String("server.address", redact.URLOrigin(c.baseURL)),
 		)
 		if attempts > 0 {
 			span.SetAttributes(attribute.Int("http.request.resend_count", attempts-1))
@@ -248,16 +263,14 @@ func (c *Client) observe(spanCtx context.Context, span trace.Span, label string,
 		if waitDuration > 0 {
 			span.SetAttributes(attribute.Int64("headscale.rate_limit.wait_ms", waitDuration.Milliseconds()))
 		}
-		if status != 0 {
-			span.SetAttributes(attribute.Int("http.response.status_code", status))
+		errorType := ""
+		if errStr != "" {
+			errorType = headscaleRequestErrorType(status, err)
+			// A remote error can carry server-controlled response data. Record
+			// only its bounded category on the span.
+			span.RecordError(errors.New(errorType))
 		}
-		switch {
-		case errStr != "":
-			span.RecordError(errors.New(errStr))
-			span.SetStatus(codes.Error, errStr)
-		case status >= 400:
-			span.SetStatus(codes.Error, http.StatusText(status))
-		}
+		telemetry.SetHTTPClientStatus(span, status, errorType)
 	}
 	span.End()
 	if c.onRequest != nil {
@@ -273,6 +286,20 @@ func (c *Client) observe(spanCtx context.Context, span trace.Span, label string,
 			WaitDuration: waitDuration,
 			Err:          errStr,
 		})
+	}
+}
+
+func headscaleRequestErrorType(status int, err error) string {
+	var netErr net.Error
+	switch {
+	case errors.Is(err, context.Canceled):
+		return "canceled"
+	case errors.Is(err, context.DeadlineExceeded), errors.As(err, &netErr) && netErr.Timeout():
+		return "timeout"
+	case status != 0:
+		return "response_decode"
+	default:
+		return "_OTHER"
 	}
 }
 
