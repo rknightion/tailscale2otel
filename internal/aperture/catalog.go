@@ -34,6 +34,11 @@ var (
 		Description: "Completed Aperture requests accepted after replay suppression.",
 		Group:       group,
 	}
+	modelRequests = metricdoc.Metric{
+		Name: "tailscale.aperture.model.requests", Unit: semconv.UnitRequests, Instrument: metricdoc.Counter,
+		Description: "Unique Aperture completions by configured provider and model, with other for unmatched values.",
+		Attributes:  []string{"gen_ai.provider.name", "gen_ai.request.model"}, Group: group,
+	}
 	tokens = metricdoc.Metric{
 		Name: "tailscale.aperture.tokens", Unit: "{token}", Instrument: metricdoc.Counter,
 		Description: "Reported Aperture tokens by type (input, output, cached or reasoning). Types can overlap.",
@@ -55,7 +60,7 @@ var (
 
 // Catalog lists accounting and HTTP receiver metrics.
 func Catalog() []metricdoc.Metric {
-	return []metricdoc.Metric{requests, tokens, cost, inflight, duration, rejected, duplicates, lastReceived}
+	return []metricdoc.Metric{requests, modelRequests, tokens, cost, inflight, duration, rejected, duplicates, lastReceived}
 }
 
 // LogCatalog describes the completion event.

@@ -647,6 +647,7 @@ Health/throughput counters for the optional HEC log-stream receiver and the webh
 | `tailscale.aperture.estimated_cost` | `{USD}` | counter | `tailscale_aperture_estimated_cost_total` | — | Estimated Aperture cost in US dollars when reported. |
 | `tailscale.aperture.inflight` | `{request}` | updowncounter | `tailscale_aperture_inflight` | — | HTTP requests currently being handled at the Aperture endpoint. |
 | `tailscale.aperture.last_received_timestamp` | `s` | gauge | `tailscale_aperture_last_received_timestamp_seconds` | — | Unix time of the last unique completion accepted by this process. |
+| `tailscale.aperture.model.requests` | `{request}` | counter | `tailscale_aperture_model_requests_total` | `gen_ai_provider_name`, `gen_ai_request_model` | Unique Aperture completions by configured provider and model, with other for unmatched values. |
 | `tailscale.aperture.rejected` | `{request}` | counter | `tailscale_aperture_rejected_total` | `reason` | Aperture HTTP requests rejected by the receiver, by bounded reason. |
 | `tailscale.aperture.request.duration` | `s` | histogram | `tailscale_aperture_request_duration_seconds` | — | Time spent handling each Aperture delivery, including rejections and replays. |
 | `tailscale.aperture.requests` | `{request}` | counter | `tailscale_aperture_requests_total` | — | Completed Aperture requests accepted after replay suppression. |
