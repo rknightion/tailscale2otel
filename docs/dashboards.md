@@ -52,15 +52,15 @@ Fleet & Network and Security & Policy are nested domains - each has sub-tabs, an
 | **Fleet & Network > Devices > Posture & Security** | Per-device security flags (SSH, key-expiry-disabled, shared connections), key-expiry distribution, and device posture overview. |
 | **Fleet & Network > Devices > Connectivity & Routing** | Connectivity/NAT quality, exit nodes, subnet routes, and DERP latency/region preference, at both fleet and per-device granularity. |
 | **Fleet & Network > Network & Flows** | Flow summary, integrity and ingestion hygiene, exit-node I/O, bounded-rollup and raw throughput/top-talker sections (each shown only when present), and the flow log stream. |
-| **Network & service telemetry > Node Metrics** | Scraper health, per-node `tailscaled_*` traffic/drops/DERP-path series, and routing/health messages (conditionally rendered). |
+| **Network & service telemetry > Node Metrics** | Scraper health, per-node `tailscaled_*` traffic/drops/DERP-path series, and routing/health messages (conditionally rendered). See [PeerRelay monitoring](peer-relays.md) for replica coverage and traffic. |
 | **Network & service telemetry > DERP regions** | Device-reported latency and sample counts by region, with optional public map change markers. See [Monitor public DERP inventory](derp-inventory.md#compare-inventory-changes-with-latency). |
 | **Security & Policy > Security & Audit > Audit Trail** | Audit change rates, device churn, configuration-audit tables, actor/target correlation, and a Loki log explorer. |
 | **Security & Policy > Security & Audit > Risk & ACL** | ACL-hygiene risk indicators (wildcard/unrestricted/auto-approver/SSH/posture-gated) and tailnet-lock status. |
 | **Security & Policy > Security & Audit > Posture & Compliance** | MDM/EDR integration sync and match rate, device posture snapshot and attribute expiry, and security-posture coverage (auto-update, encryption). |
-| **Security & Policy > Security & Audit > Identity & Keys** | Key and access expiry risk, device-share invites, key inventory/age, credential scope/blast-radius, and user/invite hygiene. |
+| **Security & Policy > Security & Audit > Identity & Keys** | Key and access expiry risk, device-share invites, key inventory/age, credential scope/blast-radius, user/invite hygiene, and [observed federated identities](federated-identity-coverage.md#reading-the-grafana-panels). |
 | **Security & Policy > Policy & Config > Access & ACL** | ACL size, rules-by-section, auto-approver and posture-gated inventory, and policy validation status. |
 | **Security & Policy > Policy & Config > DNS & Settings** | DNS (MagicDNS, resolvers, split-DNS, search paths) and tailnet settings/features. |
-| **Security & Policy > Policy & Config > Identity & Credentials** | Users (by role/status/type), API keys and credential scopes, key expiry detail, and OAuth application inventory. |
+| **Security & Policy > Policy & Config > Identity & Credentials** | Users (by role/status/type), API keys and credential scopes, key expiry detail, OAuth application inventory, and [auth key posture assignments](key-assignments.md#presence-and-coverage). |
 | **Security & Policy > Policy & Config > Integrations** | VIP services, webhook endpoint inventory, GeoIP enrichment, and posture-integration last-sync errors. |
 | **Security & Policy > Kubernetes Audit** | Kubernetes API request volume, sensitive-resource reads, exec/attach/portforward and terminal sessions, mutating requests, RBAC probes, schema drift, and investigation-focused log views (conditionally rendered - Kubernetes operator audit only). |
 
@@ -69,11 +69,11 @@ Fleet & Network and Security & Policy are nested domains - each has sub-tabs, an
 | Tab | What it covers |
 |---|---|
 | **Overview** | Golden signals (exporter up, collectors OK, goroutines, build info), collecting/delivering summaries, application health (config valid/warnings, uptime, checkpoint), a degradation summary, and API throttling. |
-| **Collection** | Node-metrics scraper health, per-collector scrape duration/success/errors/staleness, API request/retry/latency and rate-limiter wait, capability & scope preflight, the Prometheus pull endpoint, the enrichment and rDNS caches, and per-tailnet API errors. |
+| **Collection** | Node-metrics scraper health, [local peer protocol coverage](peer-protocols.md#adoption-and-coverage-queries), per-collector scrape duration/success/errors/staleness, API request/retry/latency and rate-limiter wait, capability & scope preflight, the Prometheus pull endpoint, the enrichment and rDNS caches, and per-tailnet API errors. |
 | **Ingestion** | Object-store ingestion status/throughput/faults, the ingress WAL, per-entity subrequest fan-out, stream and webhook ingestion, receiver health and loss detail, ingestion volume, accepted-data freshness, cross-source dedup, processor queues, log truncation, and audit pipeline state/latency/schema drift. |
 | **Delivery** | Annotation delivery and the stored annotation events list, OTLP export health (latency/outcome/failures/spans), PII filter status, SIEM log-shipping health, and trace/span diagnostics. |
 | **Runtime** | Go runtime (goroutines, GOMAXPROCS, uptime, CPU), GC & memory, profiling upload health, and TLS certificate rotation. |
-| **Cost & Cardinality** | Cardinality cap & overflow, active series by group, series budget vs cap, ingest-vs-export cost, node-metrics name budget, flow-cardinality drivers, and cross-source dedup set size/evictions. |
+| **Cost & Cardinality** | Cardinality cap & overflow, active series by group, series budget vs cap, ingest-vs-export cost, node-metrics name budget, flow-cardinality drivers, cross-source dedup set size/evictions, and [Aperture completion usage and cost](configuration.md#aperture-asynchronous-ai-request-completions). |
 
 ### Annotations on the time series
 

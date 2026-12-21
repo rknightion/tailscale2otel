@@ -16,11 +16,12 @@ Optional collection requires both its configuration switch and access to the sou
 | Device inventory | Tracks online state, last seen, expiry, versions, routes, NAT, DERP latency, tailnet lock and fleet hygiene. Populates the enrichment cache. | [Devices](configuration.md#collectorsdevices) |
 | Device changes | Emits inventory changes, including additions, removals and changed properties, for lifecycle history. | [Device signals](metrics.md#devices-tailscaledevice-tailscaledevicescount) |
 | Device posture | Fetches posture and attribute expiry, optionally checks named attribute values, and bounds the promoted attribute keys. | [Device options](configuration.md#collectorsdevices) |
+| Public address changes | Counts changes between comparable device posture reads without exporting addresses. | [Public address changes](public-address-changes.md) |
 | Flow logs | Produces traffic metrics and per-connection logs, with top-N rollup, port/service attribution and optional TSMP records. | [Flow configuration](configuration.md#collectorsflowlogs), [flow view](flow-view.md) |
 | Configuration audit | Emits structured events and categorized change counters, including PAM-related changes and schema-drift diagnostics. | [Audit configuration](configuration.md#collectorsauditlogs), [audit signals](metrics.md) |
 | Kubernetes audit | Reads tsrecorder API audit and session recordings from object storage. | [Kubernetes audit](kubernetes-audit.md) |
 | Users and invites | Tracks users, roles, status, device counts and invite lifecycle. | [Snapshot collectors](configuration.md#snapshot-collectors), [signals](metrics.md) |
-| Keys | Tracks auth keys, OAuth clients and API tokens, expiry and creation/revocation observations. | [Snapshot collectors](configuration.md#snapshot-collectors), [signals](metrics.md) |
+| Keys | Tracks auth keys, OAuth clients, API tokens and observed federated identities, including expiry and creation/revocation observations. | [Snapshot collectors](configuration.md#snapshot-collectors), [auth key assignments](key-assignments.md), [federated identities](federated-identity-coverage.md) |
 | OAuth apps | Reads the alpha OAuth-application inventory where the API is available. | [Snapshot collectors](configuration.md#snapshot-collectors) |
 | ACL and grants | Counts policy structure, adoption and risk; optionally validates policy and exports raw snapshots/diffs. Raw snapshot consent bypasses PII filtering for those bodies. | [Policy options](configuration.md#snapshot-collectors), [security](security.md#acl-policy-hygiene) |
 | DNS, settings and posture integrations | Reports configuration and integration health; optional snapshots record changes and periodic refreshes. | [Snapshot collectors](configuration.md#snapshot-collectors) |
@@ -30,6 +31,8 @@ Optional collection requires both its configuration switch and access to the sou
 | Tailscale Services | Reports VIP service inventory, names, tags, ports and optional backing hosts. | [Services](configuration.md#collectorsservices) |
 | PAM | Reads Border0 inventory, policies, organization settings and sessions, with optional snapshots and session logs. | [PAM](pam.md) |
 | Node metrics | Scrapes native tailscaled metrics centrally, forwarding raw series and deriving bounded metrics including peer-relay connectivity. | [Node metrics](node-metrics.md) |
+| Peer protocols | Counts the last protocols reported by peers visible to one local Linux daemon. | [Peer protocol coverage](peer-protocols.md) |
+| Public DERP inventory | Monitors changes to Tailscale's public relay map and compares eligible device reports. | [DERP inventory](derp-inventory.md) |
 | Node discovery | Combines static targets with device discovery, tag filters, address-family selection and per-tag port overrides. | [Discovery](node-metrics.md#dynamic-discovery-first-run) |
 
 ## Sources, identity and processing
@@ -40,6 +43,7 @@ Optional collection requires both its configuration switch and access to the sou
 | HEC streaming | Accepts authenticated Tailscale flow/audit pushes, with compressed-body and concurrency limits. | [Streaming receiver](streaming-webhooks.md) |
 | S3-compatible ingestion | Reads flow/audit exports with independent destinations, checkpointed object identities, failed-object gaps and bounded backfill. | [Object storage](streaming-webhooks.md) |
 | Webhook receiver | Verifies HMAC signatures and timestamps, routes tailnet events and suppresses duplicates. | [Webhooks](streaming-webhooks.md) |
+| Aperture completions | Accepts authenticated asynchronous completion notifications and reports aggregate usage and estimated cost. | [Aperture receiver](configuration.md#aperture-asynchronous-ai-request-completions) |
 | Receiver WAL | Persists accepted request bodies before acknowledgement and replays them after restart, with at-least-once semantics. | [Ingress WAL](configuration.md#ingress_wal-durable-local-receiver-acceptance) |
 | Device enrichment | Resolves addresses and node IDs using a per-tailnet cache; tracks staleness during API failures. | [Enrichment](configuration.md#enrichment-device-name-cache) |
 | Reverse DNS | Adds cached external PTR names asynchronously, with bounded queues, warm-start snapshots and an admin purge. | [Reverse DNS](configuration.md#enrichmentreverse_dns) |
