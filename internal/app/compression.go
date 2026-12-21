@@ -11,9 +11,6 @@ import (
 // EffectiveCompression reports the compression setting and the key that
 // supplies it for an active OTLP signal. Never echo raw SDK input.
 func EffectiveCompression(cfg *config.Config, signal string) (value, source string) {
-	if cfg.PrometheusOnly() {
-		return "", ""
-	}
 	var c config.OTLPSignalConfig
 	switch signal {
 	case "metrics":
@@ -28,12 +25,17 @@ func EffectiveCompression(cfg *config.Config, signal string) (value, source stri
 	default:
 		return "", ""
 	}
-	if (c.Enabled != nil && !*c.Enabled) || cmp.Or(c.Protocol, cfg.OTLP.Protocol) == "stdout" {
+	override := signalOverride
+	if cfg.PrometheusOnly() {
+		override = prometheusOnlySignal
+	}
+	ov := override(c)
+	if (ov != nil && ov.Enabled != nil && !*ov.Enabled) || cmp.Or(c.Protocol, cfg.OTLP.Protocol) == "stdout" {
 		return "", ""
 	}
 	// A per-signal transport replaces the entire common transport, even
 	// when only the timeout is set. Use the runtime mapping for this test.
-	if ov := signalOverride(c); ov != nil && ov.Transport != nil {
+	if ov != nil && ov.Transport != nil {
 		if c.Compression != "" {
 			return c.Compression, "otlp." + signal + ".compression"
 		}
