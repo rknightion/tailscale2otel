@@ -153,7 +153,7 @@ def tab_health_delivery(scope):
                 "newest first, up to 100. The time series show these events as small markers on "
                 "the time axis, so a dense burst cannot be read there. This list also holds "
                 "events the plots do not draw by default, such as historical rollup regions.",
-                late=True,
+                late_slot=1,
             ),
             24,
             9,

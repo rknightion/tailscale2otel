@@ -6250,10 +6250,10 @@
           }
         }
       },
-      "panel-10001": {
+      "panel-10002": {
         "kind": "Panel",
         "spec": {
-          "id": 10001,
+          "id": 10002,
           "title": "Peers by last observed protocol",
           "description": "Each observer counts visible peers, including offline peers. Unknown includes peers without session history. The same peer can appear on several observers.",
           "links": [],
@@ -10967,10 +10967,10 @@
           }
         }
       },
-      "panel-10002": {
+      "panel-10001": {
         "kind": "Panel",
         "spec": {
-          "id": 10002,
+          "id": 10001,
           "title": "Stored annotation events",
           "description": "Every tailscale2otel event stored in Grafana inside the selected time range, newest first, up to 100. The time series show these events as small markers on the time axis, so a dense burst cannot be read there. This list also holds events the plots do not draw by default, such as historical rollup regions.",
           "links": [],
@@ -18567,7 +18567,7 @@
                                             "height": 7,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-10001"
+                                              "name": "panel-10002"
                                             }
                                           }
                                         }
@@ -19983,7 +19983,7 @@
                                             "height": 9,
                                             "element": {
                                               "kind": "ElementReference",
-                                              "name": "panel-10002"
+                                              "name": "panel-10001"
                                             }
                                           }
                                         }

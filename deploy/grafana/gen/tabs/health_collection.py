@@ -1051,7 +1051,7 @@ def tab_health_collection(scope):
                 unit="short",
                 custom=ts_custom(),
                 options=ts_opts(),
-                late=True,
+                late_slot=2,
                 novalue="No successful local peer status scrape in the last two minutes",
                 desc="Each observer counts visible peers, including offline peers. Unknown includes "
                 "peers without session history. The same peer can appear on several observers.",
