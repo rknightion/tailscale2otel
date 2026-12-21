@@ -467,7 +467,13 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 			e.Counter(docDecompressedBytes.Name, docDecompressedBytes.Unit,
 				docDecompressedBytes.Description, float64(result.decompressedBytes), telemetry.Attrs{})
 		}
-		if err != nil {
+		// tsrecorder v1.106+ puts an empty .cast at session start and replaces
+		// the same key with the complete recording so far. Trust the fetched
+		// body rather than LIST's size, which can predate a concurrent upload.
+		// Save a gap so the cursor can pass the key while future polls retry it.
+		waitingForRecording := err == nil && result.wireBytes == 0 &&
+			c.opts.Layout == LayoutRecorder && strings.HasSuffix(obj.Key, ".cast")
+		if err != nil || waitingForRecording {
 			var cycleErr *cycleLimitError
 			if errors.As(err, &cycleErr) {
 				e.Counter(docExpansionLimitFailures.Name, docExpansionLimitFailures.Unit,
@@ -516,6 +522,11 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 			// The scan position may pass this object only because its retry
 			// identity is being persisted in the same checkpoint batch.
 			durable[obj.Identity] = true
+			if waitingForRecording {
+				// The existing gap health and retry metrics track incomplete
+				// recordings. An empty placeholder is expected at session start.
+				return true
+			}
 			status := "pending"
 			if gap.Quarantined {
 				status = "quarantined"
@@ -1158,8 +1169,9 @@ func (c *Collector) ingest(
 	// every health signal reports success (#497). Decided before any commit, so
 	// nothing is emitted for an object that fails here.
 	//
-	// A genuinely empty object has no failures and is NOT this case: Tailscale
-	// writes zero-length objects, and those complete cleanly.
+	// A genuinely empty object has no row failures and completes cleanly.
+	// The caller separately checks for an empty recorder placeholder that
+	// can gain a header later.
 	if acceptedRows == 0 && bad+semanticBad > 0 {
 		c.logger.Warn(
 			"objectstore: no row in the object decoded; the export framing may not be newline-delimited records",

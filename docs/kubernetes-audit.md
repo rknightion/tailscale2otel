@@ -115,6 +115,15 @@ recorder replica, so it cannot be pinned in a prefix.
 a `.cast` object is read for meaning, but the whole object is still streamed, and one exceeding the
 limit is quarantined rather than partially read.
 
+**Recordings can take another poll to appear.** tsrecorder v1.106 and later can create an empty
+`.cast` before uploading its first recording checkpoint. The collector keeps that key pending in
+its checkpoint store and retries it with backoff, subject to the object budget and
+`delivery.log_max_record_age`. Pending recordings appear in the object-store gap and retry panels.
+Other objects can continue to ingest. The first populated upload emits the session start, and later
+uploads to the same key do not count as new sessions. Existing checkpoints that already marked an
+empty recording as ingested cannot distinguish it from one whose start was emitted.
+[Tailscale recording upload behaviour](https://tailscale.com/docs/features/tailscale-ssh/how-to/session-recording-s3#in-progress-recordings)
+
 **There is no `source` key.** Object storage is the only surface tsrecorder exposes - no read API, no
 stream, no push - so unlike `flowlogs` and `auditlogs` there is nothing to select between.
 
