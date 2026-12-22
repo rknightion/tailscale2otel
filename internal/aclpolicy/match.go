@@ -301,11 +301,7 @@ func compilePorts(specs []string) []portSpec {
 			continue
 		}
 		if s == "*" {
-			// An "unknown" transport cannot be ruled out under a wildcard, so
-			// it does not become a finding.
-			out = append(out,
-				portSpec{allPorts: true},
-				portSpec{proto: "unknown", allPorts: true})
+			out = append(out, portSpec{allPorts: true})
 			continue
 		}
 		proto, rest := "", s
@@ -379,13 +375,8 @@ var protoNames = map[string]string{
 func compileLegacyPorts(proto, ports string) []portSpec {
 	proto = protoName(proto)
 	out := compilePorts(strings.Split(ports, ","))
-	if proto == "" {
-		return out
-	}
 	for i := range out {
-		if out[i].proto != "unknown" {
-			out[i].proto = proto
-		}
+		out[i].proto = proto
 	}
 	return out
 }
@@ -401,24 +392,44 @@ func matchPorts(specs []portSpec, c Conn) tri {
 	}
 	unknown := false
 	for _, p := range specs {
-		switch {
-		case p.proto != "" && p.proto != c.Proto:
-			continue
-		case p.proto == "" && c.Proto != "tcp" && c.Proto != "udp":
-			// "*" and a bare port cannot describe any other protocol.
-			continue
-		case p.allPorts:
+		protoT, portT := p.matchProto(c.Proto), p.matchPort(c)
+		if protoT == triYes && portT == triYes {
 			return triYes
-		case !c.HasPort:
-			// The rule names specific ports and the record carries none, so this
-			// rule can be neither applied nor ruled out.
+		}
+		if protoT != triNo && portT != triNo {
 			unknown = true
-		case c.DstPort >= p.lo && c.DstPort <= p.hi:
-			return triYes
 		}
 	}
 	if unknown {
 		return triUnknown
+	}
+	return triNo
+}
+
+// matchProto compares the connection's transport. "unknown" is what the flow
+// processor calls a record that names none.
+func (p portSpec) matchProto(proto string) tri {
+	switch {
+	case proto == p.proto, p.proto == "" && (proto == "tcp" || proto == "udp"):
+		return triYes
+	case proto != "unknown":
+		return triNo
+	case p.proto == "" && p.allPorts:
+		// Exit records never name a protocol, and "*" is as wide as a rule gets,
+		// so it is taken to cover them.
+		return triYes
+	}
+	return triUnknown
+}
+
+func (p portSpec) matchPort(c Conn) tri {
+	switch {
+	case p.allPorts:
+		return triYes
+	case !c.HasPort:
+		return triUnknown
+	case c.DstPort >= p.lo && c.DstPort <= p.hi:
+		return triYes
 	}
 	return triNo
 }
@@ -494,6 +505,8 @@ func (p *Policy) evaluateOneWay(c Conn) Result {
 				note(srcWhy)
 			case dstWhy != "":
 				note(dstWhy)
+			case c.Proto == "unknown":
+				note("a rule names a protocol or port but the record carries no protocol")
 			default:
 				note("a rule names specific ports but the record carries none")
 			}
