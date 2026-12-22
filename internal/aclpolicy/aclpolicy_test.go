@@ -223,10 +223,11 @@ func TestEvaluate_PortSpecs(t *testing.T) {
 		{"star matches icmp", conn("tag:wild", "icmp", 0, false), aclpolicy.Permitted},
 		{"star matches unknown proto", conn("tag:wild", "unknown", 0, false), aclpolicy.Permitted},
 
-		// A BARE port number implies tcp+udp, and cannot describe a portless protocol.
+		// A BARE port number implies TCP, UDP and ICMP:
+		// https://tailscale.com/kb/1538/grants-syntax
 		{"bare port over tcp", conn("tag:bare", "tcp", 53, true), aclpolicy.Permitted},
 		{"bare port over udp", conn("tag:bare", "udp", 53, true), aclpolicy.Permitted},
-		{"bare port does not match icmp", conn("tag:bare", "icmp", 0, false), aclpolicy.NoRule},
+		{"bare port matches icmp", conn("tag:bare", "icmp", 0, false), aclpolicy.Permitted},
 		{"bare port wrong number", conn("tag:bare", "tcp", 54, true), aclpolicy.NoRule},
 
 		{"proto qualified", conn("tag:proto", "udp", 123, true), aclpolicy.Permitted},
