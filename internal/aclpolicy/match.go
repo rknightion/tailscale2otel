@@ -276,16 +276,11 @@ func matchSide(sels []selector, ep, other Endpoint, c Conn) (tri, string) {
 
 // portSpec is one entry of a rule's port list.
 type portSpec struct {
-	// any covers every protocol AND every port ("*"). This is deliberately
-	// distinct from a port range over tcp/udp: treating "*" as tcp/udp-only made
-	// every ICMP flow look unexplained in an early prototype.
-	any bool
-	// proto is the required transport, or "" for a BARE port number, which
+	// proto is the required transport, or "" for "*" and a bare port, which
 	// Tailscale reads as TCP, UDP and ICMP.
 	proto  string
 	lo, hi uint16
-	// allPorts marks "proto:*", which covers a protocol regardless of port and
-	// so also covers portless protocols like ICMP.
+	// allPorts marks "*" and "proto:*", which cover regardless of port.
 	allPorts bool
 }
 
@@ -297,12 +292,16 @@ func compilePorts(specs []string) []portSpec {
 			continue
 		}
 		if s == "*" {
-			out = append(out, portSpec{any: true})
+			// An "unknown" transport cannot be ruled out under a wildcard, so
+			// it does not become a finding.
+			out = append(out,
+				portSpec{allPorts: true},
+				portSpec{proto: "unknown", allPorts: true})
 			continue
 		}
 		proto, rest := "", s
 		if i := strings.Index(s, ":"); i >= 0 {
-			proto, rest = strings.ToLower(s[:i]), s[i+1:]
+			proto, rest = protoName(s[:i]), s[i+1:]
 		}
 		if rest == "*" {
 			out = append(out, portSpec{proto: proto, allPorts: true})
@@ -333,7 +332,17 @@ func parsePortRange(s string) (lo, hi uint16, ok bool) {
 	return uint16(v), uint16(v), true
 }
 
-// protoNames maps the protocol names and numbers an acls "proto" may carry to
+// protoName normalizes a protocol as a policy writes it. An unlisted number is
+// already in the wire form.
+func protoName(s string) string {
+	s = strings.ToLower(strings.TrimSpace(s))
+	if name, ok := protoNames[s]; ok {
+		return name
+	}
+	return s
+}
+
+// protoNames maps the protocol names and numbers a policy may carry to
 // the transport name a flow record uses (flowlog.transportName). The accepted
 // names are those of tailscale.com/types/ipproto; a number with no name here is
 // already in the wire form.
@@ -359,38 +368,15 @@ var protoNames = map[string]string{
 // compileLegacyPorts compiles the ports of one acls destination under the
 // rule's proto, as https://tailscale.com/kb/1337/policy-syntax describes it.
 func compileLegacyPorts(proto, ports string) []portSpec {
-	proto = strings.ToLower(strings.TrimSpace(proto))
-	if name, ok := protoNames[proto]; ok {
-		proto = name
+	proto = protoName(proto)
+	out := compilePorts(strings.Split(ports, ","))
+	if proto == "" {
+		return out
 	}
-	var out []portSpec
-	for _, s := range compilePorts(strings.Split(ports, ",")) {
-		wildcard := s.any
-		switch {
-		case proto != "":
-			out = append(out, portSpec{proto: proto, lo: s.lo, hi: s.hi, allPorts: s.any || s.allPorts})
-		case s.any:
-			// Without a proto a rule covers TCP and UDP.
-			out = append(out,
-				portSpec{proto: "tcp", allPorts: true},
-				portSpec{proto: "udp", allPorts: true})
-		default:
-			out = append(out, s)
+	for i := range out {
+		if out[i].proto != "unknown" {
+			out[i].proto = proto
 		}
-		if wildcard {
-			// TSMP is accepted by the packet filter whatever the rules say,
-			// and an "unknown" transport cannot be ruled out, so neither
-			// becomes a finding.
-			out = append(out,
-				portSpec{proto: "tsmp", allPorts: true},
-				portSpec{proto: "unknown", allPorts: true})
-		}
-	}
-	// Traffic allowed between a pair of addresses allows ICMP between them.
-	if len(out) > 0 {
-		out = append(out,
-			portSpec{proto: "icmp", allPorts: true},
-			portSpec{proto: "ipv6-icmp", allPorts: true})
 	}
 	return out
 }
@@ -398,19 +384,19 @@ func compileLegacyPorts(proto, ports string) []portSpec {
 // matchPorts reduces a rule's port list against the connection's protocol and
 // destination port.
 func matchPorts(specs []portSpec, c Conn) tri {
+	// The packet filter admits ICMP on a rule's addresses alone, whatever
+	// protocols and ports it names (matchIPsOnly in
+	// tailscale.com/wgengine/filter).
+	if len(specs) > 0 && (c.Proto == "icmp" || c.Proto == "ipv6-icmp") {
+		return triYes
+	}
 	unknown := false
 	for _, p := range specs {
 		switch {
-		case p.any:
-			return triYes
 		case p.proto != "" && p.proto != c.Proto:
 			continue
-		case p.proto == "" && (c.Proto == "icmp" || c.Proto == "ipv6-icmp"):
-			// A bare port or range also allows ICMP, which has no ports:
-			// https://tailscale.com/kb/1538/grants-syntax
-			return triYes
 		case p.proto == "" && c.Proto != "tcp" && c.Proto != "udp":
-			// A bare port number cannot describe any other portless protocol.
+			// "*" and a bare port cannot describe any other protocol.
 			continue
 		case p.allPorts:
 			return triYes
@@ -436,6 +422,11 @@ func matchPorts(specs []portSpec, c Conn) tri {
 // match — as its return half, because a policy governs the direction a
 // connection was established in while flow logs report both.
 func (p *Policy) Evaluate(c Conn) Result {
+	// The packet filter accepts TSMP, Tailscale's own control protocol, without
+	// consulting any rule (runIn4 and runIn6 in tailscale.com/wgengine/filter).
+	if c.Proto == "tsmp" {
+		return Result{Verdict: Permitted, Rule: -1}
+	}
 	res := p.evaluateOneWay(c)
 	if res.Verdict == Permitted {
 		return res
