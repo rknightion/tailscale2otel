@@ -281,7 +281,7 @@ type portSpec struct {
 	// every ICMP flow look unexplained in an early prototype.
 	any bool
 	// proto is the required transport, or "" for a BARE port number, which
-	// Tailscale reads as tcp+udp.
+	// Tailscale reads as TCP, UDP and ICMP.
 	proto  string
 	lo, hi uint16
 	// allPorts marks "proto:*", which covers a protocol regardless of port and
@@ -333,6 +333,68 @@ func parsePortRange(s string) (lo, hi uint16, ok bool) {
 	return uint16(v), uint16(v), true
 }
 
+// protoNames maps the protocol names and numbers an acls "proto" may carry to
+// the transport name a flow record uses (flowlog.transportName). The accepted
+// names are those of tailscale.com/types/ipproto; a number with no name here is
+// already in the wire form.
+var protoNames = map[string]string{
+	"1": "icmp", "icmp": "icmp", "icmpv4": "icmp",
+	"2": "igmp", "igmp": "igmp",
+	"4": "4", "ipv4": "4", "ip-in-ip": "4",
+	"6": "tcp", "tcp": "tcp",
+	"8": "8", "egp": "8",
+	"9": "9", "igp": "9",
+	"17": "udp", "udp": "udp",
+	"33": "33", "dccp": "33",
+	"47": "gre", "gre": "gre",
+	"50": "esp", "esp": "esp",
+	"51": "ah", "ah": "ah",
+	"58": "ipv6-icmp", "icmpv6": "ipv6-icmp", "ipv6-icmp": "ipv6-icmp",
+	"89":   "ospf",
+	"99":   "tsmp",
+	"tsmp": "tsmp",
+	"132":  "sctp", "sctp": "sctp",
+}
+
+// compileLegacyPorts compiles the ports of one acls destination under the
+// rule's proto, as https://tailscale.com/kb/1337/policy-syntax describes it.
+func compileLegacyPorts(proto, ports string) []portSpec {
+	proto = strings.ToLower(strings.TrimSpace(proto))
+	if name, ok := protoNames[proto]; ok {
+		proto = name
+	}
+	var out []portSpec
+	for _, s := range compilePorts(strings.Split(ports, ",")) {
+		wildcard := s.any
+		switch {
+		case proto != "":
+			out = append(out, portSpec{proto: proto, lo: s.lo, hi: s.hi, allPorts: s.any || s.allPorts})
+		case s.any:
+			// Without a proto a rule covers TCP and UDP.
+			out = append(out,
+				portSpec{proto: "tcp", allPorts: true},
+				portSpec{proto: "udp", allPorts: true})
+		default:
+			out = append(out, s)
+		}
+		if wildcard {
+			// TSMP is accepted by the packet filter whatever the rules say,
+			// and an "unknown" transport cannot be ruled out, so neither
+			// becomes a finding.
+			out = append(out,
+				portSpec{proto: "tsmp", allPorts: true},
+				portSpec{proto: "unknown", allPorts: true})
+		}
+	}
+	// Traffic allowed between a pair of addresses allows ICMP between them.
+	if len(out) > 0 {
+		out = append(out,
+			portSpec{proto: "icmp", allPorts: true},
+			portSpec{proto: "ipv6-icmp", allPorts: true})
+	}
+	return out
+}
+
 // matchPorts reduces a rule's port list against the connection's protocol and
 // destination port.
 func matchPorts(specs []portSpec, c Conn) tri {
@@ -343,8 +405,12 @@ func matchPorts(specs []portSpec, c Conn) tri {
 			return triYes
 		case p.proto != "" && p.proto != c.Proto:
 			continue
+		case p.proto == "" && (c.Proto == "icmp" || c.Proto == "ipv6-icmp"):
+			// A bare port or range also allows ICMP, which has no ports:
+			// https://tailscale.com/kb/1538/grants-syntax
+			return triYes
 		case p.proto == "" && c.Proto != "tcp" && c.Proto != "udp":
-			// A bare port number cannot describe a protocol that has no ports.
+			// A bare port number cannot describe any other portless protocol.
 			continue
 		case p.allPorts:
 			return triYes
@@ -409,26 +475,28 @@ func (p *Policy) evaluateOneWay(c Conn) Result {
 		if srcT == triNo {
 			continue
 		}
-		dstT, dstWhy := matchSide(r.dst, c.Dst, c.Src, c)
-		if dstT == triNo {
-			continue
-		}
-		portT := matchPorts(r.ports, c)
-		if portT == triNo {
-			continue
-		}
-		if srcT == triYes && dstT == triYes && portT == triYes {
-			return Result{Verdict: Permitted, Rule: i}
-		}
-		// Something about this rule could not be decided, so the policy as a
-		// whole cannot be said to lack a covering rule.
-		switch {
-		case srcWhy != "":
-			note(srcWhy)
-		case dstWhy != "":
-			note(dstWhy)
-		default:
-			note("a rule names specific ports but the record carries none")
+		for _, t := range r.targets {
+			dstT, dstWhy := matchSide(t.dst, c.Dst, c.Src, c)
+			if dstT == triNo {
+				continue
+			}
+			portT := matchPorts(t.ports, c)
+			if portT == triNo {
+				continue
+			}
+			if srcT == triYes && dstT == triYes && portT == triYes {
+				return Result{Verdict: Permitted, Rule: i}
+			}
+			// Something about this rule could not be decided, so the policy as
+			// a whole cannot be said to lack a covering rule.
+			switch {
+			case srcWhy != "":
+				note(srcWhy)
+			case dstWhy != "":
+				note(dstWhy)
+			default:
+				note("a rule names specific ports but the record carries none")
+			}
 		}
 	}
 
