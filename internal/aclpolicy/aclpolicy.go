@@ -195,7 +195,7 @@ type legacyACL struct {
 type compileCtx struct {
 	groups map[string][]string
 	hosts  map[string]string
-	ipsets map[string][]netip.Prefix
+	ipsets map[string]ipSet
 	dir    Directory
 }
 
@@ -215,7 +215,7 @@ func Compile(doc []byte, dir Directory) (*Policy, error) {
 	ctx := compileCtx{
 		groups: d.Groups,
 		hosts:  d.Hosts,
-		ipsets: compileIPSets(d.IPSets),
+		ipsets: compileIPSets(d.IPSets, d.Hosts),
 		dir:    dir,
 	}
 
@@ -285,25 +285,6 @@ func splitLegacyDst(s string) (host, port string) {
 		return s[:i], s[i+1:]
 	}
 	return s, "*"
-}
-
-func compileIPSets(in map[string][]string) map[string][]netip.Prefix {
-	if len(in) == 0 {
-		return nil
-	}
-	out := make(map[string][]netip.Prefix, len(in))
-	for name, entries := range in {
-		var pfx []netip.Prefix
-		for _, e := range entries {
-			// Entries are written as directives, e.g. "add 10.0.0.0/24".
-			e = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(e), "add "))
-			if p, ok := parsePrefix(e); ok {
-				pfx = append(pfx, p)
-			}
-		}
-		out[name] = pfx
-	}
-	return out
 }
 
 // parsePrefix accepts a CIDR or a bare address, which stands for a host route.

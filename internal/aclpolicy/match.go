@@ -1,7 +1,6 @@
 package aclpolicy
 
 import (
-	"net/netip"
 	"slices"
 	"strconv"
 	"strings"
@@ -40,11 +39,14 @@ func compileSelector(s string, ctx compileCtx) selector {
 		}
 		return userSetSelector{users: members, label: s}
 	case strings.HasPrefix(s, "ipset:"):
-		pfx, ok := ctx.ipsets[s]
+		set, ok := ctx.ipsets[s]
 		if !ok {
 			return unknownSelector{reason: "ipset " + s + " is referenced but not declared in the policy"}
 		}
-		return prefixSelector{prefixes: pfx}
+		if set.problem != "" {
+			return unknownSelector{reason: set.problem}
+		}
+		return addrSelector{set: set}
 	case strings.HasPrefix(s, "svc:"):
 		// VIP services resolve through the services collector, which this
 		// package deliberately does not depend on.
@@ -54,13 +56,13 @@ func compileSelector(s string, ctx compileCtx) selector {
 	case strings.Contains(s, "@"):
 		return userSetSelector{users: []string{s}, label: s}
 	}
-	// A host alias resolves through the hosts map before being read as an
-	// address.
-	if v, ok := ctx.hosts[s]; ok {
+	// A host alias, with or without its prefix, resolves through the hosts map
+	// before being read as an address.
+	if v, ok := ctx.hosts[strings.TrimPrefix(s, "host:")]; ok {
 		s = v
 	}
 	if p, ok := parsePrefix(s); ok {
-		return prefixSelector{prefixes: []netip.Prefix{p}}
+		return addrSelector{set: prefixSet(p)}
 	}
 	return unknownSelector{reason: "selector " + s + " is not a form this evaluator understands"}
 }
@@ -225,24 +227,22 @@ func (internetSelector) match(_, _ Endpoint, c Conn) tri {
 }
 func (internetSelector) why() string { return "" }
 
-// prefixSelector matches an endpoint by address: a literal, a CIDR, a host
+// addrSelector matches an endpoint by address: a literal, a CIDR, a host
 // alias, or a named ipset.
-type prefixSelector struct{ prefixes []netip.Prefix }
+type addrSelector struct{ set addrSet }
 
-func (p prefixSelector) match(ep, _ Endpoint, _ Conn) tri {
+func (s addrSelector) match(ep, _ Endpoint, _ Conn) tri {
 	if !ep.Addr.IsValid() {
 		// Without an address there is nothing to compare. This is the case the
 		// PII filter creates when tailscale_ips is disabled.
 		return triUnknown
 	}
-	for _, pfx := range p.prefixes {
-		if pfx.Contains(ep.Addr) {
-			return triYes
-		}
+	if s.set.contains(ep.Addr) {
+		return triYes
 	}
 	return triNo
 }
-func (prefixSelector) why() string { return "" }
+func (addrSelector) why() string { return "" }
 
 // matchSide reduces a rule's list of selectors for one side: any definite match
 // wins, otherwise an undecidable one makes the whole side undecidable.
