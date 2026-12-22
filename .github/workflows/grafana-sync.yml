@@ -136,8 +136,9 @@ jobs:
           echo "::error::could not push the dashboard to gc-gitsync-m7kni after 3 attempts"
           exit 1
 
+  # No environment: the tailnet identity of this repository refuses a job that names one.
+  # The token broker's role allows this repository, main and GitHub-hosted runners only.
   rules:
-    environment: grafana-sync
     name: publish alert and recording rules
     runs-on: ubuntu-latest
     timeout-minutes: 10
