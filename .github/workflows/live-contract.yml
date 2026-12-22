@@ -45,10 +45,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - uses: rknightion/.github/.github/actions/setup-go@10c13a8cd215620006fdf5f9ce2cdc4a78fb5334 # v1.61.0
         with:
-          go-version-file: go.mod
-          cache: true
+          scope: test
 
       # NEGATIVE CASE FIRST, so a broken exchange cannot be mistaken for a working one.
       #
