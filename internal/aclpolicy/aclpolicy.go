@@ -17,8 +17,12 @@
 //     On a live 3h capture, 37% of connections were explained only by the
 //     reversed tuple; treating them as unexplained would have buried the real
 //     findings under thousands of false ones.
-//   - It never fails open. An empty or unparseable policy permits nothing, apart
-//     from TSMP, which the Tailscale packet filter accepts without any rule.
+//   - It allows by default only where Tailscale does. A policy that was read and
+//     has neither an acls nor a grants section allows everything, as Tailscale's
+//     default policy does. An empty section allows nothing. A policy that cannot
+//     be read, an empty document included, does not compile: it gives no verdict
+//     at all, never "permitted". TSMP alone needs no rule, because the Tailscale
+//     packet filter accepts it without one.
 //
 // Only `accept` rules are evaluated: `grants` (the current syntax) and the
 // legacy `acls` list. The `ssh`, `nodeAttrs`, `postures` and `autoApprovers`
@@ -27,6 +31,7 @@ package aclpolicy
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/netip"
 	"strings"
@@ -208,6 +213,36 @@ type compileCtx struct {
 	dir    Directory
 }
 
+// defaultACL is the rule Tailscale applies to a policy that leaves out its acls
+// section: https://tailscale.com/docs/reference/examples/acls#allow-all-default-acl
+var defaultACL = legacyACL{Action: "accept", Src: []string{"*"}, Dst: []string{"*:*"}}
+
+// applyDefault adds defaultACL to a policy that has no rule section. A grants
+// section replaces the default even without an acls section:
+// https://tailscale.com/docs/features/exit-nodes/how-to/setup#grant-access-to-use-an-exit-node
+//
+// It fails when std is not an object or gives a rule section as null. Tailscale
+// documents neither, and reading them as "left out" would allow everything.
+func (d *document) applyDefault(std []byte) error {
+	if d.ACLs != nil || d.Grants != nil {
+		return nil
+	}
+	var sections map[string]json.RawMessage
+	if err := json.Unmarshal(std, &sections); err != nil {
+		return err
+	}
+	if sections == nil {
+		return errors.New("the policy is null")
+	}
+	for name := range sections {
+		if strings.EqualFold(name, "acls") || strings.EqualFold(name, "grants") {
+			return fmt.Errorf("the %s section is null", name)
+		}
+	}
+	d.ACLs = []legacyACL{defaultACL}
+	return nil
+}
+
 // Compile parses a HuJSON policy document into an evaluable Policy. It fails
 // rather than degrading on a malformed document: half a policy would produce
 // confident, wrong findings.
@@ -218,6 +253,9 @@ func Compile(doc []byte, dir Directory) (*Policy, error) {
 	}
 	var d document
 	if err := json.Unmarshal(std, &d); err != nil {
+		return nil, fmt.Errorf("parse policy: %w", err)
+	}
+	if err := d.applyDefault(std); err != nil {
 		return nil, fmt.Errorf("parse policy: %w", err)
 	}
 

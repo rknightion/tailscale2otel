@@ -178,6 +178,32 @@ func TestProcess_PolicyNotYetCollected(t *testing.T) {
 	}
 }
 
+// A policy without rule sections is Tailscale's allow all default. One that could
+// not be read says nothing, so it must give no verdict rather than that default.
+func TestProcess_PolicyDefaultAndUnreadable(t *testing.T) {
+	for _, tc := range []struct{ name, doc, want string }{
+		{"no rule sections", `{}`, "permitted"},
+		{"empty acls", `{"acls": []}`, "no_rule"},
+		{"empty document", "", ""},
+		{"null", "null", ""},
+		{"cut short", `{"acls": [`, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := &aclpolicy.Store{}
+			if err := s.SetDocument([]byte(tc.doc)); (err != nil) != (tc.want == "") {
+				t.Fatalf("SetDocument = %v", err)
+			}
+			p, fs := policyProcessor(t, s)
+
+			p.Process(decodeLiveRecord(t), telemetrytest.New().Emitter())
+
+			if o := only(t, fs); o.Verdict != tc.want {
+				t.Errorf("Verdict = %q, want %q", o.Verdict, tc.want)
+			}
+		})
+	}
+}
+
 // Reconciliation is opt-in and independent of the store.
 func TestProcess_NoPolicyConfigured(t *testing.T) {
 	p, fs := storeProcessor(t, flowlog.Options{})
