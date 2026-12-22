@@ -152,15 +152,6 @@ func (s *Store) Snapshot(version string) ([]Rule, bool) {
 	return r, ok
 }
 
-// retained is the number of policy versions currently held, for tests.
-func (s *Store) retained() int {
-	h := s.history.Load()
-	if h == nil {
-		return 0
-	}
-	return len(*h)
-}
-
 // Policy returns the current compiled policy, or nil when none has compiled
 // yet. Safe to call from any goroutine, including the emit path.
 func (s *Store) Policy() *Policy { return s.compiled.Load() }

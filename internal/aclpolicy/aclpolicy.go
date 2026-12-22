@@ -17,7 +17,12 @@
 //     On a live 3h capture, 37% of connections were explained only by the
 //     reversed tuple; treating them as unexplained would have buried the real
 //     findings under thousands of false ones.
-//   - It never fails open. An empty or unparseable policy permits nothing.
+//   - It allows by default only where Tailscale does. A policy that was read and
+//     has neither an acls nor a grants section allows everything, as Tailscale's
+//     default policy does. An empty section allows nothing. A policy that cannot
+//     be read, an empty document included, does not compile: it gives no verdict
+//     at all, never "permitted". TSMP alone needs no rule, because the Tailscale
+//     packet filter accepts it without one.
 //
 // Only `accept` rules are evaluated: `grants` (the current syntax) and the
 // legacy `acls` list. The `ssh`, `nodeAttrs`, `postures` and `autoApprovers`
@@ -26,11 +31,14 @@ package aclpolicy
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/netip"
 	"strings"
 
 	"github.com/tailscale/hujson"
+
+	"github.com/rknightion/tailscale2otel/v5/internal/enrich"
 )
 
 // Verdict is the outcome of evaluating one connection against the policy.
@@ -78,10 +86,13 @@ type Endpoint struct {
 	Addr netip.Addr
 }
 
-// identified reports whether anything is known about this endpoint. Nothing
-// known means no identity-keyed selector can be decided for it.
-func (e Endpoint) identified() bool {
-	return e.User != "" || len(e.Tags) > 0 || e.Addr.IsValid()
+// unidentified reports whether this endpoint may be a tailnet device whose owner
+// and tags the record did not name. No selector over people or tags can be
+// decided for one. An address outside Tailscale's ranges is a subnet or internet
+// host, which certainly has neither.
+func (e Endpoint) unidentified() bool {
+	return e.User == "" && len(e.Tags) == 0 &&
+		(!e.Addr.IsValid() || enrich.IsTailscaleAddr(e.Addr))
 }
 
 // Conn is one observed connection, as the flow processor has it.
@@ -95,8 +106,8 @@ type Conn struct {
 	HasPort    bool
 	SrcPort    uint16
 	HasSrcPort bool
-	// IsExit marks traffic leaving the tailnet through an exit node, which is
-	// the only thing autogroup:internet describes.
+	// IsExit marks traffic leaving the tailnet through an exit node, which
+	// autogroup:internet covers whatever its destination.
 	IsExit bool
 }
 
@@ -115,7 +126,7 @@ func (c Conn) reversed() Conn {
 // Result is the outcome of one evaluation.
 type Result struct {
 	Verdict Verdict
-	// Rule indexes into Rules(); -1 when nothing matched.
+	// Rule indexes into Rules(); -1 when no rule is responsible.
 	Rule int
 	// Reversed reports that the match was against the return direction.
 	Reversed bool
@@ -188,14 +199,48 @@ type legacyACL struct {
 	Src    []string `json:"src"`
 	Proto  string   `json:"proto,omitempty"`
 	Dst    []string `json:"dst"`
+	// Users and Ports are the legacy names of Src and Dst, which Tailscale still
+	// accepts: https://tailscale.com/docs/reference/syntax/policy-file#acls
+	Users []string `json:"users,omitempty"`
+	Ports []string `json:"ports,omitempty"`
 }
 
 // compileCtx carries what selectors need beyond their own text.
 type compileCtx struct {
 	groups map[string][]string
 	hosts  map[string]string
-	ipsets map[string][]netip.Prefix
+	ipsets map[string]ipSet
 	dir    Directory
+}
+
+// defaultACL is the rule Tailscale applies to a policy that leaves out its acls
+// section: https://tailscale.com/docs/reference/examples/acls#allow-all-default-acl
+var defaultACL = legacyACL{Action: "accept", Src: []string{"*"}, Dst: []string{"*:*"}}
+
+// applyDefault adds defaultACL to a policy that has no rule section. A grants
+// section replaces the default even without an acls section:
+// https://tailscale.com/docs/features/exit-nodes/how-to/setup#grant-access-to-use-an-exit-node
+//
+// It fails when std is not an object or gives a rule section as null. Tailscale
+// documents neither, and reading them as "left out" would allow everything.
+func (d *document) applyDefault(std []byte) error {
+	if d.ACLs != nil || d.Grants != nil {
+		return nil
+	}
+	var sections map[string]json.RawMessage
+	if err := json.Unmarshal(std, &sections); err != nil {
+		return err
+	}
+	if sections == nil {
+		return errors.New("the policy is null")
+	}
+	for name := range sections {
+		if strings.EqualFold(name, "acls") || strings.EqualFold(name, "grants") {
+			return fmt.Errorf("the %s section is null", name)
+		}
+	}
+	d.ACLs = []legacyACL{defaultACL}
+	return nil
 }
 
 // Compile parses a HuJSON policy document into an evaluable Policy. It fails
@@ -210,11 +255,14 @@ func Compile(doc []byte, dir Directory) (*Policy, error) {
 	if err := json.Unmarshal(std, &d); err != nil {
 		return nil, fmt.Errorf("parse policy: %w", err)
 	}
+	if err := d.applyDefault(std); err != nil {
+		return nil, fmt.Errorf("parse policy: %w", err)
+	}
 
 	ctx := compileCtx{
 		groups: d.Groups,
 		hosts:  d.Hosts,
-		ipsets: compileIPSets(d.IPSets),
+		ipsets: compileIPSets(d.IPSets, d.Hosts),
 		dir:    dir,
 	}
 
@@ -241,6 +289,12 @@ func Compile(doc []byte, dir Directory) (*Policy, error) {
 		// accept rule and must not be treated as one.
 		if a.Action != "accept" {
 			continue
+		}
+		if len(a.Src) == 0 {
+			a.Src, a.Users = a.Users, nil
+		}
+		if len(a.Dst) == 0 {
+			a.Dst, a.Ports = a.Ports, nil
 		}
 		// Legacy destinations carry their ports on the string itself.
 		targets := make([]target, 0, len(a.Dst))
@@ -284,25 +338,6 @@ func splitLegacyDst(s string) (host, port string) {
 		return s[:i], s[i+1:]
 	}
 	return s, "*"
-}
-
-func compileIPSets(in map[string][]string) map[string][]netip.Prefix {
-	if len(in) == 0 {
-		return nil
-	}
-	out := make(map[string][]netip.Prefix, len(in))
-	for name, entries := range in {
-		var pfx []netip.Prefix
-		for _, e := range entries {
-			// Entries are written as directives, e.g. "add 10.0.0.0/24".
-			e = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(e), "add "))
-			if p, ok := parsePrefix(e); ok {
-				pfx = append(pfx, p)
-			}
-		}
-		out[name] = pfx
-	}
-	return out
 }
 
 // parsePrefix accepts a CIDR or a bare address, which stands for a host route.

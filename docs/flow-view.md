@@ -327,15 +327,29 @@ almost all of them legitimately so. Widen the window before concluding a rule is
 
 ### What the evaluator covers
 
-Selector families: `*`, `tag:`, named users, `group:`, `ipset:`,
+Selector families: `*`, `tag:`, named users, `user:*@<domain>`, `group:`, `ipset:`,
 `autogroup:{owner,admin,member,self,internet}`, host aliases, IP literals and CIDRs. Port specs: `*`,
-bare ports (TCP, UDP and ICMP), `proto:port`, `proto:*` and ranges. Both `grants` (the current syntax) and
+bare ports (TCP, UDP and ICMP), `proto:port`, `proto:*` and ranges, with `proto` as a name or an IP
+protocol number. Both `grants` (the current syntax) and
 the legacy `acls` accept entries.
 
 In `acls`, each destination keeps its own ports, which may be a list such as `80,443`. The rule's
 `proto` can be a protocol name or number and limits it to that protocol; without one it covers TCP and
-UDP. ICMP is allowed between any pair a rule covers. A protocol-qualified grant does not implicitly
-allow ICMP.
+UDP.
+
+An IP set applies its `add` and `remove` entries in order. A set with an entry that cannot be read,
+or that refers to itself, is undecidable as a whole.
+
+A policy with neither an `acls` nor a `grants` section allows everything, as
+[Tailscale's default does](https://tailscale.com/docs/reference/examples/acls), and the rules list shows
+that default as one `acl` rule. An empty section allows nothing. A policy that cannot be read gives no
+verdict: the last one that could be read stays in force, and without one the section has no policy.
+
+As the [Tailscale packet filter](https://github.com/tailscale/tailscale/tree/main/wgengine/filter) does:
+
+- ICMP and ICMPv6 are allowed between any pair that a grant or `acls` rule opens a port or protocol
+  for, whichever protocol the rule names.
+- `tsmp` is always `permitted`, with no rule, so it never counts as use of one.
 
 Verdicts are stored when each connection is processed. With persistent storage, older verdicts remain
 as recorded even if a later version of the evaluator would classify the same traffic differently.
@@ -348,9 +362,15 @@ Known limits, which the section reports honestly rather than guessing around:
   other things entirely.
 - **`physicalTraffic` is not evaluated.** It is the WireGuard underlay, not a connection a policy
   describes; those connections show no verdict at all.
-- **Exit traffic** carries no destination, so it is evaluated only against `autogroup:internet`.
-- **`ip: ["*"]` covers every protocol**, including ICMP - it is a wildcard over protocol as well as
-  port. A *bare* port number implies TCP, UDP and ICMP only.
+- **Exit traffic** carries no destination or protocol. `autogroup:internet` and `*` cover it when the
+  rule's ports are `*`. A rule that names an address, an IP set or a protocol is undecidable for it.
+- **A Tailscale address with no known owner or tags is undecidable** against a rule for a user, role,
+  group or tag. A subnet or internet address has neither, so such a rule does not cover it.
+- **Membership needs the `users` collector.** `autogroup:member` and `user:*@<domain>` leave out users
+  of shared devices, so a login the collector has not listed is undecidable.
+- **`ip: ["*"]` is not every protocol.** Like a bare port number it means TCP, UDP and ICMP (see the
+  [grants syntax](https://tailscale.com/docs/reference/syntax/grants)), so SCTP or GRE needs its own
+  entry, such as `sctp:*`.
 
 Reconciliation reads the identity the flow record carried - the same identity the rest of the page
 shows, and for the same reason (see [Privacy](#privacy)). An endpoint the record carried nothing

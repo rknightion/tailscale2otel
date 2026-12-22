@@ -1,7 +1,6 @@
 package aclpolicy
 
 import (
-	"net/netip"
 	"slices"
 	"strconv"
 	"strings"
@@ -40,27 +39,37 @@ func compileSelector(s string, ctx compileCtx) selector {
 		}
 		return userSetSelector{users: members, label: s}
 	case strings.HasPrefix(s, "ipset:"):
-		pfx, ok := ctx.ipsets[s]
+		set, ok := ctx.ipsets[s]
 		if !ok {
 			return unknownSelector{reason: "ipset " + s + " is referenced but not declared in the policy"}
 		}
-		return prefixSelector{prefixes: pfx}
+		if set.problem != "" {
+			return unknownSelector{reason: set.problem}
+		}
+		return addrSelector{set: set}
 	case strings.HasPrefix(s, "svc:"):
 		// VIP services resolve through the services collector, which this
 		// package deliberately does not depend on.
 		return unknownSelector{reason: "VIP service " + s + " cannot be resolved to addresses here"}
 	case strings.HasPrefix(s, "autogroup:"):
 		return compileAutogroup(strings.TrimPrefix(s, "autogroup:"), ctx)
+	case strings.HasPrefix(s, "user:"):
+		// The "*" is not a general wildcard: only the whole local part may be one.
+		// https://tailscale.com/docs/reference/syntax/policy-file#domain-based-autogroups
+		if domain, ok := strings.CutPrefix(s, "user:*@"); ok {
+			return memberSelector{domain: "@" + domain, dir: ctx.dir}
+		}
+		return unknownSelector{reason: "selector " + s + " is not a form this evaluator understands"}
 	case strings.Contains(s, "@"):
 		return userSetSelector{users: []string{s}, label: s}
 	}
-	// A host alias resolves through the hosts map before being read as an
-	// address.
-	if v, ok := ctx.hosts[s]; ok {
+	// A host alias, with or without its prefix, resolves through the hosts map
+	// before being read as an address.
+	if v, ok := ctx.hosts[strings.TrimPrefix(s, "host:")]; ok {
 		s = v
 	}
 	if p, ok := parsePrefix(s); ok {
-		return prefixSelector{prefixes: []netip.Prefix{p}}
+		return addrSelector{set: prefixSet(p)}
 	}
 	return unknownSelector{reason: "selector " + s + " is not a form this evaluator understands"}
 }
@@ -78,7 +87,7 @@ func compileAutogroup(name string, ctx compileCtx) selector {
 		// autogroup:admin. This is a modeling choice the docs state, not a fact
 		// the API reports.
 		return roleSelector{roles: []string{"owner", "admin"}, label: "autogroup:admin", dir: ctx.dir}
-	case "member":
+	case "member", "members": // the plural is the legacy spelling
 		return memberSelector{dir: ctx.dir}
 	default:
 		// autogroup:shared, :tagged, :nonroot and anything Tailscale adds later
@@ -105,17 +114,10 @@ func (t tagSelector) match(ep, _ Endpoint, _ Conn) tri {
 	if slices.Contains(ep.Tags, t.tag) {
 		return triYes
 	}
-	// An endpoint we know is user-owned definitively lacks every tag; one we
-	// know nothing about might have any.
-	if ep.User != "" || len(ep.Tags) > 0 {
-		return triNo
+	if ep.unidentified() {
+		return triUnknown
 	}
-	if ep.Addr.IsValid() {
-		// An address with no node behind it is not a tailnet device, so it
-		// carries no tags.
-		return triNo
-	}
-	return triUnknown
+	return triNo
 }
 func (tagSelector) why() string { return "" }
 
@@ -127,16 +129,11 @@ type userSetSelector struct {
 }
 
 func (u userSetSelector) match(ep, _ Endpoint, _ Conn) tri {
-	if ep.User == "" {
-		// Tag-owned and unidentified endpoints: a tagged device definitively has
-		// no user; an endpoint we know nothing about is undecidable.
-		if len(ep.Tags) > 0 || ep.Addr.IsValid() {
-			return triNo
-		}
-		return triUnknown
-	}
 	if slices.Contains(u.users, ep.User) {
 		return triYes
+	}
+	if ep.unidentified() {
+		return triUnknown
 	}
 	return triNo
 }
@@ -152,10 +149,10 @@ type roleSelector struct {
 
 func (r roleSelector) match(ep, _ Endpoint, _ Conn) tri {
 	if ep.User == "" {
-		if len(ep.Tags) > 0 || ep.Addr.IsValid() {
-			return triNo
+		if ep.unidentified() {
+			return triUnknown
 		}
-		return triUnknown
+		return triNo
 	}
 	role, ok := r.dir.Roles[ep.User]
 	if !ok {
@@ -172,23 +169,33 @@ func (roleSelector) why() string {
 	return "the tailnet role of an endpoint's owner is not known (is the users collector enabled?)"
 }
 
-// memberSelector matches a device owned by any person, as opposed to a machine
-// that belongs to a tag.
-type memberSelector struct{ dir Directory }
+// memberSelector matches a device owned by a direct member of the tailnet, as
+// opposed to a machine that belongs to a tag or a user a device is shared with.
+type memberSelector struct {
+	domain string // "@" and the login domain, or "" for any member
+	dir    Directory
+}
 
 func (m memberSelector) match(ep, _ Endpoint, _ Conn) tri {
-	if len(ep.Tags) > 0 {
-		return triNo // a tag-owned machine is not a member
-	}
 	if ep.User == "" {
-		if ep.Addr.IsValid() {
-			return triNo
+		if ep.unidentified() {
+			return triUnknown
 		}
+		return triNo
+	}
+	if !strings.HasSuffix(ep.User, m.domain) {
+		return triNo
+	}
+	// The directory lists direct members only, so a login missing from it may
+	// belong to a user of a shared device, which these groups leave out.
+	if _, ok := m.dir.Roles[ep.User]; !ok {
 		return triUnknown
 	}
 	return triYes
 }
-func (memberSelector) why() string { return "" }
+func (memberSelector) why() string {
+	return "it is not known whether an endpoint's owner is a member of the tailnet (is the users collector enabled?)"
+}
 
 // selfSelector matches the devices of the SAME person as the other endpoint. It
 // is the one selector whose meaning depends on both sides of the connection.
@@ -196,12 +203,8 @@ type selfSelector struct{}
 
 func (selfSelector) match(ep, other Endpoint, _ Conn) tri {
 	if ep.User == "" || other.User == "" {
-		// One side is a machine, or we do not know: either way this is not a
-		// person reaching their own devices.
-		if (ep.User == "" && len(ep.Tags) > 0) || (other.User == "" && len(other.Tags) > 0) {
-			return triNo
-		}
-		if ep.identified() && other.identified() {
+		// A side that certainly has no owner is not a person's own device.
+		if (ep.User == "" && !ep.unidentified()) || (other.User == "" && !other.unidentified()) {
 			return triNo
 		}
 		return triUnknown
@@ -214,35 +217,41 @@ func (selfSelector) match(ep, other Endpoint, _ Conn) tri {
 func (selfSelector) why() string { return "" }
 
 // internetSelector matches traffic leaving the tailnet through an exit node,
-// which is the only thing autogroup:internet covers.
+// whose record carries no destination, and any public address.
 type internetSelector struct{}
 
-func (internetSelector) match(_, _ Endpoint, c Conn) tri {
-	if c.IsExit {
+func (internetSelector) match(ep, _ Endpoint, c Conn) tri {
+	switch {
+	case c.IsExit:
 		return triYes
+	case ep.Addr.IsValid():
+		if publicSet.contains(ep.Addr) {
+			return triYes
+		}
+		return triNo
+	case ep.User != "" || len(ep.Tags) > 0:
+		return triNo // a tailnet device
 	}
-	return triNo
+	return triUnknown
 }
 func (internetSelector) why() string { return "" }
 
-// prefixSelector matches an endpoint by address: a literal, a CIDR, a host
+// addrSelector matches an endpoint by address: a literal, a CIDR, a host
 // alias, or a named ipset.
-type prefixSelector struct{ prefixes []netip.Prefix }
+type addrSelector struct{ set addrSet }
 
-func (p prefixSelector) match(ep, _ Endpoint, _ Conn) tri {
+func (s addrSelector) match(ep, _ Endpoint, _ Conn) tri {
 	if !ep.Addr.IsValid() {
 		// Without an address there is nothing to compare. This is the case the
 		// PII filter creates when tailscale_ips is disabled.
 		return triUnknown
 	}
-	for _, pfx := range p.prefixes {
-		if pfx.Contains(ep.Addr) {
-			return triYes
-		}
+	if s.set.contains(ep.Addr) {
+		return triYes
 	}
 	return triNo
 }
-func (prefixSelector) why() string { return "" }
+func (addrSelector) why() string { return "" }
 
 // matchSide reduces a rule's list of selectors for one side: any definite match
 // wins, otherwise an undecidable one makes the whole side undecidable.
@@ -276,16 +285,11 @@ func matchSide(sels []selector, ep, other Endpoint, c Conn) (tri, string) {
 
 // portSpec is one entry of a rule's port list.
 type portSpec struct {
-	// any covers every protocol AND every port ("*"). This is deliberately
-	// distinct from a port range over tcp/udp: treating "*" as tcp/udp-only made
-	// every ICMP flow look unexplained in an early prototype.
-	any bool
-	// proto is the required transport, or "" for a BARE port number, which
+	// proto is the required transport, or "" for "*" and a bare port, which
 	// Tailscale reads as TCP, UDP and ICMP.
 	proto  string
 	lo, hi uint16
-	// allPorts marks "proto:*", which covers a protocol regardless of port and
-	// so also covers portless protocols like ICMP.
+	// allPorts marks "*" and "proto:*", which cover regardless of port.
 	allPorts bool
 }
 
@@ -297,12 +301,12 @@ func compilePorts(specs []string) []portSpec {
 			continue
 		}
 		if s == "*" {
-			out = append(out, portSpec{any: true})
+			out = append(out, portSpec{allPorts: true})
 			continue
 		}
 		proto, rest := "", s
 		if i := strings.Index(s, ":"); i >= 0 {
-			proto, rest = strings.ToLower(s[:i]), s[i+1:]
+			proto, rest = protoName(s[:i]), s[i+1:]
 		}
 		if rest == "*" {
 			out = append(out, portSpec{proto: proto, allPorts: true})
@@ -333,7 +337,17 @@ func parsePortRange(s string) (lo, hi uint16, ok bool) {
 	return uint16(v), uint16(v), true
 }
 
-// protoNames maps the protocol names and numbers an acls "proto" may carry to
+// protoName normalizes a protocol as a policy writes it. An unlisted number is
+// already in the wire form.
+func protoName(s string) string {
+	s = strings.ToLower(strings.TrimSpace(s))
+	if name, ok := protoNames[s]; ok {
+		return name
+	}
+	return s
+}
+
+// protoNames maps the protocol names and numbers a policy may carry to
 // the transport name a flow record uses (flowlog.transportName). The accepted
 // names are those of tailscale.com/types/ipproto; a number with no name here is
 // already in the wire form.
@@ -359,38 +373,10 @@ var protoNames = map[string]string{
 // compileLegacyPorts compiles the ports of one acls destination under the
 // rule's proto, as https://tailscale.com/kb/1337/policy-syntax describes it.
 func compileLegacyPorts(proto, ports string) []portSpec {
-	proto = strings.ToLower(strings.TrimSpace(proto))
-	if name, ok := protoNames[proto]; ok {
-		proto = name
-	}
-	var out []portSpec
-	for _, s := range compilePorts(strings.Split(ports, ",")) {
-		wildcard := s.any
-		switch {
-		case proto != "":
-			out = append(out, portSpec{proto: proto, lo: s.lo, hi: s.hi, allPorts: s.any || s.allPorts})
-		case s.any:
-			// Without a proto a rule covers TCP and UDP.
-			out = append(out,
-				portSpec{proto: "tcp", allPorts: true},
-				portSpec{proto: "udp", allPorts: true})
-		default:
-			out = append(out, s)
-		}
-		if wildcard {
-			// TSMP is accepted by the packet filter whatever the rules say,
-			// and an "unknown" transport cannot be ruled out, so neither
-			// becomes a finding.
-			out = append(out,
-				portSpec{proto: "tsmp", allPorts: true},
-				portSpec{proto: "unknown", allPorts: true})
-		}
-	}
-	// Traffic allowed between a pair of addresses allows ICMP between them.
-	if len(out) > 0 {
-		out = append(out,
-			portSpec{proto: "icmp", allPorts: true},
-			portSpec{proto: "ipv6-icmp", allPorts: true})
+	proto = protoName(proto)
+	out := compilePorts(strings.Split(ports, ","))
+	for i := range out {
+		out[i].proto = proto
 	}
 	return out
 }
@@ -398,32 +384,52 @@ func compileLegacyPorts(proto, ports string) []portSpec {
 // matchPorts reduces a rule's port list against the connection's protocol and
 // destination port.
 func matchPorts(specs []portSpec, c Conn) tri {
+	// The packet filter admits ICMP on a rule's addresses alone, whatever
+	// protocols and ports it names (matchIPsOnly in
+	// tailscale.com/wgengine/filter).
+	if len(specs) > 0 && (c.Proto == "icmp" || c.Proto == "ipv6-icmp") {
+		return triYes
+	}
 	unknown := false
 	for _, p := range specs {
-		switch {
-		case p.any:
+		protoT, portT := p.matchProto(c.Proto), p.matchPort(c)
+		if protoT == triYes && portT == triYes {
 			return triYes
-		case p.proto != "" && p.proto != c.Proto:
-			continue
-		case p.proto == "" && (c.Proto == "icmp" || c.Proto == "ipv6-icmp"):
-			// A bare port or range also allows ICMP, which has no ports:
-			// https://tailscale.com/kb/1538/grants-syntax
-			return triYes
-		case p.proto == "" && c.Proto != "tcp" && c.Proto != "udp":
-			// A bare port number cannot describe any other portless protocol.
-			continue
-		case p.allPorts:
-			return triYes
-		case !c.HasPort:
-			// The rule names specific ports and the record carries none, so this
-			// rule can be neither applied nor ruled out.
+		}
+		if protoT != triNo && portT != triNo {
 			unknown = true
-		case c.DstPort >= p.lo && c.DstPort <= p.hi:
-			return triYes
 		}
 	}
 	if unknown {
 		return triUnknown
+	}
+	return triNo
+}
+
+// matchProto compares the connection's transport. "unknown" is what the flow
+// processor calls a record that names none.
+func (p portSpec) matchProto(proto string) tri {
+	switch {
+	case proto == p.proto, p.proto == "" && (proto == "tcp" || proto == "udp"):
+		return triYes
+	case proto != "unknown":
+		return triNo
+	case p.proto == "" && p.allPorts:
+		// Exit records never name a protocol, and "*" is as wide as a rule gets,
+		// so it is taken to cover them.
+		return triYes
+	}
+	return triUnknown
+}
+
+func (p portSpec) matchPort(c Conn) tri {
+	switch {
+	case p.allPorts:
+		return triYes
+	case !c.HasPort:
+		return triUnknown
+	case c.DstPort >= p.lo && c.DstPort <= p.hi:
+		return triYes
 	}
 	return triNo
 }
@@ -436,6 +442,11 @@ func matchPorts(specs []portSpec, c Conn) tri {
 // match — as its return half, because a policy governs the direction a
 // connection was established in while flow logs report both.
 func (p *Policy) Evaluate(c Conn) Result {
+	// The packet filter accepts TSMP, Tailscale's own control protocol, without
+	// consulting any rule (runIn4 and runIn6 in tailscale.com/wgengine/filter).
+	if c.Proto == "tsmp" {
+		return Result{Verdict: Permitted, Rule: -1}
+	}
 	res := p.evaluateOneWay(c)
 	if res.Verdict == Permitted {
 		return res
@@ -494,6 +505,8 @@ func (p *Policy) evaluateOneWay(c Conn) Result {
 				note(srcWhy)
 			case dstWhy != "":
 				note(dstWhy)
+			case c.Proto == "unknown":
+				note("a rule names a protocol or port but the record carries no protocol")
 			default:
 				note("a rule names specific ports but the record carries none")
 			}
