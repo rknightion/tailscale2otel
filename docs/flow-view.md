@@ -330,8 +330,12 @@ almost all of them legitimately so. Widen the window before concluding a rule is
 
 Selector families: `*`, `tag:`, named users, `group:`, `ipset:`,
 `autogroup:{owner,admin,member,self,internet}`, host aliases, IP literals and CIDRs. Port specs: `*`,
-bare ports (tcp+udp), `proto:port`, `proto:*` and ranges. Both `grants` (the current syntax) and the
-legacy `acls` accept entries.
+bare ports (TCP, UDP and ICMP), `proto:port`, `proto:*` and ranges. Both `grants` (the current syntax) and
+the legacy `acls` accept entries.
+
+In `acls`, each destination keeps its own ports, which may be a list such as `80,443`. The rule's
+`proto` limits it to that protocol; without one it covers TCP and UDP. ICMP is allowed between any pair a
+rule covers.
 
 Known limits, which the section reports honestly rather than guessing around:
 
@@ -343,7 +347,7 @@ Known limits, which the section reports honestly rather than guessing around:
   describes; those connections show no verdict at all.
 - **Exit traffic** carries no destination, so it is evaluated only against `autogroup:internet`.
 - **`ip: ["*"]` covers every protocol**, including ICMP - it is a wildcard over protocol as well as
-  port. A *bare* port number is what implies tcp/udp only.
+  port. A *bare* port number implies TCP, UDP and ICMP only.
 
 Reconciliation reads the identity the flow record carried - the same identity the rest of the page
 shows, and for the same reason (see [Privacy](#privacy)). An endpoint the record carried nothing
