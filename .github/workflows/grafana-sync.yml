@@ -59,7 +59,7 @@ jobs:
       # note this lane pushes commits rather than firing a repository_dispatch.
       - name: Mint a scoped GitSync token
         id: bao
-        uses: rknightion/.github/.github/actions/broker-token@571c0bfab1c6e088a482cfcaa6d4a36737136b8e # v1.54.1
+        uses: rknightion/.github/.github/actions/broker-token@5b30492761809aa9e6392295241874e1daa6dea8 # v1.54.2
         with:
           permission-set: gitsync
           # One shared permission set — all three publisher repos target the same hub
@@ -146,7 +146,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: rknightion/.github/.github/actions/setup-uv@571c0bfab1c6e088a482cfcaa6d4a36737136b8e # v1.54.1
+      - uses: rknightion/.github/.github/actions/setup-uv@5b30492761809aa9e6392295241874e1daa6dea8 # v1.54.2
 
       - name: install gcx
         run: |
