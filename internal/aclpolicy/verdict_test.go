@@ -28,8 +28,10 @@ func TestRulesCombine(t *testing.T) {
 
 		{"only accept grants anything", docPolicyFile, `{"acls": [{"action": "deny", "src": ["*"], "dst": ["tag:db:*"]}]}`, tcpConn(alice, db, 1), noRule},
 		{"no acls section means allow all", docExamples, `{}`, tcpConn(alice, db, 1), permitted},
+		{"the default still leaves out GRE", docExamples, `{"groups": {}}`, portless("gre", alice, db), noRule},
 		{"an empty acls section denies all", docExamples, `{"acls": []}`, tcpConn(alice, db, 1), noRule},
 		{"grants alone replace the default", docExitNodes, `{"grants": [{"src": ["*"], "dst": ["tag:db"], "ip": ["*"]}]}`, tcpConn(alice, web, 1), noRule},
+		{"an empty grants section is not the default", docGrants, `{"grants": []}`, tcpConn(alice, db, 1), noRule},
 		{"SSH rules open no port", docFlowView, `{"acls": [], "ssh": [{"action": "accept", "src": ["*"], "dst": ["tag:db"], "users": ["root"]}]}`, tcpConn(alice, db, 22), noRule},
 
 		{"a routed grant still grants", docVia, `{"grants": [{"src": ["*"], "dst": ["192.0.2.0/24"], "ip": ["*"], "via": ["tag:router"]}]}`, tcpConn(alice, host("192.0.2.5"), 1), notNoRule},
@@ -96,7 +98,7 @@ func TestReturnTraffic(t *testing.T) {
 // Without the users collector there are no roles, and docs/flow-view.md says the
 // evaluator then degrades instead of guessing.
 func TestNoRoleDirectory(t *testing.T) {
-	for _, sel := range []string{"autogroup:owner", "autogroup:admin", "autogroup:member"} {
+	for _, sel := range []string{"autogroup:owner", "autogroup:admin", "autogroup:member", "user:*@example.com"} {
 		t.Run(sel, func(t *testing.T) {
 			p := compilePolicy(t, grant(sel, "tag:db", ""), nil)
 			if got := evaluate(t, p, tcpConn(alice, db, 1)); got.Verdict != aclpolicy.Undetermined {
@@ -171,9 +173,16 @@ func TestEvaluateDoesNotAllocate(t *testing.T) {
 
 func TestMalformedPolicy(t *testing.T) {
 	for name, doc := range map[string]string{
-		"not JSON":             `{"grants": [`,
-		"grants is no list":    `{"grants": "not a list"}`,
-		"acls is no list":      `{"acls": "not a list"}`,
+		"not JSON":          `{"grants": [`,
+		"grants is no list": `{"grants": "not a list"}`,
+		"acls is no list":   `{"acls": "not a list"}`,
+		// Leaving acls out allows everything, so a policy that cannot be read must not
+		// look like one that leaves it out.
+		"empty":                "",
+		"only a comment":       "// nothing here",
+		"null":                 "null",
+		"acls is null":         `{"acls": null}`,
+		"grants is null":       `{"grants": null}`,
 		"a source is a number": `{"grants": [{"src": [1], "dst": ["*"], "ip": ["*"]}]}`,
 	} {
 		if p, err := aclpolicy.Compile([]byte(doc), aclpolicy.Directory{}); err == nil {

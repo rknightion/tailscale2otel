@@ -46,7 +46,8 @@ func TestSourceSelectors(t *testing.T) {
 		{"host alias for an address", docGrants, grant("nas", "tag:db", hosts), from(host("192.168.1.5")), permitted},
 		{"host alias does not cover others", docGrants, grant("nas", "tag:db", hosts), from(host("192.168.1.6")), noRule},
 		{"host alias for a CIDR", docPolicyFile, grant("office", "tag:db", hosts), from(host("192.168.1.6")), permitted},
-		{"host alias with the host prefix", docTargets, grant("host:nas", "tag:db", hosts), from(host("192.168.1.5")), notNoRule},
+		{"host alias with the host prefix", docTargets, grant("host:nas", "tag:db", hosts), from(host("192.168.1.5")), permitted},
+		{"host prefix with an undeclared name", docFlowView, grant("host:nowhere", "tag:db", hosts), from(host("192.168.1.5")), undetermined},
 
 		{"owner role covers the Owner", docTargets, grant("autogroup:owner", "tag:db", ""), from(owner), permitted},
 		{"owner role does not cover an Admin", docTargets, grant("autogroup:owner", "tag:db", ""), from(admin), noRule},
@@ -65,13 +66,24 @@ func TestSourceSelectors(t *testing.T) {
 		{"tagged does not cover a user", docTargets, grant("autogroup:tagged", "tag:db", ""), from(alice), notPermitted},
 		{"danger-all covers every source", docTargets, grant("autogroup:danger-all", "tag:db", ""), from(alice), notNoRule},
 		{"shared does not cover a member", docTargets, grant("autogroup:shared", "tag:db", ""), from(alice), notPermitted},
-		{"domain covers a member in it", docPolicyFile, grant("user:*@example.org", "tag:db", ""), from(user("carol@example.org", "100.64.0.7")), notNoRule},
-		{"domain does not cover another", docPolicyFile, grant("user:*@example.org", "tag:db", ""), from(alice), notPermitted},
+		{"domain covers a member in it", docPolicyFile, grant("user:*@example.org", "tag:db", ""), from(user("carol@example.org", "100.64.0.7")), permitted},
+		{"domain does not cover another", docPolicyFile, grant("user:*@example.org", "tag:db", ""), from(alice), noRule},
+		{"domain does not cover a longer one", docPolicyFile, grant("user:*@example.org", "tag:db", ""), from(user("mallory@sub.example.org", "100.64.0.7")), noRule},
+		{"domain does not cover a tagged device", docTags, grant("user:*@example.org", "tag:db", ""), from(web), noRule},
+		// The domain and member autogroups leave out users of shared devices, and an
+		// unlisted login may be one.
+		{"domain is undecidable for an unknown login", docPolicyFile, grant("user:*@example.net", "tag:db", ""), from(stranger), undetermined},
+		{"member is undecidable for an unknown login", docPolicyFile, grant("autogroup:member", "tag:db", ""), from(stranger), undetermined},
+		{"other user patterns are undecidable", docFlowView, grant("user:a*@example.com", "tag:db", ""), from(alice), undetermined},
 
 		{"tag is undecidable for an unidentified device", docFlowView, grant("tag:web", "tag:db", ""), from(host("100.64.0.9")), undetermined},
 		{"user is undecidable for an unidentified device", docFlowView, grant("alice@example.com", "tag:db", ""), from(host("100.64.0.9")), undetermined},
 		{"group is undecidable for an unidentified device", docFlowView, grant("group:eng", "tag:db", groups), from(host("100.64.0.9")), undetermined},
 		{"role is undecidable for an unidentified device", docFlowView, grant("autogroup:admin", "tag:db", ""), from(host("100.64.0.9")), undetermined},
+		{"member is undecidable for an unidentified device", docFlowView, grant("autogroup:member", "tag:db", ""), from(host("100.64.0.9")), undetermined},
+		{"tag is undecidable for an unidentified IPv6 device", docFlowView, grant("tag:web", "tag:db", ""), from(host("fd7a:115c:a1e0::9")), undetermined},
+		{"tag does not cover a subnet address", docTags, grant("tag:web", "tag:db", ""), from(host("192.168.1.5")), noRule},
+		{"user does not cover a subnet address", docGrants, grant("alice@example.com", "tag:db", ""), from(host("192.168.1.5")), noRule},
 		// A record can name the device's owner or tags and carry no address.
 		{"tag does not cover a user without an address", docTags, grant("tag:web", "tag:db", ""), from(aclpolicy.Endpoint{User: "alice@example.com"}), noRule},
 		{"tag does not cover other tags without an address", docTags, grant("tag:web", "tag:db", ""), from(aclpolicy.Endpoint{Tags: []string{"tag:ci"}}), noRule},
@@ -118,6 +130,7 @@ func TestDestinationSelectors(t *testing.T) {
 		{"self does not cover two tagged devices", docPolicyFile, grant("*", "autogroup:self", ""), tcpConn(web, tagDevice("100.64.0.12", "tag:web"), 443), noRule},
 		{"self does not cover a tagged device without an address", docPolicyFile, grant("autogroup:member", "autogroup:self", ""), to(aclpolicy.Endpoint{Tags: []string{"tag:db"}}), noRule},
 		{"self does not cover a tagged source without an address", docPolicyFile, grant("*", "autogroup:self", ""), tcpConn(aclpolicy.Endpoint{Tags: []string{"tag:web"}}, alice, 443), noRule},
+		{"self does not cover a subnet address", docPolicyFile, grant("autogroup:member", "autogroup:self", ""), to(host("192.168.1.5")), noRule},
 		{"self is undecidable for an unidentified device", docFlowView, grant("autogroup:member", "autogroup:self", ""), to(host("100.64.0.9")), undetermined},
 	})
 }
@@ -154,6 +167,8 @@ func TestAutogroupInternet(t *testing.T) {
 	}
 	add(netip.MustParseAddr("fd7a:115c:a1e0::1"), false)
 	runCases(t, append(cases,
+		refCase{"does not cover a tailnet device without an address", docTargets, doc, tcpConn(alice, aclpolicy.Endpoint{Tags: []string{"tag:db"}}, 443), noRule},
+		refCase{"is undecidable without a destination", docFlowView, doc, tcpConn(alice, aclpolicy.Endpoint{}, 443), undetermined},
 		refCase{"covers exit traffic", docExitNodes, doc, exit(alice), permitted},
 		refCase{"does not grant exit traffic to another source", docExitNodes, doc, exit(bob), notPermitted},
 		refCase{"a grant to a tag does not grant exit traffic", docExitNodes, grant("alice@example.com", "tag:db", ""), exit(alice), notPermitted},
@@ -183,6 +198,9 @@ func TestIPSets(t *testing.T) {
 		"ipset:reuse":  ["ipset:host"],
 		"ipset:cdn":    ["203.0.113.9"],
 		"ipset:net":    ["add autogroup:internet", "remove ipset:cdn"],
+		"ipset:loop":   ["add 192.0.2.0/24", "remove ipset:pool"],
+		"ipset:pool":   ["ipset:loop"],
+		"ipset:typo":   ["add 192.0.2.0/24", "remove host:nowhere"],
 	}, `
 	in := func(name, source, set, addr string, want []aclpolicy.Verdict) refCase {
 		return refCase{name, source, grant("alice@example.com", set, sets), tcpConn(alice, host(addr), 443), want}
@@ -210,7 +228,11 @@ func TestIPSets(t *testing.T) {
 		in("internet in a set", docIPSets, "ipset:net", "203.0.113.8", permitted),
 		in("internet less another set", docIPSets, "ipset:net", "203.0.113.9", noRule),
 		in("internet in a set excludes private ranges", docIPSets, "ipset:net", "192.168.1.1", noRule),
+		// The page forbids both, so what they hold is unknown and must not be guessed.
+		in("a set that refers to itself is undecidable", docIPSets, "ipset:loop", "192.0.2.9", undetermined),
+		in("a set with an unreadable target is undecidable", docIPSets, "ipset:typo", "192.0.2.9", undetermined),
 		in("undeclared set is undecidable", docFlowView, "ipset:nowhere", "192.0.2.9", undetermined),
+		{"exit traffic to part of the internet is undecidable", docFlowView, grant("alice@example.com", "ipset:net", sets), exit(alice), undetermined},
 		{"set as a source", docIPSets, grant("ipset:plain", "tag:db", sets), tcpConn(host("192.0.2.9"), db, 443), permitted},
 		{"set as a source excludes others", docIPSets, grant("ipset:plain", "tag:db", sets), tcpConn(host("203.0.113.9"), db, 443), noRule},
 		{"set as an acls destination", docIPSets,

@@ -98,7 +98,13 @@ func compilePolicy(t *testing.T, doc string, r map[string]string) *aclpolicy.Pol
 func evaluate(t *testing.T, p *aclpolicy.Policy, c aclpolicy.Conn) aclpolicy.Result {
 	t.Helper()
 	r := p.Evaluate(c)
-	if r.Verdict == aclpolicy.Permitted {
+	if c.Proto == "tsmp" {
+		// The packet filter accepts TSMP before it reads any rule (runIn4 and runIn6
+		// in srcFilter), so no rule may be credited with it.
+		if r.Verdict != aclpolicy.Permitted || r.Rule != -1 {
+			t.Errorf("tsmp = %v by rule %d, want permitted by none", r.Verdict, r.Rule)
+		}
+	} else if r.Verdict == aclpolicy.Permitted {
 		if r.Rule < 0 || r.Rule >= len(p.Rules()) {
 			t.Errorf("permitted by rule %d, but the policy has %d rules", r.Rule, len(p.Rules()))
 		}

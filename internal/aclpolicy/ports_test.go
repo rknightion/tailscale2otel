@@ -11,7 +11,11 @@ func TestGrantPortsAndProtocols(t *testing.T) {
 		{"wildcard covers TCP", docGrants, grantIP(`"*"`), tcpConn(alice, db, 1), permitted},
 		{"wildcard covers UDP", docGrants, grantIP(`"*"`), conn("udp", alice, db, 65535), permitted},
 		{"wildcard covers ICMP", docGrants, grantIP(`"*"`), portless("icmp", alice, db), permitted},
-		{"wildcard covers every protocol", docFlowView, grantIP(`"*"`), portless("gre", alice, db), permitted},
+		{"wildcard covers ICMPv6", docGrants, grantIP(`"*"`), portless("ipv6-icmp", alice, db), permitted},
+		// The page says "*" implies TCP, UDP and ICMP, and the filter's defaultProtos
+		// (wgengine/filter/tailcfg.go) are the same.
+		{"wildcard does not cover GRE", docGrants, grantIP(`"*"`), portless("gre", alice, db), noRule},
+		{"wildcard does not cover SCTP", docGrants, grantIP(`"*"`), conn("sctp", alice, db, 9), noRule},
 
 		{"port covers TCP", docGrants, grantIP(`"443"`), tcpConn(alice, db, 443), permitted},
 		{"port covers UDP", docGrants, grantIP(`"443"`), conn("udp", alice, db, 443), permitted},
@@ -37,9 +41,12 @@ func TestGrantPortsAndProtocols(t *testing.T) {
 		{"ICMP alone does not cover TCP", docGrants, grantIP(`"icmp:*"`), tcpConn(alice, db, 443), noRule},
 
 		{"any open port lets ICMP through", srcFilter, grantIP(`"tcp:443"`), portless("icmp", alice, db), permitted},
+		{"ICMP alone lets ICMPv6 through", srcFilter, grantIP(`"icmp:*"`), portless("ipv6-icmp", alice, db), permitted},
 		{"any open port lets ICMPv6 through", srcFilter, grantIP(`"tcp:443"`), portless("ipv6-icmp", alice, db), permitted},
 		{"ICMP still needs the pair", srcFilter, grantIP(`"tcp:443"`), portless("icmp", alice, web), noRule},
 		{"Tailscale's own messages pass between a covered pair", srcFilter, grantIP(`"tcp:443"`), portless("tsmp", alice, db), permitted},
+		{"Tailscale's own messages need no rule", srcFilter, grantIP(`"tcp:443"`), portless("tsmp", alice, web), permitted},
+		{"no ip field lets no ICMP through", docGrants, `{"grants": [{"src": ["*"], "dst": ["tag:db"]}]}`, portless("icmp", alice, db), noRule},
 
 		{"no ip field gives no network access", docGrants,
 			`{"grants": [{"src": ["*"], "dst": ["tag:db"], "app": {"example.com/cap/x": [{}]}}]}`, tcpConn(alice, db, 443), noRule},
@@ -49,6 +56,9 @@ func TestGrantPortsAndProtocols(t *testing.T) {
 		{"a missing port is undecidable against a port", docFlowView, grantIP(`"443"`), portless("tcp", alice, db), undetermined},
 		{"a missing port is covered by every port", docGrants, grantIP(`"*"`), portless("tcp", alice, db), permitted},
 		{"a missing protocol is undecidable against one", docFlowView, grantIP(`"tcp:443"`), conn("unknown", alice, db, 443), undetermined},
+		{"a missing protocol is undecidable against every port of one", docFlowView, grantIP(`"tcp:*"`), portless("unknown", alice, db), undetermined},
+		{"a missing protocol is undecidable against a bare port", docFlowView, grantIP(`"443"`), conn("unknown", alice, db, 443), undetermined},
+		{"a missing protocol does not hide another port", docFlowView, grantIP(`"tcp:443"`), conn("unknown", alice, db, 80), noRule},
 	})
 }
 
@@ -129,5 +139,6 @@ func TestACLProtocols(t *testing.T) {
 		{"ICMP follows any allowed pair", docPolicyFile, acl("*", "tag:db:443", `"proto": "tcp", `), portless("icmp", alice, db), permitted},
 		{"ICMP does not follow another pair", docPolicyFile, acl("*", "tag:db:443", ""), portless("icmp", alice, web), noRule},
 		{"Tailscale's own messages pass between a covered pair", srcFilter, acl("*", "tag:db:443", `"proto": "tcp", `), portless("tsmp", alice, db), permitted},
+		{"a missing protocol is undecidable against a proto", docFlowView, acl("*", "tag:db:*", `"proto": "tcp", `), portless("unknown", alice, db), undetermined},
 	})
 }
