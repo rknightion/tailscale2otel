@@ -102,3 +102,17 @@ func TestTailscaleDocs_ACLProto(t *testing.T) {
 		{"tsmp stays covered", docConn("tag:any", "tsmp", 0), aclpolicy.Permitted},
 	})
 }
+
+// Tailscale's packet filter accepts TSMP whatever an acls rule's proto says
+// (runIn4 and runIn6 in tailscale.com/wgengine/filter), and a record with no
+// protocol cannot be ruled out, so naming a proto must not turn either into a
+// finding.
+func TestTailscaleDocs_ACLProtoKeepsTSMP(t *testing.T) {
+	runDocCases(t, `{"acls": [
+		{"action": "accept", "src": ["tag:a"], "proto": "tcp", "dst": ["tag:b:*"]}
+	]}`, []docCase{
+		{"tsmp", docConn("tag:b", "tsmp", 0), aclpolicy.Permitted},
+		{"unknown", docConn("tag:b", "unknown", 0), aclpolicy.Permitted},
+		{"udp still excluded", docConn("tag:b", "udp", 22), aclpolicy.NoRule},
+	})
+}
