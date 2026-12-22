@@ -200,6 +200,10 @@ func TestIPSets(t *testing.T) {
 		"ipset:net":    ["add autogroup:internet", "remove ipset:cdn"],
 		"ipset:loop":   ["add 192.0.2.0/24", "remove ipset:pool"],
 		"ipset:pool":   ["ipset:loop"],
+		"ipset:half":   ["192.0.2.50-nowhere"],
+		"ipset:start":  ["nowhere-192.0.2.100"],
+		"ipset:mixed":  ["192.0.2.50-2001:db8::9"],
+		"ipset:upside": ["192.0.2.100-192.0.2.50"],
 		"ipset:typo":   ["add 192.0.2.0/24", "remove host:nowhere"],
 	}, `
 	in := func(name, source, set, addr string, want []aclpolicy.Verdict) refCase {
@@ -231,6 +235,10 @@ func TestIPSets(t *testing.T) {
 		// The page forbids both, so what they hold is unknown and must not be guessed.
 		in("a set that refers to itself is undecidable", docIPSets, "ipset:loop", "192.0.2.9", undetermined),
 		in("a set with an unreadable target is undecidable", docIPSets, "ipset:typo", "192.0.2.9", undetermined),
+		in("a range without an end is undecidable", docIPSets, "ipset:half", "192.0.2.60", undetermined),
+		in("a range without a start is undecidable", docIPSets, "ipset:start", "192.0.2.60", undetermined),
+		in("a range across families is undecidable", docIPSets, "ipset:mixed", "192.0.2.60", undetermined),
+		in("a range that runs backwards is undecidable", docIPSets, "ipset:upside", "192.0.2.60", undetermined),
 		in("undeclared set is undecidable", docFlowView, "ipset:nowhere", "192.0.2.9", undetermined),
 		{"exit traffic to part of the internet is undecidable", docFlowView, grant("alice@example.com", "ipset:net", sets), exit(alice), undetermined},
 		{"set as a source", docIPSets, grant("ipset:plain", "tag:db", sets), tcpConn(host("192.0.2.9"), db, 443), permitted},
