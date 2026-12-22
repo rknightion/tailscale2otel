@@ -38,6 +38,8 @@ before judging tests, `diagnosing-bugs` before fixing a bug, `refactor-change` b
 rename, `write-docs` before docs, `github-actions-security-review` before a workflow change,
 `commit-and-pr` before a commit or pull request. `repo-conventions` wins where they differ, including
 test order and compatibility. For `review` or `code-review` use `pre-pr-review`.
+
+For metric names, attribute names and new configuration keys follow `.github/telemetry-names.md`.
 <!-- END vended: rknightion/.github -->
 
 This repository is PUBLIC. Keep lab-specific names, addresses, identifiers, credentials and
