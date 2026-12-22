@@ -114,17 +114,10 @@ func (t tagSelector) match(ep, _ Endpoint, _ Conn) tri {
 	if slices.Contains(ep.Tags, t.tag) {
 		return triYes
 	}
-	// An endpoint we know is user-owned definitively lacks every tag; one we
-	// know nothing about might have any.
-	if ep.User != "" || len(ep.Tags) > 0 {
-		return triNo
+	if ep.unidentified() {
+		return triUnknown
 	}
-	if ep.Addr.IsValid() {
-		// An address with no node behind it is not a tailnet device, so it
-		// carries no tags.
-		return triNo
-	}
-	return triUnknown
+	return triNo
 }
 func (tagSelector) why() string { return "" }
 
@@ -136,16 +129,11 @@ type userSetSelector struct {
 }
 
 func (u userSetSelector) match(ep, _ Endpoint, _ Conn) tri {
-	if ep.User == "" {
-		// Tag-owned and unidentified endpoints: a tagged device definitively has
-		// no user; an endpoint we know nothing about is undecidable.
-		if len(ep.Tags) > 0 || ep.Addr.IsValid() {
-			return triNo
-		}
-		return triUnknown
-	}
 	if slices.Contains(u.users, ep.User) {
 		return triYes
+	}
+	if ep.unidentified() {
+		return triUnknown
 	}
 	return triNo
 }
@@ -161,10 +149,10 @@ type roleSelector struct {
 
 func (r roleSelector) match(ep, _ Endpoint, _ Conn) tri {
 	if ep.User == "" {
-		if len(ep.Tags) > 0 || ep.Addr.IsValid() {
-			return triNo
+		if ep.unidentified() {
+			return triUnknown
 		}
-		return triUnknown
+		return triNo
 	}
 	role, ok := r.dir.Roles[ep.User]
 	if !ok {
@@ -190,10 +178,10 @@ type memberSelector struct {
 
 func (m memberSelector) match(ep, _ Endpoint, _ Conn) tri {
 	if ep.User == "" {
-		if len(ep.Tags) > 0 || ep.Addr.IsValid() {
-			return triNo
+		if ep.unidentified() {
+			return triUnknown
 		}
-		return triUnknown
+		return triNo
 	}
 	if !strings.HasSuffix(ep.User, m.domain) {
 		return triNo
@@ -215,12 +203,8 @@ type selfSelector struct{}
 
 func (selfSelector) match(ep, other Endpoint, _ Conn) tri {
 	if ep.User == "" || other.User == "" {
-		// One side is a machine, or we do not know: either way this is not a
-		// person reaching their own devices.
-		if (ep.User == "" && len(ep.Tags) > 0) || (other.User == "" && len(other.Tags) > 0) {
-			return triNo
-		}
-		if ep.identified() && other.identified() {
+		// A side that certainly has no owner is not a person's own device.
+		if (ep.User == "" && !ep.unidentified()) || (other.User == "" && !other.unidentified()) {
 			return triNo
 		}
 		return triUnknown

@@ -32,6 +32,8 @@ import (
 	"strings"
 
 	"github.com/tailscale/hujson"
+
+	"github.com/rknightion/tailscale2otel/v5/internal/enrich"
 )
 
 // Verdict is the outcome of evaluating one connection against the policy.
@@ -79,10 +81,13 @@ type Endpoint struct {
 	Addr netip.Addr
 }
 
-// identified reports whether anything is known about this endpoint. Nothing
-// known means no identity-keyed selector can be decided for it.
-func (e Endpoint) identified() bool {
-	return e.User != "" || len(e.Tags) > 0 || e.Addr.IsValid()
+// unidentified reports whether this endpoint may be a tailnet device whose owner
+// and tags the record did not name. No selector over people or tags can be
+// decided for one. An address outside Tailscale's ranges is a subnet or internet
+// host, which certainly has neither.
+func (e Endpoint) unidentified() bool {
+	return e.User == "" && len(e.Tags) == 0 &&
+		(!e.Addr.IsValid() || enrich.IsTailscaleAddr(e.Addr))
 }
 
 // Conn is one observed connection, as the flow processor has it.
