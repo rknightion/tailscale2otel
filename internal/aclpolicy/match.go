@@ -216,14 +216,22 @@ func (selfSelector) match(ep, other Endpoint, _ Conn) tri {
 func (selfSelector) why() string { return "" }
 
 // internetSelector matches traffic leaving the tailnet through an exit node,
-// which is the only thing autogroup:internet covers.
+// whose record carries no destination, and any public address.
 type internetSelector struct{}
 
-func (internetSelector) match(_, _ Endpoint, c Conn) tri {
-	if c.IsExit {
+func (internetSelector) match(ep, _ Endpoint, c Conn) tri {
+	switch {
+	case c.IsExit:
 		return triYes
+	case ep.Addr.IsValid():
+		if publicSet.contains(ep.Addr) {
+			return triYes
+		}
+		return triNo
+	case ep.User != "" || len(ep.Tags) > 0:
+		return triNo // a tailnet device
 	}
-	return triNo
+	return triUnknown
 }
 func (internetSelector) why() string { return "" }
 

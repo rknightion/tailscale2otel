@@ -96,8 +96,8 @@ type Conn struct {
 	HasPort    bool
 	SrcPort    uint16
 	HasSrcPort bool
-	// IsExit marks traffic leaving the tailnet through an exit node, which is
-	// the only thing autogroup:internet describes.
+	// IsExit marks traffic leaving the tailnet through an exit node, which
+	// autogroup:internet covers whatever its destination.
 	IsExit bool
 }
 
