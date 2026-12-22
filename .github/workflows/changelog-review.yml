@@ -39,7 +39,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: rknightion/.github/.github/actions/setup-uv@5b30492761809aa9e6392295241874e1daa6dea8 # v1.54.2
+      - uses: rknightion/.github/.github/actions/setup-uv@d77e9ced8e497ff64e7bdcf095d76fbab1ca97be # v1.56.0
 
       - name: Review new changelog entries
         id: review
