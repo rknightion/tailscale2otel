@@ -17,7 +17,8 @@
 //     On a live 3h capture, 37% of connections were explained only by the
 //     reversed tuple; treating them as unexplained would have buried the real
 //     findings under thousands of false ones.
-//   - It never fails open. An empty or unparseable policy permits nothing.
+//   - It never fails open. An empty or unparseable policy permits nothing, apart
+//     from TSMP, which the Tailscale packet filter accepts without any rule.
 //
 // Only `accept` rules are evaluated: `grants` (the current syntax) and the
 // legacy `acls` list. The `ssh`, `nodeAttrs`, `postures` and `autoApprovers`
@@ -115,7 +116,7 @@ func (c Conn) reversed() Conn {
 // Result is the outcome of one evaluation.
 type Result struct {
 	Verdict Verdict
-	// Rule indexes into Rules(); -1 when nothing matched.
+	// Rule indexes into Rules(); -1 when no rule is responsible.
 	Rule int
 	// Reversed reports that the match was against the return direction.
 	Reversed bool
