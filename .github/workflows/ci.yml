@@ -61,10 +61,9 @@ jobs:
         with:
           just-version: '1.60.0'
 
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - uses: rknightion/.github/.github/actions/setup-go@10c13a8cd215620006fdf5f9ce2cdc4a78fb5334 # v1.61.0
         with:
-          go-version-file: go.mod
-          cache: true
+          scope: test
 
       # The tool-pin test calls `just lint`, which also runs locked Ruff.
       - uses: rknightion/.github/.github/actions/setup-uv@10c13a8cd215620006fdf5f9ce2cdc4a78fb5334 # v1.61.0
@@ -93,10 +92,21 @@ jobs:
       - name: Check justfile formatting
         run: just --fmt --check
 
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      # This job owns the Go caches and is the only one that saves them, the
+      # build cache at most once a day and only on main. Every other job restores
+      # with the same scope. The action adds -count=1, so tests always run.
+      - uses: rknightion/.github/.github/actions/setup-go@10c13a8cd215620006fdf5f9ce2cdc4a78fb5334 # v1.61.0
         with:
-          go-version-file: go.mod
-          cache: true
+          scope: test
+          save: 'true'
+
+      # Restore-only jobs also build the tool modules, so the module cache this
+      # job saves has to hold their dependencies too.
+      - name: Download the tool modules' dependencies
+        run: |
+          for module in $(just --evaluate tool_modules); do
+            go mod download -C "$module"
+          done
 
       # The tool-pin test calls `just lint`, which also runs locked Ruff.
       - uses: rknightion/.github/.github/actions/setup-uv@10c13a8cd215620006fdf5f9ce2cdc4a78fb5334 # v1.61.0
@@ -150,16 +160,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - uses: rknightion/.github/.github/actions/setup-go@10c13a8cd215620006fdf5f9ce2cdc4a78fb5334 # v1.61.0
         with:
-          go-version-file: go.mod
-          cache: true
-          cache-dependency-path: |
-            go.sum
-            tools/configcheck/go.sum
-            tools/metricscatalog/go.sum
-            tools/apidrift/go.sum
-            tools/promqlcheck/go.sum
+          scope: test
 
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
         with:
@@ -180,6 +183,9 @@ jobs:
         with:
           version: ${{ steps.pins.outputs.golangci }}
           working-directory: .
+          # golangci-lint's own analysis cache, not a Go cache: pull requests only
+          # restore it.
+          skip-save-cache: ${{ github.event_name == 'pull_request' }}
 
       - name: golangci-lint (tools/configcheck)
         if: ${{ !cancelled() && steps.pins.outcome == 'success' }}
@@ -238,15 +244,9 @@ jobs:
         with:
           just-version: '1.60.0'
 
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - uses: rknightion/.github/.github/actions/setup-go@10c13a8cd215620006fdf5f9ce2cdc4a78fb5334 # v1.61.0
         with:
-          go-version-file: go.mod
-          cache: true
-          cache-dependency-path: |
-            tools/configcheck/go.sum
-            tools/metricscatalog/go.sum
-            tools/apidrift/go.sum
-            tools/promqlcheck/go.sum
+          scope: test
 
       - name: install govulncheck (pinned)
         run: go install "golang.org/x/vuln/cmd/govulncheck@$(just --evaluate govulncheck_version)"
@@ -317,11 +317,9 @@ jobs:
         with:
           just-version: '1.60.0'
 
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - uses: rknightion/.github/.github/actions/setup-go@10c13a8cd215620006fdf5f9ce2cdc4a78fb5334 # v1.61.0
         with:
-          go-version-file: go.mod
-          cache: true
-          cache-dependency-path: tools/metricscatalog/go.sum
+          scope: test
 
       - uses: rknightion/.github/.github/actions/setup-uv@10c13a8cd215620006fdf5f9ce2cdc4a78fb5334 # v1.61.0
 
@@ -376,13 +374,10 @@ jobs:
       - name: Python format, lint and types
         run: just fmt-check-python lint-python typecheck
 
-      # For promqlcheck, below. It is a separate module, so it needs its own
-      # go.sum for the cache key.
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      # For promqlcheck, below.
+      - uses: rknightion/.github/.github/actions/setup-go@10c13a8cd215620006fdf5f9ce2cdc4a78fb5334 # v1.61.0
         with:
-          go-version-file: go.mod
-          cache: true
-          cache-dependency-path: tools/promqlcheck/go.sum
+          scope: test
 
       # The two Python generators ship real unittest suites that CI never ran:
       # nothing in .github/, scripts/ or .githooks/ referenced them, so they only
@@ -449,10 +444,9 @@ jobs:
         with:
           just-version: '1.60.0'
 
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - uses: rknightion/.github/.github/actions/setup-go@10c13a8cd215620006fdf5f9ce2cdc4a78fb5334 # v1.61.0
         with:
-          go-version-file: go.mod
-          cache: true
+          scope: test
 
       - name: install govulncheck (pinned)
         run: go install "golang.org/x/vuln/cmd/govulncheck@$(just --evaluate govulncheck_version)"
@@ -545,6 +539,11 @@ jobs:
       # No Go build cache restore/inject here: measured on recent runs, the cache restore, inject and
       # post-save steps cost about 185 s against a 63 s image build step, so they were net slower.
 
+      # The publisher dates the cache key of its RUN steps, so this build must pass
+      # the same value to reuse them.
+      - name: Date the cache key of the RUN steps
+        run: echo "RUN_CACHE_DAY=buildkit-$(date -u +%F)" >> "$GITHUB_ENV"
+
       - name: build image (no push)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -553,13 +552,13 @@ jobs:
           push: false
           tags: tailscale2otel:ci
           load: true
-          # Layer cache (base image, go.mod copy, go mod download) across runs.
-          # cache-to only on push to main — a PR run reads the trunk cache but
-          # never writes it, so an untrusted PR build can't poison it.
-          cache-from: type=gha,scope=ci-smoke
-          cache-to: ${{ github.event_name == 'push' && 'type=gha,mode=max,scope=ci-smoke' || '' }}
+          # Layer cache from the registry tag that the image publish writes on
+          # main. This job only reads it, so it needs no registry permission and
+          # keeps mode=max layers out of the 10 GB Actions cache.
+          cache-from: type=registry,ref=ghcr.io/rknightion/tailscale2otel:buildcache-linux-amd64
           build-args: |
             VERSION=ci-${{ github.sha }}
+            BUILDKIT_SANDBOX_HOSTNAME=${{ env.RUN_CACHE_DAY }}
 
       # Mirrors container-publish's Trivy scan policy (publish.yml passes trivy-ignore-unfixed: true);
       # both steps must move together.
@@ -641,11 +640,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - uses: rknightion/.github/.github/actions/setup-go@10c13a8cd215620006fdf5f9ce2cdc4a78fb5334 # v1.61.0
         with:
-          go-version-file: go.mod
-          # zizmor: ignore[cache-poisoning] - test-only job, does not publish artifacts
-          cache: true
+          scope: test
 
       - name: go test -fuzz ${{ matrix.target }}
         env:

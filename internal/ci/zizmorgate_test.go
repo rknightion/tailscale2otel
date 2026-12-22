@@ -50,10 +50,8 @@ func zizmorPolicyError(paths []string) error {
 }
 
 var zizmorSuppressions = map[string]int{
-	".github/workflows/ci.yml:cache-poisoning":             1,
-	".github/workflows/fuzz-scheduled.yml:cache-poisoning": 1,
-	".github/workflows/auto-rc.yml:dangerous-triggers":     1,
-	".github/workflows/grafana-sync.yml:artipacked":        1,
+	".github/workflows/auto-rc.yml:dangerous-triggers": 1,
+	".github/workflows/grafana-sync.yml:artipacked":    1,
 }
 
 func zizmorSuppressionError(files map[string]string) error {

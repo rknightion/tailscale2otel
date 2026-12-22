@@ -3,6 +3,10 @@
 Read before editing a workflow, diagnosing a red check that `just check` does not reproduce, or
 refreshing the vendored OpenAPI spec.
 
+- Go caches: CI jobs set Go up with `rknightion/.github`'s `setup-go` action, scope `test`. Only
+  `build-test` sets `save`, so it alone writes them, and only on `main`; every other job restores.
+  The action adds `-count=1`. Release builds and goreleaser snapshots stay uncached. `docker-build`
+  reads the publisher's registry layer cache and writes nothing.
 - The CI-only `docker-build` image scan mirrors the publish gate. A new advisory can make a pull
   request red without any change in that pull request; update the affected Go dependency or base
   image, depending on which owns the finding.
