@@ -130,7 +130,14 @@ type Rule struct {
 	// Source is the compact original text, for display next to a finding.
 	Source string
 
-	src   []selector
+	src     []selector
+	targets []target
+}
+
+// target pairs destinations with the ports the rule allows on them. A grant has
+// one, shared by all its destinations; an acls rule has one per destination,
+// because each carries its own ports.
+type target struct {
 	dst   []selector
 	ports []portSpec
 }
@@ -179,6 +186,7 @@ type grant struct {
 type legacyACL struct {
 	Action string   `json:"action"`
 	Src    []string `json:"src"`
+	Proto  string   `json:"proto,omitempty"`
 	Dst    []string `json:"dst"`
 }
 
@@ -222,8 +230,10 @@ func Compile(doc []byte, dir Directory) (*Policy, error) {
 			Kind:   "grant",
 			Source: compactJSON(g),
 			src:    compileSelectors(g.Src, ctx),
-			dst:    compileSelectors(g.Dst, ctx),
-			ports:  compilePorts(ports),
+			targets: []target{{
+				dst:   compileSelectors(g.Dst, ctx),
+				ports: compilePorts(ports),
+			}},
 		})
 	}
 	for _, a := range d.ACLs {
@@ -232,20 +242,20 @@ func Compile(doc []byte, dir Directory) (*Policy, error) {
 		if a.Action != "accept" {
 			continue
 		}
-		// Legacy destinations carry the port on the string itself.
-		dsts := make([]string, 0, len(a.Dst))
-		ports := make([]string, 0, len(a.Dst))
-		for _, d := range a.Dst {
-			host, port := splitLegacyDst(d)
-			dsts = append(dsts, host)
-			ports = append(ports, port)
+		// Legacy destinations carry their ports on the string itself.
+		targets := make([]target, 0, len(a.Dst))
+		for _, dst := range a.Dst {
+			host, ports := splitLegacyDst(dst)
+			targets = append(targets, target{
+				dst:   compileSelectors([]string{host}, ctx),
+				ports: compileLegacyPorts(a.Proto, ports),
+			})
 		}
 		p.rules = append(p.rules, Rule{
-			Kind:   "acl",
-			Source: compactJSON(a),
-			src:    compileSelectors(a.Src, ctx),
-			dst:    compileSelectors(dsts, ctx),
-			ports:  compilePorts(ports),
+			Kind:    "acl",
+			Source:  compactJSON(a),
+			src:     compileSelectors(a.Src, ctx),
+			targets: targets,
 		})
 	}
 	p.version = computeVersion(p.rules)
