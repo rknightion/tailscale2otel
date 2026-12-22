@@ -276,16 +276,17 @@ VIP service whose semantics this reading does not fully capture - not traffic th
 
 | Verdict | Meaning |
 |---|---|
-| **permitted** | A rule covers the connection in the direction it was observed. |
+| **permitted** | A rule covers the connection in the direction it was observed, or it is TSMP, which needs no rule. |
 | **return traffic** | The half of the connection that *established* it is covered. Flow logs report both halves; a policy governs only one. On a live tailnet this was **37% of all connections** - it is normal, not a finding. |
 | **not explained** | No rule covers it in either direction, as this evaluator reads the policy. |
 | **undecidable** | The policy could not be applied here. Never a finding - see below. |
 
 **"Undecidable" is not "unexplained".** A selector match is yes, no, or *unknown*, and a connection is
 reported as unexplained only when **every** rule definitively fails. An undeclared `group:`, a `svc:`
-VIP service, or an endpoint carrying no identity all make a rule undecidable, and the section says so
-rather than counting it against you. Collapsing unknown into "no" is what would turn this into a
-generator of confident false alarms.
+VIP service, or missing endpoint identity can make a relevant rule undecidable, and the section says so
+rather than counting it against you. A missing protocol or port can also leave a relevant rule
+undecidable. Collapsing unknown into "no" is what would turn this into a generator of confident false
+alarms.
 
 ### Traffic no rule explains
 
@@ -328,22 +329,27 @@ almost all of them legitimately so. Widen the window before concluding a rule is
 ### What the evaluator covers
 
 Selector families: `*`, `tag:`, named users, `user:*@<domain>`, `group:`, `ipset:`,
-`autogroup:{owner,admin,member,self,internet}`, host aliases, IP literals and CIDRs. Port specs: `*`,
+`autogroup:{owner,admin,member,members,self,internet}`, host aliases, IP literals and CIDRs. Port specs: `*`,
 bare ports (TCP, UDP and ICMP), `proto:port`, `proto:*` and ranges, with `proto` as a name or an IP
 protocol number. Both `grants` (the current syntax) and
 the legacy `acls` accept entries.
 
 In `acls`, each destination keeps its own ports, which may be a list such as `80,443`. The rule's
-`proto` can be a protocol name or number and limits it to that protocol; without one it covers TCP and
-UDP.
+`proto` can be a protocol name or number; without one it covers TCP and UDP. ICMP is handled as
+described below. The legacy `users` and `ports` fields are accepted in place of `src` and `dst`.
 
-An IP set applies its `add` and `remove` entries in order. A set with an entry that cannot be read,
-or that refers to itself, is undecidable as a whole.
+An IP set applies its `add` and `remove` entries in order; an entry with no operation adds its target.
+It can contain addresses, CIDRs, address ranges, `host:` aliases, other IP sets and
+`autogroup:internet`. A set with an entry that cannot be read, or that refers to itself, is
+undecidable as a whole. Outside exit traffic, `autogroup:internet` also matches IPv4 addresses except
+private, carrier-grade NAT and link-local ranges, and IPv6 addresses in `2000::/3`.
 
-A policy with neither an `acls` nor a `grants` section allows everything, as
+A policy with neither an `acls` nor a `grants` section uses the default allow rule, as
 [Tailscale's default does](https://tailscale.com/docs/reference/examples/acls), and the rules list shows
-that default as one `acl` rule. An empty section allows nothing. A policy that cannot be read gives no
-verdict: the last one that could be read stays in force, and without one the section has no policy.
+that default as one `acl` rule. It covers TCP, UDP and ICMP, but not other protocols such as GRE.
+An empty rule section adds no permissions and suppresses the default, even when the other section is
+absent. A policy that cannot be read gives no verdict of its own: the last one that could be read stays
+in force, and without one the section has no policy.
 
 As the [Tailscale packet filter](https://github.com/tailscale/tailscale/tree/main/wgengine/filter) does:
 
