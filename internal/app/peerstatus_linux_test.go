@@ -74,7 +74,7 @@ func TestPeerStatusSocketToOTLP(t *testing.T) {
 						switch m.Name {
 						case "tailscale2otel.scrape.success":
 							for _, attr := range dp.Attributes {
-								if attr.Key == "tailscale.collector" && attr.Value.GetStringValue() == "peerstatus" {
+								if attr.Key == "io.m7kni.exporter.collector.name" && attr.Value.GetStringValue() == "peerstatus" {
 									frame.success = dp.GetAsDouble()
 								}
 							}

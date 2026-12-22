@@ -326,6 +326,36 @@
     },
     {
       "kind": "metric",
+      "name": "io.m7kni.exporter.collector.duration",
+      "prom_name": "io_m7kni_exporter_collector_duration_seconds",
+      "surface": "self_obs",
+      "dispositions": [
+        "visualized"
+      ],
+      "note": "Distribution of collector scrape durations, recorded with the scrape span so an exemplar links a bucket back to the trace. Now visualized: #369's follow-up replaced the flagship dashboard's last-value scrape-duration panel with p50/p95/p99 over this histogram, which is what the issue's acceptance asked for. The pre-existing scrape.duration gauge is retained alongside it."
+    },
+    {
+      "kind": "metric",
+      "name": "io.m7kni.exporter.collector.errors",
+      "prom_name": "io_m7kni_exporter_collector_errors_total",
+      "surface": "self_obs",
+      "dispositions": [
+        "visualized",
+        "alertable",
+        "drives_a_variable"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "io.m7kni.exporter.collector.last_success.timestamp",
+      "prom_name": "io_m7kni_exporter_collector_last_success_timestamp_seconds",
+      "surface": "self_obs",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
       "name": "process.cpu.time",
       "prom_name": "process_cpu_time_seconds_total",
       "surface": "self_obs",
@@ -3838,27 +3868,6 @@
         "visualized"
       ],
       "note": "#526 wave 2/3: panel scheduled on health/Collection (scrape/poll)."
-    },
-    {
-      "kind": "metric",
-      "name": "tailscale2otel.scrape.duration.histogram",
-      "prom_name": "tailscale2otel_scrape_duration_histogram_seconds",
-      "surface": "self_obs",
-      "dispositions": [
-        "visualized"
-      ],
-      "note": "Distribution of collector scrape durations, recorded with the scrape span so an exemplar links a bucket back to the trace. Now visualized: #369's follow-up replaced the flagship dashboard's last-value scrape-duration panel with p50/p95/p99 over this histogram, which is what the issue's acceptance asked for. The pre-existing scrape.duration gauge is retained alongside it."
-    },
-    {
-      "kind": "metric",
-      "name": "tailscale2otel.scrape.errors",
-      "prom_name": "tailscale2otel_scrape_errors_total",
-      "surface": "self_obs",
-      "dispositions": [
-        "visualized",
-        "alertable",
-        "drives_a_variable"
-      ]
     },
     {
       "kind": "metric",

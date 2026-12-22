@@ -1648,7 +1648,7 @@ func TestCollect_SharedLogHorizon(t *testing.T) {
 				t.Errorf("logs=%d want %d", got, tc.want)
 			}
 			points := h.rec.MetricPoints(collector.MetricLogHorizonSkipped)
-			if tc.age > 0 && (len(points) != 1 || points[0].Value != 4*24*60*60 || points[0].Attrs["tailscale.collector"] != "objectstore") {
+			if tc.age > 0 && (len(points) != 1 || points[0].Value != 4*24*60*60 || points[0].Attrs["io.m7kni.exporter.collector.name"] != "objectstore") {
 				t.Errorf("skipped=%+v", points)
 			}
 			if tc.age == 0 && len(points) != 0 {

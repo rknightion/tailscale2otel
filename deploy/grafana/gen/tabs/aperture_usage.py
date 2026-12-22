@@ -21,7 +21,7 @@ def _snapshot(expr, collector):
     # A failed poll can leave a previous snapshot on the same exporter.
     return (
         f"({expr}) and on (job, instance, tailscale2otel_provider) "
-        f'(tailscale2otel_scrape_success_ratio{{tailscale_collector="{collector}"}} == 1)'
+        f'(tailscale2otel_scrape_success_ratio{{io_m7kni_exporter_collector_name="{collector}"}} == 1)'
     )
 
 
@@ -29,7 +29,7 @@ def tab_aperture_usage(scope):
     sentinel("has_usage_models", "tailscale_aperture_model_requests_total", scope)
     sentinel(
         "has_usage_gateway",
-        'tailscale2otel_scrape_success_ratio{tailscale_collector="aperturemetrics"}',
+        'tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name="aperturemetrics"}',
         scope,
     )
     sentinel("has_usage_quota", "tailscale_aperture_quota_buckets_ratio", scope)

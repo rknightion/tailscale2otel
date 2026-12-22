@@ -1,0 +1,9 @@
+# Names every exporter shares, imported from the registry in rknightion/.github.
+file_format: definition/2
+imports:
+  metrics:
+    - io.m7kni.exporter.collector.last_success.timestamp
+    - io.m7kni.exporter.collector.duration
+    - io.m7kni.exporter.collector.errors
+  attribute_groups:
+    - registry.io.m7kni.exporter

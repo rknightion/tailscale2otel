@@ -98,9 +98,9 @@ func TestSpanAttributeKeysAreClassified(t *testing.T) {
 		"tailscale.webhook.events": "",
 		"http.request.body.size":   "",
 		// internal/collector/scheduler.go + the const attrs stamped on every span
-		"tailscale.collector":     "",
-		"tailscale.tailnet":       CatTailnetName,
-		"tailscale2otel.provider": "",
+		"io.m7kni.exporter.collector.name": "",
+		"tailscale.tailnet":                CatTailnetName,
+		"tailscale2otel.provider":          "",
 	}
 	for k, want := range spanKeys {
 		if !IsClassified(k) {

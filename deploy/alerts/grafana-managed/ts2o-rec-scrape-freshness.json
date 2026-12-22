@@ -20,7 +20,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "max by (tailscale_collector) (tailscale2otel_scrape_staleness_seconds)",
+          "expr": "max by (io_m7kni_exporter_collector_name) (tailscale2otel_scrape_staleness_seconds)",
           "instant": false,
           "intervalMs": 1000,
           "maxDataPoints": 43200,

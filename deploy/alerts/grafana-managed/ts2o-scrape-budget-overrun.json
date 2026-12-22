@@ -14,9 +14,9 @@
     "annotations": {
       "__dashboardUid__": "tailscale2otel-health",
       "__panelId__": "39",
-      "description": "tailscale2otel_scrape_budget_ratio > 1 for {{ $labels.tailscale_collector }} \u2014 the scrape is taking longer than its interval, so it cannot keep up. Increase the interval or reduce work.",
+      "description": "tailscale2otel_scrape_budget_ratio > 1 for {{ $labels.io_m7kni_exporter_collector_name }} \u2014 the scrape is taking longer than its interval, so it cannot keep up. Increase the interval or reduce work.",
       "runbook_url": "https://m7kni.io/tailscale2otel/runbooks/#collector-scrape-health",
-      "summary": "Collector {{ $labels.tailscale_collector }} is exceeding its scrape budget"
+      "summary": "Collector {{ $labels.io_m7kni_exporter_collector_name }} is exceeding its scrape budget"
     },
     "execErrState": "Error",
     "expressions": {
@@ -28,7 +28,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "max by (tailscale_collector) (tailscale2otel_scrape_budget_ratio)",
+          "expr": "max by (io_m7kni_exporter_collector_name) (tailscale2otel_scrape_budget_ratio)",
           "instant": false,
           "intervalMs": 1000,
           "maxDataPoints": 43200,

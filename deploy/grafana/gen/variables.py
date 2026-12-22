@@ -233,7 +233,7 @@ def _collector():
     return query_var(
         "collector",
         "Collector",
-        "label_values(tailscale2otel_scrape_success_ratio, tailscale_collector)",
+        "label_values(tailscale2otel_scrape_success_ratio, io_m7kni_exporter_collector_name)",
     )
 
 

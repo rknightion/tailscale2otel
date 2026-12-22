@@ -596,8 +596,8 @@ def tab_health_ingestion(scope):
                 "timeseries",
                 [
                     prom_t(
-                        f"sum by (tailscale_collector, tailscale_subrequest) (rate(tailscale2otel_subrequest_attempts_total[{RI}]))",
-                        legend="attempts {{tailscale_collector}}/{{tailscale_subrequest}}",
+                        f"sum by (io_m7kni_exporter_collector_name, tailscale_subrequest) (rate(tailscale2otel_subrequest_attempts_total[{RI}]))",
+                        legend="attempts {{io_m7kni_exporter_collector_name}}/{{tailscale_subrequest}}",
                     ),
                     prom_t(
                         f"sum by (tailscale_subrequest, tailscale_api_state) (rate(tailscale2otel_subrequest_failures_total[{RI}]))",
@@ -625,10 +625,10 @@ def tab_health_ingestion(scope):
                 "bargauge",
                 [
                     prom_t(
-                        "min by (tailscale_collector, tailscale_subrequest) ({})".format(
+                        "min by (io_m7kni_exporter_collector_name, tailscale_subrequest) ({})".format(
                             lot("tailscale2otel_subrequest_coverage_ratio")
                         ),
-                        legend="{{tailscale_collector}} / {{tailscale_subrequest}}",
+                        legend="{{io_m7kni_exporter_collector_name}} / {{tailscale_subrequest}}",
                     )
                 ],
                 unit="percentunit",
@@ -1258,7 +1258,7 @@ def tab_health_ingestion(scope):
                             lot(
                                 sel(
                                     "tailscale2otel_scrape_success_ratio",
-                                    'tailscale_collector="auditlogs"',
+                                    'io_m7kni_exporter_collector_name="auditlogs"',
                                 ),
                                 WIN_FAST,
                             )
@@ -1329,8 +1329,8 @@ def tab_health_ingestion(scope):
                     prom_t(
                         "sum by (error_type) (rate({}[{}]))".format(
                             sel(
-                                "tailscale2otel_scrape_errors_total",
-                                'tailscale_collector="auditlogs"',
+                                "io_m7kni_exporter_collector_errors_total",
+                                'io_m7kni_exporter_collector_name="auditlogs"',
                             ),
                             RI,
                         ),

@@ -30,7 +30,7 @@ func TestCatalogMatchesEmitted(t *testing.T) {
 	// Wait until the failing run has emitted the errors counter; by then the
 	// duration/success/last_timestamp gauges for the same run are present too.
 	waitFor(t, func() bool {
-		p, ok := findPoint(rec, collector.MetricScrapeErrors, "bad")
+		p, ok := findPoint(rec, collector.MetricCollectorErrors, "bad")
 		return ok && p.Value >= 1
 	}, 2*time.Second)
 

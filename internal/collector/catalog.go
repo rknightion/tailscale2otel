@@ -3,6 +3,7 @@ package collector
 import (
 	"github.com/rknightion/tailscale2otel/v5/internal/metricdoc"
 	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
+	tsemconv "github.com/rknightion/tailscale2otel/v5/internal/telemetry/semconv"
 )
 
 // Catalog declarations are the SINGLE SOURCE OF TRUTH for the scheduler's
@@ -42,13 +43,22 @@ var (
 		Attributes:  []string{semconv.AttrCollector},
 		Group:       groupSelfObs,
 	}
-	docScrapeErrors = metricdoc.Metric{
-		Name:        MetricScrapeErrors,
-		Unit:        semconv.UnitDimensionless,
+	docCollectorErrors = metricdoc.Metric{
+		Name:        MetricCollectorErrors,
+		Unit:        tsemconv.IoM7kniExporterCollectorErrorsUnit,
 		Instrument:  metricdoc.Counter,
-		Description: "Count of scrape errors, by collector and error class.",
+		Description: "Errors a collector met, by collector and error class.",
 		Attributes:  []string{semconv.AttrCollector, semconv.AttrErrorType},
 		Group:       groupSelfObs,
+	}
+	docCollectorLastSuccess = metricdoc.Metric{
+		Name:        MetricCollectorLastSuccess,
+		Unit:        tsemconv.IoM7kniExporterCollectorLastSuccessTimestampUnit,
+		Instrument:  metricdoc.Gauge,
+		Description: "Unix timestamp of the collector's last successful run; absent until the first success.",
+		Attributes:  []string{semconv.AttrCollector},
+		Group:       groupSelfObs,
+		TimeSource:  metricdoc.TimestampProcessLocal,
 	}
 	docScrapeLastTimestamp = metricdoc.Metric{
 		Name:        MetricScrapeLastTimestamp,
@@ -75,12 +85,12 @@ var (
 		Attributes:  []string{semconv.AttrCollector},
 		Group:       groupSelfObs,
 	}
-	docScrapeDurationHistogram = metricdoc.Metric{
-		Name:        MetricScrapeDurationHistogram,
-		Unit:        semconv.UnitSeconds,
+	docCollectorDuration = metricdoc.Metric{
+		Name:        MetricCollectorDuration,
+		Unit:        tsemconv.IoM7kniExporterCollectorDurationUnit,
 		Instrument:  metricdoc.Histogram,
-		Description: "Distribution of scrape wall-clock durations, per collector; additional to `scrape.duration`, recorded with the scrape span so exemplars link a bucket back to the trace.",
-		Attributes:  []string{semconv.AttrCollector},
+		Description: "Distribution of collection wall-clock durations, per collector, with error.type on failed runs; recorded with the scrape span so exemplars link a bucket back to the trace.",
+		Attributes:  []string{semconv.AttrCollector, semconv.AttrErrorType},
 		Group:       groupSelfObs,
 	}
 	docCheckpointPersistErrors = metricdoc.Metric{
@@ -110,7 +120,7 @@ var (
 // Catalog returns the self-observability metrics this package emits, for the doc
 // generator.
 func Catalog() []metricdoc.Metric {
-	return []metricdoc.Metric{docLogHorizonSkipped, docScrapeDuration, docScrapeSuccess, docScrapeErrors, docScrapeLastTimestamp, docScrapeStaleness, docScrapeBudget, docScrapeDurationHistogram, docCheckpointPersistErrors, docCheckpointDiskSize, docCheckpointPersistAge}
+	return []metricdoc.Metric{docLogHorizonSkipped, docScrapeDuration, docScrapeSuccess, docCollectorErrors, docCollectorLastSuccess, docScrapeLastTimestamp, docScrapeStaleness, docScrapeBudget, docCollectorDuration, docCheckpointPersistErrors, docCheckpointDiskSize, docCheckpointPersistAge}
 }
 
 // LogCatalog returns the log events this package emits (none).

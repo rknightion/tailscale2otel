@@ -5,7 +5,7 @@ params:
 
 templates:
   - template: attributes.go.j2
-    filter: '[.groups[] | select(.type == "attribute_group" and (.id == ("registry." + $params.namespace) or (.id | startswith("registry." + $params.namespace + ".")))) | .attributes[]] | sort_by(.name)'
+    filter: '[.groups[] | select(.type == "attribute_group" and (.id == ("registry." + $params.namespace) or (.id | startswith("registry." + $params.namespace + ".")) or (.id | startswith("registry.io.m7kni.")))) | .attributes[]] | sort_by(.name)'
     application_mode: single
     file_name: attributes.go
   - template: metrics.go.j2

@@ -11,7 +11,7 @@ tests:
         values: '2+0x20'
       - series: 'tailscale_aperture_quota_buckets_ratio{balance_band="low",job="tailscale2otel",instance="fixture"}'
         values: '1+0x20'
-      - series: 'tailscale2otel_scrape_success_ratio{tailscale_collector="aperturequota",job="tailscale2otel",instance="fixture"}'
+      - series: 'tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name="aperturequota",job="tailscale2otel",instance="fixture"}'
         values: '1+0x15 0+0x4'
     alert_rule_test:
       - eval_time: 12m

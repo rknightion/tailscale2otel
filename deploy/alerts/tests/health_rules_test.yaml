@@ -250,7 +250,7 @@ tests:
     interval: 1m
     input_series:
       # Errors counter sits flat at 7, resets to 0 at the restart, stays flat.
-      - series: 'tailscale2otel_checkpoint_persist_errors_total{tailscale_collector="devices"}'
+      - series: 'tailscale2otel_checkpoint_persist_errors_total{io_m7kni_exporter_collector_name="devices"}'
         values: '7+0x10 0+0x40'
     alert_rule_test:
       - eval_time: 50m
@@ -260,9 +260,9 @@ tests:
   - name: sustained checkpoint errors fire per collector
     interval: 1m
     input_series:
-      - series: 'tailscale2otel_checkpoint_persist_errors_total{tailscale_collector="devices"}'
+      - series: 'tailscale2otel_checkpoint_persist_errors_total{io_m7kni_exporter_collector_name="devices"}'
         values: '0+1x60'
-      - series: 'tailscale2otel_checkpoint_persist_errors_total{tailscale_collector="acl"}'
+      - series: 'tailscale2otel_checkpoint_persist_errors_total{io_m7kni_exporter_collector_name="acl"}'
         values: '0+0x60'
     alert_rule_test:
       - eval_time: 45m
@@ -276,7 +276,7 @@ tests:
               service: tailscale2otel
               domain: observability
               skipinvestigation: "true"
-              tailscale_collector: devices
+              io_m7kni_exporter_collector_name: devices
             exp_annotations:
               summary: "Collector devices cannot persist its checkpoint"
               runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#checkpoint-health"
@@ -293,10 +293,10 @@ tests:
     interval: 1m
     input_series:
       # The gauge never once reads 0: every evaluation lands on a good scrape.
-      - series: 'tailscale2otel_scrape_success_ratio{tailscale_collector="devices"}'
+      - series: 'tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name="devices"}'
         values: '1+0x60'
       # ...but errors accrue continuously behind it.
-      - series: 'tailscale2otel_scrape_errors_total{tailscale_collector="devices",error_type="timeout"}'
+      - series: 'io_m7kni_exporter_collector_errors_total{tailscale2otel_provider="tailscale",io_m7kni_exporter_collector_name="devices",error_type="timeout"}'
         values: '0+1x60'
     alert_rule_test:
       - eval_time: 45m
@@ -313,19 +313,19 @@ tests:
               service: tailscale2otel
               domain: observability
               skipinvestigation: "true"
-              tailscale_collector: devices
+              io_m7kni_exporter_collector_name: devices
             exp_annotations:
               summary: "Collector devices scrape errors elevated"
               runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#collector-scrape-health"
 
-  # Counter-reset safety. A restart drops scrape_errors_total to 0; rate() must
+  # Counter-reset safety. A restart drops the errors counter to 0; rate() must
   # absorb that rather than reading the drop as a spike. A collector that was
   # erroring, restarts, and then behaves must go quiet and STAY quiet across the
   # full 15m `for` after the reset.
   - name: scrape error counter reset by a restart does not fire
     interval: 1m
     input_series:
-      - series: 'tailscale2otel_scrape_errors_total{tailscale_collector="devices",error_type="timeout"}'
+      - series: 'io_m7kni_exporter_collector_errors_total{tailscale2otel_provider="tailscale",io_m7kni_exporter_collector_name="devices",error_type="timeout"}'
         values: '7+0x10 0+0x50'
     alert_rule_test:
       - eval_time: 55m
@@ -337,11 +337,11 @@ tests:
   - name: one erroring collector alerts only for that collector
     interval: 1m
     input_series:
-      - series: 'tailscale2otel_scrape_errors_total{tailscale_collector="devices",error_type="timeout"}'
+      - series: 'io_m7kni_exporter_collector_errors_total{tailscale2otel_provider="tailscale",io_m7kni_exporter_collector_name="devices",error_type="timeout"}'
         values: '0+0x60'
-      - series: 'tailscale2otel_scrape_errors_total{tailscale_collector="acl",error_type="http_403"}'
+      - series: 'io_m7kni_exporter_collector_errors_total{tailscale2otel_provider="tailscale",io_m7kni_exporter_collector_name="acl",error_type="http_403"}'
         values: '0+1x60'
-      - series: 'tailscale2otel_scrape_errors_total{tailscale_collector="users",error_type="timeout"}'
+      - series: 'io_m7kni_exporter_collector_errors_total{tailscale2otel_provider="tailscale",io_m7kni_exporter_collector_name="users",error_type="timeout"}'
         values: '0+0x60'
     alert_rule_test:
       - eval_time: 45m
@@ -352,7 +352,7 @@ tests:
               service: tailscale2otel
               domain: observability
               skipinvestigation: "true"
-              tailscale_collector: acl
+              io_m7kni_exporter_collector_name: acl
             exp_annotations:
               summary: "Collector acl scrape errors elevated"
               runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#collector-scrape-health"
@@ -395,16 +395,16 @@ tests:
 
   # --- per-collector isolation on a gauge ------------------------------------
   # One collector failing out of three fires exactly one alert. An expression
-  # that aggregated tailscale_collector away would fire a single anonymous alert
+  # that aggregated io_m7kni_exporter_collector_name away would fire a single anonymous alert
   # here and nobody would know which collector to look at.
   - name: one failing collector alerts only for that collector
     interval: 1m
     input_series:
-      - series: 'tailscale2otel_scrape_success_ratio{tailscale_collector="devices"}'
+      - series: 'tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name="devices"}'
         values: '1+0x30'
-      - series: 'tailscale2otel_scrape_success_ratio{tailscale_collector="acl"}'
+      - series: 'tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name="acl"}'
         values: '0+0x30'
-      - series: 'tailscale2otel_scrape_success_ratio{tailscale_collector="users"}'
+      - series: 'tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name="users"}'
         values: '1+0x30'
     alert_rule_test:
       - eval_time: 25m
@@ -415,7 +415,7 @@ tests:
               service: tailscale2otel
               domain: observability
               skipinvestigation: "true"
-              tailscale_collector: acl
+              io_m7kni_exporter_collector_name: acl
             exp_annotations:
               summary: "Collector acl scrape failing"
               runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#collector-scrape-health"
@@ -740,13 +740,13 @@ tests:
   - name: sustained incomplete subrequests fire only for their collector and tailnet then recover
     interval: 1m
     input_series:
-      - series: 'tailscale2otel_subrequest_coverage_ratio{tailscale_collector="devices",tailscale_tailnet="example.com",tailscale_subrequest="posture_attributes"}'
+      - series: 'tailscale2otel_subrequest_coverage_ratio{io_m7kni_exporter_collector_name="devices",tailscale_tailnet="example.com",tailscale_subrequest="posture_attributes"}'
         values: '0.5+0x15 1+0x10'
-      - series: 'tailscale2otel_subrequest_coverage_ratio{tailscale_collector="devices",tailscale_tailnet="example.com",tailscale_subrequest="device_invites"}'
+      - series: 'tailscale2otel_subrequest_coverage_ratio{io_m7kni_exporter_collector_name="devices",tailscale_tailnet="example.com",tailscale_subrequest="device_invites"}'
         values: '1+0x26'
-      - series: 'tailscale2otel_subrequest_coverage_ratio{tailscale_collector="devices",tailscale_tailnet="other.example",tailscale_subrequest="posture_attributes"}'
+      - series: 'tailscale2otel_subrequest_coverage_ratio{io_m7kni_exporter_collector_name="devices",tailscale_tailnet="other.example",tailscale_subrequest="posture_attributes"}'
         values: '1+0x26'
-      - series: 'tailscale2otel_subrequest_coverage_ratio{tailscale_collector="users",tailscale_tailnet="example.com",tailscale_subrequest="user_invites"}'
+      - series: 'tailscale2otel_subrequest_coverage_ratio{io_m7kni_exporter_collector_name="users",tailscale_tailnet="example.com",tailscale_subrequest="user_invites"}'
         values: '1+0x26'
     alert_rule_test:
       - eval_time: 14m
@@ -760,7 +760,7 @@ tests:
               service: tailscale2otel
               domain: observability
               skipinvestigation: "true"
-              tailscale_collector: devices
+              io_m7kni_exporter_collector_name: devices
               tailscale_tailnet: example.com
             exp_annotations:
               summary: "Collector devices subrequest coverage incomplete for example.com"
@@ -772,7 +772,7 @@ tests:
   - name: transient subrequest coverage dip stays quiet after recovery
     interval: 1m
     input_series:
-      - series: 'tailscale2otel_subrequest_coverage_ratio{tailscale_collector="devices",tailscale_tailnet="example.com",tailscale_subrequest="posture_attributes"}'
+      - series: 'tailscale2otel_subrequest_coverage_ratio{io_m7kni_exporter_collector_name="devices",tailscale_tailnet="example.com",tailscale_subrequest="posture_attributes"}'
         values: '0+0x9 1+0x20'
     alert_rule_test:
       - eval_time: 9m

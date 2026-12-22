@@ -12,7 +12,7 @@ Also carries the six catalog signals that had NO panel anywhere before #526's pe
 ledger: the Prometheus pull-endpoint scrape family (tailscale2otel.metrics.scrape.{requests,
 duration,in_flight,gather_errors}, tailscale2otel.metrics.auth.rejected) and the per-collector
 last-scrape-duration gauge (tailscale2otel.scrape.duration, distinct from the
-.scrape.duration.histogram already charted in the "Scrape performance" row below).
+the collector duration histogram already charted in the "Scrape performance" row below).
 
 Sentinel scoping (#526): has_api_retry / has_api_hist / has_export_hist / has_staleness are
 declared at DASHBOARD scope by tabs/diagnostics.py (still true for the HEALTH dashboard build —
@@ -105,7 +105,7 @@ def tab_health_collection(scope):
         scope,
     )
 
-    cf = '{tailscale_collector=~"$collector"}'
+    cf = '{io_m7kni_exporter_collector_name=~"$collector"}'
 
     # --- Scraper health (moved in full from tabs/nodemetrics.py's "Scraper health" row).
     # This is the node-metrics SCRAPER's own health (can it reach targets, did discovery
@@ -223,10 +223,10 @@ def tab_health_collection(scope):
         [
             latency_series(
                 lambda q: (
-                    f"histogram_quantile({q}, sum by (le, tailscale_collector) "
-                    f"(rate(tailscale2otel_scrape_duration_histogram_seconds_bucket{cf}[{RI}])))"
+                    f"histogram_quantile({q}, sum by (le, io_m7kni_exporter_collector_name) "
+                    f"(rate(io_m7kni_exporter_collector_duration_seconds_bucket{cf}[{RI}])))"
                 ),
-                " {{tailscale_collector}}",
+                " {{io_m7kni_exporter_collector_name}}",
             )
         ],
         unit="s",
@@ -242,10 +242,10 @@ def tab_health_collection(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "max by (tailscale_collector) ({})".format(
+                        "max by (io_m7kni_exporter_collector_name) ({})".format(
                             lot("tailscale2otel_scrape_duration_seconds" + cf)
                         ),
-                        legend="{{tailscale_collector}}",
+                        legend="{{io_m7kni_exporter_collector_name}}",
                     )
                 ],
                 unit="s",
@@ -264,8 +264,8 @@ def tab_health_collection(scope):
                 "state-timeline",
                 [
                     prom_t(
-                        f"max by (tailscale_collector) (tailscale2otel_scrape_success_ratio{cf})",
-                        legend="{{tailscale_collector}}",
+                        f"max by (io_m7kni_exporter_collector_name) (tailscale2otel_scrape_success_ratio{cf})",
+                        legend="{{io_m7kni_exporter_collector_name}}",
                     )
                 ],
                 unit="short",
@@ -285,7 +285,7 @@ def tab_health_collection(scope):
                 [
                     prom_t(
                         "sum by (le) (rate("
-                        f"tailscale2otel_scrape_duration_histogram_seconds_bucket{cf}[{RI}]))",
+                        f"io_m7kni_exporter_collector_duration_seconds_bucket{cf}[{RI}]))",
                         legend="{{le}}",
                         fmt="heatmap",
                     )
@@ -325,7 +325,7 @@ def tab_health_collection(scope):
                             "service_name",
                             "service_namespace",
                         ],
-                        rename={"tailscale_collector": "Collector", "Value": "Age"},
+                        rename={"io_m7kni_exporter_collector_name": "Collector", "Value": "Age"},
                     )
                 ],
                 desc="Seconds since each collector's last scrape.",
@@ -339,8 +339,8 @@ def tab_health_collection(scope):
                 "timeseries",
                 [
                     prom_t(
-                        f"sum by (tailscale_collector, error_type) (rate(tailscale2otel_scrape_errors_total{cf}[{RI}]))",
-                        legend="{{tailscale_collector}} / {{error_type}}",
+                        f"sum by (io_m7kni_exporter_collector_name, error_type) (rate(io_m7kni_exporter_collector_errors_total{cf}[{RI}]))",
+                        legend="{{io_m7kni_exporter_collector_name}} / {{error_type}}",
                     )
                 ],
                 unit="cps",
@@ -361,14 +361,19 @@ def tab_health_collection(scope):
                 "timeseries",
                 [
                     prom_t(
-                        'max by (tailscale_collector) (tailscale2otel_scrape_staleness_seconds{tailscale_collector=~"$collector"})',
-                        legend="{{tailscale_collector}}",
+                        # Fall back per series, before max: one instance's success
+                        # must not hide another that has never succeeded.
+                        "max by (io_m7kni_exporter_collector_name) "
+                        f"((time() - io_m7kni_exporter_collector_last_success_timestamp_seconds{cf}) "
+                        f"or tailscale2otel_scrape_staleness_seconds{cf})",
+                        legend="{{io_m7kni_exporter_collector_name}}",
                     )
                 ],
                 unit="s",
                 custom=ts_custom(),
                 options=ts_opts(placement="right"),
-                desc="Time since each collector's last successful scrape.",
+                desc="Time since each collector's last successful scrape. A collector that has "
+                "never succeeded has no last success series, so it shows the time since start.",
             ),
             12,
             7,
@@ -379,8 +384,8 @@ def tab_health_collection(scope):
                 "bargauge",
                 [
                     prom_t(
-                        'max by (tailscale_collector) (tailscale2otel_scrape_budget_ratio{tailscale_collector=~"$collector"})',
-                        legend="{{tailscale_collector}}",
+                        'max by (io_m7kni_exporter_collector_name) (tailscale2otel_scrape_budget_ratio{io_m7kni_exporter_collector_name=~"$collector"})',
+                        legend="{{io_m7kni_exporter_collector_name}}",
                     )
                 ],
                 unit="percentunit",
@@ -601,7 +606,7 @@ def tab_health_collection(scope):
                             "service_namespace",
                         ],
                         rename={
-                            "tailscale_collector": "Collector",
+                            "io_m7kni_exporter_collector_name": "Collector",
                             "tailscale_api_operation": "Operation",
                             "Value": "Age",
                         },
@@ -637,7 +642,10 @@ def tab_health_collection(scope):
                 transformations=[
                     organize(
                         exclude=TBL_NOISE,
-                        rename={"tailscale_collector": "Collector", "tailscale_api_state": "State"},
+                        rename={
+                            "io_m7kni_exporter_collector_name": "Collector",
+                            "tailscale_api_state": "State",
+                        },
                     )
                 ],
                 desc="The current state of each enabled collector, filtered to the state that "
@@ -687,7 +695,7 @@ def tab_health_collection(scope):
                     organize(
                         exclude=TBL_NOISE,
                         rename={
-                            "tailscale_collector": "Collector",
+                            "io_m7kni_exporter_collector_name": "Collector",
                             "tailscale_api_operation": "Operation",
                             "tailscale_api_state": "State",
                         },
@@ -705,9 +713,9 @@ def tab_health_collection(scope):
                 "state-timeline",
                 [
                     prom_t(
-                        "max by (tailscale_collector, tailscale_api_state) "
+                        "max by (io_m7kni_exporter_collector_name, tailscale_api_state) "
                         "(tailscale2otel_capability_status_ratio == 1)",
-                        legend="{{tailscale_collector}} / {{tailscale_api_state}}",
+                        legend="{{io_m7kni_exporter_collector_name}} / {{tailscale_api_state}}",
                     )
                 ],
                 unit="short",
@@ -992,8 +1000,8 @@ def tab_health_collection(scope):
     total = f"{by_observer} ({peer_count})"
     # A recent count can remain queryable after a failed read or publisher stop.
     fresh_poll = (
-        ' and on (job, instance) (tailscale2otel_scrape_success_ratio{tailscale_collector="peerstatus"} == 1)'
-        ' and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_collector="peerstatus"} < 120)'
+        ' and on (job, instance) (tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name="peerstatus"} == 1)'
+        ' and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{io_m7kni_exporter_collector_name="peerstatus"} < 120)'
     )
     observer_legend = "{{job}} / {{instance}}"
     peer_chart = {**ts_custom(points="auto"), "lineInterpolation": "stepAfter", "spanNulls": False}

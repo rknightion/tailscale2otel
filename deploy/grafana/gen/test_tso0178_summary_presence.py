@@ -98,7 +98,7 @@ class FleetSummaryPresenceTest(unittest.TestCase):
                 source = (
                     "tailscale2otel_api_availability_ratio{"
                     'tailscale_tailnet=~"$tailnet", tailscale2otel_provider=~"$provider", '
-                    f'tailscale_collector="{collector}", tailscale_api_operation="{operation}", '
+                    f'io_m7kni_exporter_collector_name="{collector}", tailscale_api_operation="{operation}", '
                     'tailscale_api_state="supported"}'
                 )
                 window = "2h" if title in ("Users", "Device keys ≤7d") else "10m"

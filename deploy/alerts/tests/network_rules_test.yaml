@@ -284,7 +284,7 @@ tests:
         values: '2 1 stale'
       - series: 'tailscale_subnet_routes_effective_routers_ratio{tailscale_tailnet="failed",tailscale_route_cidr="192.0.2.0/24"}'
         values: '2 0+0x24'
-      - series: 'tailscale2otel_scrape_success_ratio{tailscale_tailnet="failed",tailscale_collector="devices"}'
+      - series: 'tailscale2otel_scrape_success_ratio{tailscale_tailnet="failed",io_m7kni_exporter_collector_name="devices"}'
         values: '1 0+0x24'
     alert_rule_test:
       - eval_time: 9m

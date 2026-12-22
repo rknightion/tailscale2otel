@@ -49,7 +49,7 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | surface | signals | visualized | alertable | recorded | drives a variable |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | operational | 308 | 307 | 73 | 12 | 73 |
-| self_obs | 109 | 109 | 43 | 9 | 13 |
+| self_obs | 110 | 110 | 43 | 9 | 13 |
 
 ## Operational signals
 
@@ -370,6 +370,9 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | --- | --- | --- | --- | --- |
 | `tailscale2otel.config.advisory` | log_event | `event_name="tailscale2otel.config.advisory"` | visualized |  |
 | `tailscale2otel.derp.inventory.change` | log_event | `event_name="tailscale2otel.derp.inventory.change"` | visualized |  |
+| `io.m7kni.exporter.collector.duration` | metric | `io_m7kni_exporter_collector_duration_seconds` | visualized | Distribution of collector scrape durations, recorded with the scrape span so an exemplar links a bucket back to the trace. Now visualized: #369's follow-up replaced the flagship dashboard's last-value scrape-duration panel with p50/p95/p99 over this histogram, which is what the issue's acceptance asked for. The pre-existing scrape.duration gauge is retained alongside it. |
+| `io.m7kni.exporter.collector.errors` | metric | `io_m7kni_exporter_collector_errors_total` | visualized, alertable, drives_a_variable |  |
+| `io.m7kni.exporter.collector.last_success.timestamp` | metric | `io_m7kni_exporter_collector_last_success_timestamp_seconds` | visualized |  |
 | `process.cpu.time` | metric | `process_cpu_time_seconds_total` | visualized | #526 wave 2/3: panel scheduled on health/Runtime (Go runtime). |
 | `process.uptime` | metric | `process_uptime_seconds` | visualized | #526 wave 2/3: panel scheduled on health/Runtime (Go runtime). |
 | `tailscale2otel.admin.auth.rejected` | metric | `tailscale2otel_admin_auth_rejected_total` | visualized, alertable, drives_a_variable |  |
@@ -459,8 +462,6 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale2otel.runtime.memory.sys` | metric | `tailscale2otel_runtime_memory_sys_bytes` | visualized |  |
 | `tailscale2otel.scrape.budget` | metric | `tailscale2otel_scrape_budget_ratio` | visualized, alertable |  |
 | `tailscale2otel.scrape.duration` | metric | `tailscale2otel_scrape_duration_seconds` | visualized | #526 wave 2/3: panel scheduled on health/Collection (scrape/poll). |
-| `tailscale2otel.scrape.duration.histogram` | metric | `tailscale2otel_scrape_duration_histogram_seconds` | visualized | Distribution of collector scrape durations, recorded with the scrape span so an exemplar links a bucket back to the trace. Now visualized: #369's follow-up replaced the flagship dashboard's last-value scrape-duration panel with p50/p95/p99 over this histogram, which is what the issue's acceptance asked for. The pre-existing scrape.duration gauge is retained alongside it. |
-| `tailscale2otel.scrape.errors` | metric | `tailscale2otel_scrape_errors_total` | visualized, alertable, drives_a_variable |  |
 | `tailscale2otel.scrape.last_timestamp` | metric | `tailscale2otel_scrape_last_timestamp_seconds` | visualized, alertable |  |
 | `tailscale2otel.scrape.staleness` | metric | `tailscale2otel_scrape_staleness_seconds` | visualized, alertable, recorded, drives_a_variable |  |
 | `tailscale2otel.scrape.success` | metric | `tailscale2otel_scrape_success_ratio` | visualized, alertable, recorded, drives_a_variable |  |

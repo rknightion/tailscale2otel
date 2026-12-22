@@ -14,9 +14,9 @@
     "annotations": {
       "__dashboardUid__": "tailscale2otel-health",
       "__panelId__": "34",
-      "description": "tailscale2otel_scrape_success_ratio == 0 for collector {{ $labels.tailscale_collector }} for 15m \u2014 its last scrape failed and has not recovered, so that collector's series are stale. Complements CollectorScrapeStale (timestamp-based). See the \"Scrape success / duration / errors by collector\" panels on the Exporter Health dashboard (uid tailscale2otel-health).",
+      "description": "tailscale2otel_scrape_success_ratio == 0 for collector {{ $labels.io_m7kni_exporter_collector_name }} for 15m \u2014 its last scrape failed and has not recovered, so that collector's series are stale. Complements CollectorScrapeStale (timestamp-based). See the \"Scrape success / duration / errors by collector\" panels on the Exporter Health dashboard (uid tailscale2otel-health).",
       "runbook_url": "https://m7kni.io/tailscale2otel/runbooks/#collector-scrape-health",
-      "summary": "Collector {{ $labels.tailscale_collector }} scrape failing"
+      "summary": "Collector {{ $labels.io_m7kni_exporter_collector_name }} scrape failing"
     },
     "execErrState": "Error",
     "expressions": {
@@ -28,7 +28,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "min by (tailscale_collector) (tailscale2otel_scrape_success_ratio)",
+          "expr": "min by (io_m7kni_exporter_collector_name) (tailscale2otel_scrape_success_ratio)",
           "instant": false,
           "intervalMs": 1000,
           "maxDataPoints": 43200,

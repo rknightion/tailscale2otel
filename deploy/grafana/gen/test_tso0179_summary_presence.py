@@ -56,14 +56,17 @@ class SummaryPresenceTest(unittest.TestCase):
         self.assertNotIn("vector(0)", expr)
         self.assertIn("or (0 * count(last_over_time(tailscale2otel_scrape_success_ratio{", expr)
         # Both operands obey the two applicable Health dashboard controls.
-        for matcher in ('tailscale_tailnet=~"$tailnet"', 'tailscale_collector=~"$collector"'):
+        for matcher in (
+            'tailscale_tailnet=~"$tailnet"',
+            'io_m7kni_exporter_collector_name=~"$collector"',
+        ):
             self.assertEqual(expr.count(matcher), 2)
 
     def test_warning_gauge_is_not_an_optional_event_counter(self):
         expr = self.expr("Config warnings")
         self.assertNotIn("or", expr)
         self.assertNotIn("tailscale_tailnet", expr)  # procEmitter, not runtime
-        self.assertNotIn("tailscale_collector", expr)
+        self.assertNotIn("io_m7kni_exporter_collector_name", expr)
 
     def test_api_event_zero_requires_scoped_request_activity(self):
         for index in (0, 1):
@@ -71,7 +74,7 @@ class SummaryPresenceTest(unittest.TestCase):
             self.assertIn("or (0 * sum(rate(tailscale2otel_api_requests_total{", expr)
             self.assertNotIn("vector(0)", expr)
             self.assertEqual(expr.count('tailscale_tailnet=~"$tailnet"'), 2)
-            self.assertNotIn("tailscale_collector", expr)  # client emits no collector
+            self.assertNotIn("io_m7kni_exporter_collector_name", expr)  # client emits no collector
         defaults = self.panels["API 429 / retries (summary)"]["vizConfig"]["spec"]["fieldConfig"][
             "defaults"
         ]

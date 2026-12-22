@@ -72,7 +72,7 @@ def tab_health_overview(scope):
     raw_sentinel(
         "has_scrape_err",
         "query_result(count("
-        "present_over_time(tailscale2otel_scrape_errors_total[$__range]) or "
+        "present_over_time(io_m7kni_exporter_collector_errors_total[$__range]) or "
         "present_over_time(tailscale2otel_checkpoint_persist_errors_total[$__range]) or "
         "present_over_time(tailscale2otel_component_errors_total[$__range]) or "
         "present_over_time(tailscale2otel_admin_auth_rejected_total[$__range])))",
@@ -197,8 +197,8 @@ def tab_health_overview(scope):
             "timeseries",
             [
                 prom_t(
-                    "max by (tailscale_collector) (tailscale2otel_scrape_success_ratio)",
-                    legend="{{tailscale_collector}}",
+                    "max by (io_m7kni_exporter_collector_name) (tailscale2otel_scrape_success_ratio)",
+                    legend="{{io_m7kni_exporter_collector_name}}",
                 )
             ],
             unit="short",
@@ -222,7 +222,7 @@ def tab_health_overview(scope):
             transformations=[
                 organize(
                     exclude=[n for n in TBL_NOISE if n != "Value"],
-                    rename={"tailscale_collector": "Collector", "Value": "Age"},
+                    rename={"io_m7kni_exporter_collector_name": "Collector", "Value": "Age"},
                 )
             ],
             desc="Seconds since each collector's last scrape — a row aging past its configured "
@@ -383,8 +383,8 @@ def tab_health_overview(scope):
             "timeseries",
             [
                 prom_t(
-                    f"sum by (tailscale_collector) (rate(tailscale2otel_scrape_errors_total[{RI}]))",
-                    legend="{{tailscale_collector}}",
+                    f"sum by (io_m7kni_exporter_collector_name) (rate(io_m7kni_exporter_collector_errors_total[{RI}]))",
+                    legend="{{io_m7kni_exporter_collector_name}}",
                 )
             ],
             unit="cps",
@@ -397,8 +397,8 @@ def tab_health_overview(scope):
             "timeseries",
             [
                 prom_t(
-                    f"sum by (tailscale_collector) (rate(tailscale2otel_checkpoint_persist_errors_total[{RI}]))",
-                    legend="{{tailscale_collector}}",
+                    f"sum by (io_m7kni_exporter_collector_name) (rate(tailscale2otel_checkpoint_persist_errors_total[{RI}]))",
+                    legend="{{io_m7kni_exporter_collector_name}}",
                 )
             ],
             unit="cps",
@@ -517,8 +517,8 @@ def tab_health_overview(scope):
                         "timeseries",
                         [
                             prom_t(
-                                "sum by (tailscale_collector) (tailscale2otel_log_catchup_skipped_seconds_total)",
-                                legend="{{tailscale_collector}}",
+                                "sum by (io_m7kni_exporter_collector_name) (tailscale2otel_log_catchup_skipped_seconds_total)",
+                                legend="{{io_m7kni_exporter_collector_name}}",
                             )
                         ],
                         unit="s",
@@ -536,8 +536,8 @@ def tab_health_overview(scope):
                         "timeseries",
                         [
                             prom_t(
-                                f"sum by (tailscale_collector) (rate(tailscale2otel_log_catchup_skipped_seconds_total[{RI}]))",
-                                legend="{{tailscale_collector}}",
+                                f"sum by (io_m7kni_exporter_collector_name) (rate(tailscale2otel_log_catchup_skipped_seconds_total[{RI}]))",
+                                legend="{{io_m7kni_exporter_collector_name}}",
                             )
                         ],
                         unit="none",

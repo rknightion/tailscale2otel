@@ -16,12 +16,12 @@ import (
 	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
 )
 
-// TestSelfObs_ScrapeDurationHistogramEmittedAlongsideGauge verifies that a
+// TestSelfObs_CollectorDurationHistogramEmittedAlongsideGauge verifies that a
 // scrape emits BOTH the pre-existing tailscale2otel.scrape.duration gauge
 // (unchanged, for compatibility) AND a new explicit-bucket histogram, so a
 // slow scrape gets a distribution (and, via HistogramCtx, exemplars) without
 // breaking anything that already reads the gauge.
-func TestSelfObs_ScrapeDurationHistogramEmittedAlongsideGauge(t *testing.T) {
+func TestSelfObs_CollectorDurationHistogramEmittedAlongsideGauge(t *testing.T) {
 	now := time.Unix(1_700_000_000, 0).UTC()
 	r := collector.NewRegistry()
 	r.Register(snapFunc{name: "ok", def: time.Millisecond, fn: func(context.Context, telemetry.Emitter) error {
@@ -32,7 +32,7 @@ func TestSelfObs_ScrapeDurationHistogramEmittedAlongsideGauge(t *testing.T) {
 	runRecorderScheduler(t, r, rec, now)
 
 	waitFor(t, func() bool {
-		_, ok := findPoint(rec, collector.MetricScrapeDurationHistogram, "ok")
+		_, ok := findPoint(rec, collector.MetricCollectorDuration, "ok")
 		return ok
 	}, 2*time.Second)
 
@@ -45,9 +45,9 @@ func TestSelfObs_ScrapeDurationHistogramEmittedAlongsideGauge(t *testing.T) {
 		t.Fatalf("duration gauge = %+v, want gauge in seconds", dur)
 	}
 
-	hist, ok := findPoint(rec, collector.MetricScrapeDurationHistogram, "ok")
+	hist, ok := findPoint(rec, collector.MetricCollectorDuration, "ok")
 	if !ok {
-		t.Fatalf("%s not emitted", collector.MetricScrapeDurationHistogram)
+		t.Fatalf("%s not emitted", collector.MetricCollectorDuration)
 	}
 	if hist.Kind != "histogram" {
 		t.Fatalf("scrape duration histogram kind = %q, want histogram", hist.Kind)
@@ -76,7 +76,7 @@ func TestSelfObs_ScrapeDurationHistogramEmittedAlongsideGauge(t *testing.T) {
 	}
 }
 
-// TestSelfObs_ScrapeDurationHistogramCarriesExemplar verifies that the
+// TestSelfObs_CollectorDurationHistogramCarriesExemplar verifies that the
 // histogram is recorded with the scrape's span context (HistogramCtx, not the
 // context-free Histogram), so the SDK's trace-based exemplar filter attaches
 // an exemplar pointing at the scrape span. This drives the real scheduler tick
@@ -84,7 +84,7 @@ func TestSelfObs_ScrapeDurationHistogramEmittedAlongsideGauge(t *testing.T) {
 // sampling tracer, mirroring internal/telemetry's own
 // TestHistogramCtxAttachesExemplar but exercising it end-to-end through the
 // collector package.
-func TestSelfObs_ScrapeDurationHistogramCarriesExemplar(t *testing.T) {
+func TestSelfObs_CollectorDurationHistogramCarriesExemplar(t *testing.T) {
 	reader := sdkmetric.NewManualReader()
 	mp := sdkmetric.NewMeterProvider(sdkmetric.WithReader(reader))
 	t.Cleanup(func() { _ = mp.Shutdown(context.Background()) })
@@ -109,12 +109,12 @@ func TestSelfObs_ScrapeDurationHistogramCarriesExemplar(t *testing.T) {
 	exemplars := 0
 	for _, sm := range rm.ScopeMetrics {
 		for _, m := range sm.Metrics {
-			if m.Name != collector.MetricScrapeDurationHistogram {
+			if m.Name != collector.MetricCollectorDuration {
 				continue
 			}
 			h, ok := m.Data.(metricdata.Histogram[float64])
 			if !ok {
-				t.Fatalf("%s data = %T, want Histogram[float64]", collector.MetricScrapeDurationHistogram, m.Data)
+				t.Fatalf("%s data = %T, want Histogram[float64]", collector.MetricCollectorDuration, m.Data)
 			}
 			for _, dp := range h.DataPoints {
 				exemplars += len(dp.Exemplars)
@@ -122,6 +122,6 @@ func TestSelfObs_ScrapeDurationHistogramCarriesExemplar(t *testing.T) {
 		}
 	}
 	if exemplars != 1 {
-		t.Errorf("got %d exemplar(s) on %s; want 1 via HistogramCtx", exemplars, collector.MetricScrapeDurationHistogram)
+		t.Errorf("got %d exemplar(s) on %s; want 1 via HistogramCtx", exemplars, collector.MetricCollectorDuration)
 	}
 }

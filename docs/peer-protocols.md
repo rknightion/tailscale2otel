@@ -134,9 +134,9 @@ directly in its panel queries.
 ```promql
 tailscale_peer_last_protocol_count_ratio
 and on (job, instance)
-  (tailscale2otel_scrape_success_ratio{tailscale_collector="peerstatus"} == 1)
+  (tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name="peerstatus"} == 1)
 and on (job, instance)
-  (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_collector="peerstatus"} < 120)
+  (time() - tailscale2otel_scrape_last_timestamp_seconds{io_m7kni_exporter_collector_name="peerstatus"} < 120)
 ```
 
 For **hybrid share of known last protocols**, divide the hybrid count by the

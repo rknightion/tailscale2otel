@@ -55,7 +55,7 @@ const rulesDir = "../../deploy/alerts/grafana-managed"
 // added the catalog -> panel direction, which reported both as reaching no panel
 // while two panels charted each of them. A gate that cannot see a family cannot
 // report it missing either — the failure was silent in the safe-looking direction.
-var metricRef = regexp.MustCompile(`\b(?:tailscale(?:2otel)?|process)_[a-z0-9_]+`)
+var metricRef = regexp.MustCompile(`\b(?:tailscale(?:2otel)?|process|io_m7kni_exporter)_[a-z0-9_]+`)
 
 // catalogPromNames is every metric name the code can emit, in its normalized
 // Prometheus spelling, plus the histogram/summary suffixes Prometheus derives.
@@ -78,7 +78,7 @@ func catalogPromNames(t *testing.T) map[string]bool {
 }
 
 // catalogLabelNames is every LABEL name the code emits, normalized. Labels share
-// the `tailscale_` prefix with metrics (`tailscale_collector`, `tailscale_node`,
+// the `tailscale_` prefix with metrics (`io_m7kni_exporter_collector_name`, `tailscale_node`,
 // `tailscale_dst_service`, …), so a text scan cannot tell them apart by shape —
 // it has to subtract the known label set. Deriving that set from the same catalog
 // keeps it self-maintaining: a label added in code is recognized immediately, and

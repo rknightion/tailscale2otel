@@ -47,6 +47,6 @@ class ApertureUsageTest(unittest.TestCase):
         for slot in (10036, 10037, 10038):
             expr = queries[slot]
             collector = "aperturequota" if slot == 10038 else "aperturemetrics"
-            self.assertIn(f'tailscale_collector="{collector}"', expr)
+            self.assertIn(f'io_m7kni_exporter_collector_name="{collector}"', expr)
             self.assertIn("and on (job, instance, tailscale2otel_provider)", expr)
             self.assertIn("== 1", expr)

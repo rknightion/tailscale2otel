@@ -25,6 +25,7 @@ func TestAbsoluteTimestampMetricsDeclareProvenance(t *testing.T) {
 		"tailscale2otel.flow_store.last_checkpoint_timestamp":  metricdoc.TimestampProcessLocal,
 		"tailscale2otel.ingest.last_event_timestamp":           metricdoc.TimestampSource,
 		"tailscale2otel.profiling.upload.last_success":         metricdoc.TimestampProcessLocal,
+		"io.m7kni.exporter.collector.last_success.timestamp":   metricdoc.TimestampProcessLocal,
 		"tailscale2otel.scrape.last_timestamp":                 metricdoc.TimestampProcessLocal,
 		"tailscale2otel.tls.cert.not_before":                   metricdoc.TimestampSource,
 		"tailscale2otel.tls.cert.not_after":                    metricdoc.TimestampSource,

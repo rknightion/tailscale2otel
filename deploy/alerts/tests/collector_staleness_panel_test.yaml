@@ -1,0 +1,36 @@
+{
+  "rule_files": [],
+  "evaluation_interval": "1m",
+  "tests": [
+    {
+      "name": "A collector that succeeds on one instance does not hide one that never succeeded",
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "io_m7kni_exporter_collector_last_success_timestamp_seconds{instance=\"healthy\",tailscale2otel_provider=\"tailscale\",tailscale_tailnet=\"fixture\",io_m7kni_exporter_collector_name=\"devices\"}",
+          "values": "0+60x60"
+        },
+        {
+          "series": "tailscale2otel_scrape_staleness_seconds{instance=\"healthy\",tailscale2otel_provider=\"tailscale\",tailscale_tailnet=\"fixture\",io_m7kni_exporter_collector_name=\"devices\"}",
+          "values": "0+0x60"
+        },
+        {
+          "series": "tailscale2otel_scrape_staleness_seconds{instance=\"never-succeeded\",tailscale2otel_provider=\"tailscale\",tailscale_tailnet=\"fixture\",io_m7kni_exporter_collector_name=\"devices\"}",
+          "values": "0+60x60"
+        }
+      ],
+      "promql_expr_test": [
+        {
+          "expr": "max by (io_m7kni_exporter_collector_name) ((time() - io_m7kni_exporter_collector_last_success_timestamp_seconds{io_m7kni_exporter_collector_name=~\".*\", tailscale2otel_provider!=\"\", tailscale_tailnet=~\".*\"}) or tailscale2otel_scrape_staleness_seconds{io_m7kni_exporter_collector_name=~\".*\", tailscale_tailnet=~\".*\"})",
+          "eval_time": "1h",
+          "exp_samples": [
+            {
+              "labels": "{io_m7kni_exporter_collector_name=\"devices\"}",
+              "value": 3600
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

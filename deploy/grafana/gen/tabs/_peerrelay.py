@@ -22,7 +22,8 @@ def peerrelay_row():
     selector = sel(EXPECTED_METRIC, NODE_LABELS + ', peerrelay_group!=""')
     expected = f"(max by ({GROUP}, tailscale_node) ({fresh(selector)} == 1))"
     heartbeat = sel(
-        "tailscale2otel_scrape_last_timestamp_seconds", 'tailscale_collector="nodemetrics"'
+        "tailscale2otel_scrape_last_timestamp_seconds",
+        'io_m7kni_exporter_collector_name="nodemetrics"',
     )
     source = f"(time() - {heartbeat} < {FRESH_SECONDS})"
     current = f"({expected} and on ({SCOPE}) {source})"

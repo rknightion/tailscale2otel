@@ -75,7 +75,7 @@ def expected_process_owned(metric, labels=""):
     if metric.startswith("tailscaled_") and 'job="tailscale2otel-sidecar"' in labels:
         return True
     if metric.startswith("tailscale2otel_scrape_") and any(
-        f'tailscale_collector="{name}"' in labels
+        f'io_m7kni_exporter_collector_name="{name}"' in labels
         for name in ("peerstatus", "aperturequota", "aperturemetrics")
     ):
         return True
@@ -85,7 +85,7 @@ def expected_process_owned(metric, labels=""):
 
 
 LOCAL = {
-    "collector": "tailscale_collector",
+    "collector": "io_m7kni_exporter_collector_name",
     "os_type": "os_type",
     "host_name": "host_name",
     "net_transport": "network_transport",
@@ -147,7 +147,7 @@ def trace_accepts(
     values = {
         "name": name,
         "resource.service.name": "tailscale2otel",
-        "span.tailscale.collector": collector or "",
+        "span.io.m7kni.exporter.collector.name": collector or "",
         "span.tailscale.tailnet": tailnet,
         "span.tailscale2otel.receiver": receiver,
         "span.agento11y.record": records_generation,
@@ -432,7 +432,7 @@ class SelectorScopeTest(unittest.TestCase):
                 # Replace just the real collector predicate with a tautology;
                 # keep a valid selector and all original name alternatives.
                 query["query"], changed = re.subn(
-                    r'span\.tailscale\.collector =~ "\$\{collector:regex\}"',
+                    r'span\.io\.m7kni\.exporter\.collector\.name =~ "\$\{collector:regex\}"',
                     'name =~ ".*"',
                     query["query"],
                 )
@@ -534,7 +534,7 @@ class SelectorScopeTest(unittest.TestCase):
                     if vs["name"] == "collector":
                         self.assertEqual(
                             expr,
-                            "label_values(tailscale2otel_scrape_success_ratio, tailscale_collector)",
+                            "label_values(tailscale2otel_scrape_success_ratio, io_m7kni_exporter_collector_name)",
                         )
                         continue
                     if vs["name"] in {"tailnet", "provider"}:
@@ -600,7 +600,9 @@ class SelectorScopeTest(unittest.TestCase):
                 self.assertTrue(operands, query["expr"])
                 for labels in operands:
                     self.assertIn('tailscale_tailnet=~"$tailnet"', labels, query["expr"])
-                    self.assertIn('tailscale_collector=~"$collector"', labels, query["expr"])
+                    self.assertIn(
+                        'io_m7kni_exporter_collector_name=~"$collector"', labels, query["expr"]
+                    )
 
     def test_guard_rejects_unscoped_rendered_checkpoint_errors(self):
         metric = "tailscale2otel_checkpoint_persist_errors_total"

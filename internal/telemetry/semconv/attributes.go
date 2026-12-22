@@ -82,6 +82,9 @@ const HeadscaleRateLimitWaitMsKey = attribute.Key("headscale.rate_limit.wait_ms"
 // InstanceKey is instance: Configured or discovered node-metrics scrape instance label.
 const InstanceKey = attribute.Key("instance")
 
+// IoM7kniExporterCollectorNameKey is io.m7kni.exporter.collector.name: Name of the collector, the unit inside the exporter that fetches one area.
+const IoM7kniExporterCollectorNameKey = attribute.Key("io.m7kni.exporter.collector.name")
+
 // MetricGroupKey is metric.group: Catalog group name on tailscale2otel.series.by_group.
 const MetricGroupKey = attribute.Key("metric.group")
 
@@ -171,9 +174,6 @@ const TailscaleAPIStateKey = attribute.Key("tailscale.api.state")
 
 // TailscaleCapabilityKey is tailscale.capability: Required upstream capability on the configuration-to-capability matrix.
 const TailscaleCapabilityKey = attribute.Key("tailscale.capability")
-
-// TailscaleCollectorKey is tailscale.collector: Registered collector name on scrape metrics, availability metrics and scrape spans.
-const TailscaleCollectorKey = attribute.Key("tailscale.collector")
 
 // TailscaleDerpMatchKey is tailscale.derp.match: Match state of a reported region name against the effective public DERP inventory.
 const TailscaleDerpMatchKey = attribute.Key("tailscale.derp.match")

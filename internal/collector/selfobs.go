@@ -7,6 +7,7 @@ import (
 
 	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
 	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
+	tsemconv "github.com/rknightion/tailscale2otel/v5/internal/telemetry/semconv"
 )
 
 // Per-collector self-observability metric names. Each carries the
@@ -19,9 +20,13 @@ const (
 	// MetricScrapeSuccess is a gauge that is 1 when the run completed without
 	// error and 0 otherwise (including recovered panics).
 	MetricScrapeSuccess = "tailscale2otel.scrape.success"
-	// MetricScrapeErrors is a monotonic counter incremented once per failed run,
-	// carrying an "error.type" attribute classifying the failure.
-	MetricScrapeErrors = "tailscale2otel.scrape.errors"
+	// MetricCollectorErrors is the shared monotonic counter incremented once per
+	// failed run, carrying an "error.type" attribute classifying the failure.
+	MetricCollectorErrors = tsemconv.IoM7kniExporterCollectorErrorsName
+	// MetricCollectorLastSuccess is the shared gauge of the unix time, in
+	// seconds, of the last successful run. It has no series until the first
+	// success.
+	MetricCollectorLastSuccess = tsemconv.IoM7kniExporterCollectorLastSuccessTimestampName
 	// MetricScrapeLastTimestamp is a gauge of the unix time, in seconds, at which
 	// the most recent run finished.
 	MetricScrapeLastTimestamp = "tailscale2otel.scrape.last_timestamp"
@@ -38,15 +43,12 @@ const (
 	// — little headroom, risk of overrun. The unit-`1` gauge normalizes to
 	// tailscale2otel_scrape_budget_ratio under OTLP→Prometheus.
 	MetricScrapeBudget = "tailscale2otel.scrape.budget"
-	// MetricScrapeDurationHistogram is an explicit-bucket histogram of the same
-	// wall-clock scrape duration as MetricScrapeDuration, ADDITIONAL to (not a
-	// replacement for) that last-value gauge. Recorded via HistogramCtx with the
-	// scrape's own span context still live, so the SDK's trace-based exemplar
-	// filter attaches an exemplar pointing at the scrape span — something a
-	// last-value gauge cannot provide (#369). Use it for cross-instance
-	// latency distributions (p50/p95/p99) and clickable exemplars; keep using
-	// MetricScrapeDuration for a simple last-value panel.
-	MetricScrapeDurationHistogram = "tailscale2otel.scrape.duration.histogram"
+	// MetricCollectorDuration is the shared explicit-bucket histogram of each
+	// run's wall-clock duration, with error.type on failed runs. It is recorded
+	// via HistogramCtx with the scrape's own span context still live, so the
+	// SDK's trace-based exemplar filter attaches an exemplar pointing at the
+	// scrape span (#369). MetricScrapeDuration remains the last-value gauge.
+	MetricCollectorDuration = tsemconv.IoM7kniExporterCollectorDurationName
 	// MetricCheckpointPersistErrors is a monotonic counter incremented when a
 	// window collector's high-water mark fails to persist to the checkpoint
 	// store (e.g. a disk error). The window itself succeeded, and both store
@@ -65,7 +67,7 @@ const (
 	MetricCheckpointPersistAge = "tailscale2otel.checkpoint.persist.age"
 )
 
-// error.type values for MetricScrapeErrors.
+// error.type values for MetricCollectorErrors and MetricCollectorDuration.
 const (
 	scrapeErrorTimeout = "timeout"
 	scrapeErrorPanic   = "panic"
@@ -73,7 +75,7 @@ const (
 )
 
 // scrapeDurationHistogramBoundsSeconds are the explicit bucket boundaries for
-// MetricScrapeDurationHistogram. Bounds bind on first instrument creation, so
+// MetricCollectorDuration. Bounds bind on first instrument creation, so
 // this slice must be passed verbatim on every record (it is — only
 // emitScrapeMetrics records it). Chosen to cover both a normal scrape (well
 // under a second for most collectors) and an overrun one: the largest default
@@ -93,9 +95,11 @@ type scrapeResult struct {
 	duration   time.Duration
 	interval   time.Duration
 	finishedAt time.Time
-	staleness  time.Duration
-	err        error
-	panicked   bool
+	// lastSuccess is the zero time until the collector first succeeds.
+	lastSuccess time.Time
+	staleness   time.Duration
+	err         error
+	panicked    bool
 }
 
 // emitScrapeMetrics records the per-collector scrape metrics for one run using
@@ -110,18 +114,26 @@ func emitScrapeMetrics(ctx context.Context, e telemetry.Emitter, res scrapeResul
 	e.Gauge(docScrapeDuration.Name, docScrapeDuration.Unit, docScrapeDuration.Description,
 		res.duration.Seconds(), attrs)
 
-	// Additional to (never a replacement for) the gauge above: an explicit-bucket
-	// histogram recorded WITH the scrape's span context, so the SDK's
-	// trace-based exemplar filter attaches an exemplar pointing at the scrape
-	// span for a slow/overrun run.
-	e.HistogramCtx(ctx, docScrapeDurationHistogram.Name, docScrapeDurationHistogram.Unit,
-		docScrapeDurationHistogram.Description, res.duration.Seconds(),
-		scrapeDurationHistogramBoundsSeconds, attrs)
-
 	failed := res.err != nil || res.panicked
 	success := 1.0
+	durationAttrs := attrs
 	if failed {
 		success = 0
+		durationAttrs = telemetry.Attrs{
+			semconv.AttrCollector: res.collector,
+			semconv.AttrErrorType: scrapeErrorType(res.err, res.panicked),
+		}
+	}
+
+	// Recorded WITH the scrape's span context, so the SDK's trace-based exemplar
+	// filter attaches an exemplar pointing at the scrape span.
+	e.HistogramCtx(ctx, docCollectorDuration.Name, docCollectorDuration.Unit,
+		docCollectorDuration.Description, res.duration.Seconds(),
+		scrapeDurationHistogramBoundsSeconds, durationAttrs)
+
+	if !res.lastSuccess.IsZero() {
+		e.Gauge(docCollectorLastSuccess.Name, docCollectorLastSuccess.Unit,
+			docCollectorLastSuccess.Description, float64(res.lastSuccess.Unix()), attrs)
 	}
 	e.Gauge(docScrapeSuccess.Name, docScrapeSuccess.Unit, docScrapeSuccess.Description, success, attrs)
 
@@ -137,11 +149,7 @@ func emitScrapeMetrics(ctx context.Context, e telemetry.Emitter, res scrapeResul
 	}
 
 	if failed {
-		errAttrs := telemetry.Attrs{
-			semconv.AttrCollector: res.collector,
-			semconv.AttrErrorType: scrapeErrorType(res.err, res.panicked),
-		}
-		e.Counter(docScrapeErrors.Name, docScrapeErrors.Unit, docScrapeErrors.Description, 1, errAttrs)
+		e.Counter(docCollectorErrors.Name, docCollectorErrors.Unit, docCollectorErrors.Description, 1, durationAttrs)
 	}
 }
 

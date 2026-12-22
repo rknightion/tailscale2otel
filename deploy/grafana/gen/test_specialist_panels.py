@@ -320,14 +320,14 @@ class HealthAndCostPanelContracts(unittest.TestCase):
             self.assertIn(metric, expr)
         capability = panel_spec(self.doc, "Capability availability history")
         expr = capability["data"]["spec"]["queries"][0]["spec"]["query"]["spec"]["expr"]
-        self.assertIn("tailscale_collector", expr)
+        self.assertIn("io_m7kni_exporter_collector_name", expr)
         self.assertIn("tailscale_api_state", expr)
 
     def test_scrape_duration_heatmap_keeps_histogram_buckets(self):
         spec = panel_spec(self.doc, "Scrape duration distribution")
         self.assertEqual(spec["vizConfig"]["group"], "heatmap")
         expr = spec["data"]["spec"]["queries"][0]["spec"]["query"]["spec"]["expr"]
-        self.assertIn("tailscale2otel_scrape_duration_histogram_seconds_bucket", expr)
+        self.assertIn("io_m7kni_exporter_collector_duration_seconds_bucket", expr)
         self.assertIn("sum by (le)", expr)
         self.assertIn("rate(", expr)
 
