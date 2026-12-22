@@ -194,6 +194,10 @@ type legacyACL struct {
 	Src    []string `json:"src"`
 	Proto  string   `json:"proto,omitempty"`
 	Dst    []string `json:"dst"`
+	// Users and Ports are the legacy names of Src and Dst, which Tailscale still
+	// accepts: https://tailscale.com/docs/reference/syntax/policy-file#acls
+	Users []string `json:"users,omitempty"`
+	Ports []string `json:"ports,omitempty"`
 }
 
 // compileCtx carries what selectors need beyond their own text.
@@ -247,6 +251,12 @@ func Compile(doc []byte, dir Directory) (*Policy, error) {
 		// accept rule and must not be treated as one.
 		if a.Action != "accept" {
 			continue
+		}
+		if len(a.Src) == 0 {
+			a.Src, a.Users = a.Users, nil
+		}
+		if len(a.Dst) == 0 {
+			a.Dst, a.Ports = a.Ports, nil
 		}
 		// Legacy destinations carry their ports on the string itself.
 		targets := make([]target, 0, len(a.Dst))
