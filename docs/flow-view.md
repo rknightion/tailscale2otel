@@ -308,8 +308,7 @@ Two things make it worth reading rather than dismissing as an odd protocol numbe
 
 - **The source is the node that did the rejecting.** A `tsmp` flow travels in the opposite direction to
   the traffic it is about, so it names the end that dropped something *and* the end whose traffic was
-  dropped. That is independent corroboration of a **not explained** verdict, arriving from the other
-  side of the connection.
+  dropped. Use it to investigate the failed connection.
 - **It never appears in a packet capture.** tailscaled neither accepts these from the host network
   stack nor sends them to it, so `tcpdump` will not show them on any interface - including the
   Tailscale one. On a live tailnet a 60-second capture of the sending host's LAN interface took in
@@ -335,7 +334,8 @@ protocol number. Both `grants` (the current syntax) and
 the legacy `acls` accept entries.
 
 In `acls`, each destination keeps its own ports, which may be a list such as `80,443`. The rule's
-`proto` limits it to that protocol; without one it covers TCP and UDP.
+`proto` can be a protocol name or number and limits it to that protocol; without one it covers TCP and
+UDP.
 
 An IP set applies its `add` and `remove` entries in order. A set with an entry that cannot be read,
 or that refers to itself, is undecidable as a whole.
@@ -350,6 +350,9 @@ As the [Tailscale packet filter](https://github.com/tailscale/tailscale/tree/mai
 - ICMP and ICMPv6 are allowed between any pair that a grant or `acls` rule opens a port or protocol
   for, whichever protocol the rule names.
 - `tsmp` is always `permitted`, with no rule, so it never counts as use of one.
+
+Verdicts are stored when each connection is processed. With persistent storage, older verdicts remain
+as recorded even if a later version of the evaluator would classify the same traffic differently.
 
 Known limits, which the section reports honestly rather than guessing around:
 
