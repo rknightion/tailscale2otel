@@ -53,6 +53,13 @@ func compileSelector(s string, ctx compileCtx) selector {
 		return unknownSelector{reason: "VIP service " + s + " cannot be resolved to addresses here"}
 	case strings.HasPrefix(s, "autogroup:"):
 		return compileAutogroup(strings.TrimPrefix(s, "autogroup:"), ctx)
+	case strings.HasPrefix(s, "user:"):
+		// The "*" is not a general wildcard: only the whole local part may be one.
+		// https://tailscale.com/docs/reference/syntax/policy-file#domain-based-autogroups
+		if domain, ok := strings.CutPrefix(s, "user:*@"); ok {
+			return memberSelector{domain: "@" + domain, dir: ctx.dir}
+		}
+		return unknownSelector{reason: "selector " + s + " is not a form this evaluator understands"}
 	case strings.Contains(s, "@"):
 		return userSetSelector{users: []string{s}, label: s}
 	}
@@ -80,7 +87,7 @@ func compileAutogroup(name string, ctx compileCtx) selector {
 		// autogroup:admin. This is a modeling choice the docs state, not a fact
 		// the API reports.
 		return roleSelector{roles: []string{"owner", "admin"}, label: "autogroup:admin", dir: ctx.dir}
-	case "member":
+	case "member", "members": // the plural is the legacy spelling
 		return memberSelector{dir: ctx.dir}
 	default:
 		// autogroup:shared, :tagged, :nonroot and anything Tailscale adds later
@@ -174,23 +181,33 @@ func (roleSelector) why() string {
 	return "the tailnet role of an endpoint's owner is not known (is the users collector enabled?)"
 }
 
-// memberSelector matches a device owned by any person, as opposed to a machine
-// that belongs to a tag.
-type memberSelector struct{ dir Directory }
+// memberSelector matches a device owned by a direct member of the tailnet, as
+// opposed to a machine that belongs to a tag or a user a device is shared with.
+type memberSelector struct {
+	domain string // "@" and the login domain, or "" for any member
+	dir    Directory
+}
 
 func (m memberSelector) match(ep, _ Endpoint, _ Conn) tri {
-	if len(ep.Tags) > 0 {
-		return triNo // a tag-owned machine is not a member
-	}
 	if ep.User == "" {
-		if ep.Addr.IsValid() {
+		if len(ep.Tags) > 0 || ep.Addr.IsValid() {
 			return triNo
 		}
 		return triUnknown
 	}
+	if !strings.HasSuffix(ep.User, m.domain) {
+		return triNo
+	}
+	// The directory lists direct members only, so a login missing from it may
+	// belong to a user of a shared device, which these groups leave out.
+	if _, ok := m.dir.Roles[ep.User]; !ok {
+		return triUnknown
+	}
 	return triYes
 }
-func (memberSelector) why() string { return "" }
+func (memberSelector) why() string {
+	return "it is not known whether an endpoint's owner is a member of the tailnet (is the users collector enabled?)"
+}
 
 // selfSelector matches the devices of the SAME person as the other endpoint. It
 // is the one selector whose meaning depends on both sides of the connection.
