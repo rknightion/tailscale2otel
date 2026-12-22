@@ -100,7 +100,7 @@ const (
 	//
 	// The KEY is shared; the value set is PER-SURFACE and deliberately not
 	// unified, because the two surfaces classify unrelated failures:
-	//   - collector scrapes (the scheduler's span + tailscale2otel.scrape.errors):
+	//   - collector scrapes (the scheduler's span + io.m7kni.exporter.collector.errors):
 	//     "panic" | "timeout" | "error"   (internal/collector.scrapeErrorType)
 	//   - OTLP export (tailscale2otel.export.failures):
 	//     "export" | "timeout"            (internal/telemetry.errorType)
@@ -140,7 +140,7 @@ const (
 	AttrTags      = "tailscale.tags"
 	AttrTailnet   = "tailscale.tailnet"
 	AttrProvider  = "tailscale2otel.provider"
-	AttrCollector = "tailscale.collector"
+	AttrCollector = "io.m7kni.exporter.collector.name"
 	AttrFeature   = "tailscale.feature"
 	AttrACLETag   = "tailscale.acl.etag"
 

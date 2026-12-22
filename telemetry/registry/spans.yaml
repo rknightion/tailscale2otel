@@ -5,7 +5,7 @@ groups:
     stability: development
     brief: "One scheduled collector scrape execution; runtime span names append the collector name (`scrape <collector>`)."
     attributes:
-      - ref: tailscale.collector
+      - ref: io.m7kni.exporter.collector.name
         requirement_level: required
       - ref: tailscale2otel.span.class
         requirement_level: required

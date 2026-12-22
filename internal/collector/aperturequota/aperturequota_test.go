@@ -90,7 +90,7 @@ func TestQuotaSnapshot(t *testing.T) {
 
 		var active []string
 		for _, point := range rec.MetricPoints("tailscale2otel.api.availability") {
-			if point.Attrs["tailscale.collector"] == "aperturequota" &&
+			if point.Attrs["io.m7kni.exporter.collector.name"] == "aperturequota" &&
 				point.Attrs["tailscale.api.operation"] == "aperture_quotas" && point.Value == 1 {
 				active = append(active, point.Attrs["tailscale.api.state"])
 			}

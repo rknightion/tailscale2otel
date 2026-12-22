@@ -28,7 +28,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "max by (tailscale_tailnet, tailscale2otel_provider) (tailscale_webhook_endpoints_desired_unrecognized_ratio) and on (tailscale_tailnet, tailscale2otel_provider) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"webhooks\"} == 1)",
+          "expr": "max by (tailscale_tailnet, tailscale2otel_provider) (tailscale_webhook_endpoints_desired_unrecognized_ratio) and on (tailscale_tailnet, tailscale2otel_provider) (tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name=\"webhooks\"} == 1)",
           "instant": true,
           "intervalMs": 1000,
           "maxDataPoints": 43200,

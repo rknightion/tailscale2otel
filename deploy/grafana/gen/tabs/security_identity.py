@@ -90,7 +90,7 @@ _LIFECYCLE_EVENTS = (
 
 def _federated_inventory():
     """Match every stream label except the dimensions specific to each signal."""
-    operation = 'tailscale_collector="keys", tailscale_api_operation="listTailnetKeys"'
+    operation = 'io_m7kni_exporter_collector_name="keys", tailscale_api_operation="listTailnetKeys"'
     supported = sel(
         "tailscale2otel_api_availability_ratio", operation + ', tailscale_api_state="supported"'
     )
@@ -101,8 +101,8 @@ def _federated_inventory():
     # Keep zeroes only from an available list. The exporter can keep reporting
     # its previous snapshot when a poll fails or scheduling stops.
     current = (
-        f"{observed} and ignoring (tailscale_collector, tailscale_api_operation, tailscale_api_state) "
-        f"({supported} == 1) and ignoring (tailscale_collector, tailscale_api_operation) "
+        f"{observed} and ignoring (io_m7kni_exporter_collector_name, tailscale_api_operation, tailscale_api_state) "
+        f"({supported} == 1) and ignoring (io_m7kni_exporter_collector_name, tailscale_api_operation) "
         f"((time() - {probe} >= 0) < 900)"
     )
     legend = "{{tailscale_tailnet}} / {{instance}} {{service_instance_id}}"

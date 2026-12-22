@@ -217,7 +217,7 @@ suggests it. Keys under a dynamic map (`otlp.headers.*`, a node-metrics target's
 catch-up starts at the newer of its cursor/initial lookback and `now - log_max_record_age`.
 The scheduler applies this before `max_window` chunking and after replay overlap.
 Each intentionally skipped span is consumed in the checkpoint, counted in
-`tailscale2otel.log.catchup.skipped` (seconds, with `tailscale.collector`), and reported
+`tailscale2otel.log.catchup.skipped` (seconds, with `io.m7kni.exporter.collector.name`), and reported
 with one WARN. This is deliberate loss of backend-rejected history, not a record-count estimate.
 Old source-timestamped logs inside a returned window or object are also suppressed; metrics
 retain their existing processing. Key lifecycle events use the same horizon and baseline older
@@ -2359,7 +2359,7 @@ When `tracing.enabled` is true the following spans are emitted:
 
 | Span name | Emitted by | Key attributes |
 |---|---|---|
-| `scrape <collector>` | Scheduler (one per scrape cycle) | `tailscale.collector` (collector name); span status `Error` on failure |
+| `scrape <collector>` | Scheduler (one per scrape cycle) | `io.m7kni.exporter.collector.name` (collector name); span status `Error` on failure |
 | `tailscale.api <endpoint>` | Tailscale API transport (one per logical request) | `url.full` (full path incl. tailnet/device ID - useful for "which device's request was slow/failed"), `http.request.method`, `http.response.status_code`, `http.request.resend_count`, `server.address`; retry events carry `attempt`/`status`/`sleep_ms` |
 | `stream.receive` | HEC stream receiver (one per HTTP request) | `tailscale.stream.flows`, `tailscale.stream.audits`, `tailscale.stream.skipped`, `http.request.body.size`; span status `Error` on auth/parse failure |
 | `webhook.receive` | Webhook receiver (one per HTTP request) | `tailscale.webhook.events`, `http.request.body.size`; span status `Error` on auth/parse failure |

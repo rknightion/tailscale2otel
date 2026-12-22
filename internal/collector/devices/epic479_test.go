@@ -357,7 +357,7 @@ func TestCollect_SubrequestCoverage(t *testing.T) {
 	attempts := rec.MetricPoints("tailscale2otel.subrequest.attempts")
 	for _, sub := range []string{"device_invites", "posture_attributes"} {
 		p, ok := pointByAttr(attempts, map[string]string{
-			"tailscale.collector": "devices", "tailscale.subrequest": sub,
+			"io.m7kni.exporter.collector.name": "devices", "tailscale.subrequest": sub,
 		})
 		if !ok || p.Value != 3 {
 			t.Errorf("subrequest.attempts{%s} = %+v ok=%v, want 3", sub, p, ok)

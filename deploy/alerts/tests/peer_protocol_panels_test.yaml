@@ -9,21 +9,21 @@
         {"series": "tailscale_peer_last_protocol_count_ratio{job=\"fixture\",instance=\"observer-a\",tailscale_peer_protocol_class=\"hybrid\"}", "values": "2 _ 0"},
         {"series": "tailscale_peer_last_protocol_count_ratio{job=\"fixture\",instance=\"observer-a\",tailscale_peer_protocol_class=\"wireguard_v1\"}", "values": "2 _ 2"},
         {"series": "tailscale_peer_last_protocol_count_ratio{job=\"fixture\",instance=\"observer-a\",tailscale_peer_protocol_class=\"unknown\"}", "values": "4 _ 2"},
-        {"series": "tailscale2otel_scrape_success_ratio{job=\"fixture\",instance=\"observer-a\",tailscale_collector=\"peerstatus\"}", "values": "1 0 1"},
-        {"series": "tailscale2otel_scrape_last_timestamp_seconds{job=\"fixture\",instance=\"observer-a\",tailscale_collector=\"peerstatus\"}", "values": "0 60 120"},
+        {"series": "tailscale2otel_scrape_success_ratio{job=\"fixture\",instance=\"observer-a\",io_m7kni_exporter_collector_name=\"peerstatus\"}", "values": "1 0 1"},
+        {"series": "tailscale2otel_scrape_last_timestamp_seconds{job=\"fixture\",instance=\"observer-a\",io_m7kni_exporter_collector_name=\"peerstatus\"}", "values": "0 60 120"},
         {"series": "tailscale_peer_last_protocol_count_ratio{job=\"fixture\",instance=\"observer-b\",tailscale_peer_protocol_class=\"hybrid\"}", "values": "3 0 0 1 1"},
         {"series": "tailscale_peer_last_protocol_count_ratio{job=\"fixture\",instance=\"observer-b\",tailscale_peer_protocol_class=\"wireguard_v1\"}", "values": "1 0 0 3 3"},
         {"series": "tailscale_peer_last_protocol_count_ratio{job=\"fixture\",instance=\"observer-b\",tailscale_peer_protocol_class=\"unknown\"}", "values": "0 4 0 4 4"},
-        {"series": "tailscale2otel_scrape_success_ratio{job=\"fixture\",instance=\"observer-b\",tailscale_collector=\"peerstatus\"}", "values": "1+0x4"},
-        {"series": "tailscale2otel_scrape_last_timestamp_seconds{job=\"fixture\",instance=\"observer-b\",tailscale_collector=\"peerstatus\"}", "values": "0+60x4"},
-        {"series": "tailscale2otel_scrape_success_ratio{job=\"other-fixture\",instance=\"observer-a\",tailscale_collector=\"peerstatus\"}", "values": "1+0x4"},
-        {"series": "tailscale2otel_scrape_success_ratio{job=\"fixture\",instance=\"observer-a\",tailscale_collector=\"devices\"}", "values": "1+0x4"},
-        {"series": "tailscale2otel_scrape_last_timestamp_seconds{job=\"other-fixture\",instance=\"observer-a\",tailscale_collector=\"peerstatus\"}", "values": "0+60x4"},
-        {"series": "tailscale2otel_scrape_last_timestamp_seconds{job=\"fixture\",instance=\"observer-a\",tailscale_collector=\"devices\"}", "values": "0+60x4"}
+        {"series": "tailscale2otel_scrape_success_ratio{job=\"fixture\",instance=\"observer-b\",io_m7kni_exporter_collector_name=\"peerstatus\"}", "values": "1+0x4"},
+        {"series": "tailscale2otel_scrape_last_timestamp_seconds{job=\"fixture\",instance=\"observer-b\",io_m7kni_exporter_collector_name=\"peerstatus\"}", "values": "0+60x4"},
+        {"series": "tailscale2otel_scrape_success_ratio{job=\"other-fixture\",instance=\"observer-a\",io_m7kni_exporter_collector_name=\"peerstatus\"}", "values": "1+0x4"},
+        {"series": "tailscale2otel_scrape_success_ratio{job=\"fixture\",instance=\"observer-a\",io_m7kni_exporter_collector_name=\"devices\"}", "values": "1+0x4"},
+        {"series": "tailscale2otel_scrape_last_timestamp_seconds{job=\"other-fixture\",instance=\"observer-a\",io_m7kni_exporter_collector_name=\"peerstatus\"}", "values": "0+60x4"},
+        {"series": "tailscale2otel_scrape_last_timestamp_seconds{job=\"fixture\",instance=\"observer-a\",io_m7kni_exporter_collector_name=\"devices\"}", "values": "0+60x4"}
       ],
       "promql_expr_test": [
         {
-          "expr": "tailscale_peer_last_protocol_count_ratio and on (job, instance) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"peerstatus\", tailscale_collector=~\"peerstatus\"} == 1) and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_collector=\"peerstatus\", tailscale_collector=~\"peerstatus\"} < 120)",
+          "expr": "tailscale_peer_last_protocol_count_ratio and on (job, instance) (tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name=\"peerstatus\", io_m7kni_exporter_collector_name=~\"peerstatus\"} == 1) and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{io_m7kni_exporter_collector_name=\"peerstatus\", io_m7kni_exporter_collector_name=~\"peerstatus\"} < 120)",
           "eval_time": "0m",
           "exp_samples": [
             {"labels": "tailscale_peer_last_protocol_count_ratio{job=\"fixture\",instance=\"observer-a\",tailscale_peer_protocol_class=\"hybrid\"}", "value": 2},
@@ -35,7 +35,7 @@
           ]
         },
         {
-          "expr": "tailscale_peer_last_protocol_count_ratio and on (job, instance) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"peerstatus\", tailscale_collector=~\"peerstatus\"} == 1) and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_collector=\"peerstatus\", tailscale_collector=~\"peerstatus\"} < 120)",
+          "expr": "tailscale_peer_last_protocol_count_ratio and on (job, instance) (tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name=\"peerstatus\", io_m7kni_exporter_collector_name=~\"peerstatus\"} == 1) and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{io_m7kni_exporter_collector_name=\"peerstatus\", io_m7kni_exporter_collector_name=~\"peerstatus\"} < 120)",
           "eval_time": "1m",
           "exp_samples": [
             {"labels": "tailscale_peer_last_protocol_count_ratio{job=\"fixture\",instance=\"observer-b\",tailscale_peer_protocol_class=\"hybrid\"}", "value": 0},
@@ -44,7 +44,7 @@
           ]
         },
         {
-          "expr": "tailscale_peer_last_protocol_count_ratio and on (job, instance) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"peerstatus\", tailscale_collector=~\"peerstatus\"} == 1) and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_collector=\"peerstatus\", tailscale_collector=~\"peerstatus\"} < 120)",
+          "expr": "tailscale_peer_last_protocol_count_ratio and on (job, instance) (tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name=\"peerstatus\", io_m7kni_exporter_collector_name=~\"peerstatus\"} == 1) and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{io_m7kni_exporter_collector_name=\"peerstatus\", io_m7kni_exporter_collector_name=~\"peerstatus\"} < 120)",
           "eval_time": "2m",
           "exp_samples": [
             {"labels": "tailscale_peer_last_protocol_count_ratio{job=\"fixture\",instance=\"observer-a\",tailscale_peer_protocol_class=\"hybrid\"}", "value": 0},
@@ -56,7 +56,7 @@
           ]
         },
         {
-          "expr": "tailscale_peer_last_protocol_count_ratio and on (job, instance) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"peerstatus\", tailscale_collector=~\"peerstatus\"} == 1) and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_collector=\"peerstatus\", tailscale_collector=~\"peerstatus\"} < 120)",
+          "expr": "tailscale_peer_last_protocol_count_ratio and on (job, instance) (tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name=\"peerstatus\", io_m7kni_exporter_collector_name=~\"peerstatus\"} == 1) and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{io_m7kni_exporter_collector_name=\"peerstatus\", io_m7kni_exporter_collector_name=~\"peerstatus\"} < 120)",
           "eval_time": "4m",
           "exp_samples": [
             {"labels": "tailscale_peer_last_protocol_count_ratio{job=\"fixture\",instance=\"observer-b\",tailscale_peer_protocol_class=\"hybrid\"}", "value": 1},
@@ -65,7 +65,7 @@
           ]
         },
         {
-          "expr": "sum by (job, instance) (tailscale_peer_last_protocol_count_ratio{tailscale_peer_protocol_class=\"hybrid\"}) / (sum by (job, instance) (tailscale_peer_last_protocol_count_ratio{tailscale_peer_protocol_class=~\"hybrid|wireguard_v1\"}) > 0) and on (job, instance) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"peerstatus\", tailscale_collector=~\"peerstatus\"} == 1) and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_collector=\"peerstatus\", tailscale_collector=~\"peerstatus\"} < 120)",
+          "expr": "sum by (job, instance) (tailscale_peer_last_protocol_count_ratio{tailscale_peer_protocol_class=\"hybrid\"}) / (sum by (job, instance) (tailscale_peer_last_protocol_count_ratio{tailscale_peer_protocol_class=~\"hybrid|wireguard_v1\"}) > 0) and on (job, instance) (tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name=\"peerstatus\", io_m7kni_exporter_collector_name=~\"peerstatus\"} == 1) and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{io_m7kni_exporter_collector_name=\"peerstatus\", io_m7kni_exporter_collector_name=~\"peerstatus\"} < 120)",
           "eval_time": "0m",
           "exp_samples": [
             {"labels": "{job=\"fixture\",instance=\"observer-a\"}", "value": 0.5},
@@ -73,26 +73,26 @@
           ]
         },
         {
-          "expr": "sum by (job, instance) (tailscale_peer_last_protocol_count_ratio{tailscale_peer_protocol_class=\"hybrid\"}) / (sum by (job, instance) (tailscale_peer_last_protocol_count_ratio{tailscale_peer_protocol_class=~\"hybrid|wireguard_v1\"}) > 0) and on (job, instance) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"peerstatus\", tailscale_collector=~\"peerstatus\"} == 1) and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_collector=\"peerstatus\", tailscale_collector=~\"peerstatus\"} < 120)",
+          "expr": "sum by (job, instance) (tailscale_peer_last_protocol_count_ratio{tailscale_peer_protocol_class=\"hybrid\"}) / (sum by (job, instance) (tailscale_peer_last_protocol_count_ratio{tailscale_peer_protocol_class=~\"hybrid|wireguard_v1\"}) > 0) and on (job, instance) (tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name=\"peerstatus\", io_m7kni_exporter_collector_name=~\"peerstatus\"} == 1) and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{io_m7kni_exporter_collector_name=\"peerstatus\", io_m7kni_exporter_collector_name=~\"peerstatus\"} < 120)",
           "eval_time": "1m",
           "exp_samples": []
         },
         {
-          "expr": "sum by (job, instance) (tailscale_peer_last_protocol_count_ratio{tailscale_peer_protocol_class=\"hybrid\"}) / (sum by (job, instance) (tailscale_peer_last_protocol_count_ratio{tailscale_peer_protocol_class=~\"hybrid|wireguard_v1\"}) > 0) and on (job, instance) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"peerstatus\", tailscale_collector=~\"peerstatus\"} == 1) and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_collector=\"peerstatus\", tailscale_collector=~\"peerstatus\"} < 120)",
+          "expr": "sum by (job, instance) (tailscale_peer_last_protocol_count_ratio{tailscale_peer_protocol_class=\"hybrid\"}) / (sum by (job, instance) (tailscale_peer_last_protocol_count_ratio{tailscale_peer_protocol_class=~\"hybrid|wireguard_v1\"}) > 0) and on (job, instance) (tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name=\"peerstatus\", io_m7kni_exporter_collector_name=~\"peerstatus\"} == 1) and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{io_m7kni_exporter_collector_name=\"peerstatus\", io_m7kni_exporter_collector_name=~\"peerstatus\"} < 120)",
           "eval_time": "2m",
           "exp_samples": [
             {"labels": "{job=\"fixture\",instance=\"observer-a\"}", "value": 0}
           ]
         },
         {
-          "expr": "sum by (job, instance) (tailscale_peer_last_protocol_count_ratio{tailscale_peer_protocol_class=\"hybrid\"}) / (sum by (job, instance) (tailscale_peer_last_protocol_count_ratio{tailscale_peer_protocol_class=~\"hybrid|wireguard_v1\"}) > 0) and on (job, instance) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"peerstatus\", tailscale_collector=~\"peerstatus\"} == 1) and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_collector=\"peerstatus\", tailscale_collector=~\"peerstatus\"} < 120)",
+          "expr": "sum by (job, instance) (tailscale_peer_last_protocol_count_ratio{tailscale_peer_protocol_class=\"hybrid\"}) / (sum by (job, instance) (tailscale_peer_last_protocol_count_ratio{tailscale_peer_protocol_class=~\"hybrid|wireguard_v1\"}) > 0) and on (job, instance) (tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name=\"peerstatus\", io_m7kni_exporter_collector_name=~\"peerstatus\"} == 1) and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{io_m7kni_exporter_collector_name=\"peerstatus\", io_m7kni_exporter_collector_name=~\"peerstatus\"} < 120)",
           "eval_time": "4m",
           "exp_samples": [
             {"labels": "{job=\"fixture\",instance=\"observer-b\"}", "value": 0.25}
           ]
         },
         {
-          "expr": "sum by (job, instance) (tailscale_peer_last_protocol_count_ratio{tailscale_peer_protocol_class=~\"hybrid|wireguard_v1\"}) / (sum by (job, instance) (tailscale_peer_last_protocol_count_ratio) > 0) and on (job, instance) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"peerstatus\", tailscale_collector=~\"peerstatus\"} == 1) and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_collector=\"peerstatus\", tailscale_collector=~\"peerstatus\"} < 120)",
+          "expr": "sum by (job, instance) (tailscale_peer_last_protocol_count_ratio{tailscale_peer_protocol_class=~\"hybrid|wireguard_v1\"}) / (sum by (job, instance) (tailscale_peer_last_protocol_count_ratio) > 0) and on (job, instance) (tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name=\"peerstatus\", io_m7kni_exporter_collector_name=~\"peerstatus\"} == 1) and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{io_m7kni_exporter_collector_name=\"peerstatus\", io_m7kni_exporter_collector_name=~\"peerstatus\"} < 120)",
           "eval_time": "0m",
           "exp_samples": [
             {"labels": "{job=\"fixture\",instance=\"observer-a\"}", "value": 0.5},
@@ -100,21 +100,21 @@
           ]
         },
         {
-          "expr": "sum by (job, instance) (tailscale_peer_last_protocol_count_ratio{tailscale_peer_protocol_class=~\"hybrid|wireguard_v1\"}) / (sum by (job, instance) (tailscale_peer_last_protocol_count_ratio) > 0) and on (job, instance) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"peerstatus\", tailscale_collector=~\"peerstatus\"} == 1) and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_collector=\"peerstatus\", tailscale_collector=~\"peerstatus\"} < 120)",
+          "expr": "sum by (job, instance) (tailscale_peer_last_protocol_count_ratio{tailscale_peer_protocol_class=~\"hybrid|wireguard_v1\"}) / (sum by (job, instance) (tailscale_peer_last_protocol_count_ratio) > 0) and on (job, instance) (tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name=\"peerstatus\", io_m7kni_exporter_collector_name=~\"peerstatus\"} == 1) and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{io_m7kni_exporter_collector_name=\"peerstatus\", io_m7kni_exporter_collector_name=~\"peerstatus\"} < 120)",
           "eval_time": "1m",
           "exp_samples": [
             {"labels": "{job=\"fixture\",instance=\"observer-b\"}", "value": 0}
           ]
         },
         {
-          "expr": "sum by (job, instance) (tailscale_peer_last_protocol_count_ratio{tailscale_peer_protocol_class=~\"hybrid|wireguard_v1\"}) / (sum by (job, instance) (tailscale_peer_last_protocol_count_ratio) > 0) and on (job, instance) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"peerstatus\", tailscale_collector=~\"peerstatus\"} == 1) and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_collector=\"peerstatus\", tailscale_collector=~\"peerstatus\"} < 120)",
+          "expr": "sum by (job, instance) (tailscale_peer_last_protocol_count_ratio{tailscale_peer_protocol_class=~\"hybrid|wireguard_v1\"}) / (sum by (job, instance) (tailscale_peer_last_protocol_count_ratio) > 0) and on (job, instance) (tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name=\"peerstatus\", io_m7kni_exporter_collector_name=~\"peerstatus\"} == 1) and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{io_m7kni_exporter_collector_name=\"peerstatus\", io_m7kni_exporter_collector_name=~\"peerstatus\"} < 120)",
           "eval_time": "2m",
           "exp_samples": [
             {"labels": "{job=\"fixture\",instance=\"observer-a\"}", "value": 0.5}
           ]
         },
         {
-          "expr": "sum by (job, instance) (tailscale_peer_last_protocol_count_ratio{tailscale_peer_protocol_class=~\"hybrid|wireguard_v1\"}) / (sum by (job, instance) (tailscale_peer_last_protocol_count_ratio) > 0) and on (job, instance) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"peerstatus\", tailscale_collector=~\"peerstatus\"} == 1) and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{tailscale_collector=\"peerstatus\", tailscale_collector=~\"peerstatus\"} < 120)",
+          "expr": "sum by (job, instance) (tailscale_peer_last_protocol_count_ratio{tailscale_peer_protocol_class=~\"hybrid|wireguard_v1\"}) / (sum by (job, instance) (tailscale_peer_last_protocol_count_ratio) > 0) and on (job, instance) (tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name=\"peerstatus\", io_m7kni_exporter_collector_name=~\"peerstatus\"} == 1) and on (job, instance) (time() - tailscale2otel_scrape_last_timestamp_seconds{io_m7kni_exporter_collector_name=\"peerstatus\", io_m7kni_exporter_collector_name=~\"peerstatus\"} < 120)",
           "eval_time": "4m",
           "exp_samples": [
             {"labels": "{job=\"fixture\",instance=\"observer-b\"}", "value": 0.5}

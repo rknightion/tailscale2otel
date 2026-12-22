@@ -21,7 +21,7 @@ import (
 // a recovered panic value), so internal/telemetry's PII span exporter replaces it
 // wholesale once free_text_details is disabled. A bounded, code-defined failure
 // class must therefore live on the span as an ATTRIBUTE, so a redacted span is
-// still diagnosable — the same three-value error.type enum the scrape.errors
+// still diagnosable — the same three-value error.type enum the collector errors
 // counter already carries.
 
 func spanAttr(s sdktrace.ReadOnlySpan, key string) (attribute.Value, bool) {

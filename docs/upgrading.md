@@ -199,6 +199,30 @@ to the pre-v4 artifact requires stopping the target and restoring the untouched 
 including its legacy filename, before starting the old artifact; that is a deliberate state restore,
 not a rollback of the migrated file in place.
 
+## Shared exporter names {#shared-exporter-names}
+
+The metrics this exporter reports about its own collectors now use the names every exporter shares.
+This is a breaking change with no period in which both names are sent.
+
+| Old OTLP name | New OTLP name | Old Prometheus name | New Prometheus name |
+| --- | --- | --- | --- |
+| `tailscale2otel.scrape.duration.histogram` | `io.m7kni.exporter.collector.duration` | `tailscale2otel_scrape_duration_histogram_seconds` | `io_m7kni_exporter_collector_duration_seconds` |
+| `tailscale2otel.scrape.errors` | `io.m7kni.exporter.collector.errors` | `tailscale2otel_scrape_errors_total` | `io_m7kni_exporter_collector_errors_total` |
+| attribute `tailscale.collector` | attribute `io.m7kni.exporter.collector.name` | label `tailscale_collector` | label `io_m7kni_exporter_collector_name` |
+| none | `io.m7kni.exporter.collector.last_success.timestamp` | none | `io_m7kni_exporter_collector_last_success_timestamp_seconds` |
+
+- The attribute is renamed on every metric, log and span that carried it.
+- The duration histogram carries `error.type` on failed runs. The errors unit is now `{error}`.
+- A collector has no last success series until it first succeeds. It restarts from nothing when the
+  exporter restarts.
+- The other `tailscale2otel.scrape.*` metrics keep their names, including the
+  `tailscale2otel.scrape.duration` last-value gauge.
+- Every exporter sends the shared names, so add `tailscale2otel_provider!=""` to your own queries
+  to read only this one.
+- Update your own dashboards, alert rules, recording rules, silences and any
+  `otlp` allow or deny lists that name the old metrics or attribute.
+- Checkpoints and other persisted state are unchanged.
+
 ## Upgrading the Helm chart to 0.36.0
 
 Chart `0.36.0` changes the `checkpoints` volume claim template. **If you deploy on Kubernetes with

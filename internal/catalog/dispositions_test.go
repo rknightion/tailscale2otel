@@ -383,10 +383,11 @@ func TestSignalSurfaceIsDerived(t *testing.T) {
 		case catalog.SurfaceSelfObs:
 			selfObs++
 			// Everything on this surface is about the exporter process: its own
-			// tailscale2otel.* signals plus the standard OTEL process.* runtime
-			// metrics. A tailscale.* signal landing here means a descriptor was
+			// tailscale2otel.* signals, the shared io.m7kni.exporter.* names and
+			// the standard OTEL process.* runtime metrics. A tailscale.* signal landing here means a descriptor was
 			// filed under the wrong docs group.
-			if !strings.HasPrefix(s.Name, "tailscale2otel.") && !strings.HasPrefix(s.Name, "process.") {
+			if !strings.HasPrefix(s.Name, "tailscale2otel.") && !strings.HasPrefix(s.Name, "process.") &&
+				!strings.HasPrefix(s.Name, "io.m7kni.exporter.") {
 				t.Errorf("%s %s is on the self_obs surface but is neither a tailscale2otel.* nor a "+
 					"process.* signal", s.Kind, s.Name)
 			}

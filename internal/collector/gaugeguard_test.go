@@ -18,6 +18,7 @@ var synchronousGaugeAllowlist = map[string]string{
 	"collector/selfobs.go#docScrapeLastTimestamp.Name":           "registered collector names are fixed for the process",
 	"collector/selfobs.go#docScrapeStaleness.Name":               "registered collector names are fixed for the process",
 	"collector/selfobs.go#docScrapeBudget.Name":                  "registered collector names are fixed for the process",
+	"collector/selfobs.go#docCollectorLastSuccess.Name":          "registered collector names are fixed for the process",
 	"collector/contacts/contacts.go#docNeedsVerification.Name":   "three fixed contact types",
 	"collector/flowlogs/flowlogs.go#docFeatureEnabled.Name":      "one fixed feature name",
 	"collector/flowlogs/feature_probe.go#docFeatureEnabled.Name": "one fixed feature name",

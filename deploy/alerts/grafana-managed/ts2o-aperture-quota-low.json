@@ -28,7 +28,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "sum(tailscale_aperture_quota_buckets_ratio{balance_band=~\"low|depleted\"} and on (job, instance) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"aperturequota\"} == 1))",
+          "expr": "sum(tailscale_aperture_quota_buckets_ratio{balance_band=~\"low|depleted\"} and on (job, instance) (tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name=\"aperturequota\"} == 1))",
           "instant": true,
           "intervalMs": 1000,
           "maxDataPoints": 43200,

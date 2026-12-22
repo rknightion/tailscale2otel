@@ -188,7 +188,7 @@ var nonIdentifier = map[string]bool{
 	"network.io.direction": true, "network.transport": true, "network.type": true,
 	"network.protocol.name": true, "source.port": true, "destination.port": true,
 	"os.type": true, "os.version": true, "tailscale.traffic_type": true,
-	"tailscale.dst.service": true, "tailscale.tags": true, "tailscale.collector": true,
+	"tailscale.dst.service": true, "tailscale.tags": true, "io.m7kni.exporter.collector.name": true,
 	"tailscale.feature": true, "metric.name": true, "component": true, "dedup.set": true, "config.key": true,
 	"source": true, "signal": true, "outcome": true, "operation": true, "receiver": true,
 	"metric.group": true, "cpu.mode": true,

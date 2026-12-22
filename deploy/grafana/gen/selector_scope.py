@@ -68,7 +68,7 @@ UNSUFFIXED = {
 # strings and label values are never rewritten. A selector consumes its entire
 # label block, keeping grouping labels and matcher keys out of the scan.
 TOKENS = re.compile(
-    r'"(?:\\.|[^"\\])*"|`[^`]*`|\b(?P<metric>peerrelay_expected_replica\b|(?:tailscale2otel_|tailscale_|tailscaled_|process_)[a-zA-Z0-9_]+)(?P<labels>\{(?:"(?:\\.|[^"\\])*"|[^}"])*\})?'
+    r'"(?:\\.|[^"\\])*"|`[^`]*`|\b(?P<metric>peerrelay_expected_replica\b|(?:tailscale2otel_|tailscale_|tailscaled_|process_|io_m7kni_exporter_)[a-zA-Z0-9_]+)(?P<labels>\{(?:"(?:\\.|[^"\\])*"|[^}"])*\})?'
 )
 
 
@@ -102,7 +102,13 @@ def metric_controls(metric, variables):
     if "provider" in variables:
         out["tailscale2otel_provider"] = "provider"
     if (
-        metric.startswith(("tailscale2otel_scrape_", "tailscale2otel_subrequest_"))
+        metric.startswith(
+            (
+                "io_m7kni_exporter_collector_",
+                "tailscale2otel_scrape_",
+                "tailscale2otel_subrequest_",
+            )
+        )
         or metric
         in {
             "tailscale2otel_api_availability_ratio",
@@ -112,7 +118,7 @@ def metric_controls(metric, variables):
             "tailscale2otel_log_catchup_skipped_seconds_total",
         }
     ) and "collector" in variables:
-        out["tailscale_collector"] = "collector"
+        out["io_m7kni_exporter_collector_name"] = "collector"
     if (
         metric.startswith("tailscale_device_")
         and not metric.startswith(
@@ -166,10 +172,16 @@ def scope_promql(expr, variables):
         ):
             continue
         additions = []
+        # Every exporter reports the shared names. Only this one stamps
+        # tailscale2otel_provider, and "All" (.*) would also match its absence.
+        if (match.group("metric") or "").startswith(
+            "io_m7kni_exporter_"
+        ) and 'tailscale2otel_provider!=""' not in labels:
+            additions.append('tailscale2otel_provider!=""')
         for label, variable in metric_controls(match.group("metric"), variables).items():
             # Process collectors share scrape metrics with per-tailnet collectors.
             if label == "tailscale_tailnet" and any(
-                f'tailscale_collector="{collector}"' in labels
+                f'io_m7kni_exporter_collector_name="{collector}"' in labels
                 for collector in ("peerstatus", "aperturequota", "aperturemetrics")
             ):
                 continue
@@ -237,11 +249,11 @@ def scope_loki(expr, variables, raw_stream=False):
 def scope_tempo(expr):
     # Tailnet ownership is already scoped by tempo_t. Only scheduler
     # `scrape <collector>` spans
-    # declare tailscale.collector. Keep the original name predicate, and exempt
+    # declare io.m7kni.exporter.collector.name. Keep the original name predicate, and exempt
     # non-scheduler names from the collector condition (including mixed regexes).
     # A broad scrape-name scan also covers `scrape .+` and nodemetrics.scrape;
     # the negative-name branch makes unrelated classes behavior-preserving.
-    if 'span.tailscale.collector =~ "${collector:regex}"' in expr:
+    if 'span.io.m7kni.exporter.collector.name =~ "${collector:regex}"' in expr:
         return expr
 
     def scoped_name(match):
@@ -249,7 +261,7 @@ def scope_tempo(expr):
             return match.group()
         return (
             "(" + match.group() + ' && (name !~ "scrape .+" || '
-            'span.tailscale.collector =~ "${collector:regex}"))'
+            'span.io.m7kni.exporter.collector.name =~ "${collector:regex}"))'
         )
 
     return re.sub(r'\bname\s*=~\s*"(?:\\.|[^"\\])*"', scoped_name, expr)

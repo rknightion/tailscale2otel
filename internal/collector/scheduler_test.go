@@ -363,7 +363,7 @@ func TestRunTick_EmitsScrapeSpan(t *testing.T) {
 var allScrapeMetricNames = []string{
 	collector.MetricScrapeDuration,
 	collector.MetricScrapeSuccess,
-	collector.MetricScrapeErrors,
+	collector.MetricCollectorErrors,
 	collector.MetricScrapeLastTimestamp,
 	collector.MetricScrapeStaleness,
 	collector.MetricScrapeBudget,
@@ -499,9 +499,9 @@ func TestRunTick_NonShutdownCancellationStillCountsAsFailure(t *testing.T) {
 	if !ok || success.Value != 0 {
 		t.Fatalf("success = %+v (ok=%v), want gauge value 0 for a genuine (non-shutdown) failure", success, ok)
 	}
-	errPt, ok := findPoint(rec, collector.MetricScrapeErrors, "notshutdown")
+	errPt, ok := findPoint(rec, collector.MetricCollectorErrors, "notshutdown")
 	if !ok {
-		t.Fatalf("%s not emitted for a genuine (non-shutdown) failure", collector.MetricScrapeErrors)
+		t.Fatalf("%s not emitted for a genuine (non-shutdown) failure", collector.MetricCollectorErrors)
 	}
 	if errPt.Attrs["error.type"] != "timeout" {
 		t.Fatalf("error.type = %q, want \"timeout\"", errPt.Attrs["error.type"])
@@ -742,7 +742,7 @@ func TestScheduler_StaleCheckpointLogHorizon(t *testing.T) {
 	var success time.Time
 	s.RunTick(context.Background(), entry, &success)
 	points := rec.MetricPoints(collector.MetricLogHorizonSkipped)
-	if len(points) != 1 || points[0].Value != 4*24*60*60 || points[0].Attrs["tailscale.collector"] != "auditlogs" {
+	if len(points) != 1 || points[0].Value != 4*24*60*60 || points[0].Attrs["io.m7kni.exporter.collector.name"] != "auditlogs" {
 		t.Errorf("skipped span=%+v", points)
 	}
 	telemetrytest.AssertCatalogAttrs(t, rec, collector.Catalog(), nil)

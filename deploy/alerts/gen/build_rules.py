@@ -953,13 +953,13 @@ def groups():
         alert(
             "ts2o-collector-scrape-failing",
             "Collector scrape failing",
-            "min by (tailscale_collector) (tailscale2otel_scrape_success_ratio)",
+            "min by (io_m7kni_exporter_collector_name) (tailscale2otel_scrape_success_ratio)",
             "lt",
             1,
             "15m",
             "warning",
-            "Collector {{ $labels.tailscale_collector }} scrape failing",
-            "tailscale2otel_scrape_success_ratio == 0 for collector {{ $labels.tailscale_collector }} "
+            "Collector {{ $labels.io_m7kni_exporter_collector_name }} scrape failing",
+            "tailscale2otel_scrape_success_ratio == 0 for collector {{ $labels.io_m7kni_exporter_collector_name }} "
             "for 15m — its last scrape failed and has not recovered, so that collector's series are "
             'stale. Complements CollectorScrapeStale (timestamp-based). See the "Scrape success / '
             'duration / errors by collector" panels on the Exporter Health dashboard '
@@ -975,14 +975,14 @@ def groups():
         alert(
             "ts2o-subrequest-coverage-incomplete",
             "Subrequest coverage incomplete",
-            "min by (tailscale_collector, tailscale_tailnet) (tailscale2otel_subrequest_coverage_ratio)",
+            "min by (io_m7kni_exporter_collector_name, tailscale_tailnet) (tailscale2otel_subrequest_coverage_ratio)",
             "lt",
             1,
             "15m",
             "warning",
-            "Collector {{ $labels.tailscale_collector }} subrequest coverage incomplete for {{ $labels.tailscale_tailnet }}",
+            "Collector {{ $labels.io_m7kni_exporter_collector_name }} subrequest coverage incomplete for {{ $labels.tailscale_tailnet }}",
             "Per-entity subrequest coverage has stayed below 1 for collector "
-            "{{ $labels.tailscale_collector }} on {{ $labels.tailscale_tailnet }} for 15m. "
+            "{{ $labels.io_m7kni_exporter_collector_name }} on {{ $labels.tailscale_tailnet }} for 15m. "
             "The enclosing scrape can succeed while posture or invite data is incomplete. "
             "Check subrequest failures by type and availability state for permissions or API "
             "failures. Complete coverage is 1, including when no entities need a subrequest; "
@@ -997,14 +997,14 @@ def groups():
         alert(
             "ts2o-collector-scrape-stale",
             "Collector scrape stale",
-            "max by (tailscale_collector) (time() - tailscale2otel_scrape_last_timestamp_seconds)",
+            "max by (io_m7kni_exporter_collector_name) (time() - tailscale2otel_scrape_last_timestamp_seconds)",
             "gt",
             3600,
             "10m",
             "warning",
-            "Collector {{ $labels.tailscale_collector }} has not completed a scrape recently",
+            "Collector {{ $labels.io_m7kni_exporter_collector_name }} has not completed a scrape recently",
             "time() - tailscale2otel_scrape_last_timestamp_seconds > 1h for collector "
-            "{{ $labels.tailscale_collector }} — it is wedged (the success gauge can stay stale at 1), "
+            "{{ $labels.io_m7kni_exporter_collector_name }} — it is wedged (the success gauge can stay stale at 1), "
             "so that collector's series are not refreshing. Complements CollectorScrapeFailing.",
             domain="observability",
             paused=False,
@@ -1023,14 +1023,15 @@ def groups():
         alert(
             "ts2o-collector-scrape-error-rate",
             "Collector scrape error rate high",
-            "sum by (tailscale_collector) (rate(tailscale2otel_scrape_errors_total[5m]))",
+            "sum by (io_m7kni_exporter_collector_name) "
+            '(rate(io_m7kni_exporter_collector_errors_total{tailscale2otel_provider!=""}[5m]))',
             "gt",
             0,
             "15m",
             "warning",
-            "Collector {{ $labels.tailscale_collector }} scrape errors elevated",
-            "rate(tailscale2otel_scrape_errors_total[5m]) > 0 for collector "
-            "{{ $labels.tailscale_collector }} for 15m — it is logging scrape errors. Distinct from "
+            "Collector {{ $labels.io_m7kni_exporter_collector_name }} scrape errors elevated",
+            "rate(io_m7kni_exporter_collector_errors_total[5m]) > 0 for collector "
+            "{{ $labels.io_m7kni_exporter_collector_name }} for 15m — it is logging scrape errors. Distinct from "
             "ts2o-collector-scrape-failing, which reads the last-scrape success gauge and therefore "
             "goes quiet for a collector that fails and recovers on alternating scrapes; this one "
             'catches that flap. Break down by error_type on "Scrape errors/s by collector / type". '
@@ -1095,13 +1096,13 @@ def groups():
         alert(
             "ts2o-api-credential-rejected",
             "Tailscale API credential rejected",
-            "max by (tailscale_collector, tailscale_api_operation) "
+            "max by (io_m7kni_exporter_collector_name, tailscale_api_operation) "
             '(tailscale2otel_api_availability_ratio{tailscale_api_state="credential_rejected"})',
             "gt",
             0,
             "10m",
             "critical",
-            "Tailscale API returning 401 for {{ $labels.tailscale_collector }} "
+            "Tailscale API returning 401 for {{ $labels.io_m7kni_exporter_collector_name }} "
             "({{ $labels.tailscale_api_operation }}) — the credential is invalid, expired or revoked",
             "The Tailscale API is rejecting the exporter's credential outright (HTTP 401) on "
             "{{ $labels.tailscale_api_operation }}, so polling fails tailnet-wide and every metric "
@@ -1116,7 +1117,7 @@ def groups():
         alert(
             "ts2o-api-scope-denied",
             "Tailscale API operation denied by scope",
-            "max by (tailscale_collector, tailscale_api_operation) "
+            "max by (io_m7kni_exporter_collector_name, tailscale_api_operation) "
             '(tailscale2otel_api_availability_ratio{tailscale_api_state="scope_denied"})',
             "gt",
             0,
@@ -1124,7 +1125,7 @@ def groups():
             "warning",
             "{{ $labels.tailscale_api_operation }} is returning 403 — the credential lacks its scope",
             "The credential is valid but is being refused {{ $labels.tailscale_api_operation }} "
-            "(HTTP 403), so the {{ $labels.tailscale_collector }} collector's signals are silently "
+            "(HTTP 403), so the {{ $labels.io_m7kni_exporter_collector_name }} collector's signals are silently "
             "missing while everything else keeps working. Widen the OAuth scope or disable the "
             "collector. Note this is NOT the same as a feature the tailnet does not have — that "
             "reports as `disabled` and is expected, not alertable.",
@@ -1188,13 +1189,13 @@ def groups():
         alert(
             "ts2o-checkpoint-persist-errors",
             "Checkpoint persist errors",
-            "sum by (tailscale_collector) (rate(tailscale2otel_checkpoint_persist_errors_total[15m]))",
+            "sum by (io_m7kni_exporter_collector_name) (rate(tailscale2otel_checkpoint_persist_errors_total[15m]))",
             "gt",
             0,
             "15m",
             "warning",
-            "Collector {{ $labels.tailscale_collector }} cannot persist its checkpoint",
-            "rate(tailscale2otel_checkpoint_persist_errors_total) > 0 for {{ $labels.tailscale_collector }} "
+            "Collector {{ $labels.io_m7kni_exporter_collector_name }} cannot persist its checkpoint",
+            "rate(tailscale2otel_checkpoint_persist_errors_total) > 0 for {{ $labels.io_m7kni_exporter_collector_name }} "
             "— the scrape window succeeded but its high-water mark could not be saved, risking replay/"
             "duplicate emission on restart. Check the checkpoint file path/permissions.",
             domain="observability",
@@ -1506,13 +1507,13 @@ def groups():
         alert(
             "ts2o-scrape-staleness-high",
             "Scrape staleness high",
-            "max by (tailscale_collector) (tailscale2otel_scrape_staleness_seconds)",
+            "max by (io_m7kni_exporter_collector_name) (tailscale2otel_scrape_staleness_seconds)",
             "gt",
             1800,
             "10m",
             "warning",
-            "Collector {{ $labels.tailscale_collector }} scrape data is stale",
-            "tailscale2otel_scrape_staleness_seconds > 30m for {{ $labels.tailscale_collector }} — its "
+            "Collector {{ $labels.io_m7kni_exporter_collector_name }} scrape data is stale",
+            "tailscale2otel_scrape_staleness_seconds > 30m for {{ $labels.io_m7kni_exporter_collector_name }} — its "
             "series have not refreshed recently. Friendlier framing of CollectorScrapeStale.",
             domain="observability",
             paused=True,
@@ -1523,13 +1524,13 @@ def groups():
         alert(
             "ts2o-scrape-budget-overrun",
             "Scrape budget overrun",
-            "max by (tailscale_collector) (tailscale2otel_scrape_budget_ratio)",
+            "max by (io_m7kni_exporter_collector_name) (tailscale2otel_scrape_budget_ratio)",
             "gt",
             1,
             "15m",
             "warning",
-            "Collector {{ $labels.tailscale_collector }} is exceeding its scrape budget",
-            "tailscale2otel_scrape_budget_ratio > 1 for {{ $labels.tailscale_collector }} — the scrape is "
+            "Collector {{ $labels.io_m7kni_exporter_collector_name }} is exceeding its scrape budget",
+            "tailscale2otel_scrape_budget_ratio > 1 for {{ $labels.io_m7kni_exporter_collector_name }} — the scrape is "
             "taking longer than its interval, so it cannot keep up. Increase the interval or reduce work.",
             domain="observability",
             paused=True,
@@ -2456,7 +2457,7 @@ def groups():
     webhook_event = f"{webhook_scope}, tailscale_webhook_event"
     webhook_ok = (
         f" and on ({webhook_scope}) "
-        '(tailscale2otel_scrape_success_ratio{tailscale_collector="webhooks"} == 1)'
+        '(tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name="webhooks"} == 1)'
     )
     covered = f"max by ({webhook_event}) (tailscale_webhook_endpoints_event_desired_covered_ratio)"
     subscriptions = "tailscale_webhook_endpoints_event_subscriptions_ratio"
@@ -2669,7 +2670,7 @@ def groups():
             "Aperture quota low",
             'sum(tailscale_aperture_quota_buckets_ratio{balance_band=~"low|depleted"} '
             "and on (job, instance) "
-            '(tailscale2otel_scrape_success_ratio{tailscale_collector="aperturequota"} == 1))',
+            '(tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name="aperturequota"} == 1))',
             "gt",
             0,
             "10m",
@@ -3160,7 +3161,7 @@ def groups():
             "and max by (tailscale_tailnet, tailscale2otel_provider, tailscale_route_cidr) "
             '(max_over_time(tailscale_subnet_routes_effective_routers_ratio{tailscale_route_cidr!=""}[24h])) >= 2 '
             "unless on (tailscale_tailnet, tailscale2otel_provider) "
-            '(tailscale2otel_scrape_success_ratio{tailscale_collector="devices"} == 0)',
+            '(tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name="devices"} == 0)',
             "lt",
             2,
             "10m",
@@ -3558,8 +3559,8 @@ def groups():
         record(
             "ts2o-rec-scrape-freshness",
             "tailscale2otel:scrape_freshness:seconds",
-            "max by (tailscale_collector) (tailscale2otel_scrape_staleness_seconds)",
-            "Seconds since each collector's last SUCCESSFUL scrape. Keeps tailscale_collector: "
+            "max by (io_m7kni_exporter_collector_name) (tailscale2otel_scrape_staleness_seconds)",
+            "Seconds since each collector's last SUCCESSFUL scrape. Keeps io_m7kni_exporter_collector_name: "
             'bounded (~15 collectors) and useless aggregated, since "something is stale" is only '
             "actionable once it names the collector.",
             domain="observability",

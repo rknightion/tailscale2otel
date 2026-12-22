@@ -102,8 +102,8 @@ func TestEmitAvailabilityIsZeroSeeded(t *testing.T) {
 	}
 	seen := map[string]float64{}
 	for _, p := range pts {
-		if p.Attrs["tailscale.collector"] != "flowlogs" {
-			t.Errorf("point has collector %q, want flowlogs", p.Attrs["tailscale.collector"])
+		if p.Attrs["io.m7kni.exporter.collector.name"] != "flowlogs" {
+			t.Errorf("point has collector %q, want flowlogs", p.Attrs["io.m7kni.exporter.collector.name"])
 		}
 		if p.Attrs["tailscale.api.operation"] != "listNetworkFlowLogs" {
 			t.Errorf("point has operation %q, want listNetworkFlowLogs", p.Attrs["tailscale.api.operation"])

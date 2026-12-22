@@ -5,6 +5,6 @@ params:
 
 templates:
   - template: telemetry.md.j2
-    filter: '{spans: [.groups[] | select(.type == "span")] | sort_by(.id), metrics: [.groups[] | select(.type == "metric")] | sort_by(.metric_name), attributes: [.groups[] | select(.type == "attribute_group" and (.id == ("registry." + $params.namespace) or (.id | startswith("registry." + $params.namespace + ".")))) | .attributes[]] | sort_by(.name)}'
+    filter: '{spans: [.groups[] | select(.type == "span")] | sort_by(.id), metrics: [.groups[] | select(.type == "metric")] | sort_by(.metric_name), attributes: [.groups[] | select(.type == "attribute_group" and (.id == ("registry." + $params.namespace) or (.id | startswith("registry." + $params.namespace + ".")) or (.id | startswith("registry.io.m7kni.")))) | .attributes[]] | sort_by(.name)}'
     application_mode: single
     file_name: telemetry.md

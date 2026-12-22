@@ -123,7 +123,7 @@ groups:
           summary: "TLS certificate reload failing for {{ $labels.component }}"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#tls-certificate-rotation"
       - alert: "CollectorScrapeFailing"
-        expr: "(min by (tailscale_collector) (tailscale2otel_scrape_success_ratio)) < 1"
+        expr: "(min by (io_m7kni_exporter_collector_name) (tailscale2otel_scrape_success_ratio)) < 1"
         for: "15m"
         labels:
           severity: "warning"
@@ -131,10 +131,10 @@ groups:
           domain: "observability"
           skipinvestigation: "true"
         annotations:
-          summary: "Collector {{ $labels.tailscale_collector }} scrape failing"
+          summary: "Collector {{ $labels.io_m7kni_exporter_collector_name }} scrape failing"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#collector-scrape-health"
       - alert: "SubrequestCoverageIncomplete"
-        expr: "(min by (tailscale_collector, tailscale_tailnet) (tailscale2otel_subrequest_coverage_ratio)) < 1"
+        expr: "(min by (io_m7kni_exporter_collector_name, tailscale_tailnet) (tailscale2otel_subrequest_coverage_ratio)) < 1"
         for: "15m"
         labels:
           severity: "warning"
@@ -142,10 +142,10 @@ groups:
           domain: "observability"
           skipinvestigation: "true"
         annotations:
-          summary: "Collector {{ $labels.tailscale_collector }} subrequest coverage incomplete for {{ $labels.tailscale_tailnet }}"
+          summary: "Collector {{ $labels.io_m7kni_exporter_collector_name }} subrequest coverage incomplete for {{ $labels.tailscale_tailnet }}"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#tailscale-api-health"
       - alert: "CollectorScrapeStale"
-        expr: "(max by (tailscale_collector) (time() - tailscale2otel_scrape_last_timestamp_seconds)) > 3600"
+        expr: "(max by (io_m7kni_exporter_collector_name) (time() - tailscale2otel_scrape_last_timestamp_seconds)) > 3600"
         for: "10m"
         labels:
           severity: "warning"
@@ -153,10 +153,10 @@ groups:
           domain: "observability"
           skipinvestigation: "true"
         annotations:
-          summary: "Collector {{ $labels.tailscale_collector }} has not completed a scrape recently"
+          summary: "Collector {{ $labels.io_m7kni_exporter_collector_name }} has not completed a scrape recently"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#collector-scrape-health"
       - alert: "CollectorScrapeErrorRateHigh"
-        expr: "(sum by (tailscale_collector) (rate(tailscale2otel_scrape_errors_total[5m]))) > 0"
+        expr: "(sum by (io_m7kni_exporter_collector_name) (rate(io_m7kni_exporter_collector_errors_total{tailscale2otel_provider!=\"\"}[5m]))) > 0"
         for: "15m"
         labels:
           severity: "warning"
@@ -164,7 +164,7 @@ groups:
           domain: "observability"
           skipinvestigation: "true"
         annotations:
-          summary: "Collector {{ $labels.tailscale_collector }} scrape errors elevated"
+          summary: "Collector {{ $labels.io_m7kni_exporter_collector_name }} scrape errors elevated"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#collector-scrape-health"
       - alert: "MetricCardinalityCapped"
         expr: "(count(count by (__name__) ({otel_metric_overflow=\"true\", __name__=~\"tailscale.*\"}))) > 0"
@@ -189,17 +189,17 @@ groups:
           summary: "Busiest tailscale2otel metric approaching the per-metric series cap"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#cardinality-and-series-budget"
       - alert: "TailscaleAPICredentialRejected"
-        expr: "(max by (tailscale_collector, tailscale_api_operation) (tailscale2otel_api_availability_ratio{tailscale_api_state=\"credential_rejected\"})) > 0"
+        expr: "(max by (io_m7kni_exporter_collector_name, tailscale_api_operation) (tailscale2otel_api_availability_ratio{tailscale_api_state=\"credential_rejected\"})) > 0"
         for: "10m"
         labels:
           severity: "critical"
           service: "tailscale2otel"
           domain: "security"
         annotations:
-          summary: "Tailscale API returning 401 for {{ $labels.tailscale_collector }} ({{ $labels.tailscale_api_operation }}) — the credential is invalid, expired or revoked"
+          summary: "Tailscale API returning 401 for {{ $labels.io_m7kni_exporter_collector_name }} ({{ $labels.tailscale_api_operation }}) — the credential is invalid, expired or revoked"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#tailscale-api-health"
       - alert: "TailscaleAPIOperationDeniedByScope"
-        expr: "(max by (tailscale_collector, tailscale_api_operation) (tailscale2otel_api_availability_ratio{tailscale_api_state=\"scope_denied\"})) > 0"
+        expr: "(max by (io_m7kni_exporter_collector_name, tailscale_api_operation) (tailscale2otel_api_availability_ratio{tailscale_api_state=\"scope_denied\"})) > 0"
         for: "30m"
         labels:
           severity: "warning"
@@ -242,7 +242,7 @@ groups:
           summary: "Elevated Tailscale API retry rate"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#tailscale-api-health"
       - alert: "CheckpointPersistErrors"
-        expr: "(sum by (tailscale_collector) (rate(tailscale2otel_checkpoint_persist_errors_total[15m]))) > 0"
+        expr: "(sum by (io_m7kni_exporter_collector_name) (rate(tailscale2otel_checkpoint_persist_errors_total[15m]))) > 0"
         for: "15m"
         labels:
           severity: "warning"
@@ -250,7 +250,7 @@ groups:
           domain: "observability"
           skipinvestigation: "true"
         annotations:
-          summary: "Collector {{ $labels.tailscale_collector }} cannot persist its checkpoint"
+          summary: "Collector {{ $labels.io_m7kni_exporter_collector_name }} cannot persist its checkpoint"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#checkpoint-health"
       - alert: "ComponentErrors"
         expr: "(sum by (component) (rate(tailscale2otel_component_errors_total[15m]))) > 0"
@@ -409,7 +409,7 @@ groups:
           summary: "tailscale2otel OTLP export failures ({{ $labels.error_type }})"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#otlp-export-health"
       - alert: "ScrapeStalenessHigh"
-        expr: "(max by (tailscale_collector) (tailscale2otel_scrape_staleness_seconds)) > 1800"
+        expr: "(max by (io_m7kni_exporter_collector_name) (tailscale2otel_scrape_staleness_seconds)) > 1800"
         for: "10m"
         labels:
           severity: "warning"
@@ -417,10 +417,10 @@ groups:
           domain: "observability"
           skipinvestigation: "true"
         annotations:
-          summary: "Collector {{ $labels.tailscale_collector }} scrape data is stale"
+          summary: "Collector {{ $labels.io_m7kni_exporter_collector_name }} scrape data is stale"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#collector-scrape-health"
       - alert: "ScrapeBudgetOverrun"
-        expr: "(max by (tailscale_collector) (tailscale2otel_scrape_budget_ratio)) > 1"
+        expr: "(max by (io_m7kni_exporter_collector_name) (tailscale2otel_scrape_budget_ratio)) > 1"
         for: "15m"
         labels:
           severity: "warning"
@@ -428,7 +428,7 @@ groups:
           domain: "observability"
           skipinvestigation: "true"
         annotations:
-          summary: "Collector {{ $labels.tailscale_collector }} is exceeding its scrape budget"
+          summary: "Collector {{ $labels.io_m7kni_exporter_collector_name }} is exceeding its scrape budget"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#collector-scrape-health"
       - alert: "ConfigWarningsPresent"
         expr: "(max(tailscale2otel_config_warnings_ratio)) > 1"
@@ -880,7 +880,7 @@ groups:
   - name: "tailscale2otel-integrations"
     rules:
       - alert: "WebhookSubscriptionMissing"
-        expr: "(max by (tailscale_tailnet, tailscale2otel_provider, tailscale_webhook_event) (tailscale_webhook_endpoints_event_desired_covered_ratio) and on (tailscale_tailnet, tailscale2otel_provider) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"webhooks\"} == 1)) < 1"
+        expr: "(max by (tailscale_tailnet, tailscale2otel_provider, tailscale_webhook_event) (tailscale_webhook_endpoints_event_desired_covered_ratio) and on (tailscale_tailnet, tailscale2otel_provider) (tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name=\"webhooks\"} == 1)) < 1"
         for: "10m"
         labels:
           severity: "warning"
@@ -891,7 +891,7 @@ groups:
           summary: "Required webhook event {{ $labels.tailscale_webhook_event }} has no subscriber"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#webhook-subscriptions"
       - alert: "WebhookDesiredEventsInvalid"
-        expr: "(max by (tailscale_tailnet, tailscale2otel_provider) (tailscale_webhook_endpoints_desired_unrecognized_ratio) and on (tailscale_tailnet, tailscale2otel_provider) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"webhooks\"} == 1)) > 0"
+        expr: "(max by (tailscale_tailnet, tailscale2otel_provider) (tailscale_webhook_endpoints_desired_unrecognized_ratio) and on (tailscale_tailnet, tailscale2otel_provider) (tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name=\"webhooks\"} == 1)) > 0"
         for: "10m"
         labels:
           severity: "warning"
@@ -902,7 +902,7 @@ groups:
           summary: "Unrecognised webhook categories in desired_events"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#webhook-subscriptions"
       - alert: "WebhookBackupLost"
-        expr: "(max by (tailscale_tailnet, tailscale2otel_provider, tailscale_webhook_event) (tailscale_webhook_endpoints_event_subscriptions_ratio) == 1 and max by (tailscale_tailnet, tailscale2otel_provider, tailscale_webhook_event) (tailscale_webhook_endpoints_event_desired_covered_ratio) == 1 and max by (tailscale_tailnet, tailscale2otel_provider, tailscale_webhook_event) (max_over_time(tailscale_webhook_endpoints_event_subscriptions_ratio[24h])) >= 2 and on (tailscale_tailnet, tailscale2otel_provider) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"webhooks\"} == 1)) > 0"
+        expr: "(max by (tailscale_tailnet, tailscale2otel_provider, tailscale_webhook_event) (tailscale_webhook_endpoints_event_subscriptions_ratio) == 1 and max by (tailscale_tailnet, tailscale2otel_provider, tailscale_webhook_event) (tailscale_webhook_endpoints_event_desired_covered_ratio) == 1 and max by (tailscale_tailnet, tailscale2otel_provider, tailscale_webhook_event) (max_over_time(tailscale_webhook_endpoints_event_subscriptions_ratio[24h])) >= 2 and on (tailscale_tailnet, tailscale2otel_provider) (tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name=\"webhooks\"} == 1)) > 0"
         for: "10m"
         labels:
           severity: "warning"
@@ -998,7 +998,7 @@ groups:
           summary: "The {{ $labels.source }} receiver p99 request latency is above 5s"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#ingest-receivers"
       - alert: "ApertureQuotaLow"
-        expr: "(sum(tailscale_aperture_quota_buckets_ratio{balance_band=~\"low|depleted\"} and on (job, instance) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"aperturequota\"} == 1))) > 0"
+        expr: "(sum(tailscale_aperture_quota_buckets_ratio{balance_band=~\"low|depleted\"} and on (job, instance) (tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name=\"aperturequota\"} == 1))) > 0"
         for: "10m"
         labels:
           severity: "advisory"
@@ -1237,7 +1237,7 @@ groups:
           summary: "A subnet/CIDR is served by a single router (no failover)"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#subnet-routing-and-services"
       - alert: "SubnetBackupLost"
-        expr: "(max by (tailscale_tailnet, tailscale2otel_provider, tailscale_route_cidr) (tailscale_subnet_routes_effective_routers_ratio{tailscale_route_cidr!=\"\"}) >= 0 and max by (tailscale_tailnet, tailscale2otel_provider, tailscale_route_cidr) (max_over_time(tailscale_subnet_routes_effective_routers_ratio{tailscale_route_cidr!=\"\"}[24h])) >= 2 unless on (tailscale_tailnet, tailscale2otel_provider) (tailscale2otel_scrape_success_ratio{tailscale_collector=\"devices\"} == 0)) < 2"
+        expr: "(max by (tailscale_tailnet, tailscale2otel_provider, tailscale_route_cidr) (tailscale_subnet_routes_effective_routers_ratio{tailscale_route_cidr!=\"\"}) >= 0 and max by (tailscale_tailnet, tailscale2otel_provider, tailscale_route_cidr) (max_over_time(tailscale_subnet_routes_effective_routers_ratio{tailscale_route_cidr!=\"\"}[24h])) >= 2 unless on (tailscale_tailnet, tailscale2otel_provider) (tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name=\"devices\"} == 0)) < 2"
         for: "10m"
         labels:
           severity: "warning"
@@ -1441,7 +1441,7 @@ groups:
           service: "tailscale2otel"
           domain: "observability"
       - record: "tailscale2otel:scrape_freshness:seconds"
-        expr: "max by (tailscale_collector) (tailscale2otel_scrape_staleness_seconds)"
+        expr: "max by (io_m7kni_exporter_collector_name) (tailscale2otel_scrape_staleness_seconds)"
         labels:
           service: "tailscale2otel"
           domain: "observability"

@@ -35,7 +35,7 @@ var noopSchedulerTracer = tracenoop.NewTracerProvider().Tracer("")
 // N times over.
 //
 // The key is the bare "collector" rather than semconv.AttrCollector
-// ("tailscale.collector") on purpose: pprof labels are a separate namespace from
+// ("io.m7kni.exporter.collector.name") on purpose: pprof labels are a separate namespace from
 // OTEL attributes, Pyroscope surfaces them as its own label selectors, and the
 // dotted form reads as a foreign key there. Exported so tests — and any future
 // profile-labeling code — use one spelling.
@@ -115,9 +115,12 @@ type windowLimit struct {
 type Scheduler struct {
 	windowLimitsMu sync.Mutex
 	windowLimits   map[string]*windowLimit
-	emitter        telemetry.Emitter
-	store          CheckpointStore
-	now            func() time.Time
+	// succeededAt maps a collector name to the wall-clock time.Time of its last
+	// successful run. A collector with no entry has never succeeded.
+	succeededAt sync.Map
+	emitter     telemetry.Emitter
+	store       CheckpointStore
+	now         func() time.Time
 	// staggerWindow bounds the random startup delay applied to each collector's
 	// first tick, to de-synchronize polls (see WithStaggerWindow). Zero disables it.
 	staggerWindow   time.Duration
@@ -329,7 +332,7 @@ func (s *Scheduler) runTick(ctx context.Context, e Entry, lastSuccess *time.Time
 		// description below is free text — a collector error string or a recovered
 		// panic value — so internal/telemetry's PII span exporter replaces it
 		// wholesale once free_text_details is disabled. error.type is the same
-		// three-value enum the scrape.errors counter carries (panic|timeout|error),
+		// three-value enum the collector errors counter carries (panic|timeout|error),
 		// so a redacted span still says WHAT KIND of failure this was. It is set
 		// only on failure, keeping "attribute present" equivalent to "this scrape
 		// failed", and its value set is closed — no cardinality risk on the span or
@@ -362,20 +365,26 @@ func (s *Scheduler) runTick(ctx context.Context, e Entry, lastSuccess *time.Time
 		failed := panicked || runErr != nil
 		if !failed {
 			*lastSuccess = finishedWall
+			s.succeededAt.Store(e.Collector.Name(), finishedWall)
 		}
 		staleness := finishedWall.Sub(*lastSuccess)
 		if staleness < 0 { // guard a backward wall-clock jump (NTP)
 			staleness = 0
 		}
 		if s.selfObs {
+			var succeeded time.Time
+			if v, ok := s.succeededAt.Load(e.Collector.Name()); ok {
+				succeeded, _ = v.(time.Time)
+			}
 			emitScrapeMetrics(ctx, s.emitter, scrapeResult{
-				collector:  e.Collector.Name(),
-				duration:   duration,
-				interval:   e.Interval,
-				finishedAt: finishedWall,
-				staleness:  staleness,
-				err:        runErr,
-				panicked:   panicked,
+				collector:   e.Collector.Name(),
+				duration:    duration,
+				interval:    e.Interval,
+				finishedAt:  finishedWall,
+				lastSuccess: succeeded,
+				staleness:   staleness,
+				err:         runErr,
+				panicked:    panicked,
 			})
 		}
 		if s.status != nil {

@@ -108,7 +108,7 @@ func TestSelfObs_SuccessfulSnapshotEmitsScrapeMetrics(t *testing.T) {
 	}
 
 	// A clean run must not record any scrape errors.
-	if pts := rec.MetricPoints(collector.MetricScrapeErrors); len(pts) != 0 {
+	if pts := rec.MetricPoints(collector.MetricCollectorErrors); len(pts) != 0 {
 		t.Fatalf("scrape errors emitted on success: %+v", pts)
 	}
 }
@@ -124,7 +124,7 @@ func TestSelfObs_FailingSnapshotRecordsErrorAndZeroSuccess(t *testing.T) {
 	runRecorderScheduler(t, r, rec, now)
 
 	waitFor(t, func() bool {
-		p, ok := findPoint(rec, collector.MetricScrapeErrors, "bad")
+		p, ok := findPoint(rec, collector.MetricCollectorErrors, "bad")
 		return ok && p.Value >= 1
 	}, 2*time.Second)
 
@@ -133,15 +133,15 @@ func TestSelfObs_FailingSnapshotRecordsErrorAndZeroSuccess(t *testing.T) {
 		t.Fatalf("success = %+v (ok=%v), want gauge value 0", success, ok)
 	}
 
-	errPt, ok := findPoint(rec, collector.MetricScrapeErrors, "bad")
+	errPt, ok := findPoint(rec, collector.MetricCollectorErrors, "bad")
 	if !ok {
-		t.Fatalf("%s not emitted", collector.MetricScrapeErrors)
+		t.Fatalf("%s not emitted", collector.MetricCollectorErrors)
 	}
 	if errPt.Kind != "sum" || !errPt.Monotonic {
 		t.Fatalf("errors = %+v, want monotonic sum (counter)", errPt)
 	}
-	if errPt.Unit != semconv.UnitDimensionless {
-		t.Fatalf("errors unit = %q, want %q", errPt.Unit, semconv.UnitDimensionless)
+	if errPt.Unit != "{error}" {
+		t.Fatalf("errors unit = %q, want %q", errPt.Unit, "{error}")
 	}
 	if errPt.Attrs["error.type"] != "error" {
 		t.Fatalf("error.type = %q, want \"error\"", errPt.Attrs["error.type"])
@@ -167,11 +167,11 @@ func TestSelfObs_TimeoutErrorIsClassifiedAsTimeout(t *testing.T) {
 	runRecorderScheduler(t, r, rec, now)
 
 	waitFor(t, func() bool {
-		p, ok := findPoint(rec, collector.MetricScrapeErrors, "slow")
+		p, ok := findPoint(rec, collector.MetricCollectorErrors, "slow")
 		return ok && p.Attrs["error.type"] == "timeout"
 	}, 2*time.Second)
 
-	p, ok := findPoint(rec, collector.MetricScrapeErrors, "slow")
+	p, ok := findPoint(rec, collector.MetricCollectorErrors, "slow")
 	if !ok || p.Attrs["error.type"] != "timeout" {
 		t.Fatalf("error.type = %q (ok=%v), want \"timeout\"", p.Attrs["error.type"], ok)
 	}
@@ -188,11 +188,11 @@ func TestSelfObs_PanickingSnapshotRecordsPanic(t *testing.T) {
 	runRecorderScheduler(t, r, rec, now)
 
 	waitFor(t, func() bool {
-		p, ok := findPoint(rec, collector.MetricScrapeErrors, "panicker")
+		p, ok := findPoint(rec, collector.MetricCollectorErrors, "panicker")
 		return ok && p.Attrs["error.type"] == "panic"
 	}, 2*time.Second)
 
-	errPt, ok := findPoint(rec, collector.MetricScrapeErrors, "panicker")
+	errPt, ok := findPoint(rec, collector.MetricCollectorErrors, "panicker")
 	if !ok || errPt.Attrs["error.type"] != "panic" {
 		t.Fatalf("error.type = %q (ok=%v), want \"panic\"", errPt.Attrs["error.type"], ok)
 	}
@@ -251,7 +251,7 @@ func TestSelfObs_FailingWindowRecordsError(t *testing.T) {
 	runRecorderScheduler(t, r, rec, now)
 
 	waitFor(t, func() bool {
-		p, ok := findPoint(rec, collector.MetricScrapeErrors, "win")
+		p, ok := findPoint(rec, collector.MetricCollectorErrors, "win")
 		return ok && p.Attrs["error.type"] == "timeout"
 	}, 2*time.Second)
 
@@ -290,7 +290,7 @@ func TestSelfObs_CheckpointPersistErrorRecorded(t *testing.T) {
 		t.Fatalf("unit = %q, want %q", p.Unit, semconv.UnitDimensionless)
 	}
 	// The collect succeeded, so no scrape error should be recorded.
-	if pts := rec.MetricPoints(collector.MetricScrapeErrors); len(pts) != 0 {
+	if pts := rec.MetricPoints(collector.MetricCollectorErrors); len(pts) != 0 {
 		t.Fatalf("scrape errors emitted despite a successful collect: %+v", pts)
 	}
 }
@@ -349,7 +349,7 @@ func TestSelfObs_DisabledEmitsNoScrapeMetrics(t *testing.T) {
 	for _, name := range []string{
 		collector.MetricScrapeDuration,
 		collector.MetricScrapeSuccess,
-		collector.MetricScrapeErrors,
+		collector.MetricCollectorErrors,
 		collector.MetricScrapeLastTimestamp,
 		collector.MetricScrapeStaleness,
 		collector.MetricScrapeBudget,

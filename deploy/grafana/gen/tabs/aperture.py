@@ -34,19 +34,19 @@ def tab_aperture(scope):
     raw_sentinel(
         "has_aperture_features",
         "query_result(count(tailscale_aperture_inflight or tailscale_aperture_requests_total "
-        'or tailscale2otel_scrape_success_ratio{tailscale_collector="aperturequota"} '
-        'or tailscale2otel_scrape_success_ratio{tailscale_collector="aperturemetrics"}))',
+        'or tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name="aperturequota"} '
+        'or tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name="aperturemetrics"}))',
         DASHBOARD,
     )
     sentinel(
         "has_aperture_quota",
-        'tailscale2otel_scrape_success_ratio{tailscale_collector="aperturequota"}',
+        'tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name="aperturequota"}',
         scope,
     )
     sentinel("has_aperture_models", "tailscale_aperture_model_requests_total", scope)
     sentinel(
         "has_aperture_gateway",
-        'tailscale2otel_scrape_success_ratio{tailscale_collector="aperturemetrics"}',
+        'tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name="aperturemetrics"}',
         scope,
     )
     sentinel("has_aperture", "tailscale_aperture_requests_total", scope)
@@ -172,7 +172,7 @@ def tab_aperture(scope):
                 "timeseries",
                 [
                     prom_t(
-                        'tailscale2otel_scrape_success_ratio{tailscale_collector="aperturequota"}',
+                        'tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name="aperturequota"}',
                         legend="{{job}} / {{instance}}",
                     )
                 ],
@@ -194,7 +194,7 @@ def tab_aperture(scope):
                 "timeseries",
                 [
                     prom_t(
-                        'tailscale2otel_scrape_staleness_seconds{tailscale_collector="aperturequota"}',
+                        'tailscale2otel_scrape_staleness_seconds{io_m7kni_exporter_collector_name="aperturequota"}',
                         legend="{{job}} / {{instance}}",
                     )
                 ],
@@ -246,11 +246,11 @@ def tab_aperture(scope):
                 "timeseries",
                 [
                     prom_t(
-                        'tailscale2otel_scrape_success_ratio{tailscale_collector="aperturemetrics"}',
+                        'tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name="aperturemetrics"}',
                         legend="success {{job}} / {{instance}}",
                     ),
                     prom_t(
-                        'tailscale2otel_scrape_staleness_seconds{tailscale_collector="aperturemetrics"}',
+                        'tailscale2otel_scrape_staleness_seconds{io_m7kni_exporter_collector_name="aperturemetrics"}',
                         legend="staleness {{job}} / {{instance}}",
                     ),
                 ],

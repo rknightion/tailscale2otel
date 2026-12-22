@@ -202,7 +202,7 @@ uv run --locked python -m unittest discover -s deploy/alerts/gen -t deploy/alert
 | `CoordinationFlapping` | advisory | ✅ on | more than two completed Lease handovers occur within 15m and remain above threshold for 5m - one controlled replacement plus one recovery stays quiet; no `page` label while the live baseline is established |
 | `CollectorScrapeFailing` | warning | ✅ on | `tailscale2otel_scrape_success_ratio == 0` (per collector) for 15m - the last scrape failed and hasn't recovered |
 | `CollectorScrapeStale` | warning | ✅ on | a collector hasn't completed a scrape in >1h (wedged; success gauge can stay stale at 1) |
-| `CollectorScrapeErrorRateHigh` | warning | ✅ on | `rate(scrape_errors_total[5m]) > 0` per collector for 15m - catches a **flapping** collector, whose last-scrape success gauge reads `1` at every evaluation so `CollectorScrapeFailing` never fires |
+| `CollectorScrapeErrorRateHigh` | warning | ✅ on | `rate(io_m7kni_exporter_collector_errors_total[5m]) > 0` per collector for 15m - catches a **flapping** collector, whose last-scrape success gauge reads `1` at every evaluation so `CollectorScrapeFailing` never fires |
 | `OTLPExportFailures` | warning | ✅ on | `rate(export_failures_total[10m]) > 0` by `error_type` for 15m - the OTEL SDK's global error handler is seeing export failures; broader than `ExportFailures` (which reads the per-signal export decorators) |
 | `MetricCardinalityCapped` | warning | ✅ on | a metric family has an SDK overflow series with `otel_metric_overflow="true"` |
 | `SeriesBudgetHigh` | warning | ✅ on | a metric's active-series / `series_limit` headroom ratio > 0.8 (approaching its cap) |

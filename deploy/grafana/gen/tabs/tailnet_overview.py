@@ -106,7 +106,7 @@ def listing_zero(collector, operation, window):
     # Only an actually successful list is evidence of an empty population.
     source = sel(
         "tailscale2otel_api_availability_ratio",
-        f'tailscale_collector="{collector}", tailscale_api_operation="{operation}", '
+        f'io_m7kni_exporter_collector_name="{collector}", tailscale_api_operation="{operation}", '
         'tailscale_api_state="supported"',
     )
     return f"0 * count({lot(source, window)} == 1)"
@@ -150,7 +150,7 @@ _TBL_INFRA = [
 def tab_tailnet_overview(scope):
     # Gates the degradation-detail row below, and nothing else on this dashboard —
     # hence this tab's scope rather than DASHBOARD.
-    # NOT sentinel("...scrape_errors_total"): that is a PRESENCE check, and the
+    # NOT sentinel("...collector_errors_total"): that is a PRESENCE check, and the
     # counter exists from the first scrape whether or not it has ever been
     # incremented — so the row rendered on a perfectly healthy exporter, showing
     # two "No data" panels. Verified on a live render before this was fixed.
@@ -368,7 +368,7 @@ def tab_tailnet_overview(scope):
         panel(
             "Scrape errors/s (summary)",
             "stat",
-            [prom_t(f"sum(rate(tailscale2otel_scrape_errors_total[{RI}])) or vector(0)")],
+            [prom_t(f"sum(rate(io_m7kni_exporter_collector_errors_total[{RI}])) or vector(0)")],
             unit="cps",
             thresholds=thr([(None, "green"), (0.001, "red")]),
             options=stat_opts(color="background"),
@@ -547,8 +547,8 @@ def tab_tailnet_overview(scope):
             "timeseries",
             [
                 prom_t(
-                    f"sum by (tailscale_collector) (rate(tailscale2otel_scrape_errors_total[{RI}]))",
-                    legend="{{tailscale_collector}}",
+                    f"sum by (io_m7kni_exporter_collector_name) (rate(io_m7kni_exporter_collector_errors_total[{RI}]))",
+                    legend="{{io_m7kni_exporter_collector_name}}",
                 )
             ],
             unit="cps",
@@ -570,7 +570,8 @@ def tab_tailnet_overview(scope):
             unit="s",
             transformations=[
                 organize(
-                    exclude=_TBL_INFRA, rename={"tailscale_collector": "Collector", "Value": "Age"}
+                    exclude=_TBL_INFRA,
+                    rename={"io_m7kni_exporter_collector_name": "Collector", "Value": "Age"},
                 )
             ],
             desc="Since when: seconds elapsed since each collector last completed a scrape. "

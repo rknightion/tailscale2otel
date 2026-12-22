@@ -2,6 +2,93 @@
 
 package semconv
 
+// Metric is one metric of the resolved registry, imported shared ones included.
+type Metric struct {
+	Name, Unit, Instrument string
+	Attributes             []string
+}
+
+// Metrics lists every metric in the resolved registry, so that a test can compare
+// it with the instruments the exporter registers.
+var Metrics = []Metric{
+	{Name: "io.m7kni.exporter.collector.duration", Unit: "s", Instrument: "histogram", Attributes: []string{"error.type", "io.m7kni.exporter.collector.name"}},
+	{Name: "io.m7kni.exporter.collector.errors", Unit: "{error}", Instrument: "counter", Attributes: []string{"error.type", "io.m7kni.exporter.collector.name"}},
+	{Name: "io.m7kni.exporter.collector.last_success.timestamp", Unit: "s", Instrument: "gauge", Attributes: []string{"io.m7kni.exporter.collector.name"}},
+	{Name: "tailscale.aperture.duplicates", Unit: "{request}", Instrument: "counter"},
+	{Name: "tailscale.aperture.estimated_cost", Unit: "{USD}", Instrument: "counter"},
+	{Name: "tailscale.aperture.gateway.families", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.aperture.gateway.samples", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.aperture.inflight", Unit: "{request}", Instrument: "updowncounter"},
+	{Name: "tailscale.aperture.last_received_timestamp", Unit: "s", Instrument: "gauge"},
+	{Name: "tailscale.aperture.model.requests", Unit: "{request}", Instrument: "counter"},
+	{Name: "tailscale.aperture.quota.buckets", Unit: "1", Instrument: "gauge", Attributes: []string{"balance_band"}},
+	{Name: "tailscale.aperture.quota.paused", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.aperture.rejected", Unit: "{request}", Instrument: "counter", Attributes: []string{"reason"}},
+	{Name: "tailscale.aperture.request.duration", Unit: "s", Instrument: "histogram"},
+	{Name: "tailscale.aperture.requests", Unit: "{request}", Instrument: "counter"},
+	{Name: "tailscale.aperture.tokens", Unit: "{token}", Instrument: "counter", Attributes: []string{"token_type"}},
+	{Name: "tailscale.app_connector.apps", Unit: "1", Instrument: "gauge", Attributes: []string{"online_candidates"}},
+	{Name: "tailscale.peer.last_protocol.count", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.peer.protocol_class"}},
+	{Name: "tailscale2otel.api.duration", Unit: "s", Instrument: "histogram", Attributes: []string{"endpoint", "http.response.status_code"}},
+	{Name: "tailscale2otel.api.rate_limit.wait", Unit: "s", Instrument: "histogram", Attributes: []string{"endpoint"}},
+	{Name: "tailscale2otel.api.requests", Unit: "1", Instrument: "counter", Attributes: []string{"endpoint", "http.response.status_code"}},
+	{Name: "tailscale2otel.api.retries", Unit: "1", Instrument: "counter", Attributes: []string{"endpoint"}},
+	{Name: "tailscale2otel.build_info", Unit: "1", Instrument: "gauge", Attributes: []string{"go.version", "version"}},
+	{Name: "tailscale2otel.checkpoint.disk.size", Unit: "By", Instrument: "gauge"},
+	{Name: "tailscale2otel.checkpoint.persist.age", Unit: "s", Instrument: "gauge"},
+	{Name: "tailscale2otel.checkpoint.persist.errors", Unit: "1", Instrument: "counter", Attributes: []string{"io.m7kni.exporter.collector.name"}},
+	{Name: "tailscale2otel.component.errors", Unit: "1", Instrument: "counter", Attributes: []string{"component"}},
+	{Name: "tailscale2otel.export.datapoints", Unit: "{datapoint}", Instrument: "counter"},
+	{Name: "tailscale2otel.export.diagnostics.suppressed", Unit: "1", Instrument: "counter", Attributes: []string{"error.type", "signal"}},
+	{Name: "tailscale2otel.export.duration", Unit: "s", Instrument: "histogram", Attributes: []string{"outcome", "signal"}},
+	{Name: "tailscale2otel.export.failures", Unit: "1", Instrument: "counter", Attributes: []string{"error.type", "signal"}},
+	{Name: "tailscale2otel.export.log_records", Unit: "{record}", Instrument: "counter"},
+	{Name: "tailscale2otel.export.spans", Unit: "{span}", Instrument: "counter"},
+	{Name: "tailscale2otel.ingress_wal.expired.entries", Unit: "1", Instrument: "counter", Attributes: []string{"signal", "source"}},
+	{Name: "tailscale2otel.ingress_wal.pending.entries", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale2otel.ingress_wal.pending.size", Unit: "By", Instrument: "gauge"},
+	{Name: "tailscale2otel.ingress_wal.permanent.drops", Unit: "1", Instrument: "counter", Attributes: []string{"signal"}},
+	{Name: "tailscale2otel.log.catchup.skipped", Unit: "s", Instrument: "counter", Attributes: []string{"io.m7kni.exporter.collector.name"}},
+	{Name: "tailscale2otel.log.record.truncated", Unit: "1", Instrument: "counter", Attributes: []string{"field"}},
+	{Name: "tailscale2otel.log.truncated.bytes", Unit: "By", Instrument: "counter", Attributes: []string{"field"}},
+	{Name: "tailscale2otel.processor.dropped", Unit: "1", Instrument: "counter", Attributes: []string{"reason", "signal"}},
+	{Name: "tailscale2otel.processor.queue.capacity", Unit: "1", Instrument: "gauge", Attributes: []string{"signal"}},
+	{Name: "tailscale2otel.processor.queue.size", Unit: "1", Instrument: "gauge", Attributes: []string{"signal"}},
+	{Name: "tailscale2otel.scrape.budget", Unit: "1", Instrument: "gauge", Attributes: []string{"io.m7kni.exporter.collector.name"}},
+	{Name: "tailscale2otel.scrape.duration", Unit: "s", Instrument: "gauge", Attributes: []string{"io.m7kni.exporter.collector.name"}},
+	{Name: "tailscale2otel.scrape.last_timestamp", Unit: "s", Instrument: "gauge", Attributes: []string{"io.m7kni.exporter.collector.name"}},
+	{Name: "tailscale2otel.scrape.staleness", Unit: "s", Instrument: "gauge", Attributes: []string{"io.m7kni.exporter.collector.name"}},
+	{Name: "tailscale2otel.scrape.success", Unit: "1", Instrument: "gauge", Attributes: []string{"io.m7kni.exporter.collector.name"}},
+	{Name: "tailscale2otel.series.active", Unit: "{series}", Instrument: "gauge", Attributes: []string{"metric.name"}},
+	{Name: "tailscale2otel.series.limit", Unit: "{series}", Instrument: "gauge"},
+	{Name: "tailscale2otel.series.overflowing", Unit: "1", Instrument: "gauge", Attributes: []string{"metric.name"}},
+	{Name: "tailscale2otel.up", Unit: "1", Instrument: "gauge"},
+}
+
+// IoM7kniExporterCollectorDuration is the histogram io.m7kni.exporter.collector.duration: Time one collection took, whether it succeeded or failed.
+// Attributes: error.type, io.m7kni.exporter.collector.name.
+const (
+	IoM7kniExporterCollectorDurationName        = "io.m7kni.exporter.collector.duration"
+	IoM7kniExporterCollectorDurationUnit        = "s"
+	IoM7kniExporterCollectorDurationDescription = "Time one collection took, whether it succeeded or failed."
+)
+
+// IoM7kniExporterCollectorErrors is the counter io.m7kni.exporter.collector.errors: Errors a collector met, including those that did not fail the whole collection.
+// Attributes: error.type, io.m7kni.exporter.collector.name.
+const (
+	IoM7kniExporterCollectorErrorsName        = "io.m7kni.exporter.collector.errors"
+	IoM7kniExporterCollectorErrorsUnit        = "{error}"
+	IoM7kniExporterCollectorErrorsDescription = "Errors a collector met, including those that did not fail the whole collection."
+)
+
+// IoM7kniExporterCollectorLastSuccessTimestamp is the gauge io.m7kni.exporter.collector.last_success.timestamp: Unix time at which the collector last finished a collection without failing.
+// Attributes: io.m7kni.exporter.collector.name.
+const (
+	IoM7kniExporterCollectorLastSuccessTimestampName        = "io.m7kni.exporter.collector.last_success.timestamp"
+	IoM7kniExporterCollectorLastSuccessTimestampUnit        = "s"
+	IoM7kniExporterCollectorLastSuccessTimestampDescription = "Unix time at which the collector last finished a collection without failing."
+)
+
 // TailscaleApertureDuplicates is the counter tailscale.aperture.duplicates: Aperture replays acknowledged without counting another completion.
 const (
 	TailscaleApertureDuplicatesName        = "tailscale.aperture.duplicates"
@@ -167,7 +254,7 @@ const (
 )
 
 // CheckpointPersistErrors is the counter tailscale2otel.checkpoint.persist.errors: Count of checkpoint-persistence failures, by collector.
-// Attributes: tailscale.collector.
+// Attributes: io.m7kni.exporter.collector.name.
 const (
 	CheckpointPersistErrorsName        = "tailscale2otel.checkpoint.persist.errors"
 	CheckpointPersistErrorsUnit        = "1"
@@ -258,7 +345,7 @@ const (
 )
 
 // LogCatchupSkipped is the counter tailscale2otel.log.catchup.skipped: Catch-up time span intentionally skipped because it predates delivery.log_max_record_age, by collector.
-// Attributes: tailscale.collector.
+// Attributes: io.m7kni.exporter.collector.name.
 const (
 	LogCatchupSkippedName        = "tailscale2otel.log.catchup.skipped"
 	LogCatchupSkippedUnit        = "s"
@@ -306,7 +393,7 @@ const (
 )
 
 // ScrapeBudget is the gauge tailscale2otel.scrape.budget: Last scrape duration as a fraction of the collector poll interval.
-// Attributes: tailscale.collector.
+// Attributes: io.m7kni.exporter.collector.name.
 const (
 	ScrapeBudgetName        = "tailscale2otel.scrape.budget"
 	ScrapeBudgetUnit        = "1"
@@ -314,31 +401,15 @@ const (
 )
 
 // ScrapeDuration is the gauge tailscale2otel.scrape.duration: Wall-clock duration of the last scrape, per collector.
-// Attributes: tailscale.collector.
+// Attributes: io.m7kni.exporter.collector.name.
 const (
 	ScrapeDurationName        = "tailscale2otel.scrape.duration"
 	ScrapeDurationUnit        = "s"
 	ScrapeDurationDescription = "Wall-clock duration of the last scrape, per collector."
 )
 
-// ScrapeDurationHistogram is the histogram tailscale2otel.scrape.duration.histogram: Distribution of scrape wall-clock durations, per collector, carrying trace exemplars.
-// Attributes: tailscale.collector.
-const (
-	ScrapeDurationHistogramName        = "tailscale2otel.scrape.duration.histogram"
-	ScrapeDurationHistogramUnit        = "s"
-	ScrapeDurationHistogramDescription = "Distribution of scrape wall-clock durations, per collector, carrying trace exemplars."
-)
-
-// ScrapeErrors is the counter tailscale2otel.scrape.errors: Count of scrape errors, by collector and error class.
-// Attributes: error.type, tailscale.collector.
-const (
-	ScrapeErrorsName        = "tailscale2otel.scrape.errors"
-	ScrapeErrorsUnit        = "1"
-	ScrapeErrorsDescription = "Count of scrape errors, by collector and error class."
-)
-
 // ScrapeLastTimestamp is the gauge tailscale2otel.scrape.last_timestamp: Unix timestamp the last scrape finished (success or failure), per collector.
-// Attributes: tailscale.collector.
+// Attributes: io.m7kni.exporter.collector.name.
 const (
 	ScrapeLastTimestampName        = "tailscale2otel.scrape.last_timestamp"
 	ScrapeLastTimestampUnit        = "s"
@@ -346,7 +417,7 @@ const (
 )
 
 // ScrapeStaleness is the gauge tailscale2otel.scrape.staleness: Seconds since a collector's last successful scrape.
-// Attributes: tailscale.collector.
+// Attributes: io.m7kni.exporter.collector.name.
 const (
 	ScrapeStalenessName        = "tailscale2otel.scrape.staleness"
 	ScrapeStalenessUnit        = "s"
@@ -354,7 +425,7 @@ const (
 )
 
 // ScrapeSuccess is the gauge tailscale2otel.scrape.success: 1 if the last scrape for a collector succeeded, else 0.
-// Attributes: tailscale.collector.
+// Attributes: io.m7kni.exporter.collector.name.
 const (
 	ScrapeSuccessName        = "tailscale2otel.scrape.success"
 	ScrapeSuccessUnit        = "1"

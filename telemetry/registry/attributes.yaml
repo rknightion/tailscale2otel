@@ -327,11 +327,6 @@ groups:
         stability: development
         brief: Required upstream capability on the configuration-to-capability matrix.
         examples: ["devices"]
-      - id: tailscale.collector
-        type: string
-        stability: development
-        brief: Registered collector name on scrape metrics, availability metrics and scrape spans.
-        examples: ["devices"]
       - id: tailscale.derp.region_id
         type: string
         stability: development

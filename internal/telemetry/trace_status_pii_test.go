@@ -73,7 +73,7 @@ func TestPIISpanExporterRedactsFreeTextStatusDescription(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			exp, tp := freeTextOffExporter(t)
 			_, span := tp.Tracer("test").Start(context.Background(), tc.spanFor)
-			span.SetAttributes(attribute.String("tailscale.collector", "devices"))
+			span.SetAttributes(attribute.String("io.m7kni.exporter.collector.name", "devices"))
 			if tc.recErr != nil {
 				span.RecordError(tc.recErr)
 			}
@@ -105,12 +105,12 @@ func TestPIISpanExporterRedactsFreeTextStatusDescription(t *testing.T) {
 			// survive so the span is still diagnosable.
 			var kept bool
 			for _, a := range got.Attributes {
-				if a.Key == "tailscale.collector" {
+				if a.Key == "io.m7kni.exporter.collector.name" {
 					kept = true
 				}
 			}
 			if !kept {
-				t.Error("bounded tailscale.collector attribute must survive the free-text policy")
+				t.Error("bounded io.m7kni.exporter.collector.name attribute must survive the free-text policy")
 			}
 		})
 	}

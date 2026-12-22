@@ -13,6 +13,9 @@ attribute below is a bounded enum or a configured low-cardinality name, so each 
 
 | Metric | Instrument | Unit | Attributes | Description |
 | --- | --- | --- | --- | --- |
+| `io.m7kni.exporter.collector.duration` | histogram | `s` | `error.type`, `io.m7kni.exporter.collector.name` | Time one collection took, whether it succeeded or failed. |
+| `io.m7kni.exporter.collector.errors` | counter | `{error}` | `error.type`, `io.m7kni.exporter.collector.name` | Errors a collector met, including those that did not fail the whole collection. |
+| `io.m7kni.exporter.collector.last_success.timestamp` | gauge | `s` | `io.m7kni.exporter.collector.name` | Unix time at which the collector last finished a collection without failing. |
 | `tailscale.aperture.duplicates` | counter | `{request}` |  | Aperture replays acknowledged without counting another completion. |
 | `tailscale.aperture.estimated_cost` | counter | `{USD}` |  | Estimated Aperture cost in US dollars when reported. |
 | `tailscale.aperture.gateway.families` | gauge | `1` |  | Metric families parsed from the latest Aperture gateway metrics scrape. |
@@ -35,7 +38,7 @@ attribute below is a bounded enum or a configured low-cardinality name, so each 
 | `tailscale2otel.build_info` | gauge | `1` | `go.version`, `version` | Constant 1 build-info gauge carrying build version and Go runtime version off the metrics Resource. |
 | `tailscale2otel.checkpoint.disk.size` | gauge | `By` |  | On-disk size of the checkpoint file in bytes. |
 | `tailscale2otel.checkpoint.persist.age` | gauge | `s` |  | Seconds since the checkpoint file was last successfully written. |
-| `tailscale2otel.checkpoint.persist.errors` | counter | `1` | `tailscale.collector` | Count of checkpoint-persistence failures, by collector. |
+| `tailscale2otel.checkpoint.persist.errors` | counter | `1` | `io.m7kni.exporter.collector.name` | Count of checkpoint-persistence failures, by collector. |
 | `tailscale2otel.component.errors` | counter | `1` | `component` | Failures of non-collector subsystems, by component. |
 | `tailscale2otel.export.datapoints` | counter | `{datapoint}` |  | Metric data points handed to the OTLP metric exporter per export cycle. |
 | `tailscale2otel.export.diagnostics.suppressed` | counter | `1` | `error.type`, `signal` | Export-failure diagnostic log lines suppressed during a sustained OTLP outage, by signal and error class. |
@@ -47,19 +50,17 @@ attribute below is a bounded enum or a configured low-cardinality name, so each 
 | `tailscale2otel.ingress_wal.pending.entries` | gauge | `1` |  | Durable ingress-WAL entries awaiting successful processor application and flush. |
 | `tailscale2otel.ingress_wal.pending.size` | gauge | `By` |  | Encoded on-disk bytes consumed by durable ingress-WAL entries. |
 | `tailscale2otel.ingress_wal.permanent.drops` | counter | `1` | `signal` | Pinned metrics collections or durable log batches dropped after consecutive permanent 4xx rejections. |
-| `tailscale2otel.log.catchup.skipped` | counter | `s` | `tailscale.collector` | Catch-up time span intentionally skipped because it predates delivery.log_max_record_age, by collector. |
+| `tailscale2otel.log.catchup.skipped` | counter | `s` | `io.m7kni.exporter.collector.name` | Catch-up time span intentionally skipped because it predates delivery.log_max_record_age, by collector. |
 | `tailscale2otel.log.record.truncated` | counter | `1` | `field` | Count of log records whose body or attribute value was truncated before export, by field. |
 | `tailscale2otel.log.truncated.bytes` | counter | `By` | `field` | Bytes dropped from log record bodies or attribute values by truncation, by field. |
 | `tailscale2otel.processor.dropped` | counter | `1` | `reason`, `signal` | Records or spans dropped because the batch processor queue was full when offered, by signal and reason. |
 | `tailscale2otel.processor.queue.capacity` | gauge | `1` | `signal` | Configured maximum size of the log or trace batch processor queue, by signal. |
 | `tailscale2otel.processor.queue.size` | gauge | `1` | `signal` | Current number of records or spans buffered in the log or trace batch processor queue, by signal. |
-| `tailscale2otel.scrape.budget` | gauge | `1` | `tailscale.collector` | Last scrape duration as a fraction of the collector poll interval. |
-| `tailscale2otel.scrape.duration` | gauge | `s` | `tailscale.collector` | Wall-clock duration of the last scrape, per collector. |
-| `tailscale2otel.scrape.duration.histogram` | histogram | `s` | `tailscale.collector` | Distribution of scrape wall-clock durations, per collector, carrying trace exemplars. |
-| `tailscale2otel.scrape.errors` | counter | `1` | `error.type`, `tailscale.collector` | Count of scrape errors, by collector and error class. |
-| `tailscale2otel.scrape.last_timestamp` | gauge | `s` | `tailscale.collector` | Unix timestamp the last scrape finished (success or failure), per collector. |
-| `tailscale2otel.scrape.staleness` | gauge | `s` | `tailscale.collector` | Seconds since a collector's last successful scrape. |
-| `tailscale2otel.scrape.success` | gauge | `1` | `tailscale.collector` | 1 if the last scrape for a collector succeeded, else 0. |
+| `tailscale2otel.scrape.budget` | gauge | `1` | `io.m7kni.exporter.collector.name` | Last scrape duration as a fraction of the collector poll interval. |
+| `tailscale2otel.scrape.duration` | gauge | `s` | `io.m7kni.exporter.collector.name` | Wall-clock duration of the last scrape, per collector. |
+| `tailscale2otel.scrape.last_timestamp` | gauge | `s` | `io.m7kni.exporter.collector.name` | Unix timestamp the last scrape finished (success or failure), per collector. |
+| `tailscale2otel.scrape.staleness` | gauge | `s` | `io.m7kni.exporter.collector.name` | Seconds since a collector's last successful scrape. |
+| `tailscale2otel.scrape.success` | gauge | `1` | `io.m7kni.exporter.collector.name` | 1 if the last scrape for a collector succeeded, else 0. |
 | `tailscale2otel.series.active` | gauge | `{series}` | `metric.name` | Distinct time series tracked per source metric name, pinned at the per-metric cap. |
 | `tailscale2otel.series.limit` | gauge | `{series}` |  | Effective per-metric active-series cap (cardinality.metric_limit). |
 | `tailscale2otel.series.overflowing` | gauge | `1` | `metric.name` | 1 when metric.name reached the per-metric series cap, else 0. |
@@ -147,7 +148,7 @@ One scheduled collector scrape execution; runtime span names append the collecto
 | Attribute | Requirement |
 | --- | --- |
 | `error.type` | conditionally required: when the scrape fails or panics |
-| `tailscale.collector` | required |
+| `io.m7kni.exporter.collector.name` | required |
 | `tailscale2otel.span.class` | required |
 
 ### `stream.receive` (server)
@@ -277,6 +278,11 @@ Type `int`, for example `15`.
 Configured or discovered node-metrics scrape instance label.
 Type `string`, for example `node-1`.
 
+### `io.m7kni.exporter.collector.name`
+
+Name of the collector, the unit inside the exporter that fetches one area.
+Type `string`, for example `devices`.
+
 ### `metric.group`
 
 Catalog group name on tailscale2otel.series.by_group.
@@ -362,11 +368,6 @@ Type `string`, for example `supported`.
 ### `tailscale.capability`
 
 Required upstream capability on the configuration-to-capability matrix.
-Type `string`, for example `devices`.
-
-### `tailscale.collector`
-
-Registered collector name on scrape metrics, availability metrics and scrape spans.
 Type `string`, for example `devices`.
 
 ### `tailscale.derp.match`

@@ -91,7 +91,7 @@ class IndependentSignals(unittest.TestCase):
     def test_shared_rows_keep_process_signals_visible_with_tailnet_selected(self):
         cases = {
             ("Overview", "Degradation summary"): {
-                "tailscale2otel_scrape_errors_total": {"tailnet", "collector"},
+                "io_m7kni_exporter_collector_errors_total": {"tailnet", "collector"},
                 "tailscale2otel_checkpoint_persist_errors_total": {"tailnet", "collector"},
                 "tailscale2otel_component_errors_total": set(),
                 "tailscale2otel_admin_auth_rejected_total": set(),

@@ -11,11 +11,11 @@
           "values": "2x20"
         },
         {
-          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"a\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
+          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"a\",io_m7kni_exporter_collector_name=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
           "values": "1x20"
         },
         {
-          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"a\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
+          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"a\",io_m7kni_exporter_collector_name=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
           "values": "1140x20"
         },
         {
@@ -23,11 +23,11 @@
           "values": "0x20"
         },
         {
-          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"b\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
+          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"b\",io_m7kni_exporter_collector_name=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
           "values": "1x20"
         },
         {
-          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"b\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
+          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"b\",io_m7kni_exporter_collector_name=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
           "values": "1140x20"
         },
         {
@@ -35,11 +35,11 @@
           "values": "2x20"
         },
         {
-          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"c\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
+          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"c\",io_m7kni_exporter_collector_name=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
           "values": "1x20"
         },
         {
-          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"c\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
+          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"c\",io_m7kni_exporter_collector_name=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
           "values": "1140x20"
         },
         {
@@ -47,11 +47,11 @@
           "values": "8x20"
         },
         {
-          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"denied\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
+          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"denied\",io_m7kni_exporter_collector_name=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
           "values": "0x20"
         },
         {
-          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"denied\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
+          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"denied\",io_m7kni_exporter_collector_name=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
           "values": "1140x20"
         },
         {
@@ -59,11 +59,11 @@
           "values": "9x20"
         },
         {
-          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"stale\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
+          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"stale\",io_m7kni_exporter_collector_name=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
           "values": "1x20"
         },
         {
-          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"stale\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
+          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"stale\",io_m7kni_exporter_collector_name=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
           "values": "300x20"
         },
         {
@@ -71,11 +71,11 @@
           "values": "7x20"
         },
         {
-          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"future\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
+          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"future\",io_m7kni_exporter_collector_name=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
           "values": "1x20"
         },
         {
-          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"future\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
+          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"future\",io_m7kni_exporter_collector_name=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
           "values": "1500x20"
         },
         {
@@ -83,7 +83,7 @@
           "values": "4x20"
         },
         {
-          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"no-probe\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
+          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"no-probe\",io_m7kni_exporter_collector_name=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
           "values": "1x20"
         },
         {
@@ -91,15 +91,15 @@
           "values": "2x20"
         },
         {
-          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"no-state\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
+          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"no-state\",io_m7kni_exporter_collector_name=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
           "values": "1140x20"
         },
         {
-          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"no-inventory\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
+          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"no-inventory\",io_m7kni_exporter_collector_name=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
           "values": "1x20"
         },
         {
-          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"no-inventory\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
+          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"tailscale\",instance=\"no-inventory\",io_m7kni_exporter_collector_name=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
           "values": "1140x20"
         },
         {
@@ -107,11 +107,11 @@
           "values": "5x20"
         },
         {
-          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"elsewhere\",tailscale2otel_provider=\"tailscale\",instance=\"other\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
+          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"elsewhere\",tailscale2otel_provider=\"tailscale\",instance=\"other\",io_m7kni_exporter_collector_name=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
           "values": "1x20"
         },
         {
-          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"elsewhere\",tailscale2otel_provider=\"tailscale\",instance=\"other\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
+          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"elsewhere\",tailscale2otel_provider=\"tailscale\",instance=\"other\",io_m7kni_exporter_collector_name=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
           "values": "1140x20"
         },
         {
@@ -119,11 +119,11 @@
           "values": "6x20"
         },
         {
-          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"headscale\",instance=\"other-provider\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
+          "series": "tailscale2otel_api_availability_ratio{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"headscale\",instance=\"other-provider\",io_m7kni_exporter_collector_name=\"keys\",tailscale_api_operation=\"listTailnetKeys\",tailscale_api_state=\"supported\"}",
           "values": "1x20"
         },
         {
-          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"headscale\",instance=\"other-provider\",tailscale_collector=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
+          "series": "tailscale2otel_api_last_probe_seconds{tailscale_tailnet=\"fixture\",tailscale2otel_provider=\"headscale\",instance=\"other-provider\",io_m7kni_exporter_collector_name=\"keys\",tailscale_api_operation=\"listTailnetKeys\"}",
           "values": "1140x20"
         },
         {
@@ -177,7 +177,7 @@
       ],
       "promql_expr_test": [
         {
-          "expr": "tailscale_keys_federated_observed_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"} and ignoring (tailscale_collector, tailscale_api_operation, tailscale_api_state) (tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"keys\", tailscale_api_operation=\"listTailnetKeys\", tailscale_api_state=\"supported\"} == 1) and ignoring (tailscale_collector, tailscale_api_operation) ((time() - tailscale2otel_api_last_probe_seconds{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"keys\", tailscale_api_operation=\"listTailnetKeys\"} >= 0) < 900)",
+          "expr": "tailscale_keys_federated_observed_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"} and ignoring (io_m7kni_exporter_collector_name, tailscale_api_operation, tailscale_api_state) (tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", io_m7kni_exporter_collector_name=\"keys\", tailscale_api_operation=\"listTailnetKeys\", tailscale_api_state=\"supported\"} == 1) and ignoring (io_m7kni_exporter_collector_name, tailscale_api_operation) ((time() - tailscale2otel_api_last_probe_seconds{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", io_m7kni_exporter_collector_name=\"keys\", tailscale_api_operation=\"listTailnetKeys\"} >= 0) < 900)",
           "eval_time": "20m",
           "exp_samples": [
             {
@@ -195,7 +195,7 @@
           ]
         },
         {
-          "expr": "tailscale_keys_federated_by_class_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"} and ignoring (tailscale_key_scope_class) ((tailscale_keys_federated_observed_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"} and ignoring (tailscale_collector, tailscale_api_operation, tailscale_api_state) (tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"keys\", tailscale_api_operation=\"listTailnetKeys\", tailscale_api_state=\"supported\"} == 1) and ignoring (tailscale_collector, tailscale_api_operation) ((time() - tailscale2otel_api_last_probe_seconds{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"keys\", tailscale_api_operation=\"listTailnetKeys\"} >= 0) < 900)) > 0)",
+          "expr": "tailscale_keys_federated_by_class_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"} and ignoring (tailscale_key_scope_class) ((tailscale_keys_federated_observed_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"} and ignoring (io_m7kni_exporter_collector_name, tailscale_api_operation, tailscale_api_state) (tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", io_m7kni_exporter_collector_name=\"keys\", tailscale_api_operation=\"listTailnetKeys\", tailscale_api_state=\"supported\"} == 1) and ignoring (io_m7kni_exporter_collector_name, tailscale_api_operation) ((time() - tailscale2otel_api_last_probe_seconds{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", io_m7kni_exporter_collector_name=\"keys\", tailscale_api_operation=\"listTailnetKeys\"} >= 0) < 900)) > 0)",
           "eval_time": "20m",
           "exp_samples": [
             {
@@ -205,7 +205,7 @@
           ]
         },
         {
-          "expr": "histogram_quantile(0.5, rate(tailscale_keys_federated_age_seconds_bucket{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[15m])) and ((tailscale_keys_federated_observed_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"} and ignoring (tailscale_collector, tailscale_api_operation, tailscale_api_state) (tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"keys\", tailscale_api_operation=\"listTailnetKeys\", tailscale_api_state=\"supported\"} == 1) and ignoring (tailscale_collector, tailscale_api_operation) ((time() - tailscale2otel_api_last_probe_seconds{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", tailscale_collector=\"keys\", tailscale_api_operation=\"listTailnetKeys\"} >= 0) < 900)) > 0)",
+          "expr": "histogram_quantile(0.5, rate(tailscale_keys_federated_age_seconds_bucket{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"}[15m])) and ((tailscale_keys_federated_observed_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\"} and ignoring (io_m7kni_exporter_collector_name, tailscale_api_operation, tailscale_api_state) (tailscale2otel_api_availability_ratio{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", io_m7kni_exporter_collector_name=\"keys\", tailscale_api_operation=\"listTailnetKeys\", tailscale_api_state=\"supported\"} == 1) and ignoring (io_m7kni_exporter_collector_name, tailscale_api_operation) ((time() - tailscale2otel_api_last_probe_seconds{tailscale_tailnet=~\"fixture\", tailscale2otel_provider=~\"tailscale\", io_m7kni_exporter_collector_name=\"keys\", tailscale_api_operation=\"listTailnetKeys\"} >= 0) < 900)) > 0)",
           "eval_time": "20m",
           "exp_samples": [
             {

@@ -345,7 +345,7 @@ func New(
 
 // Name implements collector.SnapshotCollector.
 // Two signals can be registered on one runtime, and Name() keys BOTH the
-// tailscale.collector attribute on the framework's scrape.* metrics and the admin
+// io.m7kni.exporter.collector.name attribute on the framework's scrape.* metrics and the admin
 // status page's per-collector row. Returning one name for both would merge their
 // durations, failures and last-error into a single indistinguishable series.
 //

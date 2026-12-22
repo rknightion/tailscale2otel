@@ -180,7 +180,7 @@ func TestAuditSignal_MalformedRecordSkipsOnlyThatRecord(t *testing.T) {
 }
 
 // Both signals can run on one runtime, and the collector NAME keys the framework's
-// tailscale.collector scrape attribute and the admin status page row. One shared
+// io.m7kni.exporter.collector.name scrape attribute and the admin status page row. One shared
 // name would merge two collectors' durations, failures and last-error into one
 // indistinguishable series. The flow name stays the bare "objectstore" on purpose
 // — it is what every existing deployment's series already carries.
