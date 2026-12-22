@@ -45,7 +45,9 @@ func TestTailscaleDocs_GrantPortImpliesICMP(t *testing.T) {
 		{"port icmpv6", docConn("tag:b", "ipv6-icmp", 0), aclpolicy.Permitted},
 		{"range icmp", docConn("tag:c", "icmp", 0), aclpolicy.Permitted},
 		{"port does not imply sctp", docConn("tag:b", "sctp", 443), aclpolicy.NoRule},
-		{"proto qualified grant has no icmp", docConn("tag:d", "icmp", 0), aclpolicy.NoRule},
+		// The page does not list ICMP for "tcp:443", but the packet filter
+		// admits it: see TestTailscaleSource_ICMPFollowsTheAddressPair.
+		{"proto qualified grant allows icmp", docConn("tag:d", "icmp", 0), aclpolicy.Permitted},
 	})
 }
 
@@ -114,5 +116,68 @@ func TestTailscaleDocs_ACLProtoKeepsTSMP(t *testing.T) {
 		{"tsmp", docConn("tag:b", "tsmp", 0), aclpolicy.Permitted},
 		{"unknown", docConn("tag:b", "unknown", 0), aclpolicy.Permitted},
 		{"udp still excluded", docConn("tag:b", "udp", 22), aclpolicy.NoRule},
+	})
+}
+
+// https://github.com/tailscale/tailscale/blob/28851d94edfa08fbda26cfd40367f77ee6c33ea1/wgengine/filter/filter.go
+// (runIn4, runIn6): TSMP returns Accept without consulting any rule.
+func TestTailscaleSource_TSMPIgnoresRules(t *testing.T) {
+	for _, doc := range []string{
+		`{}`,
+		`{"grants": [{"src": ["tag:a"], "dst": ["tag:b"], "ip": ["443"]}]}`,
+		`{"grants": [{"src": ["tag:x"], "dst": ["tag:y"], "ip": ["*"]}]}`,
+		`{"acls": [{"action": "accept", "src": ["tag:a"], "dst": ["tag:b:443"]}]}`,
+	} {
+		res := compile(t, doc).Evaluate(docConn("tag:b", "tsmp", 0))
+		// No rule is responsible, so none may be counted as exercised.
+		if res.Verdict != aclpolicy.Permitted || res.Rule != -1 {
+			t.Errorf("%s: tsmp = %v rule %d, want permitted rule -1", doc, res.Verdict, res.Rule)
+		}
+	}
+}
+
+// https://github.com/tailscale/tailscale/blob/28851d94edfa08fbda26cfd40367f77ee6c33ea1/wgengine/filter/match.go
+// (matchIPsOnly, used by runIn4 and runIn6 for ICMP): a rule's addresses admit
+// ICMP and ICMPv6 whatever protocols it names. The "icmp" alias itself is
+// ICMPv4 only (types/ipproto), which does not narrow this.
+func TestTailscaleSource_ICMPFollowsTheAddressPair(t *testing.T) {
+	runDocCases(t, `{"grants": [
+		{"src": ["tag:a"], "dst": ["tag:tcp"],  "ip": ["tcp:443"]},
+		{"src": ["tag:a"], "dst": ["tag:ping"], "ip": ["icmp:*"]},
+		{"src": ["tag:a"], "dst": ["tag:none"]}
+	]}`, []docCase{
+		{"tcp grant icmp", docConn("tag:tcp", "icmp", 0), aclpolicy.Permitted},
+		{"tcp grant icmpv6", docConn("tag:tcp", "ipv6-icmp", 0), aclpolicy.Permitted},
+		{"icmp grant icmpv6", docConn("tag:ping", "ipv6-icmp", 0), aclpolicy.Permitted},
+		{"icmp grant still excludes tcp", docConn("tag:ping", "tcp", 443), aclpolicy.NoRule},
+		{"a grant with no ip opens nothing", docConn("tag:none", "icmp", 0), aclpolicy.NoRule},
+	})
+}
+
+// https://tailscale.com/docs/reference/syntax/grants: "*" and a bare port each
+// imply "TCP, UDP, and ICMP access". The packet filter agrees: a filter rule
+// with no IPProto gets defaultProtos (wgengine/filter/tailcfg.go).
+func TestTailscaleDocs_GrantStarIsNotEveryProtocol(t *testing.T) {
+	runDocCases(t, `{"grants": [{"src": ["tag:a"], "dst": ["tag:b"], "ip": ["*"]}]}`, []docCase{
+		{"tcp", docConn("tag:b", "tcp", 22), aclpolicy.Permitted},
+		{"udp", docConn("tag:b", "udp", 22), aclpolicy.Permitted},
+		{"icmpv6", docConn("tag:b", "ipv6-icmp", 0), aclpolicy.Permitted},
+		{"sctp", docConn("tag:b", "sctp", 22), aclpolicy.NoRule},
+		{"gre", docConn("tag:b", "gre", 0), aclpolicy.NoRule},
+	})
+}
+
+// https://tailscale.com/docs/reference/syntax/grants: a protocol may be "an
+// IANA IP protocol number (1-255) or one of the named aliases".
+func TestTailscaleDocs_GrantProtocolNumbersAndAliases(t *testing.T) {
+	runDocCases(t, `{"grants": [
+		{"src": ["tag:a"], "dst": ["tag:num"],   "ip": ["6:443"]},
+		{"src": ["tag:a"], "dst": ["tag:sctp"],  "ip": ["132:*"]},
+		{"src": ["tag:a"], "dst": ["tag:alias"], "ip": ["ip-in-ip:*"]}
+	]}`, []docCase{
+		{"numbered tcp", docConn("tag:num", "tcp", 443), aclpolicy.Permitted},
+		{"numbered sctp", docConn("tag:sctp", "sctp", 22), aclpolicy.Permitted},
+		{"alias", docConn("tag:alias", "4", 0), aclpolicy.Permitted},
+		{"numbered tcp excludes udp", docConn("tag:num", "udp", 443), aclpolicy.NoRule},
 	})
 }
