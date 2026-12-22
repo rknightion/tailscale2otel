@@ -21,7 +21,7 @@
       ],
       "promql_expr_test": [
         {
-          "expr": "max by (io_m7kni_exporter_collector_name) (time() - io_m7kni_exporter_collector_last_success_timestamp_seconds{io_m7kni_exporter_collector_name=~\".*\", tailscale2otel_provider!=\"\", tailscale_tailnet=~\".*\"}) or max by (io_m7kni_exporter_collector_name) (tailscale2otel_scrape_staleness_seconds{io_m7kni_exporter_collector_name=~\".*\", tailscale_tailnet=~\".*\"})",
+          "expr": "max by (io_m7kni_exporter_collector_name) ((time() - io_m7kni_exporter_collector_last_success_timestamp_seconds{io_m7kni_exporter_collector_name=~\".*\", tailscale2otel_provider!=\"\", tailscale_tailnet=~\".*\"}) or tailscale2otel_scrape_staleness_seconds{io_m7kni_exporter_collector_name=~\".*\", tailscale_tailnet=~\".*\"})",
           "eval_time": "1h",
           "exp_samples": [
             {

@@ -361,10 +361,11 @@ def tab_health_collection(scope):
                 "timeseries",
                 [
                     prom_t(
+                        # Fall back per series, before max: one instance's success
+                        # must not hide another that has never succeeded.
                         "max by (io_m7kni_exporter_collector_name) "
-                        f"(time() - io_m7kni_exporter_collector_last_success_timestamp_seconds{cf}) "
-                        "or max by (io_m7kni_exporter_collector_name) "
-                        f"(tailscale2otel_scrape_staleness_seconds{cf})",
+                        f"((time() - io_m7kni_exporter_collector_last_success_timestamp_seconds{cf}) "
+                        f"or tailscale2otel_scrape_staleness_seconds{cf})",
                         legend="{{io_m7kni_exporter_collector_name}}",
                     )
                 ],

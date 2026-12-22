@@ -3629,7 +3629,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "max by (io_m7kni_exporter_collector_name) (time() - io_m7kni_exporter_collector_last_success_timestamp_seconds{io_m7kni_exporter_collector_name=~\"$collector\", tailscale2otel_provider!=\"\", tailscale_tailnet=~\"$tailnet\"}) or max by (io_m7kni_exporter_collector_name) (tailscale2otel_scrape_staleness_seconds{io_m7kni_exporter_collector_name=~\"$collector\", tailscale_tailnet=~\"$tailnet\"})",
+                        "expr": "max by (io_m7kni_exporter_collector_name) ((time() - io_m7kni_exporter_collector_last_success_timestamp_seconds{io_m7kni_exporter_collector_name=~\"$collector\", tailscale2otel_provider!=\"\", tailscale_tailnet=~\"$tailnet\"}) or tailscale2otel_scrape_staleness_seconds{io_m7kni_exporter_collector_name=~\"$collector\", tailscale_tailnet=~\"$tailnet\"})",
                         "instant": false,
                         "range": true,
                         "legendFormat": "{{io_m7kni_exporter_collector_name}}",
