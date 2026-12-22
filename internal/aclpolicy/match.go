@@ -365,19 +365,25 @@ func compileLegacyPorts(proto, ports string) []portSpec {
 	}
 	var out []portSpec
 	for _, s := range compilePorts(strings.Split(ports, ",")) {
+		wildcard := s.any
 		switch {
 		case proto != "":
-			s = portSpec{proto: proto, lo: s.lo, hi: s.hi, allPorts: s.any || s.allPorts}
-			out = append(out, s)
+			out = append(out, portSpec{proto: proto, lo: s.lo, hi: s.hi, allPorts: s.any || s.allPorts})
 		case s.any:
-			// Without a proto a rule covers TCP and UDP. TSMP is accepted by
-			// the packet filter whatever the rules say, and an "unknown"
-			// transport cannot be ruled out, so neither becomes a finding.
-			for _, p := range []string{"tcp", "udp", "tsmp", "unknown"} {
-				out = append(out, portSpec{proto: p, allPorts: true})
-			}
+			// Without a proto a rule covers TCP and UDP.
+			out = append(out,
+				portSpec{proto: "tcp", allPorts: true},
+				portSpec{proto: "udp", allPorts: true})
 		default:
 			out = append(out, s)
+		}
+		if wildcard {
+			// TSMP is accepted by the packet filter whatever the rules say,
+			// and an "unknown" transport cannot be ruled out, so neither
+			// becomes a finding.
+			out = append(out,
+				portSpec{proto: "tsmp", allPorts: true},
+				portSpec{proto: "unknown", allPorts: true})
 		}
 	}
 	// Traffic allowed between a pair of addresses allows ICMP between them.
