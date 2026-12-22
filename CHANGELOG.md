@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.9.1](https://github.com/rknightion/tailscale2otel/compare/v5.9.0...v5.9.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* tighten redirect handling for OTLP/HTTP export and GeoIP downloads ([#1636](https://github.com/rknightion/tailscale2otel/issues/1636)) ([2a72483](https://github.com/rknightion/tailscale2otel/commit/2a724834aeb934962019f47187a072e895a52491))
+
 ## [5.9.0](https://github.com/rknightion/tailscale2otel/compare/v5.8.0...v5.9.0) (2026-12-21)
 
 
