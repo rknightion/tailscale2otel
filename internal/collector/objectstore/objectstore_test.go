@@ -18,16 +18,16 @@ import (
 
 	"github.com/klauspost/compress/zstd"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/collector"
-	"github.com/rknightion/tailscale2otel/v5/internal/collector/objectstore"
-	"github.com/rknightion/tailscale2otel/v5/internal/dedup"
-	"github.com/rknightion/tailscale2otel/v5/internal/enrich"
-	"github.com/rknightion/tailscale2otel/v5/internal/flowlog"
-	"github.com/rknightion/tailscale2otel/v5/internal/ingest"
-	storeapi "github.com/rknightion/tailscale2otel/v5/internal/objectstore"
-	"github.com/rknightion/tailscale2otel/v5/internal/s3"
-	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
+	"github.com/rknightion/tailscale2otel/v6/internal/collector"
+	"github.com/rknightion/tailscale2otel/v6/internal/collector/objectstore"
+	"github.com/rknightion/tailscale2otel/v6/internal/dedup"
+	"github.com/rknightion/tailscale2otel/v6/internal/enrich"
+	"github.com/rknightion/tailscale2otel/v6/internal/flowlog"
+	"github.com/rknightion/tailscale2otel/v6/internal/ingest"
+	storeapi "github.com/rknightion/tailscale2otel/v6/internal/objectstore"
+	"github.com/rknightion/tailscale2otel/v6/internal/s3"
+	"github.com/rknightion/tailscale2otel/v6/internal/semconv"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetrytest"
 )
 
 // now is the fixed instant every test runs at, so cursor arithmetic never

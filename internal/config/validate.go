@@ -16,12 +16,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/flowstore"
-	"github.com/rknightion/tailscale2otel/v5/internal/geoip"
-	"github.com/rknightion/tailscale2otel/v5/internal/httpguard"
-	"github.com/rknightion/tailscale2otel/v5/internal/listenaddr"
-	"github.com/rknightion/tailscale2otel/v5/internal/redact"
-	"github.com/rknightion/tailscale2otel/v5/internal/safefile"
+	"github.com/rknightion/tailscale2otel/v6/internal/flowstore"
+	"github.com/rknightion/tailscale2otel/v6/internal/geoip"
+	"github.com/rknightion/tailscale2otel/v6/internal/httpguard"
+	"github.com/rknightion/tailscale2otel/v6/internal/listenaddr"
+	"github.com/rknightion/tailscale2otel/v6/internal/redact"
+	"github.com/rknightion/tailscale2otel/v6/internal/safefile"
 )
 
 // Bounds on flows.retention. The floor is one bucket; the ceiling reflects that

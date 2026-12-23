@@ -4,9 +4,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/flowlog"
-	"github.com/rknightion/tailscale2otel/v5/internal/flowstore"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
+	"github.com/rknightion/tailscale2otel/v6/internal/flowlog"
+	"github.com/rknightion/tailscale2otel/v6/internal/flowstore"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetrytest"
 )
 
 // seedUnderlay pushes one flow record whose physical traffic reaches the same

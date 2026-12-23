@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
-	"github.com/rknightion/tailscale2otel/v5/internal/tsapi"
+	"github.com/rknightion/tailscale2otel/v6/internal/semconv"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
+	"github.com/rknightion/tailscale2otel/v6/internal/tsapi"
 )
 
 // eventDeviceChange is the single structured log event for device inventory

@@ -47,7 +47,8 @@ func TestBumpModuleMajorPreservesFileModes(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	const module = "github.com/rknightion/tailscale2otel/v5"
+	// Split so that the script, run on this repository, cannot rewrite its own starting point.
+	const module = "github.com/rknightion/tailscale2otel" + "/v5"
 	files := map[string]struct {
 		content string
 		mode    os.FileMode

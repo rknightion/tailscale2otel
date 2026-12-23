@@ -5,9 +5,9 @@ import (
 	"errors"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/appcatalog"
-	"github.com/rknightion/tailscale2otel/v5/internal/ingresswal"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
+	"github.com/rknightion/tailscale2otel/v6/internal/appcatalog"
+	"github.com/rknightion/tailscale2otel/v6/internal/ingresswal"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
 )
 
 func (a *App) buildIngressWAL(routes []ingressWALRoute) error {

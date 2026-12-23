@@ -5,7 +5,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
 )
 
 // RunCheckpointReporter emits checkpoint file health metrics (disk size and

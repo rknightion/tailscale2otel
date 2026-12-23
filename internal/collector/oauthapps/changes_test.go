@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/collector/oauthapps"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry/pii"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
-	"github.com/rknightion/tailscale2otel/v5/internal/tsapi"
+	"github.com/rknightion/tailscale2otel/v6/internal/collector/oauthapps"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry/pii"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetrytest"
+	"github.com/rknightion/tailscale2otel/v6/internal/tsapi"
 )
 
 func TestAppChangeEvents(t *testing.T) {

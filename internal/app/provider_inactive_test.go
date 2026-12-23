@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/config"
-	"github.com/rknightion/tailscale2otel/v5/internal/provider"
+	"github.com/rknightion/tailscale2otel/v6/internal/config"
+	"github.com/rknightion/tailscale2otel/v6/internal/provider"
 )
 
 func TestHeadscaleInactiveCollectorsCoverUnsupportedFeatures(t *testing.T) {

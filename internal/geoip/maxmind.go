@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/httpretry"
+	"github.com/rknightion/tailscale2otel/v6/internal/httpretry"
 )
 
 // DefaultEndpoint is MaxMind's database download API. Verified live against

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/collector"
+	"github.com/rknightion/tailscale2otel/v6/internal/collector"
 )
 
 func loadReplayCheckpointConfig(t *testing.T, store string, names []string, extra string) *Config {

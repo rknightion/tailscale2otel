@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/aclpolicy"
+	"github.com/rknightion/tailscale2otel/v6/internal/aclpolicy"
 )
 
 // Where the expected results in this package's tests come from. Every case names

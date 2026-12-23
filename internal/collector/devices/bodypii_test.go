@@ -5,11 +5,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/collector/devices"
-	"github.com/rknightion/tailscale2otel/v5/internal/enrich"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry/pii"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
-	"github.com/rknightion/tailscale2otel/v5/internal/tsapi"
+	"github.com/rknightion/tailscale2otel/v6/internal/collector/devices"
+	"github.com/rknightion/tailscale2otel/v6/internal/enrich"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry/pii"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetrytest"
+	"github.com/rknightion/tailscale2otel/v6/internal/tsapi"
 )
 
 func devCatsOff(off ...pii.Category) pii.Categories {

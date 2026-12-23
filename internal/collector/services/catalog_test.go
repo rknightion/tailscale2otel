@@ -4,11 +4,11 @@ import (
 	"context"
 	"testing"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/apistate"
-	"github.com/rknightion/tailscale2otel/v5/internal/collector/services"
-	"github.com/rknightion/tailscale2otel/v5/internal/metricdoc"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
-	"github.com/rknightion/tailscale2otel/v5/internal/tsapi"
+	"github.com/rknightion/tailscale2otel/v6/internal/apistate"
+	"github.com/rknightion/tailscale2otel/v6/internal/collector/services"
+	"github.com/rknightion/tailscale2otel/v6/internal/metricdoc"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetrytest"
+	"github.com/rknightion/tailscale2otel/v6/internal/tsapi"
 )
 
 type catalogFakeAPI struct{}

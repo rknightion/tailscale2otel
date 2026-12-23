@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/collector/nodemetrics"
-	"github.com/rknightion/tailscale2otel/v5/internal/metricdoc"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
+	"github.com/rknightion/tailscale2otel/v6/internal/collector/nodemetrics"
+	"github.com/rknightion/tailscale2otel/v6/internal/metricdoc"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetrytest"
 )
 
 const (

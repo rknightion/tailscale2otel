@@ -4,10 +4,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/appcatalog"
-	"github.com/rknightion/tailscale2otel/v5/internal/ingest"
-	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
+	"github.com/rknightion/tailscale2otel/v6/internal/appcatalog"
+	"github.com/rknightion/tailscale2otel/v6/internal/ingest"
+	"github.com/rknightion/tailscale2otel/v6/internal/semconv"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetrytest"
 )
 
 func TestIngestObserverDisabled(t *testing.T) {

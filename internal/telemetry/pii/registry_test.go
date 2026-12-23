@@ -3,7 +3,7 @@ package pii
 import (
 	"testing"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
+	"github.com/rknightion/tailscale2otel/v6/internal/semconv"
 )
 
 func TestRegistryCoversKnownKeys(t *testing.T) {

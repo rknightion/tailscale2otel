@@ -15,10 +15,10 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	tracenoop "go.opentelemetry.io/otel/trace/noop"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/jsonbudget"
-	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
-	tsemconv "github.com/rknightion/tailscale2otel/v5/internal/telemetry/semconv"
+	"github.com/rknightion/tailscale2otel/v6/internal/jsonbudget"
+	"github.com/rknightion/tailscale2otel/v6/internal/semconv"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
+	tsemconv "github.com/rknightion/tailscale2otel/v6/internal/telemetry/semconv"
 )
 
 // noopSchedulerTracer is the shared fallback for a nil Scheduler.tracer, so span

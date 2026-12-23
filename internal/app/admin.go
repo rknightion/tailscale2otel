@@ -15,13 +15,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/aperture"
-	"github.com/rknightion/tailscale2otel/v5/internal/appcatalog"
-	"github.com/rknightion/tailscale2otel/v5/internal/certreload"
-	"github.com/rknightion/tailscale2otel/v5/internal/httpguard"
-	"github.com/rknightion/tailscale2otel/v5/internal/listenaddr"
-	"github.com/rknightion/tailscale2otel/v5/internal/safefile"
-	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
+	"github.com/rknightion/tailscale2otel/v6/internal/aperture"
+	"github.com/rknightion/tailscale2otel/v6/internal/appcatalog"
+	"github.com/rknightion/tailscale2otel/v6/internal/certreload"
+	"github.com/rknightion/tailscale2otel/v6/internal/httpguard"
+	"github.com/rknightion/tailscale2otel/v6/internal/listenaddr"
+	"github.com/rknightion/tailscale2otel/v6/internal/safefile"
+	"github.com/rknightion/tailscale2otel/v6/internal/semconv"
 )
 
 // registerProbes registers the liveness (/healthz) and readiness (/readyz)

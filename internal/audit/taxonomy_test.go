@@ -7,7 +7,7 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/repotest"
+	"github.com/rknightion/tailscale2otel/v6/internal/repotest"
 )
 
 func TestPropertyTaxonomyCoversVendoredSchema(t *testing.T) {

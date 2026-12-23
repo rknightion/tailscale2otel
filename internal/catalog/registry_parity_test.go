@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/catalog"
-	"github.com/rknightion/tailscale2otel/v5/internal/collector"
-	"github.com/rknightion/tailscale2otel/v5/internal/metricdoc"
-	tsemconv "github.com/rknightion/tailscale2otel/v5/internal/telemetry/semconv"
+	"github.com/rknightion/tailscale2otel/v6/internal/catalog"
+	"github.com/rknightion/tailscale2otel/v6/internal/collector"
+	"github.com/rknightion/tailscale2otel/v6/internal/metricdoc"
+	tsemconv "github.com/rknightion/tailscale2otel/v6/internal/telemetry/semconv"
 )
 
 // TestRegistryAndCatalogAgreeBothWays compares the resolved Weaver registry,

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
-	tsemconv "github.com/rknightion/tailscale2otel/v5/internal/telemetry/semconv"
+	"github.com/rknightion/tailscale2otel/v6/internal/semconv"
+	tsemconv "github.com/rknightion/tailscale2otel/v6/internal/telemetry/semconv"
 )
 
 // Self-cardinality metric names. The tracker never measures any metric in the

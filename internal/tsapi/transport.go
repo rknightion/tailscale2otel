@@ -13,9 +13,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/httpretry"
-	"github.com/rknightion/tailscale2otel/v5/internal/redact"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
+	"github.com/rknightion/tailscale2otel/v6/internal/httpretry"
+	"github.com/rknightion/tailscale2otel/v6/internal/redact"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	tracenoop "go.opentelemetry.io/otel/trace/noop"

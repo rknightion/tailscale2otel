@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/app/statusdata"
-	"github.com/rknightion/tailscale2otel/v5/internal/collector/nodemetrics"
-	"github.com/rknightion/tailscale2otel/v5/internal/config"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
+	"github.com/rknightion/tailscale2otel/v6/internal/app/statusdata"
+	"github.com/rknightion/tailscale2otel/v6/internal/collector/nodemetrics"
+	"github.com/rknightion/tailscale2otel/v6/internal/config"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetrytest"
 )
 
 // adminLoopbackHost is the Host header a tokenless admin request must carry:

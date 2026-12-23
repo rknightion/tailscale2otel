@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/oas"
-	"github.com/rknightion/tailscale2otel/v5/internal/tsapi/contract"
+	"github.com/rknightion/tailscale2otel/v6/internal/oas"
+	"github.com/rknightion/tailscale2otel/v6/internal/tsapi/contract"
 )
 
 // Drift detection stopped at the response body: the parser modeled the 200

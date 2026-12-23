@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/flowstore"
+	"github.com/rknightion/tailscale2otel/v6/internal/flowstore"
 )
 
 // schemaVersion is the current shape of the flows table. Migrations are

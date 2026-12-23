@@ -13,15 +13,15 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/aclpolicy"
-	"github.com/rknightion/tailscale2otel/v5/internal/dedup"
-	"github.com/rknightion/tailscale2otel/v5/internal/enrich"
-	"github.com/rknightion/tailscale2otel/v5/internal/flowstore"
-	"github.com/rknightion/tailscale2otel/v5/internal/geoip"
-	"github.com/rknightion/tailscale2otel/v5/internal/portservice"
-	"github.com/rknightion/tailscale2otel/v5/internal/rdns"
-	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
+	"github.com/rknightion/tailscale2otel/v6/internal/aclpolicy"
+	"github.com/rknightion/tailscale2otel/v6/internal/dedup"
+	"github.com/rknightion/tailscale2otel/v6/internal/enrich"
+	"github.com/rknightion/tailscale2otel/v6/internal/flowstore"
+	"github.com/rknightion/tailscale2otel/v6/internal/geoip"
+	"github.com/rknightion/tailscale2otel/v6/internal/portservice"
+	"github.com/rknightion/tailscale2otel/v6/internal/rdns"
+	"github.com/rknightion/tailscale2otel/v6/internal/semconv"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
 )
 
 // Exported metric names emitted by the processor.

@@ -17,9 +17,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/httpguard"
-	"github.com/rknightion/tailscale2otel/v5/internal/jsonbudget"
-	"github.com/rknightion/tailscale2otel/v5/internal/tsapi"
+	"github.com/rknightion/tailscale2otel/v6/internal/httpguard"
+	"github.com/rknightion/tailscale2otel/v6/internal/jsonbudget"
+	"github.com/rknightion/tailscale2otel/v6/internal/tsapi"
 )
 
 const (

@@ -13,7 +13,7 @@ import (
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"go.opentelemetry.io/otel/trace"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry/pii"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry/pii"
 )
 
 func TestPIISpanExporterScrubsSurvivingAttributeValues(t *testing.T) {

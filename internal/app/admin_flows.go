@@ -11,13 +11,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/aclpolicy"
-	"github.com/rknightion/tailscale2otel/v5/internal/app/flowhtml"
-	"github.com/rknightion/tailscale2otel/v5/internal/app/flowsdata"
-	"github.com/rknightion/tailscale2otel/v5/internal/app/statusdata"
-	"github.com/rknightion/tailscale2otel/v5/internal/config"
-	"github.com/rknightion/tailscale2otel/v5/internal/flowstore"
-	"github.com/rknightion/tailscale2otel/v5/internal/flowstore/sqlitestore"
+	"github.com/rknightion/tailscale2otel/v6/internal/aclpolicy"
+	"github.com/rknightion/tailscale2otel/v6/internal/app/flowhtml"
+	"github.com/rknightion/tailscale2otel/v6/internal/app/flowsdata"
+	"github.com/rknightion/tailscale2otel/v6/internal/app/statusdata"
+	"github.com/rknightion/tailscale2otel/v6/internal/config"
+	"github.com/rknightion/tailscale2otel/v6/internal/flowstore"
+	"github.com/rknightion/tailscale2otel/v6/internal/flowstore/sqlitestore"
 )
 
 // Bounds on what /api/flows.json will do for one request. The window, page size
