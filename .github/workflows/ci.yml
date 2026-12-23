@@ -219,6 +219,15 @@ jobs:
           working-directory: tools/promqlcheck
           skip-cache: true
 
+      # This job runs on every pull request, documentation-only ones included, and ci-success needs it.
+      - name: Check the docs
+        if: ${{ !cancelled() }}
+        uses: rknightion/.github/.github/actions/docs-check@00c7da1ee27cfff6f8b8bf63bb4cec91a99414b1 # v1.63.0
+        with:
+          settings-command: python3 scripts/list_config_keys.py
+          settings-pages: configuration.md
+          settings-column: Key
+
   # Per-module verification for the CI-only tool modules, packed into one job (#1145).
   #
   # There is no go.work, ON PURPOSE: each tool module is a separate go.mod so it
