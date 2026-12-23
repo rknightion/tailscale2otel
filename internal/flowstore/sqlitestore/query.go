@@ -4,33 +4,24 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"net"
-	"strings"
+	"slices"
 	"time"
 
 	"github.com/rknightion/tailscale2otel/v6/internal/flowstore"
+	"github.com/rknightion/tailscale2otel/v6/internal/flowstore/internal/endpoint"
 )
 
 // This file answers flowstore.Query with SQL GROUP BY over the raw `flows`
 // table instead of mirroring Memory.Query's per-minute bucket walk (see
 // store.go's package doc for why: one row per connection, aggregated at
 // query time, no cap-folding). The backends share query defaults, coverage
-// reporting and ordering. This file owns which SQL rows contribute to each
-// dimension, including dual-endpoint labels, tag splitting and policy verdicts.
+// reporting, ordering and endpoint interpretation. This file owns which SQL
+// rows contribute to each dimension.
 
 // sumExpr is the five-counter aggregate every dimension below sums. NULL
 // (no matching rows) becomes zero rather than a Go-side nil check at every
 // call site.
 const sumExpr = "COALESCE(SUM(tx_bytes),0), COALESCE(SUM(rx_bytes),0), COALESCE(SUM(tx_packets),0), COALESCE(SUM(rx_packets),0), COALESCE(SUM(flows),0)"
-
-// external/unknown mirror the unexported sentinels in flowstore.go (used by
-// peerIdentity and endpointIdentity there). They are not exported, so the
-// values are duplicated here — see flowstore.go's own comment on them for
-// why a live tailnet's identity fields collapse to these two names.
-const (
-	externalSentinel = "external"
-	unknownSentinel  = "unknown"
-)
 
 // window holds the resolved query and its SQL bounds. It is resolved once
 // so every dimension answers against the same inclusive time window.
@@ -423,34 +414,6 @@ func (s *Store) accumulateLabelSums(ctx context.Context, query string, args []an
 	return true
 }
 
-// splitTagsLocal is flowstore.splitTags, duplicated because that helper is
-// unexported. Splits a comma-joined tag set, tolerating blank/whitespace
-// entries a hand-edited ACL produces; an absent set yields nil.
-func splitTagsLocal(joined string) []string {
-	if joined == "" {
-		return nil
-	}
-	parts := strings.Split(joined, ",")
-	out := make([]string, 0, len(parts))
-	for _, p := range parts {
-		if p = strings.TrimSpace(p); p != "" {
-			out = append(out, p)
-		}
-	}
-	return out
-}
-
-// containsStr reports whether s contains v, used in place of slices.Contains
-// to keep this file's helper set self-contained.
-func containsStr(s []string, v string) bool {
-	for _, e := range s {
-		if e == v {
-			return true
-		}
-	}
-	return false
-}
-
 // queryTagLabels reproduces the tag breakdown: unlike the single-valued
 // label dimensions, a device's tags are a SET, so each individual tag gets
 // its own row, and a tag present on both endpoints of one flow counts once
@@ -479,15 +442,15 @@ func (s *Store) queryTagLabels(ctx context.Context, w window) []flowstore.LabelS
 			s.failRead(ctx, fmt.Errorf("sqlitestore: scan tags: %w", err))
 			return nil
 		}
-		src := splitTagsLocal(srcTags)
-		dst := splitTagsLocal(dstTags)
+		src := endpoint.SplitTags(srcTags)
+		dst := endpoint.SplitTags(dstTags)
 		for _, tag := range src {
 			e := totals[tag]
 			addCounts(&e, c)
 			totals[tag] = e
 		}
 		for _, tag := range dst {
-			if containsStr(src, tag) {
+			if slices.Contains(src, tag) {
 				continue
 			}
 			e := totals[tag]
@@ -534,8 +497,8 @@ func (s *Store) queryTagMatrix(ctx context.Context, w window) []flowstore.Matrix
 			s.failRead(ctx, fmt.Errorf("sqlitestore: scan tag matrix: %w", err))
 			return nil
 		}
-		for _, sv := range splitTagsLocal(srcTags) {
-			for _, dv := range splitTagsLocal(dstTags) {
+		for _, sv := range endpoint.SplitTags(srcTags) {
+			for _, dv := range endpoint.SplitTags(dstTags) {
 				k := flowstore.MatrixKey{Src: sv, Dst: dv}
 				e := cells[k]
 				addCounts(&e, c)
@@ -628,47 +591,9 @@ func (s *Store) queryVerdicts(ctx context.Context, w window) []flowstore.LabelSt
 	return truncate(out, w.TopN)
 }
 
-// addrHostLocal is flowstore.addrHost, duplicated because it is unexported:
-// strips the port from an "addr:port" endpoint, "" when there is nothing to
-// strip it from.
-func addrHostLocal(addrPort string) string {
-	if addrPort == "" {
-		return ""
-	}
-	if host, _, err := net.SplitHostPort(addrPort); err == nil {
-		return host
-	}
-	return addrPort
-}
-
-// endpointIdentityLocal is flowstore.endpointIdentity, duplicated because it
-// is unexported: names one end of an unexplained relationship by what it IS
-// (tags, then owner, then device name) before falling back to WHERE it is
-// (bare address), then Unidentified.
-func endpointIdentityLocal(tags, user, node, addrPort string) string {
-	switch {
-	case tags != "":
-		return tags
-	case user != "":
-		return user
-	case node != "" && node != externalSentinel && node != unknownSentinel:
-		return node
-	}
-	if host := addrHostLocal(addrPort); host != "" {
-		return host
-	}
-	if node != "" {
-		return node
-	}
-	return flowstore.Unidentified
-}
-
-// queryUnexplained groups by every column endpointIdentityLocal reads, then
-// computes the UnexplainedKey per distinct combination in Go — the identity
-// function has conditional precedence (and a net.SplitHostPort call)
-// SQL cannot express cleanly, but grouping first keeps the number of rows
-// touched by that Go-side step down to the distinct identity tuples rather
-// than every raw connection.
+// queryUnexplained groups by the columns endpoint.PolicyIdentity reads, then
+// computes the UnexplainedKey per distinct combination in Go. Grouping first
+// applies the identity policy to distinct tuples rather than every connection.
 func (s *Store) queryUnexplained(ctx context.Context, w window) []flowstore.UnexplainedStat {
 	whereSQL, args := w.whereClause()
 	query := fmt.Sprintf(`SELECT src_tags, src_user, src_node, src_addr, dst_tags, dst_user, dst_node, dst_addr, transport, dst_port, %s FROM flows WHERE %s AND verdict = ? GROUP BY src_tags, src_user, src_node, src_addr, dst_tags, dst_user, dst_node, dst_addr, transport, dst_port`, //nolint:gosec // G201: built from fixed internal literals and the window's own WHERE fragment; every value is a bound '?' param
@@ -692,8 +617,8 @@ func (s *Store) queryUnexplained(ctx context.Context, w window) []flowstore.Unex
 			return nil
 		}
 		k := flowstore.UnexplainedKey{
-			Src:       endpointIdentityLocal(srcTags, srcUser, srcNode, srcAddr),
-			Dst:       endpointIdentityLocal(dstTags, dstUser, dstNode, dstAddr),
+			Src:       endpoint.PolicyIdentity(srcTags, srcUser, srcNode, srcAddr),
+			Dst:       endpoint.PolicyIdentity(dstTags, dstUser, dstNode, dstAddr),
 			Transport: transport,
 			Port:      dstPort,
 		}
@@ -747,23 +672,6 @@ func (s *Store) queryRules(ctx context.Context, w window) []flowstore.RuleStat {
 	return out
 }
 
-// peerIdentityLocal is flowstore.peerIdentity, duplicated because it is
-// unexported: names the far end of an underlay connection, preferring the
-// device name over a tag (unlike endpointIdentityLocal) since this table
-// exists to name the ONE device to go look at.
-func peerIdentityLocal(node, addrPort string) string {
-	if node != "" && node != externalSentinel && node != unknownSentinel {
-		return node
-	}
-	if host := addrHostLocal(addrPort); host != "" {
-		return host
-	}
-	if node != "" {
-		return node
-	}
-	return flowstore.Unidentified
-}
-
 // queryPeerPaths groups physical (path <> ”) traffic by (src_node,
 // src_addr, path), computes each row's peer identity in Go, then folds the
 // per-path split into {Direct, Relayed} per peer — same shape as
@@ -787,7 +695,7 @@ func (s *Store) queryPeerPaths(ctx context.Context, w window) []flowstore.PeerPa
 			s.failRead(ctx, fmt.Errorf("sqlitestore: scan peer paths: %w", err))
 			return nil
 		}
-		peer := peerIdentityLocal(srcNode, srcAddr)
+		peer := endpoint.PeerIdentity(srcNode, srcAddr)
 		e, ok := byPeer[peer]
 		if !ok {
 			e = &flowstore.PeerPathStat{Peer: peer}
