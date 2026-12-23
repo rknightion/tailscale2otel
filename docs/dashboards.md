@@ -4,6 +4,8 @@ description: Find tailnet activity, Aperture usage and exporter health in Grafan
 tags:
   - Grafana
   - Dashboards
+kind: guide
+reader: user
 ---
 
 # Dashboards

@@ -1,3 +1,8 @@
+---
+kind: guide
+reader: operator
+---
+
 # Public address changes in device posture
 
 Enable both settings to count devices whose public address changes between polls.

@@ -1,3 +1,8 @@
+---
+kind: guide
+reader: operator
+---
+
 # Monitoring public DERP inventory
 
 Enable [public relay inventory](configuration.md#public_derp-public-relay-inventory)

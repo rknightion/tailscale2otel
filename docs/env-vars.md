@@ -1,6 +1,8 @@
 ---
 title: Environment Variables
 description: Every TS2OTEL_* environment variable, its default, and what it controls
+kind: reference
+reader: operator
 ---
 
 # Environment-variable reference

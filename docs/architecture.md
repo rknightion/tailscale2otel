@@ -3,6 +3,8 @@ title: Architecture
 description: How tailscale2otel works — the Tailscale API → collector → processor → OTLP pipeline
 tags:
   - Architecture
+kind: explanation
+reader: operator
 ---
 
 # Architecture

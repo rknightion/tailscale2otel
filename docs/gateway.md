@@ -4,6 +4,8 @@ description: Run tailscale2otel behind a Grafana Alloy or OpenTelemetry Collecto
 tags:
   - Deployment
   - Grafana Cloud
+kind: guide
+reader: operator
 ---
 
 # Collector gateway

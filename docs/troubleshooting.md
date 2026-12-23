@@ -3,6 +3,8 @@ title: Troubleshooting
 description: Diagnose tailscale2otel authentication, API, configuration, collection, and OTLP export failures with concrete checks.
 tags:
   - Troubleshooting
+kind: guide
+reader: operator
 ---
 
 # Troubleshooting

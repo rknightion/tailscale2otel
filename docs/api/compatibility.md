@@ -1,3 +1,8 @@
+---
+kind: reference
+reader: integrator
+---
+
 # Admin API contract & compatibility policy
 
 tailscale2otel's admin server exposes a small, **read-only** JSON API (#323).
@@ -20,6 +25,8 @@ carries no schema version.
 verbatim, so those two objects have their **own** `schema_version` wherever
 they appear - nested inside `/api/status.json` or served standalone - because
 each is also independently exposed and can change on its own schedule.
+
+The parameters and response fields of `GET /api/flows.json` are on [Flow view JSON API](flows.md).
 
 ## Reading `schema_version`
 

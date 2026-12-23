@@ -5,6 +5,8 @@ tags:
   - faq
   - configuration
   - security
+kind: explanation
+reader: operator
 ---
 
 # Frequently Asked Questions

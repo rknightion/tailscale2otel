@@ -1,3 +1,8 @@
+---
+kind: explanation
+reader: user
+---
+
 # App connector candidate coverage
 
 The Tailscale ACL collector reads app connector entries from the

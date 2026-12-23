@@ -3,6 +3,8 @@ title: Streaming, Object Store & Webhooks
 description: Ingest Tailscale flow and audit signals through push receivers or durable object-store exports instead of polling
 tags:
   - Streaming
+kind: guide
+reader: operator
 ---
 
 # Streaming & Webhooks

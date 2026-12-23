@@ -4,6 +4,8 @@ description: Choose Grafana Cloud OTLP, Prometheus pull, or stdout and reach a f
 tags:
   - Getting Started
   - Prometheus
+kind: guide
+reader: operator
 ---
 
 # Getting Started

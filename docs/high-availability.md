@@ -1,6 +1,8 @@
 ---
 title: High availability
 description: Run coordinated Kubernetes replicas with one active exporter, shared cursor checkpoints and separate local state.
+kind: guide
+reader: operator
 ---
 
 # High availability

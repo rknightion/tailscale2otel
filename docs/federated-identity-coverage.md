@@ -1,3 +1,8 @@
+---
+kind: explanation
+reader: user
+---
+
 # Federated identity inventory coverage
 
 The exporter can count explicit federated identities returned by the Tailscale keys

@@ -32,6 +32,8 @@ Headscale control plane and exports OpenTelemetry metrics and logs. `just setup`
   is needed for `just check`.
 - Recipes marked `[confirm]` (`prune-rules`, `bump-major`) change things outside the tree. Do not run
   them, and never pass `--yes`.
+- `just load-wal` compares ingress WAL throughput on your machine; see
+  [reference/wal-load-testing.md](reference/wal-load-testing.md).
 - Commit subjects are Conventional Commits; release-please builds the changelog from them, so leave
   `CHANGELOG.md` alone. Documentation is under `docs/` and is published as the project's docs site.
 <!-- vended:repo-facts:end -->

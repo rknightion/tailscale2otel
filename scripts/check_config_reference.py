@@ -120,9 +120,12 @@ def run():
             raise ValueError("discovery control heading changed; update the renderer control")
         start = original.index(heading) + len(heading)
         table = original.index("| Key | Default | Description |", start)
-        malformed = original
+        # The control is about names relative to the heading: a broken table of them must
+        # not document them. The reference writes full names, so shorten them here.
+        section = original[start:].replace("`collectors.node_metrics.discovery.", "`")
+        malformed = original[:start] + section
         if original[table - 2 : table] == "\n\n":
-            malformed = original[: table - 1] + original[table:]
+            malformed = original[: table - 1] + section[table - start :]
         (docs / "index.md").write_text(original)
         (docs / "malformed.md").write_text(malformed)
         (docs / "forms.md").write_text("""# Forms

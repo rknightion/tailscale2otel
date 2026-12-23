@@ -1,3 +1,8 @@
+---
+kind: guide
+reader: operator
+---
+
 # Aperture tracing and model usage
 
 With [Aperture delivery](configuration.md) and tracing enabled, each HTTP

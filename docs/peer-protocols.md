@@ -1,3 +1,8 @@
+---
+kind: guide
+reader: operator
+---
+
 # Peer protocol coverage from a local observer
 
 Enable the collector on one Linux observer to count peers by the last

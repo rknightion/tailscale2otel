@@ -1,3 +1,8 @@
+---
+kind: explanation
+reader: user
+---
+
 # Registration-time posture assignments on auth keys
 
 Tailscale's published key-list schema includes custom posture assignments. The exporter can

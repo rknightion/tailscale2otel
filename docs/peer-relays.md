@@ -1,5 +1,7 @@
 ---
 description: Monitor Kubernetes PeerRelay replica coverage, scrape health and forwarded traffic with Prometheus or the tailscale2otel node metrics collector.
+kind: guide
+reader: operator
 ---
 
 # Monitor Kubernetes peer relays
