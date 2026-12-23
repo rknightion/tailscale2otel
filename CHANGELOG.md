@@ -1,5 +1,24 @@
 # Changelog
 
+## [6.0.0](https://github.com/rknightion/tailscale2otel/compare/v5.9.1...v6.0.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* take the shared exporter names from the shared registry ([#1670](https://github.com/rknightion/tailscale2otel/issues/1670))
+
+### Features
+
+* take the shared exporter names from the shared registry ([#1670](https://github.com/rknightion/tailscale2otel/issues/1670)) ([3135a28](https://github.com/rknightion/tailscale2otel/commit/3135a280bcb43d4d80961205d30bc685bd928d79))
+
+
+### Bug Fixes
+
+* **aclpolicy:** classify some connections differently by matching ports and protocols as Tailscale does ([#1651](https://github.com/rknightion/tailscale2otel/issues/1651)) ([ccdb6fb](https://github.com/rknightion/tailscale2otel/commit/ccdb6fb821a34de0ad65a3ac4078b20dd0e0d6fd))
+* **aclpolicy:** read policies as Tailscale does, and test them from its documentation ([#1661](https://github.com/rknightion/tailscale2otel/issues/1661)) ([b699bf2](https://github.com/rknightion/tailscale2otel/commit/b699bf25c9b0bc5ba22f483b1eabb4cb76b0014b))
+* **ci:** let the Grafana rules job join the tailnet ([#1662](https://github.com/rknightion/tailscale2otel/issues/1662)) ([ff4ab18](https://github.com/rknightion/tailscale2otel/commit/ff4ab180c2adcf2183bc4babc0df7823ef78cf14))
+* **deps:** update module github.com/oschwald/maxminddb-golang/v2 to v2.10.1 ([#1648](https://github.com/rknightion/tailscale2otel/issues/1648)) ([e74f30f](https://github.com/rknightion/tailscale2otel/commit/e74f30f221a84271fa3d82554a337f67e403472d))
+
 ## [5.9.1](https://github.com/rknightion/tailscale2otel/compare/v5.9.0...v5.9.1) (2026-12-21)
 
 
