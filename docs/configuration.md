@@ -34,35 +34,23 @@ Configuration is loaded in three layers, lowest precedence first:
 
 ## Environment-variable convention
 
-Scalar fields and simple lists are settable via environment variables. Maps and lists of structured
-entries remain file-only:
+Scalar fields and simple lists are settable via environment variables, so common container
+deployments need no mounted config file. Maps and lists of structured entries remain file-only. The
+environment layer overrides any file that is present, so secrets can stay outside YAML.
 
-- **Prefix:** `TS2OTEL_`
-- **Nesting delimiter:** `__` (double underscore) between levels
-- **Within a name:** single underscores are preserved (e.g. `client_id` stays `CLIENT_ID`)
+To name a variable, take the dotted config key, prefix it with `TS2OTEL_`, uppercase it and replace
+each `.` with `__` (a single `_` inside a name is preserved):
 
-> For the **complete, generated list** of every `TS2OTEL_*` variable with its default and
-> description, see [`env-vars.md`](env-vars.md). The samples below just illustrate the rule.
+```text
+tailscale.auth.oauth.client_secret  ->  TS2OTEL_TAILSCALE__AUTH__OAUTH__CLIENT_SECRET
+collectors.flowlogs.interval        ->  TS2OTEL_COLLECTORS__FLOWLOGS__INTERVAL
+```
 
-### Mapping examples
+Every variable, with its default and description, is in the generated
+[environment-variable reference](env-vars.md).
 
-| Config key | Environment variable |
-|---|---|
-| `tailscale.auth.oauth.client_id` | `TS2OTEL_TAILSCALE__AUTH__OAUTH__CLIENT_ID` |
-| `tailscale.auth.oauth.client_secret` | `TS2OTEL_TAILSCALE__AUTH__OAUTH__CLIENT_SECRET` |
-| `tailscale.auth.apikey` | `TS2OTEL_TAILSCALE__AUTH__APIKEY` |
-| `otlp.endpoint` | `TS2OTEL_OTLP__ENDPOINT` |
-| `otlp.grafana_cloud.token` | `TS2OTEL_OTLP__GRAFANA_CLOUD__TOKEN` |
-| `collectors.flowlogs.interval` | `TS2OTEL_COLLECTORS__FLOWLOGS__INTERVAL` |
-| `collectors.flowlogs.source` | `TS2OTEL_COLLECTORS__FLOWLOGS__SOURCE` |
-| `streaming.token` | `TS2OTEL_STREAMING__TOKEN` |
-| `aperture.token` | `TS2OTEL_APERTURE__TOKEN` |
-| `webhook.secret` | `TS2OTEL_WEBHOOK__SECRET` |
-| `admin.auth.token` | `TS2OTEL_ADMIN__AUTH__TOKEN` |
-| `prometheus.auth.token` | `TS2OTEL_PROMETHEUS__AUTH__TOKEN` |
-| `self_observability.instance_id` | `TS2OTEL_SELF_OBSERVABILITY__INSTANCE_ID` |
-| `profiling.pyroscope.basic_auth_password` | `TS2OTEL_PROFILING__PYROSCOPE__BASIC_AUTH_PASSWORD` |
-| `profiling.pyroscope.basic_auth_password_file` | `TS2OTEL_PROFILING__PYROSCOPE__BASIC_AUTH_PASSWORD_FILE` |
+Blank environment values for non-optional boolean and numeric fields are ignored with an advisory,
+leaving the file or built-in default in place. Optional boolean fields are not affected.
 
 ### Credential values and `*_file` siblings
 
@@ -87,13 +75,9 @@ TS2OTEL_COLLECTORS__DEVICES__ATTRIBUTE_NAMESPACES=intune,jamf,ip
 
 ### File-only fields
 
-These fields cannot be set via flat env vars because they are maps or lists of structs:
-
-- `otlp.headers` - use the YAML file (or use `otlp.grafana_cloud` for Grafana Cloud).
-- `tailnets` - each entry is a struct; multi-tailnet mode requires a YAML file.
-- `collectors.node_metrics.targets` - each target is a struct; static targets require a YAML file.
-- `collectors.node_metrics.discovery.port_overrides` - a tag→port-list map; set it in the YAML file.
-- `profiling.pyroscope.tags` - a string→string map; set via YAML.
+Maps and lists of structs cannot be set via flat env vars, so set them in the YAML file. The
+[environment-variable reference](env-vars.md) names each of these keys below its table. For Grafana
+Cloud, `otlp.grafana_cloud` avoids the need for `otlp.headers`.
 
 ### Reload classifications
 

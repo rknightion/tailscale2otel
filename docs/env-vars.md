@@ -7,25 +7,11 @@ reader: operator
 
 # Environment-variable reference
 
-Scalar fields and simple lists are settable from environment variables, so common container
-deployments need no mounted config file. Maps and lists of structured entries remain file-only. The
-env layer overrides any file that *is* present, so secrets can stay outside YAML. See
-[`configuration.md`](configuration.md) for the layering model and the prose
-reference, and [`../config.example.yaml`](https://github.com/rknightion/tailscale2otel/blob/main/config.example.yaml) for the same
-fields as a commented file.
-
-Blank environment values for non-optional boolean and numeric fields are ignored with an advisory, leaving the file or built-in default in place; optional pointer-backed boolean fields retain their existing behavior.
-
-**Naming.** Take the dotted config key, prefix it with `TS2OTEL_`, uppercase it,
-and replace each `.` with `__` (a single `_` inside a name is preserved):
-
-```text
-tailscale.auth.oauth.client_secret  ->  TS2OTEL_TAILSCALE__AUTH__OAUTH__CLIENT_SECRET
-collectors.flowlogs.interval        ->  TS2OTEL_COLLECTORS__FLOWLOGS__INTERVAL
-```
-
-**Lists** are comma-separated (e.g. `TS2OTEL_TAILSCALE__AUTH__OAUTH__SCOPES=all:read,log_streaming`).
-A `TS2OTEL_*` variable that matches no known key is logged as a startup `WARN`.
+This page lists every `TS2OTEL_*` variable with its default and reload behaviour. The naming
+rule, layering, list syntax and the handling of blank and unknown values are in the
+[environment-variable convention](configuration.md#environment-variable-convention). For the same
+fields as a commented file, see
+[`config.example.yaml`](https://github.com/rknightion/tailscale2otel/blob/main/config.example.yaml).
 
 > This table is **generated** from [`../config.example.yaml`](https://github.com/rknightion/tailscale2otel/blob/main/config.example.yaml).
 > Do not edit between the markers; run `just gen envref` (or
