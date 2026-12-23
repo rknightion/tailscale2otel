@@ -220,6 +220,9 @@ func TestRun_ValidateJSONReportsEveryIndependentError(t *testing.T) {
 		}
 		if strings.Contains(d.Message, "checkpoint.store") || d.Path == "checkpoint.store" {
 			sawCheckpoint = true
+			if want := "Set checkpoint.store to one of: memory, file, kubernetes."; d.Remediation != want {
+				t.Errorf("checkpoint.store remediation = %q, want %q", d.Remediation, want)
+			}
 		}
 	}
 	if !sawProtocol || !sawCheckpoint {
