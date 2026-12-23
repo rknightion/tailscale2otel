@@ -2,10 +2,14 @@ package statushtml_test
 
 import (
 	"bytes"
-	"os"
+	"io"
 	"strings"
 	"testing"
 
+	"github.com/rknightion/tailscale2otel/v6/internal/app/eventsdata"
+	"github.com/rknightion/tailscale2otel/v6/internal/app/eventshtml"
+	"github.com/rknightion/tailscale2otel/v6/internal/app/flowhtml"
+	"github.com/rknightion/tailscale2otel/v6/internal/app/flowsdata"
 	"github.com/rknightion/tailscale2otel/v6/internal/app/statusdata"
 	"github.com/rknightion/tailscale2otel/v6/internal/app/statushtml"
 )
@@ -113,41 +117,31 @@ func TestRender_StatusPollerWiring(t *testing.T) {
 	}
 }
 
-// extractPollerHelper pulls the createPoller block out of a page template's
-// RAW source (not rendered output) between the two sentinel comment lines
-// every copy carries. Reading the source directly — rather than executing
-// the template — means the three packages' own render data (status vs.
-// flows vs. events) never has to line up for this comparison to be
-// meaningful.
-func extractPollerHelper(t *testing.T, path string) string {
+func extractRenderedPoller[T any](t *testing.T, render func(io.Writer, T) error, data T) string {
 	t.Helper()
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatalf("reading %s: %v", path, err)
+	var buf bytes.Buffer
+	if err := render(&buf, data); err != nil {
+		t.Fatalf("Render %T: %v", data, err)
 	}
-	src := string(raw)
-	start := strings.Index(src, "// === shared poller helper (#328)")
-	if start < 0 {
-		t.Fatalf("%s: shared poller helper start marker not found", path)
+	const start = "function createPoller(opts){"
+	_, rest, found := strings.Cut(buf.String(), start)
+	if !found || strings.Contains(rest, start) {
+		t.Fatalf("rendered %T must contain exactly one createPoller definition", data)
 	}
-	endMarker := "// === end shared poller helper ==="
-	end := strings.Index(src[start:], endMarker)
-	if end < 0 {
-		t.Fatalf("%s: shared poller helper end marker not found", path)
+	const end = "\n}\n"
+	body, _, found := strings.Cut(rest, end)
+	if !found {
+		t.Fatalf("rendered %T missing end of createPoller definition", data)
 	}
-	return src[start : start+end+len(endMarker)]
+	return start + body + end
 }
 
-// TestPollerHelperIdenticalAcrossPages asserts createPoller is byte-for-byte
-// identical across all three embedded pages. The three pages are separate
-// Go templates and cannot share a Go function, so textual identity — pinned
-// by this test — is how "one rule, not three drifting spellings" stays
-// enforceable (see CLAUDE.md's note on #297/#316/#309 for why this pattern
-// keeps recurring in this repo).
+// TestPollerHelperIdenticalAcrossPages checks the poller emitted inline by
+// each renderer, not the source used to construct the templates.
 func TestPollerHelperIdenticalAcrossPages(t *testing.T) {
-	statusBlock := extractPollerHelper(t, "page.html.tmpl")
-	flowBlock := extractPollerHelper(t, "../flowhtml/page.html.tmpl")
-	eventsBlock := extractPollerHelper(t, "../eventshtml/page.html.tmpl")
+	statusBlock := extractRenderedPoller(t, statushtml.Render, statusdata.Status{RefreshMs: 5000})
+	flowBlock := extractRenderedPoller(t, flowhtml.Render, flowsdata.Page{RefreshMs: 5000})
+	eventsBlock := extractRenderedPoller(t, eventshtml.Render, eventsdata.Page{RefreshMs: 5000})
 
 	if statusBlock != flowBlock {
 		t.Errorf("createPoller in statushtml and flowhtml have diverged")

@@ -18,6 +18,7 @@ import (
 	"io"
 
 	"github.com/rknightion/tailscale2otel/v6/internal/app/eventsdata"
+	"github.com/rknightion/tailscale2otel/v6/internal/app/pagepoller"
 )
 
 //go:embed page.html.tmpl
@@ -25,7 +26,7 @@ var files embed.FS
 
 // tmpl is parsed once at init; a malformed template panics here (and is
 // caught by any test importing this package), never at request time.
-var tmpl = template.Must(template.New("page.html.tmpl").ParseFS(files, "page.html.tmpl"))
+var tmpl = template.Must(pagepoller.Add(template.New("page.html.tmpl")).ParseFS(files, "page.html.tmpl"))
 
 // Render writes the event explorer's HTML shell for p to w.
 func Render(w io.Writer, p eventsdata.Page) error {

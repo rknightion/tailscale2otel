@@ -1,0 +1,115 @@
+{{define "poller" -}}
+// createPoller drives the inline status, flow and event refresh loops.
+// The page provides the fetch and result callbacks and the refresh interval.
+// A periodic fetch has:
+//   - single-flight: a tick that lands while the previous one is still
+//     outstanding is folded into the next scheduled tick rather than firing
+//     a second concurrent request.
+//   - a per-call timeout via AbortController, so a hung request cannot pin
+//     the poller in the in-flight state forever.
+//   - exponential backoff on failure (capped at maxMs), reset to baseMs by
+//     the next success, by start(), or by kick().
+//   - automatic pause while the tab is hidden (visibilitychange stops the
+//     timer outright), and an immediate poll with backoff reset when the
+//     tab becomes visible again — but only while periodic polling is
+//     actually enabled (paused===false); a caller-initiated stop() (a
+//     paused/pinned view) is never silently resumed by a visibility flip.
+//   - stale-response rejection: every tick is tagged with a monotonically
+//     increasing sequence number, and a response only reaches onResult (or
+//     onError) if no later tick has already landed — a slow response that
+//     resolves after a newer one arrived is dropped, never applied.
+// start() arms the periodic timer but does not fetch immediately (a caller
+// that also wants an immediate fetch calls kick() itself, since several
+// call sites — a filter change, a pinned-window click — want a fetch
+// without necessarily re-arming periodic polling). A kick during a fetch
+// supersedes its result or error and queues one refresh with the latest
+// filters as soon as it settles, even when periodic polling is paused.
+function createPoller(opts){
+  var fetchFn = opts.fetchFn;     // function(signal) -> Promise(data)
+  var onResult = opts.onResult;   // function(data)
+  var onError = opts.onError;     // function(err), optional
+  var baseMs = opts.baseMs;       // steady-state interval; <=0 disables periodic scheduling
+  var maxMs = opts.maxMs || (baseMs > 0 ? baseMs * 8 : 0);
+  var timeoutMs = opts.timeoutMs || 10000;
+
+  var timer = null;
+  var inFlight = false;
+  var pendingKick = false;
+  var seq = 0;
+  var maxSeenSeq = 0;
+  var backoffMs = baseMs;
+  var paused = true;
+
+  function clearTimer(){ if (timer) { clearTimeout(timer); timer = null; } }
+
+  function scheduleNext(delay){
+    clearTimer();
+    if (paused || baseMs <= 0) return;
+    if (typeof document !== "undefined" && document.hidden) return;
+    timer = setTimeout(tick, delay);
+  }
+
+  function tick(){
+    if (inFlight) { scheduleNext(baseMs); return; }
+    inFlight = true;
+    var mySeq = ++seq;
+    var controller = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    var timedOut = false;
+    var timeoutId = controller ? setTimeout(function(){ timedOut = true; controller.abort(); }, timeoutMs) : null;
+    function finish(){
+      if (timeoutId) clearTimeout(timeoutId);
+      inFlight = false;
+      if (!pendingKick) return true;
+      pendingKick = false;
+      kick();
+      return false;
+    }
+    fetchFn(controller ? controller.signal : undefined).then(function(data){
+      if (!finish()) return;
+      if (mySeq <= maxSeenSeq) return;
+      maxSeenSeq = mySeq;
+      backoffMs = baseMs;
+      onResult(data);
+      scheduleNext(backoffMs);
+    }, function(err){
+      if (!finish()) return;
+      if (mySeq <= maxSeenSeq) return;
+      maxSeenSeq = mySeq;
+      backoffMs = baseMs > 0 ? Math.min(maxMs, Math.max(baseMs, backoffMs * 2)) : baseMs;
+      if (onError) onError(timedOut ? new Error("timed out") : err);
+      scheduleNext(backoffMs);
+    });
+  }
+
+  function start(){
+    paused = false;
+    backoffMs = baseMs;
+    scheduleNext(baseMs);
+  }
+  function stop(){
+    paused = true;
+    clearTimer();
+  }
+  function kick(){
+    backoffMs = baseMs;
+    clearTimer();
+    if (inFlight) { pendingKick = true; return; }
+    tick();
+  }
+
+  if (typeof document !== "undefined" && typeof document.addEventListener === "function"){
+    document.addEventListener("visibilitychange", function(){
+      if (document.hidden){
+        clearTimer();
+      } else if (!paused){
+        backoffMs = baseMs;
+        clearTimer();
+        tick();
+      }
+    });
+  }
+
+  return {start: start, stop: stop, kick: kick};
+}
+
+{{end}}
