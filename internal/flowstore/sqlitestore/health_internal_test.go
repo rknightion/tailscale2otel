@@ -31,14 +31,14 @@ func TestFailRead_OwnDeadlineDoesNotMarkBackendFailed(t *testing.T) {
 	s := openTestStore(t, testOpts(t))
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	s.queryTotals(ctx, window{})
+	s.queryTotals(ctx, s.db, window{})
 	if !s.Stats().Backend.Healthy {
 		t.Fatal("canceled read marked backend failed")
 	}
 	if _, err := s.db.Exec("DROP TABLE flows"); err != nil {
 		t.Fatal(err)
 	}
-	s.queryTotals(context.Background(), window{})
+	s.queryTotals(context.Background(), s.db, window{})
 	if s.Stats().Backend.Healthy {
 		t.Fatal("live-context read failure not reported")
 	}

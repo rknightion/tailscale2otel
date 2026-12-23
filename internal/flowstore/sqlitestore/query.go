@@ -67,9 +67,8 @@ func (w window) whereClause() (string, []any) {
 	return "time <= ?", []any{w.endNS}
 }
 
-// resolveWindow mirrors Memory.Query's own resolution byte-for-byte
-// (defaults, and the step-doubling loop that keeps a wide window's series
-// under MaxPoints), so the two backends answer identical Querys identically.
+// resolveWindow resolves the query bounds and defaults. The timeline step is
+// fitted separately once the bounds needed for bucketing are known.
 func (s *Store) resolveWindow(q flowstore.Query) window {
 	end := q.End
 	if end.IsZero() {
@@ -79,17 +78,7 @@ func (s *Store) resolveWindow(q flowstore.Query) window {
 	if topN <= 0 {
 		topN = 20
 	}
-	step := q.Step
-	if step < flowstore.Resolution {
-		step = flowstore.Resolution
-	}
-	if !q.Start.IsZero() {
-		for span := end.Sub(q.Start); span/step > flowstore.MaxPoints; span = end.Sub(q.Start) {
-			step *= 2
-		}
-	}
-
-	w := window{end: end, step: step, topN: topN, endNS: timeToDB(end)}
+	w := window{end: end, step: max(q.Step, flowstore.Resolution), topN: topN, endNS: timeToDB(end)}
 	if !q.Start.IsZero() {
 		w.hasStart = true
 		w.start = q.Start
@@ -130,22 +119,7 @@ func (s *Store) Query(q flowstore.Query) flowstore.Result {
 		Step:   w.step.String(),
 	}
 
-	if totals, earliest, latest, ok := s.queryTotals(ctx, w); ok {
-		res.Totals = totals
-		// Report the window actually covered, exactly as Memory.Query does:
-		// an unbounded Start resolves to the earliest retained row, and End
-		// is trimmed back to the latest row seen (+Resolution, so the last
-		// row's own minute is still inside the reported window) when that is
-		// tighter than what was asked for.
-		if w.start.IsZero() {
-			res.Window.Start = earliest
-		}
-		if !latest.IsZero() && latest.Add(flowstore.Resolution).Before(res.Window.End) {
-			res.Window.End = latest.Add(flowstore.Resolution)
-		}
-	}
-
-	res.Series = s.querySeries(ctx, w)
+	s.queryTimeline(ctx, w, &res)
 	res.Pairs = s.queryPairs(ctx, w)
 	res.Nodes = s.queryNodes(ctx, w)
 	res.Ports = s.queryPorts(ctx, w)
@@ -170,13 +144,57 @@ func (s *Store) Query(q flowstore.Query) flowstore.Result {
 	return res
 }
 
+type timelineReader interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+}
+
+func (s *Store) queryTimeline(ctx context.Context, w window, res *flowstore.Result) {
+	var reader timelineReader = s.db
+	if !w.hasStart {
+		// Plan and read an unbounded series from the same snapshot. A
+		// backfilled row could otherwise extend the range after MIN(time).
+		tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+		if err != nil {
+			s.failRead(ctx, fmt.Errorf("sqlitestore: begin timeline read: %w", err))
+			return
+		}
+		defer func() { _ = tx.Rollback() }()
+		reader = tx
+	}
+
+	startNS, endNS := w.startNS, w.endNS
+	totals, earliest, latest, ok := s.queryTotals(ctx, reader, w)
+	if ok {
+		res.Totals = totals
+		// Report the retained coverage, not empty time after the last row.
+		if !latest.IsZero() && latest.Add(flowstore.Resolution).Before(res.Window.End) {
+			res.Window.End = latest.Add(flowstore.Resolution)
+		}
+	}
+	if !w.hasStart {
+		if !ok || earliest.IsZero() {
+			return // No retained window to bucket.
+		}
+		res.Window.Start = earliest
+		startNS, endNS = timeToDB(earliest), timeToDB(latest)
+	}
+
+	w.step = flowstore.TimelineStep(w.step, func(step time.Duration) int64 {
+		// Same integer division as the SQL GROUP BY below.
+		return endNS/step.Nanoseconds() - startNS/step.Nanoseconds()
+	})
+	res.Step = w.step.String()
+	res.Series = s.querySeries(ctx, reader, w)
+}
+
 // queryTotals sums the whole window and reports the earliest/latest row
 // time seen, which Query uses to report the window actually covered.
-func (s *Store) queryTotals(ctx context.Context, w window) (c flowstore.Counts, earliest, latest time.Time, ok bool) {
+func (s *Store) queryTotals(ctx context.Context, reader timelineReader, w window) (c flowstore.Counts, earliest, latest time.Time, ok bool) {
 	whereSQL, args := w.whereClause()
 	query := "SELECT " + sumExpr + ", MIN(time), MAX(time) FROM flows WHERE " + whereSQL
 	var minNS, maxNS sql.NullInt64
-	err := s.db.QueryRowContext(ctx, query, args...).
+	err := reader.QueryRowContext(ctx, query, args...).
 		Scan(&c.TxBytes, &c.RxBytes, &c.TxPkts, &c.RxPkts, &c.Flows, &minNS, &maxNS)
 	if err != nil {
 		s.failRead(ctx, fmt.Errorf("sqlitestore: query totals: %w", err))
@@ -192,18 +210,13 @@ func (s *Store) queryTotals(ctx context.Context, w window) (c flowstore.Counts, 
 }
 
 // querySeries buckets the window at w.step by integer-dividing the
-// nanosecond time column, the SQL analog of Memory's
-// `b.start.Truncate(step).Unix()`. The two agree for every step this package
-// actually produces (Resolution doubled some number of times, so always a
-// power-of-two number of minutes): the Unix epoch sits on a whole-day
-// boundary, and every such step divides a day evenly, so floor-dividing
-// nanoseconds since epoch lands on the same instant Truncate would from
-// Go's zero time.
-func (s *Store) querySeries(ctx context.Context, w window) []flowstore.Point {
+// nanosecond time column. Keep the cap calculation in queryTimeline on
+// this same Unix-epoch grid.
+func (s *Store) querySeries(ctx context.Context, reader timelineReader, w window) []flowstore.Point {
 	whereSQL, args := w.whereClause()
 	stepNS := w.step.Nanoseconds()
 	query := "SELECT (time / ?) AS bucket, " + sumExpr + " FROM flows WHERE " + whereSQL + " GROUP BY bucket" //nolint:gosec // G201/G202: SQL built from fixed internal column-name literals and query shapes; every value is a bound '?' param, never interpolated
-	rows, err := s.db.QueryContext(ctx, query, append([]any{stepNS}, args...)...)
+	rows, err := reader.QueryContext(ctx, query, append([]any{stepNS}, args...)...)
 	if err != nil {
 		s.failRead(ctx, fmt.Errorf("sqlitestore: query series: %w", err))
 		return nil
