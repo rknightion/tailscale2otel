@@ -3,7 +3,6 @@ package audit
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -16,6 +15,7 @@ import (
 	"github.com/rknightion/tailscale2otel/v6/internal/collector"
 	"github.com/rknightion/tailscale2otel/v6/internal/dedup"
 	"github.com/rknightion/tailscale2otel/v6/internal/eventstore"
+	"github.com/rknightion/tailscale2otel/v6/internal/schemawarn"
 	"github.com/rknightion/tailscale2otel/v6/internal/semconv"
 	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
 )
@@ -102,11 +102,8 @@ type Processor struct {
 	store             *eventstore.Memory
 	changeCheckpoints collector.CheckpointStore
 
-	mu                     sync.Mutex
-	checkpointMu           sync.Mutex
-	unknownSchemaValues    map[string]struct{}
-	unknownSchemaWindow    time.Time
-	unknownSchemaWindowSet bool
+	checkpointMu        sync.Mutex
+	schemaDriftWarnings schemawarn.Gate
 }
 
 // Option configures a Processor at construction time.
@@ -170,10 +167,7 @@ func WithChangeCheckpointStore(store collector.CheckpointStore) Option {
 // NewProcessor returns an audit Processor. With no options it behaves exactly
 // as before: every event produces one log record and one counter increment.
 func NewProcessor(opts ...Option) *Processor {
-	p := &Processor{
-		now:                 time.Now,
-		unknownSchemaValues: make(map[string]struct{}),
-	}
+	p := &Processor{now: time.Now}
 	for _, opt := range opts {
 		opt(p)
 	}
@@ -413,11 +407,6 @@ func auditDiff(ev Event) string {
 	}
 }
 
-const (
-	schemaDriftWarningLimit  = 128
-	schemaDriftWarningWindow = 24 * time.Hour
-)
-
 func (p *Processor) observeSchemaDrift(ev Event, e telemetry.Emitter) {
 	p.observeSchemaValue("action", ev.Action, knownActions, e)
 	p.observeSchemaValue("origin", ev.Origin, knownOrigins, e)
@@ -431,47 +420,12 @@ func (p *Processor) observeSchemaValue(field, value string, known map[string]boo
 	status := "known"
 	if !known[value] {
 		status = "unknown"
-		p.warnUnknownSchemaValue(field, value)
+		p.schemaDriftWarnings.Warn(p.logger, p.now, "unrecognized audit schema enum value", field, value)
 	}
 	e.Counter(docAuditSchemaDrift.Name, docAuditSchemaDrift.Unit, docAuditSchemaDrift.Description, 1, telemetry.Attrs{
 		"field":  field,
 		"status": status,
 	})
-}
-
-func (p *Processor) warnUnknownSchemaValue(field, value string) {
-	if p.logger == nil {
-		return
-	}
-	key := field + "\x00" + value
-	now := p.now()
-	p.mu.Lock()
-	if !p.unknownSchemaWindowSet {
-		p.unknownSchemaWindow = now
-		p.unknownSchemaWindowSet = true
-	} else if !now.Before(p.unknownSchemaWindow.Add(schemaDriftWarningWindow)) {
-		// Start a fresh bounded warning window so a long-lived process can
-		// report a newly observed value again without reopening the flood path.
-		clear(p.unknownSchemaValues)
-		p.unknownSchemaWindow = now
-	}
-	if len(p.unknownSchemaValues) >= schemaDriftWarningLimit {
-		p.mu.Unlock()
-		return
-	}
-	if _, seen := p.unknownSchemaValues[key]; seen {
-		p.mu.Unlock()
-		return
-	}
-	p.unknownSchemaValues[key] = struct{}{}
-	p.mu.Unlock()
-
-	p.logger.Warn("unrecognized audit schema enum value", "field", field, "digest", schemaValueDigest(value))
-}
-
-func schemaValueDigest(value string) string {
-	sum := sha256.Sum256([]byte(value))
-	return fmt.Sprintf("%x", sum[:6])
 }
 
 // canonicalTags returns a stable, comma-joined representation of an audit
