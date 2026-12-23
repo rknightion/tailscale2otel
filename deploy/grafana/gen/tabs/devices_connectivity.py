@@ -47,6 +47,7 @@ from builder import (
     pii_sentinel,
     prom_t,
     row,
+    sel,
     sentinel,
     stat_opts,
     thr,
@@ -61,12 +62,6 @@ _NO_CONNECTIVITY = (
     "No per-device connectivity series — needs collect_connectivity "
     "and cardinality.per_entity.device."
 )
-
-TNP = 'tailscale_tailnet=~"$tailnet", tailscale2otel_provider=~"$provider"'
-
-
-def sel(metric, extra=""):
-    return "{}{{{}{}}}".format(metric, TNP, (", " + extra) if extra else "")
 
 
 def tab_devices_connectivity(scope):

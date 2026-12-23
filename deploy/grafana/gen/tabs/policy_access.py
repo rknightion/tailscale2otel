@@ -27,6 +27,7 @@ from builder import (
     panel,
     prom_t,
     row,
+    sel,
     stat_opts,
     thr,
     ts_custom,
@@ -37,21 +38,12 @@ from maps import BOOL_HEALTHY_ON
 DOCS = "https://m7kni.io/tailscale2otel"
 CFG_DOC = DOCS + "/configuration/"
 
-# #393 — tailnet / provider filters. Both are real per-series metric labels
-# (roadmap item L), so filtering is a plain selector with no target_info join.
-TNP = 'tailscale_tailnet=~"$tailnet", tailscale2otel_provider=~"$provider"'
-
-# The same filter for Loki: the tailnet/provider const attrs ride every log record as
+# Loki tailnet/provider filters: the const attrs ride every log record as
 # structured metadata.
 LOKI_TN = (
     '{service_name="tailscale2otel"} | tailscale_tailnet=~"$tailnet" '
     '| tailscale2otel_provider=~"$provider"'
 )
-
-
-def sel(metric, extra=""):
-    """`<metric>{<tailnet/provider filter>[, <extra>]}` — the filtered selector."""
-    return "{}{{{}{}}}".format(metric, TNP, (", " + extra) if extra else "")
 
 
 def tab_policy_access(scope):
