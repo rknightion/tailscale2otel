@@ -238,10 +238,6 @@ const (
 	defaultSubrequestConcurrency = 1
 )
 
-// tagOther is the sentinel tailscale.tag value the by_tag rollup folds
-// over-the-cap tags into, so per-tag totals are preserved.
-const tagOther = "__other__"
-
 // Distro-inventory bounding (#427). distroRollupLimit caps the distinct
 // (name, codename) series on tailscale.devices.by_distro; the overflow folds
 // into a single distroOther/distroOther series so the fleet total is preserved,
@@ -411,7 +407,7 @@ type Collector struct {
 
 	// collectTagRollup gates the tailscale.devices.by_tag distribution gauge;
 	// tagRollupLimit caps its distinct tag series (<=0 = unlimited, overflow folds
-	// into tagOther). Set by WithTagRollup; default on/50.
+	// into __other__). Set by WithTagRollup; default on/50.
 	collectTagRollup bool
 	tagRollupLimit   int
 
@@ -1463,7 +1459,10 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 		c.gsb.Add(docDevicesByVersion.Name, docDevicesByVersion.Unit, docDevicesByVersion.Description,
 			float64(n), telemetry.Attrs{attrClientVersion: ver})
 	}
-	c.emitTagRollup(byTag)
+	collector.RollupTags(byTag, c.tagRollupLimit, func(tag string, n int) {
+		c.gsb.Add(docDevicesByTag.Name, docDevicesByTag.Unit, docDevicesByTag.Description,
+			float64(n), telemetry.Attrs{attrTag: tag})
+	})
 
 	// #414 fleet posture counts. Nil-attr single-series gauges, so they stay
 	// synchronous — they cannot churn.
@@ -1682,8 +1681,7 @@ func distroKeyFor(d tsapi.DistroInfo) (distroKey, bool) {
 // (distro name, codename) pair. Over distroRollupLimit distinct pairs the
 // busiest `limit` keep their own series (ties broken by name then codename for
 // determinism) and the remainder fold into a single __other__/__other__ series,
-// so the fleet total is preserved — same shape as emitTagRollup's overflow
-// bucket.
+// so the fleet total is preserved.
 func (c *Collector) emitDistroRollup(byDistro map[distroKey]int) {
 	if len(byDistro) == 0 {
 		return
@@ -1725,53 +1723,6 @@ func (c *Collector) emitDistroRollup(byDistro map[distroKey]int) {
 	}
 	if other > 0 {
 		emit(distroKey{name: distroOther, codename: distroOther}, other)
-	}
-}
-
-// emitTagRollup emits tailscale.devices.by_tag, one series per ACL tag. When
-// collectTagRollup is off it emits nothing. When tagRollupLimit > 0 and there are
-// more distinct tags than the limit, only the busiest tagRollupLimit tags (by
-// device count; ties broken by tag name for determinism) keep their own series
-// and the remainder fold into a single tailscale.tag="__other__" series so the
-// total is preserved.
-func (c *Collector) emitTagRollup(byTag map[string]int) {
-	if !c.collectTagRollup || len(byTag) == 0 {
-		return
-	}
-	emit := func(tag string, n int) {
-		c.gsb.Add(docDevicesByTag.Name, docDevicesByTag.Unit, docDevicesByTag.Description,
-			float64(n), telemetry.Attrs{attrTag: tag})
-	}
-	if c.tagRollupLimit <= 0 || len(byTag) <= c.tagRollupLimit {
-		for tag, n := range byTag {
-			emit(tag, n)
-		}
-		return
-	}
-	type tagCount struct {
-		tag string
-		n   int
-	}
-	tags := make([]tagCount, 0, len(byTag))
-	for tag, n := range byTag {
-		tags = append(tags, tagCount{tag, n})
-	}
-	sort.Slice(tags, func(i, j int) bool {
-		if tags[i].n != tags[j].n {
-			return tags[i].n > tags[j].n // busiest first
-		}
-		return tags[i].tag < tags[j].tag // stable tie-break
-	})
-	other := 0
-	for i, tc := range tags {
-		if i < c.tagRollupLimit {
-			emit(tc.tag, tc.n)
-		} else {
-			other += tc.n
-		}
-	}
-	if other > 0 {
-		emit(tagOther, other)
 	}
 }
 
@@ -2087,7 +2038,7 @@ func (c *Collector) emitAttributes(e telemetry.Emitter, sub *telemetry.GaugeSnap
 				sub.Add(docAttribute.Name, docAttribute.Unit, docAttribute.Description, value, labels)
 			case string:
 				if !selectedValues[key][value] {
-					value = tagOther
+					value = "__other__"
 				}
 				labels[attrAttributeValue] = value
 				sub.Add(docAttributeInfo.Name, docAttributeInfo.Unit, docAttributeInfo.Description, 1, labels)
