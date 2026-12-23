@@ -83,7 +83,7 @@ func TestEnvReferenceRowsClassification(t *testing.T) {
 	}
 }
 
-func TestRenderEnvReferenceEscapesAndLists(t *testing.T) {
+func TestRenderEnvReferenceListsAndFileOnly(t *testing.T) {
 	example, err := os.ReadFile(filepath.Join("..", "..", "config.example.yaml"))
 	if err != nil {
 		t.Fatalf("read example: %v", err)
@@ -92,13 +92,11 @@ func TestRenderEnvReferenceEscapesAndLists(t *testing.T) {
 	if err != nil {
 		t.Fatalf("render: %v", err)
 	}
-	// log_level's comment contains pipes ("debug | info | …") — they must be
-	// escaped so they don't break the markdown table.
-	if strings.Contains(block, "debug | info") {
-		t.Error("unescaped pipe in a table cell would break the markdown table")
+	if !strings.Contains(block, "| `TS2OTEL_LOG_LEVEL` | `restart` | single value |\n") {
+		t.Error("expected the log_level row in the rendered table")
 	}
-	if !strings.Contains(block, "TS2OTEL_LOG_LEVEL") {
-		t.Error("expected log_level env var in the rendered table")
+	if !strings.Contains(block, "| `TS2OTEL_TAILSCALE__AUTH__OAUTH__SCOPES` | `restart` | comma-separated list |\n") {
+		t.Error("expected the scopes row to be marked as a list")
 	}
 	// File-only fields appear only in the trailing note, never as a row.
 	if strings.Contains(block, "| `` |") {

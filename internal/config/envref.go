@@ -8,8 +8,9 @@ import (
 )
 
 // The environment-variable reference (docs/env-vars.md) is generated from
-// config.example.yaml: every leaf key, its default value as written, inline
-// comment, and reload classification become one table row. config.example.yaml
+// config.example.yaml: every leaf key's variable name, reload classification and
+// value form become one table row. The rows also carry the default and inline
+// comment, which config.schema.json is generated from. config.example.yaml
 // is itself locked to Default() by TestExampleConfigMatchesDefaults /
 // TestExampleConfigCoversEveryKey, so the example is a faithful, single source
 // for the reference. The generated table lives between these markers; prose
@@ -139,26 +140,27 @@ func seqDefault(v *yaml.Node) string {
 }
 
 // renderEnvReference produces the generated block (the markdown table plus the
-// file-only note) for docs/env-vars.md.
+// file-only note) for docs/env-vars.md. Defaults and descriptions are left to
+// docs/configuration.md, so that each is documented on one page.
 func renderEnvReference(exampleYAML []byte) (string, error) {
 	rows, err := envReferenceRows(exampleYAML)
 	if err != nil {
 		return "", err
 	}
 	var b strings.Builder
-	b.WriteString("| Environment variable | Default | Reload | Description |\n")
-	b.WriteString("| --- | --- | --- | --- |\n")
+	b.WriteString("| Environment variable | Reload | Value |\n")
+	b.WriteString("| --- | --- | --- |\n")
 	var fileOnly []envRow
 	for _, r := range rows {
 		if r.FileOnly {
 			fileOnly = append(fileOnly, r)
 			continue
 		}
-		desc := escapePipes(r.Desc)
+		value := "single value"
 		if r.List {
-			desc += " _(comma-separated list)_"
+			value = "comma-separated list"
 		}
-		fmt.Fprintf(&b, "| `%s` | `%s` | `%s` | %s |\n", r.EnvVar, escapePipes(r.Default), r.Reload, desc)
+		fmt.Fprintf(&b, "| `%s` | `%s` | %s |\n", r.EnvVar, r.Reload, value)
 	}
 	if len(fileOnly) > 0 {
 		b.WriteString("\n**File-only** — these take structured values (a map or a list of objects) and must be set in the YAML config, not via an environment variable: ")
@@ -182,8 +184,4 @@ func spliceEnvReference(doc, block string) (string, error) {
 		return "", fmt.Errorf("docs/env-vars.md is missing the %q / %q markers", envDocBegin, envDocEnd)
 	}
 	return doc[:bi+len(envDocBegin)] + "\n\n" + block + "\n" + doc[ei:], nil
-}
-
-func escapePipes(s string) string {
-	return strings.ReplaceAll(s, "|", `\|`)
 }

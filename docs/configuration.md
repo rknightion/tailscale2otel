@@ -46,8 +46,7 @@ tailscale.auth.oauth.client_secret  ->  TS2OTEL_TAILSCALE__AUTH__OAUTH__CLIENT_S
 collectors.flowlogs.interval        ->  TS2OTEL_COLLECTORS__FLOWLOGS__INTERVAL
 ```
 
-Every variable, with its default and description, is in the generated
-[environment-variable reference](env-vars.md).
+Every variable name is listed in the generated [environment-variable reference](env-vars.md).
 
 Blank environment values for non-optional boolean and numeric fields are ignored with an advisory,
 leaving the file or built-in default in place. Optional boolean fields are not affected.
@@ -90,8 +89,8 @@ Configuration values are read at startup unless the generated reference marks th
   re-read while the process runs. Replacing that file can take effect live; changing
   the configured path still requires a restart.
 
-The complete [environment-variable reference](env-vars.md) includes the generated
-`Reload` column for every configuration key.
+The generated [environment-variable reference](env-vars.md) has a `Reload` column for every
+variable.
 
 ### Unknown-variable advisory
 
@@ -336,7 +335,7 @@ Prefer OAuth: its tokens are short-lived, auto-refreshing, and not bound to a us
 | `tailscale.auth.oauth.client_secret` | `""` | OAuth client secret. Required when `method: oauth`. Set via `TS2OTEL_TAILSCALE__AUTH__OAUTH__CLIENT_SECRET`. |
 | `tailscale.auth.oauth.client_secret_file` | `""` | Read `tailscale.auth.oauth.client_secret` from a file at startup instead of a literal value (Docker-secrets style). Setting both the value and the file is a config error. File content is whitespace-trimmed. |
 | `tailscale.auth.oauth.scopes` | `["all:read"]` | OAuth scopes requested for the token. Least-privilege read scopes are the default; add `log_streaming` if you use `streaming.auto_configure`. Comma-separated in env: `TS2OTEL_TAILSCALE__AUTH__OAUTH__SCOPES=all:read,log_streaming`. |
-| `tailscale.auth.apikey` | `""` | Personal API key. Used **only** when `method: apikey`. Set via `TS2OTEL_TAILSCALE__AUTH__APIKEY`. |
+| `tailscale.auth.apikey` | `""` | Personal API key. Used **only** when `method: apikey`. Set via `TS2OTEL_TAILSCALE__AUTH__APIKEY`. The key expires after 90 days at most and is tied to its creator. |
 | `tailscale.auth.apikey_file` | `""` | Read `tailscale.auth.apikey` from a file at startup instead of a literal value (Docker-secrets style). Setting both the value and the file is a config error. File content is whitespace-trimmed. |
 | `tailscale.auth.workload_identity.client_id` | `""` | Federated OAuth client ID (workload identity federation). Required when `method: workload_identity`. Set via `TS2OTEL_TAILSCALE__AUTH__WORKLOAD_IDENTITY__CLIENT_ID`. |
 | `tailscale.auth.workload_identity.id_token_file` | `""` | Path to the OIDC ID token (e.g. a Kubernetes projected service-account token) exchanged for a short-lived Tailscale API token. Re-read on every exchange, so in-place rotation is supported. Scopes are fixed by the federated identity's admin-console configuration: there is no scopes field. |
@@ -692,13 +691,13 @@ both cached PTR lookups and new resolutions, even if reverse DNS is enabled.
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `enrichment.reverse_dns.enabled` | `false` | Turn on reverse-DNS enrichment of external flow addresses. |
+| `enrichment.reverse_dns.enabled` | `false` | Turn on reverse-DNS enrichment of external flow addresses. It can add about one flow-metric series per external IP. |
 | `enrichment.reverse_dns.server` | `""` | Resolver to query as `ip` or `ip:port` (default port 53). Empty = system resolver. |
 | `enrichment.reverse_dns.timeout` | `2s` | Per-lookup timeout. |
-| `enrichment.reverse_dns.cache_ttl` | `24h` | Positive-result cache TTL. |
+| `enrichment.reverse_dns.cache_ttl` | `24h` | Positive-result cache TTL. PTR records rarely change, so a long TTL keeps resolver load low. |
 | `enrichment.reverse_dns.negative_ttl` | `5m` | Failed-lookup cache TTL. |
 | `enrichment.reverse_dns.stale_ttl` | `1h` | How long past `cache_ttl` a resolved name may still be served while one background refresh runs. `0` disables stale serving. |
-| `enrichment.reverse_dns.max_entries` | `50000` | Cache size bound. |
+| `enrichment.reverse_dns.max_entries` | `50000` | Cache size bound. New external IPs beyond it are not resolved. Each entry takes about 150 bytes. |
 | `enrichment.reverse_dns.acknowledge_cardinality` | `false` | Set `true` (once `cardinality.metric_limit` is sized) to silence the startup advisory that fires when reverse-DNS is enabled together with node-dimension flow labels. |
 
 ### `enrichment.geoip`
@@ -733,7 +732,7 @@ say) faults every in-flight lookup and kills the process.
 | `enrichment.geoip.download.directory` | `""` | Where databases are installed. Empty uses the platform state directory, beside the checkpoint file. **Mount it**, or every restart re-downloads. |
 | `enrichment.geoip.download.interval` | `24h` | How often to ask MaxMind for a newer build. Each check is a conditional request, so an unchanged database costs a `304` and no download quota. |
 | `enrichment.geoip.download.timeout` | `5m` | Per-edition download timeout. |
-| `enrichment.geoip.download.endpoint` | MaxMind's | Download API base. Override only for a local mirror. |
+| `enrichment.geoip.download.endpoint` | `https://download.maxmind.com/geoip/databases` | Download API base. Override only for a local mirror. |
 
 The downloader follows a redirect to the same scheme, host and port as the
 endpoint. It also follows one to MaxMind's
@@ -934,7 +933,7 @@ These knobs affect flow **metrics** only. Flow **logs** carry detail regardless 
 | `cardinality.flow.destination_port` | `false` | `all`, `both` | Add `destination.port` to flow **metrics**. **Inert under `rollup`**, where `tailscale.dst.service` is the bounded stand-in. |
 | `cardinality.flow.node_dims` | `true` | all modes | Include `tailscale.src.node`/`tailscale.dst.node` device names on flow metrics - *who talked to whom*. Off keeps totals accurate but drops the per-peer breakdown, and suppresses the `tailscale.network.unique.*` gauges (they are keyed by source node, so emitting them would reintroduce exactly the cardinality this removes). |
 | `cardinality.flow.identity_dims` | `false` | all modes | Include the per-flow endpoint identity - `tailscale.{src,dst}.user`, `.tags` and `.os` - on flow **metrics**. Sourced from the `srcNode`/`dstNodes` blocks the control plane embeds in every flow record, so it costs no extra API call. Identity is a property of the **node**, so with `node_dims` on it widens the label set without multiplying the series count. **Requires `node_dims`** and is ignored without it: identity would otherwise become the only dimension splitting the metric, reintroducing the cardinality that turning `node_dims` off is meant to shed. Off by default because `user` is an email address. Flow **logs** carry these attributes regardless. PII filtering still applies: `tailscale.{src,dst}.user` is classified as an email. On the `*.rollup` families the `__other__` remainder drops identity - the fold is many nodes, so it has no single user to report. |
-| `cardinality.flow.geo_dims` | `false` | all modes | Add source and destination country and continent codes to flow **metrics** (needs `enrichment.geoip`). See [`enrichment.geoip`](#enrichmentgeoip). |
+| `cardinality.flow.geo_dims` | `false` | all modes | Add source and destination country and continent codes to flow **metrics** (needs `enrichment.geoip`). See [`enrichment.geoip`](#enrichmentgeoip). The added series are few under `rollup`, but on the raw families they split the `external` series about 250 ways. |
 | `cardinality.flow.collapse_external` | `true` | all modes | Bucket unresolved/off-tailnet IPs as `external`/`unknown` instead of the raw address. Off = one series per distinct external IP. |
 | `cardinality.flow.exit_node_attribution` | `true` | all modes | Emit the bounded `tailscale.exit_node.io`/`tailscale.exit_node.packets` counters attributing exit traffic to the relaying node (bounded by exit-node count). Independent of `metrics_mode`. |
 
@@ -1035,7 +1034,7 @@ received record. Either way, **metrics are never capped - only logs.**
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `collectors.devices.enabled` | `true` | Emit device gauges + counts and **populate the enrichment cache**. |
+| `collectors.devices.enabled` | `true` | Emit device gauges + counts and **populate the enrichment cache**. Flow and audit IP-to-name enrichment needs it: without it, names degrade to `unknown`/`external`. |
 | `collectors.devices.interval` | `60s` | Poll cadence. |
 | `collectors.devices.change_log_enabled` | `false` | Emit structured device add/remove and field-change records. PII-bearing fields continue to follow `pii_filter`. |
 | `collectors.devices.collect_routes` | `false` | Also emit per-device subnet-route gauges. Read from the inline device data - **no extra API call**. |
@@ -1305,8 +1304,10 @@ field the export does not. Neither field is required.
 
 The keys under `collectors.k8s_audit.objectstore.*` are the same as
 `collectors.flowlogs.objectstore`, except that `layout` defaults to `recorder`.
-Object storage is the only source, so there is no `source` key. See
-[Kubernetes audit collection](kubernetes-audit.md) for setup.
+Object storage is the only source, so there is no `source` key. tsrecorder writes one event per
+object, so a busy cluster needs a higher `max_objects` than a flow or audit export. See
+[Kubernetes audit collection](kubernetes-audit.md) for setup, the `prefix` rule and long terminal
+sessions.
 
 | Key | Default | Description |
 |-----|---------|-------------|
@@ -1519,7 +1520,7 @@ current ACL revision and the newest authoritative ACL-change audit timestamp.
 |-----|---------|-------------|
 | `checkpoint.store` | `file` | `file` \| `memory` \| `kubernetes`. See below. |
 | `checkpoint.evidence_store` | `file` | `file` \| `memory`, independently of poll cursors. `memory` resets ACL revision provenance on restart and emits an actionable warning. |
-| `checkpoint.file_path` | `/var/lib/tailscale2otel/checkpoints.json` | Where either file-backed class persists. Both classes share one atomic JSON file, so existing ACL evidence keys remain readable. The parent directory is created automatically; if it cannot be made writable the affected class logs a WARN and falls back to `memory`. |
+| `checkpoint.file_path` | `/var/lib/tailscale2otel/checkpoints.json` | Where either file-backed class persists. Both classes share one atomic JSON file, so existing ACL evidence keys remain readable. The parent directory is created automatically. If the default path cannot be written, as in a native run, the platform state directory is used instead and logged. An explicit path is never moved: if it cannot be made writable, the affected class logs a WARN and falls back to `memory`. |
 | `checkpoint.write_debounce` | `0s` | Coalesce nearby checkpoint writes. `0` preserves synchronous `Set` durability; shutdown always flushes once this is enabled. |
 
 - **`file`** (default) - the high-water mark is persisted to `file_path` with an atomic write on each
@@ -1771,7 +1772,7 @@ relevant log collector(s) to `source: stream` so each log type is ingested by ex
 | `streaming.public_url` | `""` | Externally reachable receiver URL. **Required when `auto_configure: true`**. Must be an absolute HTTP(S) URL with a valid host and port. HTTPS may use a public endpoint. Tailscale's private-HTTP contract accepts a shared-node hostname/FQDN or IPv6 literal but rejects every IPv4 literal; such HTTP URLs receive a startup warning because local validation cannot prove node sharing or policy. The configured path and query are preserved exactly. |
 | `streaming.tls.cert_file` / `streaming.tls.key_file` | `""` | HTTPS is required by Tailscale; a `tailscale cert` works for private tailnet endpoints. |
 | `streaming.decompress` | `auto` | Request-body decompression: `auto` \| `gzip` \| `zstd` \| `none`. |
-| `streaming.auto_configure` | `false` | On startup, PUT this receiver as a Splunk-HEC log-streaming sink. **Requires `enabled: true`, `public_url`, and an OAuth client with the `log_streaming` scope.** |
+| `streaming.auto_configure` | `false` | On startup, PUT this receiver as a Splunk-HEC log-streaming sink. **Requires `enabled: true`, `public_url`, and an OAuth client with the `log_streaming` scope.** It registers the sink for both log types (network and configuration) and **overwrites** any existing sink for either. |
 | `streaming.max_body_bytes` | `0` | Cap on the **decompressed** request body. `0` selects a 64 MiB default; a negative value disables the cap. An over-cap POST is rejected with HTTP 413. When `ingress_wal.enabled=true` and this receiver is enabled, set an explicit value `> 0` and `<= 67108864` (64 MiB). |
 | `streaming.max_concurrent_requests` | `0` | How many requests may buffer a body **at once**. `max_body_bytes` caps one body; this caps their sum, so N simultaneous in-limit POSTs cannot exceed the process memory budget. `0` selects a default of `4`; a negative value disables the limit. An over-limit POST is rejected with HTTP 503 + `Retry-After: 1`. Raise it only alongside the container/process memory limit - worst-case buffering is roughly this × `max_body_bytes`. |
 | `streaming.per_route_max_concurrent_requests` | `0` | Maximum concurrent requests admitted for one multi-tailnet route. `0` selects an automatic fair share of the global budget. |
@@ -2098,7 +2099,7 @@ before turning it on.
 | Key | Default | Description |
 |-----|---------|-------------|
 | `flows.enabled` | `true` | Build the store and serve `/flows`. Requires `admin.enabled` **and** `admin.landing_page`; with either off the store is not built at all and a startup advisory says so. |
-| `flows.retention` | `6h` | How far back the **in-memory ring** can see, as a ring of one-minute buckets. Must be between `1m` and `24h` - this sizes process memory, not a database, and is **unchanged and unrelated to `flows.store.retention`** below: setting the store's own retention does not widen this one, and vice versa. |
+| `flows.retention` | `6h` | How far back the **in-memory ring** can see, as a ring of one-minute buckets. Must be between `1m` and `24h` - this sizes process memory, not a database, and is **unchanged and unrelated to `flows.store.retention`** below: setting the store's own retention does not widen this one, and vice versa. Memory also scales with the number of tailnets. The ring is lost on restart. |
 | `flows.max_future_skew` | `5m` | Largest amount a record may lead the process clock and still enter the local view (`0`-`1h`). Rejection is counted by `tailscale.network.store.dropped`; OTLP emission is unchanged. Applies to both the in-memory ring and the persistent store. |
 | `flows.capacity_profile` | `default` | Trades memory for fidelity on every per-bucket dimension (pairs, nodes, ports, labels, identity matrices, unexplained relationships, rules, peer paths) AND the raw-connection ring, together: `compact` (roughly half the default footprint, folds into "everything else" sooner on a busy tailnet), `default` (today's hardcoded limits, unchanged), or `expanded` (roughly double). One of three fixed, hard-coded presets - never an arbitrary/unbounded number - so an invalid value fails validation by name. The status page reports the effective per-dimension limits and an estimated worst-case footprint for whichever profile is active. **Applies to the in-memory ring only** - the persistent store has no per-key caps to trade away; see below. |
 
@@ -2131,7 +2132,7 @@ before enabling this in a deployment with a shared backup destination.
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `flows.store.directory` | `""` | Directory for this tailnet's `flows-<tailnet>-<digest>.db`. Empty (default) disables persistence entirely - the in-memory ring keeps working unchanged. Must be writable; a relative path resolves against the config file's own directory, like `ingress_wal.directory`. If it cannot be opened the flow view is switched **off** (and `/flows` 404s) rather than silently falling back to memory, since an operator who asked for history must not be shown a view that looks like it. The process keeps exporting OTLP regardless - an auxiliary view's disk problem does not stop telemetry. A database written before 4.0.0 carries the older `flows-<tailnet>.db` name and no identity row, and is never adopted automatically; see [Adopting a database written before 4.0.0](flow-view.md#adopting-a-database-written-before-400). |
+| `flows.store.directory` | `""` | Directory for this tailnet's `flows-<tailnet>-<digest>.db`. Empty (default) disables persistence entirely - the in-memory ring keeps working unchanged. Must be writable; a relative path resolves against the config file's own directory, like `ingress_wal.directory`. If it cannot be opened the flow view is switched **off** (and `/flows` 404s) rather than silently falling back to memory, since an operator who asked for history must not be shown a view that looks like it. The process keeps exporting OTLP regardless - an auxiliary view's disk problem does not stop telemetry. A database written before 4.0.0 carries the older `flows-<tailnet>.db` name and no identity row, and is never adopted automatically; see [Adopting a database written before 4.0.0](flow-view.md#adopting-a-database-written-before-400). Persistence writes flow rows, including user identities, to disk, where they survive restarts and can reach backups. |
 | `flows.store.retention` | `720h` (30d), bounds `1h`-`8760h` (365d) | How far back the on-disk store keeps rows before the retention sweep deletes them. **Separate from and unrelated to `flows.retention`** above, which still sizes the in-memory ring and stays capped at 24h - this bound has no such cap. |
 | `flows.store.max_rows` | `5000000`, bounds `10000`-`1000000000` | Hard cap on retained rows, enforced independently of `retention` so a traffic flood can't fill the disk before the next sweep runs. |
 | `flows.store.max_export_rows` | `50000`, bounds `100`-`1000000` | Bound on how many rows one CSV/JSON export (`/api/flows/export.*`) may read in a single request, so an export can't try to materialise the whole retained window at once. |
@@ -2156,7 +2157,7 @@ the store is lost on restart.
 | Key | Default | Description |
 |-----|---------|-------------|
 | `events.enabled` | `true` | Build the store and serve `/events`. Requires `admin.enabled` **and** `admin.landing_page`; with either off the store is not built at all and a startup advisory says so. |
-| `events.max_events` | `5000` | How many individual audit+webhook events `/events` can see. Must be between `100` and `100000` - this is a plain event count, not a time span, and sizes process memory, not a database. |
+| `events.max_events` | `5000` | How many individual audit+webhook events `/events` can see. Must be between `100` and `100000` - this is a plain event count, not a time span, and sizes process memory, not a database. The oldest event is evicted first and the ring is lost on restart. |
 
 Notes:
 
@@ -2208,7 +2209,7 @@ address. It serves only `GET /metrics`; no status page or probes are exposed her
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `prometheus.enabled` | `false` | Run the Prometheus pull endpoint on its own dedicated listener. Off by default. |
+| `prometheus.enabled` | `false` | Run the Prometheus pull endpoint on its own dedicated listener. Off by default. `delivery.mode: prometheus` or `dual` also enables it. |
 | `prometheus.listen` | `127.0.0.1:2112` | Listen address for `/metrics`. Must differ from `admin.listen`. Keep the loopback default unless a scraper requires another reachable address. |
 | `prometheus.auth.token` | `""` | Optional shared secret gating `/metrics`. Accepted as the HTTP Basic password (any username) **or** `Authorization: Bearer <token>`. Empty on a **network-reachable** bind is refused with HTTP 403 unless `allow_unauthenticated` is set; empty on a loopback bind stays open. Set via `TS2OTEL_PROMETHEUS__AUTH__TOKEN`. |
 | `prometheus.auth.allow_unauthenticated` | `false` | Acknowledge serving `/metrics` with **no** token on a network-reachable bind. `/metrics` carries every series this exporter produces - device names, flow endpoints, audit identities - so the default refuses that combination rather than inheriting it. In-cluster scraping behind a NetworkPolicy is a legitimate reason to set it. Ignored when `token` is set: a configured token is always enforced. |
