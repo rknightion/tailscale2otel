@@ -75,7 +75,7 @@ type Collector struct {
 	snapshotEnabled   bool
 	snapshotHeartbeat time.Duration
 	snapshotBodyBytes int
-	snapshotEmitter   *snapshot.Emitter
+	snapshotEmitter   snapshot.LazyEmitter
 }
 
 // Option configures optional Collector behavior.
@@ -220,9 +220,14 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 		if err != nil {
 			return err
 		}
-		if err := c.emitSnapshot(e, body); err != nil {
+		emitter, err := c.snapshotEmitter.Get(snapshot.Config{
+			Emitter: e, EventName: EventSettingsSnapshot, Kind: snapshot.KindSettings,
+			Heartbeat: c.snapshotHeartbeat, MaxBodyBytes: c.snapshotBodyBytes,
+		})
+		if err != nil {
 			return err
 		}
+		emitter.Observe(c.now(), "", body, nil)
 	}
 
 	return nil
@@ -273,24 +278,6 @@ func marshalSnapshot(settings *tsapi.TailnetSettings) (string, error) {
 		return "", err
 	}
 	return string(body), nil
-}
-
-func (c *Collector) emitSnapshot(e telemetry.Emitter, body string) error {
-	if c.snapshotEmitter == nil {
-		emitter, err := snapshot.New(snapshot.Config{
-			Emitter:      e,
-			EventName:    EventSettingsSnapshot,
-			Kind:         snapshot.KindSettings,
-			Heartbeat:    c.snapshotHeartbeat,
-			MaxBodyBytes: c.snapshotBodyBytes,
-		})
-		if err != nil {
-			return err
-		}
-		c.snapshotEmitter = emitter
-	}
-	c.snapshotEmitter.Observe(c.now(), "", body, nil)
-	return nil
 }
 
 // boundedRouteSelection never exports an arbitrary future wire enum as a label.

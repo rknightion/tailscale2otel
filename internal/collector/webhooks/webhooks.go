@@ -92,7 +92,7 @@ type Collector struct {
 	snapshotEnabled   bool
 	snapshotHeartbeat time.Duration
 	snapshotBodyBytes int
-	snapshotEmitter   *snapshot.Emitter
+	snapshotEmitter   snapshot.LazyEmitter
 }
 
 // Option configures optional Collector behavior.
@@ -208,7 +208,13 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 		if err != nil {
 			return err
 		}
-		c.emitSnapshot(e, body)
+		emitter, err := c.snapshotEmitter.Get(snapshot.Config{
+			Emitter: e, EventName: EventWebhooksSnapshot, Kind: snapshot.KindWebhooks,
+			Heartbeat: c.snapshotHeartbeat, MaxBodyBytes: c.snapshotBodyBytes,
+		})
+		if err == nil {
+			emitter.Observe(c.now(), "", body, nil)
+		}
 	}
 
 	c.emitEventCoverage(e, hooks)
@@ -282,23 +288,6 @@ func marshalSnapshot(hooks []tsclient.Webhook) (string, error) {
 		return "", err
 	}
 	return string(body), nil
-}
-
-func (c *Collector) emitSnapshot(e telemetry.Emitter, body string) {
-	if c.snapshotEmitter == nil {
-		emitter, err := snapshot.New(snapshot.Config{
-			Emitter:      e,
-			EventName:    EventWebhooksSnapshot,
-			Kind:         snapshot.KindWebhooks,
-			Heartbeat:    c.snapshotHeartbeat,
-			MaxBodyBytes: c.snapshotBodyBytes,
-		})
-		if err != nil {
-			return
-		}
-		c.snapshotEmitter = emitter
-	}
-	c.snapshotEmitter.Observe(c.now(), "", body, nil)
 }
 
 // emitEventCoverage writes the zero-seeded per-category coverage gauge and, when

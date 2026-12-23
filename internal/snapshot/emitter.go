@@ -82,6 +82,26 @@ func New(cfg Config) (*Emitter, error) {
 	}, nil
 }
 
+// LazyEmitter retains the first successfully constructed emitter.
+// Its zero value is ready to use. Get is not safe for concurrent use.
+type LazyEmitter struct {
+	emitter *Emitter
+}
+
+// Get reuses the cached emitter or constructs it with cfg. Failed attempts are
+// not cached, so the next call can retry.
+func (l *LazyEmitter) Get(cfg Config) (*Emitter, error) {
+	if l.emitter != nil {
+		return l.emitter, nil
+	}
+	emitter, err := New(cfg)
+	if err != nil {
+		return nil, err
+	}
+	l.emitter = emitter
+	return emitter, nil
+}
+
 // SafeBodyBytes returns the largest chunk Observe will emit for a configured
 // per-record body limit.
 func SafeBodyBytes(limit int) int { return telemetry.SafeLogBodyBytes(limit) }

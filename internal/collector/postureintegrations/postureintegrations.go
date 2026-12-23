@@ -86,7 +86,7 @@ type Collector struct {
 	snapshotEnabled   bool
 	snapshotHeartbeat time.Duration
 	snapshotBodyBytes int
-	snapshotEmitter   *snapshot.Emitter
+	snapshotEmitter   snapshot.LazyEmitter
 }
 
 // Option configures optional Collector behavior.
@@ -181,7 +181,13 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 		if err != nil {
 			return err
 		}
-		c.emitSnapshot(e, body)
+		emitter, err := c.snapshotEmitter.Get(snapshot.Config{
+			Emitter: e, EventName: EventPostureIntegrationsSnapshot, Kind: snapshot.KindPostureIntegrations,
+			Heartbeat: c.snapshotHeartbeat, MaxBodyBytes: c.snapshotBodyBytes,
+		})
+		if err == nil {
+			emitter.Observe(c.now(), "", body, nil)
+		}
 	}
 
 	for i := range ints {
@@ -270,21 +276,4 @@ func snapshotTimestamp(value time.Time) string {
 		return ""
 	}
 	return value.UTC().Format(time.RFC3339Nano)
-}
-
-func (c *Collector) emitSnapshot(e telemetry.Emitter, body string) {
-	if c.snapshotEmitter == nil {
-		emitter, err := snapshot.New(snapshot.Config{
-			Emitter:      e,
-			EventName:    EventPostureIntegrationsSnapshot,
-			Kind:         snapshot.KindPostureIntegrations,
-			Heartbeat:    c.snapshotHeartbeat,
-			MaxBodyBytes: c.snapshotBodyBytes,
-		})
-		if err != nil {
-			return
-		}
-		c.snapshotEmitter = emitter
-	}
-	c.snapshotEmitter.Observe(c.now(), "", body, nil)
 }
