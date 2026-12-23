@@ -1,6 +1,7 @@
 package sqlitestore
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -162,6 +163,67 @@ func TestIntegrationTimelinePointCap(t *testing.T) {
 					}
 					if got, want := sum, counts(tc.total); got != want {
 						t.Errorf("series sums to %+v, want %+v", got, want)
+					}
+				})
+			}
+		})
+	}
+}
+
+func TestIntegrationPortRankingTies(t *testing.T) {
+	type portRow struct {
+		port, transport, service string
+		bytes                    int64
+	}
+	want := []portRow{{"9000", "tcp", "z-service", 200}, {"1000", "udp", "z-service", 100}}
+	// A group of tied services mixed with other ranks exposes reordering even
+	// when the backend happens to supply ties in service order initially.
+	for i := range 12 {
+		want = append(want, portRow{"443", "tcp", fmt.Sprintf("service-%02d", i), 100})
+	}
+	want = append(want, portRow{"443", "udp", "a-service", 100})
+
+	for _, order := range []string{"forward", "reverse"} {
+		t.Run(order, func(t *testing.T) {
+			now := func() time.Time { return base.Add(time.Minute) }
+			memory := flowstore.NewMemory(10, flowstore.WithClock(now))
+			sqlite := openIntegrationStore(t, func(o *Options) { o.Now = now })
+			for i := range want {
+				j := i
+				if order == "reverse" {
+					j = len(want) - 1 - i
+				}
+				row := want[j]
+				o := flowstore.Observation{
+					Time: base, TrafficType: "virtual", Transport: row.transport,
+					DstPort: row.port, DstService: row.service,
+					Counts: flowstore.Counts{TxBytes: row.bytes, Flows: 1},
+				}
+				memory.Record(o)
+				sqlite.Record(o)
+			}
+			waitForPersistedRows(t, sqlite, int64(len(want)))
+
+			for _, backend := range []struct {
+				name  string
+				store flowstore.Store
+			}{{"memory", memory}, {"sqlite", sqlite}} {
+				t.Run(backend.name, func(t *testing.T) {
+					// TopN=3 cuts through the tied services; also check the full ranking.
+					for range 10 {
+						for _, limit := range []int{3, len(want)} {
+							q := wideWindow()
+							q.TopN = limit
+							got := backend.store.Query(q).Ports
+							if len(got) != limit {
+								t.Fatalf("TopN=%d returned %d ports, want %d", limit, len(got), limit)
+							}
+							for i, p := range got {
+								if row := (portRow{p.Port, p.Transport, p.Service, p.Counts.Bytes()}); row != want[i] {
+									t.Fatalf("TopN=%d Ports[%d] = %+v, want %+v", limit, i, row, want[i])
+								}
+							}
+						}
 					}
 				})
 			}

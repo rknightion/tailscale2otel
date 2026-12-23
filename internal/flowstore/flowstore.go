@@ -1910,7 +1910,10 @@ func topPorts(m map[PortKey]*Counts, n int) []PortStat {
 		if out[i].Port != out[j].Port {
 			return out[i].Port < out[j].Port
 		}
-		return out[i].Transport < out[j].Transport
+		if out[i].Transport != out[j].Transport {
+			return out[i].Transport < out[j].Transport
+		}
+		return out[i].Service < out[j].Service
 	})
 	return truncate(out, n)
 }
