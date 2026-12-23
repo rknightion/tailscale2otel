@@ -291,9 +291,8 @@ want update alerts with broad self-obs off.
 tailscale2otel emits its own health signals as OTLP metrics (see [Metrics](metrics.md) for the
 full catalog):
 
-- `tailscale2otel.scrape.*` - per-collector duration, success/failure counts, last-run timestamp,
-  staleness (seconds since last success), and budget (last duration ÷ interval; ≥ 1 means risk of
-  interval overrun), tagged with `io.m7kni.exporter.collector.name`.
+- Collector health metrics cover duration, failures, last success and scrape freshness, tagged with
+  `io.m7kni.exporter.collector.name`. See the [metrics reference](metrics.md#self-observability-tailscale2otel) for their names.
 - `tailscale2otel.up` - overall heartbeat gauge.
 - `tailscale2otel.series.*` - per-source-metric active time-series count (`series.active`, pinned at
   the cap), the effective cap itself (`series.limit`, omitted when unlimited), and a 0/1 overflow flag
