@@ -1,5 +1,31 @@
 # Changelog
 
+## [6.0.1](https://github.com/rknightion/tailscale2otel/compare/v6.0.0...v6.0.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **acl:** clear stale errors when the last good policy returns ([#1690](https://github.com/rknightion/tailscale2otel/issues/1690)) ([907ab01](https://github.com/rknightion/tailscale2otel/commit/907ab01c88921e6a32aff4374f2a820eaa19d435))
+* **admin:** coalesce manual refreshes during a pending request ([#1707](https://github.com/rknightion/tailscale2otel/issues/1707)) ([91c1fba](https://github.com/rknightion/tailscale2otel/commit/91c1fba236163c63e09098f5b057657879d39e75))
+* **config:** list kubernetes in checkpoint store remediation ([#1691](https://github.com/rknightion/tailscale2otel/issues/1691)) ([cb65bc3](https://github.com/rknightion/tailscale2otel/commit/cb65bc35d8271946c5babe55632c09468c558c97))
+* **flowstore:** break port ranking ties by service ([#1701](https://github.com/rknightion/tailscale2otel/issues/1701)) ([f762e3d](https://github.com/rknightion/tailscale2otel/commit/f762e3d80d612aed884ec47a85cfa1ee352d6cfd))
+* **flowstore:** cap timelines with inclusive bucket bounds ([#1694](https://github.com/rknightion/tailscale2otel/issues/1694)) ([5cf31b6](https://github.com/rknightion/tailscale2otel/commit/5cf31b680f623ed1b8f54067cc28fa6d8071773f))
+
+
+### Refactoring
+
+* **admin:** share the embedded page poller ([#1712](https://github.com/rknightion/tailscale2otel/issues/1712)) ([aec677a](https://github.com/rknightion/tailscale2otel/commit/aec677a93f67b7ed12ef0808d2fe89d1dc4b4218))
+* **audit:** share the bounded schema warning gate ([#1706](https://github.com/rknightion/tailscale2otel/issues/1706)) ([b2741e2](https://github.com/rknightion/tailscale2otel/commit/b2741e253e800b61a7f3265772d3874bc5bf7ace))
+* **collector:** share bounded tag rollup ranking ([#1710](https://github.com/rknightion/tailscale2otel/issues/1710)) ([a2ceed3](https://github.com/rknightion/tailscale2otel/commit/a2ceed3f298659cf1e43b621b788e04831d726f3))
+* **collector:** share expiry reminder cadence ([#1696](https://github.com/rknightion/tailscale2otel/issues/1696)) ([359bf66](https://github.com/rknightion/tailscale2otel/commit/359bf66dc10a9eb0fe8a5e8fd7785e82a22a5141))
+* **config:** share checkpoint projection feed gates ([#1698](https://github.com/rknightion/tailscale2otel/issues/1698)) ([d8741ac](https://github.com/rknightion/tailscale2otel/commit/d8741acf274e87ba8b6490a66f20c6ec62539308))
+* **config:** share ordinary enum checks ([#1703](https://github.com/rknightion/tailscale2otel/issues/1703)) ([716881d](https://github.com/rknightion/tailscale2otel/commit/716881d8e16c7aee086c7de4808868b1e11e4c2c))
+* **flowstore:** share endpoint identity and tag parsing ([#1708](https://github.com/rknightion/tailscale2otel/issues/1708)) ([3fe6817](https://github.com/rknightion/tailscale2otel/commit/3fe6817e065779ba4aff38cd5ada0cd9967471f3))
+* **flowstore:** share query window and ordering ([#1704](https://github.com/rknightion/tailscale2otel/issues/1704)) ([1de9e1b](https://github.com/rknightion/tailscale2otel/commit/1de9e1b8082a1a4ea5453ffdff51786f15bb1768))
+* **grafana:** reuse shared dashboard query selectors ([#1689](https://github.com/rknightion/tailscale2otel/issues/1689)) ([8fa45dc](https://github.com/rknightion/tailscale2otel/commit/8fa45dce3a9c8aa60f6e5e71f505dc3b0e90a8f6))
+* **snapshot:** share lazy emitter construction ([#1711](https://github.com/rknightion/tailscale2otel/issues/1711)) ([62f6266](https://github.com/rknightion/tailscale2otel/commit/62f626653a1add8150a6c4743ddf54c8a1c84b6c))
+* **webhook:** share listener lifecycle ([#1697](https://github.com/rknightion/tailscale2otel/issues/1697)) ([513ce81](https://github.com/rknightion/tailscale2otel/commit/513ce813926bd4f906672acd2f6060658d19d82f))
+
 ## [6.0.0](https://github.com/rknightion/tailscale2otel/compare/v5.9.1...v6.0.0) (2026-12-23)
 
 
