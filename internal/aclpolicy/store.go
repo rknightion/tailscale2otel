@@ -48,9 +48,8 @@ const MaxRetainedPolicies = 16
 // compileFailure boxes an error so it can live in an atomic.Pointer.
 type compileFailure struct{ err error }
 
-// SetDocument publishes a new policy document. An identical document is a
-// no-op, so the common case — a collector re-reporting an unchanged ACL — does
-// not churn the compiled policy that readers are holding.
+// SetDocument publishes a new policy document. Re-reporting the last valid
+// document clears any compile error without replacing the compiled policy.
 //
 // A document that fails to compile returns the error and leaves the previous
 // policy in place: a stale-but-valid answer beats no answer, and beats a
@@ -60,6 +59,7 @@ func (s *Store) SetDocument(doc []byte) error {
 	defer s.mu.Unlock()
 
 	if s.doc != nil && bytes.Equal(s.doc, doc) {
+		s.failure.Store(nil)
 		return nil
 	}
 	prev := s.doc
@@ -157,8 +157,7 @@ func (s *Store) Snapshot(version string) ([]Rule, bool) {
 func (s *Store) Policy() *Policy { return s.compiled.Load() }
 
 // Err returns the most recent compile failure, or nil. It is cleared by a
-// subsequent successful compile, so it reflects the current state rather than
-// the history.
+// successful compile or by re-reporting the last valid document.
 func (s *Store) Err() error {
 	if f := s.failure.Load(); f != nil {
 		return f.err
