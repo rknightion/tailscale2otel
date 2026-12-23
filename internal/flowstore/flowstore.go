@@ -20,7 +20,6 @@
 package flowstore
 
 import (
-	"net"
 	"slices"
 	"sort"
 	"strings"
@@ -28,6 +27,7 @@ import (
 	"time"
 
 	"github.com/rknightion/tailscale2otel/v6/internal/boundedtext"
+	"github.com/rknightion/tailscale2otel/v6/internal/flowstore/internal/endpoint"
 )
 
 // Resolution is the fixed bucket width. Everything is aggregated to the minute
@@ -73,17 +73,7 @@ const (
 // address. Unlike the breakdowns, where an absent value simply occupies no label, a
 // relationship needs both ends named or the counts would not add up to the
 // verdict totals beside them.
-const Unidentified = "unidentified"
-
-// The names the flow processor collapses an unresolvable endpoint to. They are
-// sentinels, not device names, so a relationship prefers the raw address over
-// either — a live tailnet's entire unexplained residue was traffic to two LAN
-// addresses behind a subnet router, and "external → external" would have hidden
-// exactly the thing worth acting on.
-const (
-	external = "external"
-	unknown  = "unknown"
-)
+const Unidentified = endpoint.Unidentified
 
 // MaxRecent is the size of the raw-connection ring. It is bounded by COUNT, not
 // by time: the ring is the only unaggregated thing the store holds, so it is
@@ -624,7 +614,7 @@ func (b *bucket) record(o Observation) {
 	// device tagged "tag:servers,tag:prod" must be visible under both, not under
 	// a joined label that matches nothing an operator would search for. A tag on
 	// both endpoints describes one flow, so it counts once.
-	srcTags, dstTags := splitTags(o.SrcTags), splitTags(o.DstTags)
+	srcTags, dstTags := endpoint.SplitTags(o.SrcTags), endpoint.SplitTags(o.DstTags)
 	for _, tag := range srcTags {
 		addLabel(b.tags, tag, o.Counts, b.caps.MaxLabelsPerKind)
 	}
@@ -703,7 +693,7 @@ func (b *bucket) recordPath(o Observation) {
 		addLabel(b.derpRegions, o.DERPRegion, o.Counts, b.caps.MaxLabelsPerKind)
 	}
 
-	k := peerPathKey{peer: peerIdentity(o.SrcNode, o.SrcAddr), path: o.Path}
+	k := peerPathKey{peer: endpoint.PeerIdentity(o.SrcNode, o.SrcAddr), path: o.Path}
 	e, ok := b.peerPaths[k]
 	if !ok {
 		if len(b.peerPaths) >= b.caps.MaxPeerPathsPerBucket {
@@ -717,26 +707,6 @@ func (b *bucket) recordPath(o Observation) {
 		}
 	}
 	e.add(o.Counts)
-}
-
-// peerIdentity names the far end of an underlay connection.
-//
-// Unlike endpointIdentity, this deliberately does NOT prefer tags or owner: the
-// per-peer table exists to name the ONE device to go and look at, and keying it
-// on a tag would merge every tagged server into a single row answering a
-// different question. Device name, then bare address, then the sentinel — which
-// at least says the peer was not resolvable — then Unidentified.
-func peerIdentity(node, addrPort string) string {
-	if node != "" && node != external && node != unknown {
-		return node
-	}
-	if host := addrHost(addrPort); host != "" {
-		return host
-	}
-	if node != "" {
-		return node
-	}
-	return Unidentified
 }
 
 // recordPolicy accumulates the policy reconciliation dimensions. An observation
@@ -785,8 +755,8 @@ func (b *bucket) recordPolicy(o Observation) {
 // addUnexplained accumulates one unexplained connection into its relationship.
 func (b *bucket) addUnexplained(o Observation) {
 	k := UnexplainedKey{
-		Src:       endpointIdentity(o.SrcTags, o.SrcUser, o.SrcNode, o.SrcAddr),
-		Dst:       endpointIdentity(o.DstTags, o.DstUser, o.DstNode, o.DstAddr),
+		Src:       endpoint.PolicyIdentity(o.SrcTags, o.SrcUser, o.SrcNode, o.SrcAddr),
+		Dst:       endpoint.PolicyIdentity(o.DstTags, o.DstUser, o.DstNode, o.DstAddr),
 		Transport: o.Transport,
 		// A protocol with no ports arrives here with no port, so the relationship
 		// reads "icmp" rather than "icmp/0" — which is not a port and not a rule
@@ -808,47 +778,6 @@ func (b *bucket) addUnexplained(o Observation) {
 		}
 	}
 	e.add(o.Counts)
-}
-
-// endpointIdentity names one end of an unexplained relationship, preferring what
-// the endpoint IS over where it is: its tags, then its owner, then its device
-// name, then its bare address. That is the order a rule would be written in, and
-// it is what made a live capture's 9,786 unexplained connections legible as
-// three relationships.
-//
-// An endpoint that carries none of them is named Unidentified rather than
-// dropped — dropping it would leave the relationship counts short of the verdict
-// totals displayed beside them.
-func endpointIdentity(tags, user, node, addrPort string) string {
-	switch {
-	case tags != "":
-		return tags
-	case user != "":
-		return user
-	case node != "" && node != external && node != unknown:
-		return node
-	}
-	if host := addrHost(addrPort); host != "" {
-		return host
-	}
-	// No address either. A collapse sentinel is still the most that is known —
-	// it says the endpoint was outside the tailnet, which "unidentified" does not.
-	if node != "" {
-		return node
-	}
-	return Unidentified
-}
-
-// addrHost strips the port from an "addr:port" endpoint, yielding "" when there
-// is nothing to strip it from.
-func addrHost(addrPort string) string {
-	if addrPort == "" {
-		return ""
-	}
-	if host, _, err := net.SplitHostPort(addrPort); err == nil {
-		return host
-	}
-	return addrPort
 }
 
 // addMatrix accumulates the cross product of src and dst into m, folding
@@ -884,24 +813,6 @@ func oneOrNone(v string) []string {
 		return nil
 	}
 	return []string{v}
-}
-
-// splitTags splits the comma-joined tag set a flow record carries into
-// individual tags, tolerating the whitespace and empty entries that a
-// hand-edited ACL produces. Returns nil for an absent set, so callers get "no
-// tags" rather than one empty tag.
-func splitTags(joined string) []string {
-	if joined == "" {
-		return nil
-	}
-	parts := strings.Split(joined, ",")
-	out := make([]string, 0, len(parts))
-	for _, p := range parts {
-		if p = strings.TrimSpace(p); p != "" {
-			out = append(out, p)
-		}
-	}
-	return out
 }
 
 // addNode accumulates a node's role-split activity. The sender's transmit is
