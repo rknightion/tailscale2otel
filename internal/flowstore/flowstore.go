@@ -1636,18 +1636,11 @@ type Result struct {
 
 // Query aggregates the retained buckets overlapping the window.
 func (m *Memory) Query(q Query) Result {
-	end := q.End
-	if end.IsZero() {
-		end = m.now()
-	}
-	topN := q.TopN
-	if topN <= 0 {
-		topN = 20
-	}
+	q = q.WithDefaults(m.now)
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	res := Result{Window: Range{Start: q.Start, End: end}}
+	var res Result
 
 	pairs := map[PairKey]*Counts{}
 	nodes := map[string]*nodeCounts{}
@@ -1666,7 +1659,7 @@ func (m *Memory) Query(q Query) Result {
 		if !q.Start.IsZero() && b.start.Before(q.Start) {
 			continue
 		}
-		if b.start.After(end) {
+		if b.start.After(q.End) {
 			continue
 		}
 		if earliest.IsZero() || b.start.Before(earliest) {
@@ -1706,16 +1699,9 @@ func (m *Memory) Query(q Query) Result {
 		}
 	}
 
-	// Report the window actually covered, so the UI shows the retained span
-	// rather than a requested one the store cannot satisfy.
-	if res.Window.Start.IsZero() {
-		res.Window.Start = earliest
-	}
-	if !latest.IsZero() && latest.Add(Resolution).Before(res.Window.End) {
-		res.Window.End = latest.Add(Resolution)
-	}
+	res.Window = q.CoveredRange(earliest, latest)
 
-	start, finish := q.Start, end
+	start, finish := q.Start, q.End
 	if start.IsZero() {
 		start, finish = earliest, latest
 	} else {
@@ -1729,24 +1715,24 @@ func (m *Memory) Query(q Query) Result {
 		return int64(finish.Truncate(step).Sub(start.Truncate(step)) / step)
 	})
 	res.Step = step.String()
-	res.Series = m.querySeriesLocked(q.Start, end, step)
-	res.Pairs = topPairs(pairs, topN)
-	res.Nodes = topNodes(nodes, topN)
-	res.Ports = topPorts(ports, topN)
-	res.Transports = topLabels(transports, topN)
-	res.TrafficTypes = topLabels(trafficTypes, topN)
-	res.Users = topLabels(users, topN)
-	res.Tags = topLabels(tags, topN)
-	res.OSes = topLabels(oses, topN)
+	res.Series = m.querySeriesLocked(q.Start, q.End, step)
+	res.Pairs = topPairs(pairs, q.TopN)
+	res.Nodes = topNodes(nodes, q.TopN)
+	res.Ports = topPorts(ports, q.TopN)
+	res.Transports = topLabels(transports, q.TopN)
+	res.TrafficTypes = topLabels(trafficTypes, q.TopN)
+	res.Users = topLabels(users, q.TopN)
+	res.Tags = topLabels(tags, q.TopN)
+	res.OSes = topLabels(oses, q.TopN)
 	res.TagMatrix = topMatrix(tagMatrix)
 	res.UserMatrix = topMatrix(userMatrix)
 	res.OSMatrix = topMatrix(osMatrix)
-	res.Verdicts = topLabels(verdicts, topN)
-	res.Unexplained = topUnexplained(unexplained, topN)
+	res.Verdicts = topLabels(verdicts, q.TopN)
+	res.Unexplained = topUnexplained(unexplained, q.TopN)
 	res.Rules = allRules(rules)
-	res.Paths = topLabels(paths, topN)
-	res.DERPRegions = topLabels(derpRegions, topN)
-	res.PeerPaths = topPeerPaths(peerPaths, topN)
+	res.Paths = topLabels(paths, q.TopN)
+	res.DERPRegions = topLabels(derpRegions, q.TopN)
+	res.PeerPaths = topPeerPaths(peerPaths, q.TopN)
 	return res
 }
 
@@ -1768,11 +1754,6 @@ func (m *Memory) querySeriesLocked(start, end time.Time, step time.Duration) []P
 }
 
 // topPeerPaths folds the per-peer, per-path counts into one row per peer.
-//
-// Ranking is by RELAYED volume first, deliberately. A peer moving gigabytes
-// directly is working correctly; a peer being relayed is the thing an operator
-// would act on, and ranking by total volume alone would bury it under the peers
-// that are fine.
 func topPeerPaths(m map[peerPathKey]*Counts, n int) []PeerPathStat {
 	byPeer := make(map[string]*PeerPathStat, len(m))
 	for k, c := range m {
@@ -1791,15 +1772,7 @@ func topPeerPaths(m map[peerPathKey]*Counts, n int) []PeerPathStat {
 	for _, e := range byPeer {
 		out = append(out, *e)
 	}
-	sort.Slice(out, func(i, j int) bool {
-		if a, b := out[i].Relayed.Bytes(), out[j].Relayed.Bytes(); a != b {
-			return a > b
-		}
-		if a, b := out[i].Direct.Bytes(), out[j].Direct.Bytes(); a != b {
-			return a > b
-		}
-		return out[i].Peer < out[j].Peer
-	})
+	SortPeerPaths(out)
 	return truncate(out, n)
 }
 
@@ -1808,21 +1781,7 @@ func topUnexplained(m map[UnexplainedKey]*Counts, n int) []UnexplainedStat {
 	for k, c := range m {
 		out = append(out, UnexplainedStat{UnexplainedKey: k, Counts: *c})
 	}
-	sort.Slice(out, func(i, j int) bool {
-		if a, b := out[i].Counts.Bytes(), out[j].Counts.Bytes(); a != b {
-			return a > b
-		}
-		if out[i].Src != out[j].Src {
-			return out[i].Src < out[j].Src
-		}
-		if out[i].Dst != out[j].Dst {
-			return out[i].Dst < out[j].Dst
-		}
-		if out[i].Transport != out[j].Transport {
-			return out[i].Transport < out[j].Transport
-		}
-		return out[i].Port < out[j].Port
-	})
+	SortUnexplained(out)
 	return truncate(out, n)
 }
 
@@ -1834,12 +1793,7 @@ func allRules(m map[RuleKey]*Counts) []RuleStat {
 	for k, c := range m {
 		out = append(out, RuleStat{Rule: k.Rule, PolicyVersion: k.PolicyVersion, Counts: *c})
 	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].PolicyVersion != out[j].PolicyVersion {
-			return out[i].PolicyVersion < out[j].PolicyVersion
-		}
-		return out[i].Rule < out[j].Rule
-	})
+	SortRules(out)
 	return out
 }
 
@@ -1860,7 +1814,7 @@ func buildSeries(m map[int64]*Counts) []Point {
 	for ts, c := range m {
 		out = append(out, Point{Time: time.Unix(ts, 0).UTC(), Counts: *c})
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Time.Before(out[j].Time) })
+	SortPoints(out)
 	return out
 }
 
@@ -1869,18 +1823,7 @@ func topPairs(m map[PairKey]*Counts, n int) []PairStat {
 	for k, c := range m {
 		out = append(out, PairStat{PairKey: k, Counts: *c})
 	}
-	sort.Slice(out, func(i, j int) bool {
-		if a, b := out[i].Counts.Bytes(), out[j].Counts.Bytes(); a != b {
-			return a > b
-		}
-		if out[i].Src != out[j].Src {
-			return out[i].Src < out[j].Src
-		}
-		if out[i].Dst != out[j].Dst {
-			return out[i].Dst < out[j].Dst
-		}
-		return out[i].TrafficType < out[j].TrafficType
-	})
+	SortPairs(out)
 	return truncate(out, n)
 }
 
@@ -1889,12 +1832,7 @@ func topNodes(m map[string]*nodeCounts, n int) []NodeStat {
 	for k, c := range m {
 		out = append(out, NodeStat{Node: k, Sent: c.Sent, Received: c.Received})
 	}
-	sort.Slice(out, func(i, j int) bool {
-		if a, b := out[i].Bytes(), out[j].Bytes(); a != b {
-			return a > b
-		}
-		return out[i].Node < out[j].Node
-	})
+	SortNodes(out)
 	return truncate(out, n)
 }
 
@@ -1903,18 +1841,7 @@ func topPorts(m map[PortKey]*Counts, n int) []PortStat {
 	for k, c := range m {
 		out = append(out, PortStat{PortKey: k, Counts: *c})
 	}
-	sort.Slice(out, func(i, j int) bool {
-		if a, b := out[i].Counts.Bytes(), out[j].Counts.Bytes(); a != b {
-			return a > b
-		}
-		if out[i].Port != out[j].Port {
-			return out[i].Port < out[j].Port
-		}
-		if out[i].Transport != out[j].Transport {
-			return out[i].Transport < out[j].Transport
-		}
-		return out[i].Service < out[j].Service
-	})
+	SortPorts(out)
 	return truncate(out, n)
 }
 
@@ -1923,15 +1850,7 @@ func topMatrix(m map[MatrixKey]*Counts) []MatrixCell {
 	for k, c := range m {
 		out = append(out, MatrixCell{MatrixKey: k, Counts: *c})
 	}
-	sort.Slice(out, func(i, j int) bool {
-		if a, b := out[i].Counts.Bytes(), out[j].Counts.Bytes(); a != b {
-			return a > b
-		}
-		if out[i].Src != out[j].Src {
-			return out[i].Src < out[j].Src
-		}
-		return out[i].Dst < out[j].Dst
-	})
+	SortMatrixCells(out)
 	return truncate(out, MaxMatrixCellsReturned)
 }
 
@@ -1940,12 +1859,7 @@ func topLabels(m map[string]*Counts, n int) []LabelStat {
 	for k, c := range m {
 		out = append(out, LabelStat{Label: k, Counts: *c})
 	}
-	sort.Slice(out, func(i, j int) bool {
-		if a, b := out[i].Counts.Bytes(), out[j].Counts.Bytes(); a != b {
-			return a > b
-		}
-		return out[i].Label < out[j].Label
-	})
+	SortLabels(out)
 	return truncate(out, n)
 }
 
