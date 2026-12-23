@@ -550,36 +550,7 @@ func (r *Router) Run(ctx context.Context) error {
 	if invalidAuthMix {
 		return errors.New("webhook: router cannot mix tokenless and signed routes on one listener")
 	}
-	srv := &http.Server{
-		Addr:              r.base.opts.Listen,
-		Handler:           r.Handler(),
-		ReadHeaderTimeout: 10 * time.Second,
-		ReadTimeout:       30 * time.Second,
-		WriteTimeout:      30 * time.Second,
-		IdleTimeout:       120 * time.Second,
-	}
-	errCh := make(chan error, 1)
-	go func() {
-		var err error
-		if r.base.tlsReloader != nil {
-			srv.TLSConfig = &tls.Config{GetCertificate: r.base.tlsReloader.GetCertificate, MinVersion: tls.VersionTLS12}
-			err = srv.ListenAndServeTLS("", "")
-		} else {
-			err = srv.ListenAndServe()
-		}
-		if errors.Is(err, http.ErrServerClosed) {
-			err = nil
-		}
-		errCh <- err
-	}()
-	select {
-	case <-ctx.Done():
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), ShutdownTimeout)
-		defer cancel()
-		return srv.Shutdown(shutdownCtx)
-	case err := <-errCh:
-		return err
-	}
+	return r.base.runListener(ctx, r.Handler())
 }
 
 // webhookTailnet performs the minimum parsing required for safe attribution.
@@ -768,9 +739,13 @@ func (s *Server) Handler() http.Handler {
 // Run binds opts.Listen, serves Handler at opts.Path, and shuts down gracefully
 // when ctx is canceled. It returns nil on a clean shutdown.
 func (s *Server) Run(ctx context.Context) error {
+	return s.runListener(ctx, s.Handler())
+}
+
+func (s *Server) runListener(ctx context.Context, handler http.Handler) error {
 	srv := &http.Server{
 		Addr:              s.opts.Listen,
-		Handler:           s.Handler(),
+		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
