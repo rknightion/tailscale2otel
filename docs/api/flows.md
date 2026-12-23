@@ -99,6 +99,10 @@ Policy reconciliation spans two places. `result` carries what the policy *said* 
 and `policy` carries what the policy *is*: `available`, an optional compile `error`, and `rules` as
 `{index, kind, source}` in document order. `index` is the key `result.rules` joins on.
 
+If a policy fails to compile, `policy.error` reports the failure and the last successfully compiled
+policy remains in use, so `available` can still be true while the policy is stale. The error clears
+when a valid policy compiles or the last valid document is received again.
+
 ```console
 $ # Relationships the policy does not explain, busiest first.
 $ curl -sH "Authorization: Bearer $TOKEN" \
