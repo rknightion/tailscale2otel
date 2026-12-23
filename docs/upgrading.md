@@ -222,6 +222,8 @@ This is a breaking change with no period in which both names are sent.
 - Update your own dashboards, alert rules, recording rules, silences and any
   `otlp` allow or deny lists that name the old metrics or attribute.
 - Checkpoints and other persisted state are unchanged.
+- Go consumers must update their module requirement and imports to
+  `github.com/rknightion/tailscale2otel/v6`.
 
 ## Upgrading the Helm chart to 0.36.0
 
@@ -286,7 +288,7 @@ use a credential when that is not an acceptable trust boundary.
 binary. Set the corresponding secret via `TS2OTEL_STREAMING__TOKEN` or
 `TS2OTEL_WEBHOOK__SECRET` (or their `*_FILE` forms) for every non-loopback receiver route. Go
 consumers must also update their module requirement and imports to
-`github.com/rknightion/tailscale2otel/v6`.
+`github.com/rknightion/tailscale2otel/v5`.
 
 ## Upgrading to v4.0.0
 

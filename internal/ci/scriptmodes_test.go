@@ -42,7 +42,7 @@ func TestBumpModuleMajorPreservesFileModes(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	for _, sub := range []string{"scripts", "shim", "tools/example"} {
+	for _, sub := range []string{"docs", "scripts", "shim", "tools/example"} {
 		if err := os.MkdirAll(filepath.Join(dir, sub), 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -57,6 +57,7 @@ func TestBumpModuleMajorPreservesFileModes(t *testing.T) {
 		"scripts/bump-module-major.sh": {string(script), 0o755},
 		"executable.sh":                {"#!/bin/sh\n# " + module + "\n", 0o755},
 		"plain.txt":                    {module + "\n", 0o644},
+		"docs/upgrading.md":            {module + "\n", 0o644},
 		"tools/example/go.mod":         {"module example\nrequire " + module + " v5.2.1\n", 0o644},
 		"shim/go":                      {"#!/bin/sh\nexit 0\n", 0o755},
 	}
@@ -68,7 +69,7 @@ func TestBumpModuleMajorPreservesFileModes(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, args := range [][]string{{"init", "-q"}, {"add", "--", "go.mod", "scripts", "executable.sh", "plain.txt", "tools"}} {
+	for _, args := range [][]string{{"init", "-q"}, {"add", "--", "go.mod", "scripts", "docs", "executable.sh", "plain.txt", "tools"}} {
 		cmd := exec.Command("git", args...)
 		cmd.Dir = dir
 		if out, err := cmd.CombinedOutput(); err != nil {
@@ -96,6 +97,13 @@ func TestBumpModuleMajorPreservesFileModes(t *testing.T) {
 		if info.Mode().Perm() != files[name].mode {
 			t.Errorf("%s mode = %o, want %o", name, info.Mode().Perm(), files[name].mode)
 		}
+	}
+	history, err := os.ReadFile(filepath.Join(dir, "docs/upgrading.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(history) != module+"\n" {
+		t.Errorf("docs/upgrading.md records past releases and must not be rewritten: %s", history)
 	}
 	content, err := os.ReadFile(filepath.Join(dir, "tools/example/go.mod"))
 	if err != nil {
