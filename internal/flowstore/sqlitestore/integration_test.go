@@ -97,6 +97,78 @@ func TestIntegrationRecordThenQuery(t *testing.T) {
 	}
 }
 
+func TestIntegrationTimelinePointCap(t *testing.T) {
+	const capPoints = 720 // The published timeline limit.
+	end := base.Add(2 * capPoints * time.Minute)
+	now := func() time.Time { return end.Add(2 * time.Minute) }
+	memory := flowstore.NewMemory(2*capPoints+2, flowstore.WithClock(now))
+	sqlite := openIntegrationStore(t, func(o *Options) { o.Now = now })
+	counts := func(n int64) flowstore.Counts {
+		return flowstore.Counts{TxBytes: 10 * n, RxBytes: 3 * n, TxPkts: 2 * n, RxPkts: n, Flows: n}
+	}
+	// A dense minute-by-minute series with an extra observation past the end.
+	for i := range 2*capPoints + 2 {
+		o := flowstore.Observation{Time: base.Add(time.Duration(i) * time.Minute), Counts: counts(1)}
+		memory.Record(o)
+		sqlite.Record(o)
+	}
+	waitForPersistedRows(t, sqlite, 2*capPoints+2)
+
+	for _, backend := range []struct {
+		name  string
+		store flowstore.Store
+	}{{"memory", memory}, {"sqlite", sqlite}} {
+		t.Run(backend.name, func(t *testing.T) {
+			for _, tc := range []struct {
+				name                string
+				query               flowstore.Query
+				total, first, last  int64
+				firstTime, lastTime time.Time
+			}{
+				{"aligned", flowstore.Query{Start: base, End: base.Add(720 * time.Minute)},
+					721, 2, 1, base, base.Add(720 * time.Minute)},
+				// Both endpoints count even though the start is off the 2m grid.
+				{"offset", flowstore.Query{Start: base.Add(time.Minute), End: end, Step: 2 * time.Minute},
+					1440, 3, 1, base, end},
+				{"unbounded", flowstore.Query{End: end}, 1441, 4, 1, base, end},
+				{"at_cap", flowstore.Query{Start: base, End: base.Add(719 * time.Minute)},
+					720, 1, 1, base, base.Add(719 * time.Minute)},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					res := backend.store.Query(tc.query)
+					if n := len(res.Series); n > capPoints {
+						t.Fatalf("series has %d points, exceeds cap %d", n, capPoints)
+					}
+					if n := len(res.Series); n == 0 || (tc.name == "at_cap" && n != capPoints) {
+						t.Fatalf("series has %d points; want a nonempty series (720 at the cap)", n)
+					}
+					if got, want := res.Totals, counts(tc.total); got != want {
+						t.Errorf("Totals = %+v, want %+v", got, want)
+					}
+					first, last := res.Series[0], res.Series[len(res.Series)-1]
+					if !first.Time.Equal(tc.firstTime) || first.Counts != counts(tc.first) {
+						t.Errorf("first point = %+v, want %v with %+v", first, tc.firstTime, counts(tc.first))
+					}
+					if !last.Time.Equal(tc.lastTime) || last.Counts != counts(tc.last) {
+						t.Errorf("last point = %+v, want %v with %+v", last, tc.lastTime, counts(tc.last))
+					}
+					var sum flowstore.Counts
+					for _, p := range res.Series {
+						sum.TxBytes += p.Counts.TxBytes
+						sum.RxBytes += p.Counts.RxBytes
+						sum.TxPkts += p.Counts.TxPkts
+						sum.RxPkts += p.Counts.RxPkts
+						sum.Flows += p.Counts.Flows
+					}
+					if got, want := sum, counts(tc.total); got != want {
+						t.Errorf("series sums to %+v, want %+v", got, want)
+					}
+				})
+			}
+		})
+	}
+}
+
 // Record -> RecentPage is the path the raw-connection list and the exports take.
 func TestIntegrationRecordThenRecentPage(t *testing.T) {
 	s := openIntegrationStore(t, nil)

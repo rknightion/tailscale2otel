@@ -1493,6 +1493,17 @@ type Query struct {
 // series. The step is raised until the window fits.
 const MaxPoints = 720
 
+// TimelineStep raises the requested step until the inclusive window fits.
+// bucketDistance gives the distance between the two endpoint buckets using
+// the store's own alignment, so a distance of 0 still covers one point.
+func TimelineStep(step time.Duration, bucketDistance func(time.Duration) int64) time.Duration {
+	step = max(step, Resolution)
+	for bucketDistance(step) >= MaxPoints {
+		step *= 2
+	}
+	return step
+}
+
 // Point is one timeline sample.
 type Point struct {
 	Time   time.Time `json:"time"`
@@ -1633,23 +1644,10 @@ func (m *Memory) Query(q Query) Result {
 	if topN <= 0 {
 		topN = 20
 	}
-	step := q.Step
-	if step < Resolution {
-		step = Resolution
-	}
-	if !q.Start.IsZero() {
-		for span := end.Sub(q.Start); span/step > MaxPoints; span = end.Sub(q.Start) {
-			step *= 2
-		}
-	}
-
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	res := Result{
-		Window: Range{Start: q.Start, End: end},
-		Step:   step.String(),
-	}
+	res := Result{Window: Range{Start: q.Start, End: end}}
 
 	pairs := map[PairKey]*Counts{}
 	nodes := map[string]*nodeCounts{}
@@ -1662,7 +1660,6 @@ func (m *Memory) Query(q Query) Result {
 	rules := map[RuleKey]*Counts{}
 	paths, derpRegions := map[string]*Counts{}, map[string]*Counts{}
 	peerPaths := map[peerPathKey]*Counts{}
-	series := map[int64]*Counts{}
 
 	var earliest, latest time.Time
 	for _, b := range m.buckets {
@@ -1681,14 +1678,6 @@ func (m *Memory) Query(q Query) Result {
 
 		res.Totals.add(b.total)
 		res.Truncated += b.dropped
-
-		slot := b.start.Truncate(step).Unix()
-		e, ok := series[slot]
-		if !ok {
-			e = &Counts{}
-			series[slot] = e
-		}
-		e.add(b.total)
 
 		mergeInto(pairs, b.pairs)
 		mergeInto(ports, b.ports)
@@ -1726,7 +1715,21 @@ func (m *Memory) Query(q Query) Result {
 		res.Window.End = latest.Add(Resolution)
 	}
 
-	res.Series = buildSeries(series)
+	start, finish := q.Start, end
+	if start.IsZero() {
+		start, finish = earliest, latest
+	} else {
+		// Memory matches on minute bucket starts, not raw observation times.
+		if minute := start.Truncate(Resolution); minute.Before(start) {
+			start = minute.Add(Resolution)
+		}
+		finish = finish.Truncate(Resolution)
+	}
+	step := TimelineStep(q.Step, func(step time.Duration) int64 {
+		return int64(finish.Truncate(step).Sub(start.Truncate(step)) / step)
+	})
+	res.Step = step.String()
+	res.Series = m.querySeriesLocked(q.Start, end, step)
 	res.Pairs = topPairs(pairs, topN)
 	res.Nodes = topNodes(nodes, topN)
 	res.Ports = topPorts(ports, topN)
@@ -1745,6 +1748,23 @@ func (m *Memory) Query(q Query) Result {
 	res.DERPRegions = topLabels(derpRegions, topN)
 	res.PeerPaths = topPeerPaths(peerPaths, topN)
 	return res
+}
+
+func (m *Memory) querySeriesLocked(start, end time.Time, step time.Duration) []Point {
+	series := map[int64]*Counts{}
+	for _, b := range m.buckets {
+		if (!start.IsZero() && b.start.Before(start)) || b.start.After(end) {
+			continue
+		}
+		slot := b.start.Truncate(step).Unix()
+		e, ok := series[slot]
+		if !ok {
+			e = &Counts{}
+			series[slot] = e
+		}
+		e.add(b.total)
+	}
+	return buildSeries(series)
 }
 
 // topPeerPaths folds the per-peer, per-path counts into one row per peer.
