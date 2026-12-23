@@ -104,20 +104,11 @@ const (
 )
 
 const (
-	defaultInterval        = 300 * time.Second
-	expiryReminderInterval = 24 * time.Hour
-	expiryLogModeDaily     = "daily"
-	expiryLogModeAlways    = "always"
-	expiryLogModeOff       = "off"
-	lifecycleCreated       = "created"
-	lifecycleRevoked       = "revoked"
-	lifecycleExpiringSoon  = "expiring_soon"
+	defaultInterval       = 300 * time.Second
+	lifecycleCreated      = "created"
+	lifecycleRevoked      = "revoked"
+	lifecycleExpiringSoon = "expiring_soon"
 )
-
-type expiryState struct {
-	expiresAt   time.Time
-	lastEmitted time.Time
-}
 
 type lifecycleState struct {
 	createdEmitted bool
@@ -152,7 +143,7 @@ type Collector struct {
 	now                func() time.Time
 	perEntity          bool
 	expiryLogMode      string // "daily" (default) | "always" | "off"
-	expiryState        map[string]expiryState
+	expiryLogs         collector.ExpiryLogGate[string]
 	lifecycleState     map[string]lifecycleState
 	scopeLogs          *collector.StateLogGate[string]
 	// evidence holds the lifecycle watermarks across restarts.
@@ -184,41 +175,7 @@ func WithPerEntity(enabled bool) Option {
 //
 // An empty or unrecognized mode falls back to "daily".
 func WithExpiryLogMode(mode string) Option {
-	return func(c *Collector) { c.expiryLogMode = normalizeExpiryLogMode(mode) }
-}
-
-// normalizeExpiryLogMode maps an arbitrary mode string to a known mode,
-// defaulting unknown/empty values to "daily".
-func normalizeExpiryLogMode(mode string) string {
-	switch mode {
-	case expiryLogModeDaily, expiryLogModeAlways, expiryLogModeOff:
-		return mode
-	default:
-		return expiryLogModeDaily
-	}
-}
-
-// expiryLogDue records the current expiry timestamp and reports whether a WARN
-// should be emitted for id. State is written only for the daily mode; always
-// and off retain the legacy/suppressed behavior without building a second
-// cadence.
-func expiryLogDue(mode string, states map[string]expiryState, id string, expiresAt, now time.Time) bool {
-	switch mode {
-	case expiryLogModeAlways:
-		return true
-	case expiryLogModeOff:
-		return false
-	}
-
-	state, seen := states[id]
-	due := !seen || !state.expiresAt.Equal(expiresAt) ||
-		now.Sub(state.lastEmitted) >= expiryReminderInterval
-	state.expiresAt = expiresAt
-	if due {
-		state.lastEmitted = now
-	}
-	states[id] = state
-	return due
+	return func(c *Collector) { c.expiryLogMode = mode }
 }
 
 // WithAPIState wires the shared per-operation availability tracker (#420).
@@ -244,8 +201,6 @@ func New(api lister, interval, expiryWarn time.Duration, now func() time.Time, o
 		logMaxRecordAge:    collector.DefaultLogMaxRecordAge,
 		now:                now,
 		perEntity:          true,
-		expiryLogMode:      expiryLogModeDaily,
-		expiryState:        make(map[string]expiryState),
 		lifecycleState:     make(map[string]lifecycleState),
 		scopeLogs:          collector.NewStateLogGate[string](),
 		evidence:           collector.NewMemoryStore(),
@@ -403,8 +358,8 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 		// reporting a "live" expiry for a dead key (issue #64).
 		if !k.Expires.IsZero() && !k.Invalid {
 			// Per-key gauges (one series per key) are gated by
-			// cardinality.per_entity.key; the expiry-warning log below always
-			// fires regardless, so operators never lose the warning.
+			// cardinality.per_entity.key; the warning cadence below is independent
+			// of that flag.
 			if c.perEntity {
 				attrs := telemetry.Attrs{
 					attrID:          k.ID,
@@ -422,7 +377,7 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 				until := k.Expires.Sub(now)
 				if until > 0 && until <= c.expiryWarn {
 					currentExpiring[k.ID] = struct{}{}
-					if expiryLogDue(c.expiryLogMode, c.expiryState, k.ID, k.Expires, now) {
+					if c.expiryLogs.Due(c.expiryLogMode, k.ID, k.Expires, now) {
 						attrs := telemetry.Attrs{
 							attrID:                  k.ID,
 							attrType:                typ,
@@ -433,9 +388,6 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 						}
 						addOwner(attrs, k)
 						addTags(attrs, k)
-						// TSO-0050: the normalized expiring-soon lifecycle event must
-						// consume this same expiry state map rather than adding a
-						// second cadence.
 						e.LogEvent(telemetry.Event{
 							Name:     docKeyExpiring.Name,
 							Severity: telemetry.SeverityWarn,
@@ -517,11 +469,7 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 	}
 
 	c.scopeLogs.Retain(currentScopes)
-	for id := range c.expiryState {
-		if _, ok := currentExpiring[id]; !ok {
-			delete(c.expiryState, id)
-		}
-	}
+	c.expiryLogs.Retain(currentExpiring)
 	for id := range c.lifecycleState {
 		if _, ok := currentKeys[id]; !ok {
 			// A key omitted from a later inventory is not classified as revoked
