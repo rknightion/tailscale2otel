@@ -71,6 +71,8 @@ only - its `path` and `derp_region`.
 traffic types only - a physical entry's port is a WireGuard underlay port, or a DERP region ID on a
 relayed path, and neither is a service. A [portless protocol](../flow-view.md#protocols-with-no-ports) contributes
 nothing either, having no port to report. Its counts therefore sum to less than `result.totals`.
+Entries are ranked by total bytes, highest first. Ties are ordered by port, transport and service,
+in that order, using ascending string order before the `top` limit is applied.
 
 Path quality is three more fields on `result`:
 
