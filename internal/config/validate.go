@@ -1052,6 +1052,14 @@ func (c *Config) validationChecks() []configCheck {
 	add := func(path, remediation string, fn func() error) {
 		checks = append(checks, configCheck{path: path, remediation: remediation, fn: fn})
 	}
+	addEnum := func(path, value string, allowed ...string) {
+		add(path, oneOfRemediation(path, allowed...), func() error {
+			if !oneOf(value, allowed...) {
+				return fmt.Errorf("%s %q invalid: must be one of %s", path, value, strings.Join(allowed, ", "))
+			}
+			return nil
+		})
+	}
 
 	add("collectors.peer_status.socket", "Use an absolute local tailscaled socket path on Linux.", func() error {
 		if ps := c.Collectors.PeerStatus; ps.Enabled && (runtime.GOOS != "linux" || !filepath.IsAbs(ps.Socket) || strings.ContainsRune(ps.Socket, 0)) {
@@ -1214,28 +1222,18 @@ func (c *Config) validationChecks() []configCheck {
 		return nil
 	})
 
-	// log_level is documented (configuration.md) and framed as a validated enum,
-	// so reject a value outside the set here rather than silently failing open to
-	// info in cmd/tailscale2otel.parseLevel (the mismatch #106 flagged).
 	add("log_format", oneOfRemediation("log_format", "text", "json"), func() error {
 		if !oneOf(c.LogFormat, "text", "json") {
 			return fmt.Errorf("log_format %q invalid: must be text or json", c.LogFormat)
 		}
 		return nil
 	})
-	add("log_level", oneOfRemediation("log_level", "debug", "info", "warn", "error"), func() error {
-		if !oneOf(c.LogLevel, "debug", "info", "warn", "error") {
-			return fmt.Errorf("log_level %q invalid: must be one of debug, info, warn, error", c.LogLevel)
-		}
-		return nil
-	})
+	// log_level is documented (configuration.md) and framed as a validated enum,
+	// so reject a value outside the set here rather than silently failing open to
+	// info in cmd/tailscale2otel.parseLevel (the mismatch #106 flagged).
+	addEnum("log_level", c.LogLevel, "debug", "info", "warn", "error")
 
-	add("otlp.protocol", oneOfRemediation("otlp.protocol", "grpc", "http", "stdout"), func() error {
-		if !oneOf(c.OTLP.Protocol, "grpc", "http", "stdout") {
-			return fmt.Errorf("otlp.protocol %q invalid: must be one of grpc, http, stdout", c.OTLP.Protocol)
-		}
-		return nil
-	})
+	addEnum("otlp.protocol", c.OTLP.Protocol, "grpc", "http", "stdout")
 	add("delivery.log_max_record_age", "Set delivery.log_max_record_age above each enabled poll collector lag; 0 disables the log horizon.", func() error {
 		age := c.Delivery.LogMaxRecordAge
 		if age < 0 {
@@ -1257,12 +1255,7 @@ func (c *Config) validationChecks() []configCheck {
 		}
 		return nil
 	})
-	add("delivery.mode", oneOfRemediation("delivery.mode", "otlp", "prometheus", "dual"), func() error {
-		if !oneOf(c.Delivery.Mode, "otlp", "prometheus", "dual") {
-			return fmt.Errorf("delivery.mode %q invalid: must be one of otlp, prometheus, dual", c.Delivery.Mode)
-		}
-		return nil
-	})
+	addEnum("delivery.mode", c.Delivery.Mode, "otlp", "prometheus", "dual")
 	add("otlp", "Set an explicit per-signal otlp.*.endpoint before opting that signal back into delivery.mode=prometheus.", func() error {
 		if !c.PrometheusOnly() {
 			return nil
@@ -1774,12 +1767,7 @@ func (c *Config) validationChecks() []configCheck {
 	add("webhook.secret", "Set webhook.secret (or webhook.secret_file) for a network-reachable listener, or bind webhook.listen to loopback.", func() error {
 		return c.validateWebhookCredentials()
 	})
-	add("checkpoint.store", oneOfRemediation("checkpoint.store", "memory", "file", "kubernetes"), func() error {
-		if !oneOf(c.Checkpoint.Store, "memory", "file", "kubernetes") {
-			return fmt.Errorf("checkpoint.store %q invalid: must be one of memory, file, kubernetes", c.Checkpoint.Store)
-		}
-		return nil
-	})
+	addEnum("checkpoint.store", c.Checkpoint.Store, "memory", "file", "kubernetes")
 	add("coordination", "Set coordination.mode=none, or configure a valid Kubernetes Lease.", func() error {
 		if !oneOf(c.Coordination.Mode, "none", "kubernetes") {
 			return fmt.Errorf("coordination.mode %q invalid: must be one of none, kubernetes", c.Coordination.Mode)
@@ -1812,12 +1800,7 @@ func (c *Config) validationChecks() []configCheck {
 		}
 		return nil
 	})
-	add("checkpoint.evidence_store", oneOfRemediation("checkpoint.evidence_store", "memory", "file"), func() error {
-		if !oneOf(c.Checkpoint.EvidenceStore, "memory", "file") {
-			return fmt.Errorf("checkpoint.evidence_store %q invalid: must be one of memory, file", c.Checkpoint.EvidenceStore)
-		}
-		return nil
-	})
+	addEnum("checkpoint.evidence_store", c.Checkpoint.EvidenceStore, "memory", "file")
 	add("ingress_wal", "See the error text: ingress_wal has several independent field constraints.", func() error {
 		return c.validateIngressWAL()
 	})
@@ -2005,19 +1988,9 @@ func (c *Config) validationChecks() []configCheck {
 		return c.validateKubernetesCheckpointProjection()
 	})
 
-	add("collectors.flowlogs.log_mode", oneOfRemediation("collectors.flowlogs.log_mode", "per_connection", "per_record", "off"), func() error {
-		if !oneOf(c.Collectors.Flowlogs.LogMode, "per_connection", "per_record", "off") {
-			return fmt.Errorf("collectors.flowlogs.log_mode %q invalid: must be one of per_connection, per_record, off", c.Collectors.Flowlogs.LogMode)
-		}
-		return nil
-	})
+	addEnum("collectors.flowlogs.log_mode", c.Collectors.Flowlogs.LogMode, "per_connection", "per_record", "off")
 
-	add("cardinality.flow.metrics_mode", oneOfRemediation("cardinality.flow.metrics_mode", "all", "rollup", "both"), func() error {
-		if !oneOf(c.Cardinality.Flow.MetricsMode, "all", "rollup", "both") {
-			return fmt.Errorf("cardinality.flow.metrics_mode %q invalid: must be one of all, rollup, both", c.Cardinality.Flow.MetricsMode)
-		}
-		return nil
-	})
+	addEnum("cardinality.flow.metrics_mode", c.Cardinality.Flow.MetricsMode, "all", "rollup", "both")
 	add("cardinality.flow.rollup_top_n", "Set cardinality.flow.rollup_top_n to >= 0.", func() error {
 		if c.Cardinality.Flow.RollupTopN < 0 {
 			return fmt.Errorf("cardinality.flow.rollup_top_n %d invalid: must be >= 0 (0 selects the default)", c.Cardinality.Flow.RollupTopN)
@@ -2083,31 +2056,16 @@ func (c *Config) validationChecks() []configCheck {
 		}
 		return nil
 	})
-	add("collectors.devices.expiry_log_mode", oneOfRemediation("collectors.devices.expiry_log_mode", "daily", "always", "off"), func() error {
-		if !oneOf(c.Collectors.Devices.ExpiryLogMode, "daily", "always", "off") {
-			return fmt.Errorf("collectors.devices.expiry_log_mode %q invalid: must be one of daily, always, off", c.Collectors.Devices.ExpiryLogMode)
-		}
-		return nil
-	})
+	addEnum("collectors.devices.expiry_log_mode", c.Collectors.Devices.ExpiryLogMode, "daily", "always", "off")
 	add("collectors.acl.snapshot_heartbeat", "Set collectors.acl.snapshot_heartbeat to a positive duration.", func() error {
 		if c.Collectors.Acl.SnapshotHeartbeat <= 0 {
 			return fmt.Errorf("collectors.acl.snapshot_heartbeat must be > 0")
 		}
 		return nil
 	})
-	add("collectors.keys.expiry_log_mode", oneOfRemediation("collectors.keys.expiry_log_mode", "daily", "always", "off"), func() error {
-		if !oneOf(c.Collectors.Keys.ExpiryLogMode, "daily", "always", "off") {
-			return fmt.Errorf("collectors.keys.expiry_log_mode %q invalid: must be one of daily, always, off", c.Collectors.Keys.ExpiryLogMode)
-		}
-		return nil
-	})
+	addEnum("collectors.keys.expiry_log_mode", c.Collectors.Keys.ExpiryLogMode, "daily", "always", "off")
 
-	add("streaming.decompress", oneOfRemediation("streaming.decompress", "auto", "gzip", "zstd", "none"), func() error {
-		if !oneOf(c.Streaming.Decompress, "auto", "gzip", "zstd", "none") {
-			return fmt.Errorf("streaming.decompress %q invalid: must be one of auto, gzip, zstd, none", c.Streaming.Decompress)
-		}
-		return nil
-	})
+	addEnum("streaming.decompress", c.Streaming.Decompress, "auto", "gzip", "zstd", "none")
 
 	// Receiver paths are registered verbatim with http.ServeMux.HandleFunc, which
 	// panics at receiver startup on a malformed pattern. An empty path is fine (the
