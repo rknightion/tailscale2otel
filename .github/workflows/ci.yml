@@ -92,9 +92,9 @@ jobs:
       - name: Check justfile formatting
         run: just --fmt --check
 
-      # This job owns the Go caches and is the only one that saves them, the
-      # build cache at most once a day and only on main. Every other job restores
-      # with the same scope. The action adds -count=1, so tests always run.
+      # This job owns the race build cache (scope test) and saves it at most once
+      # a day, only on main. The lint job owns the non-race one (scope lint).
+      # The action adds -count=1, so tests always run.
       - uses: rknightion/.github/.github/actions/setup-go@282c2e532e9f25650b5e4e9d45ccd67b64c02fab # v1.64.2
         with:
           scope: test
@@ -160,13 +160,25 @@ jobs:
         with:
           persist-credentials: false
 
+      # The race test's build cache holds nothing a non-race build can reuse, so
+      # the non-race jobs share the lint scope. This job saves it, at most once a
+      # day and only on main: it runs on every push and loads all five modules.
       - uses: rknightion/.github/.github/actions/setup-go@282c2e532e9f25650b5e4e9d45ccd67b64c02fab # v1.64.2
         with:
-          scope: test
+          scope: lint
+          save: 'true'
 
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
         with:
           just-version: '1.60.0'
+
+      # This job usually finishes first, so it saves the shared module cache too.
+      # Keep the tool modules' dependencies in it, as build-test does.
+      - name: Download the tool modules' dependencies
+        run: |
+          for module in $(just --evaluate tool_modules); do
+            go mod download -C "$module"
+          done
 
       - id: pins
         run: |
@@ -255,7 +267,7 @@ jobs:
 
       - uses: rknightion/.github/.github/actions/setup-go@282c2e532e9f25650b5e4e9d45ccd67b64c02fab # v1.64.2
         with:
-          scope: test
+          scope: lint
 
       - name: install govulncheck (pinned)
         run: go install "golang.org/x/vuln/cmd/govulncheck@$(just --evaluate govulncheck_version)"
@@ -328,7 +340,7 @@ jobs:
 
       - uses: rknightion/.github/.github/actions/setup-go@282c2e532e9f25650b5e4e9d45ccd67b64c02fab # v1.64.2
         with:
-          scope: test
+          scope: lint
 
       - uses: rknightion/.github/.github/actions/setup-uv@282c2e532e9f25650b5e4e9d45ccd67b64c02fab # v1.64.2
 
@@ -386,7 +398,7 @@ jobs:
       # For promqlcheck, below.
       - uses: rknightion/.github/.github/actions/setup-go@282c2e532e9f25650b5e4e9d45ccd67b64c02fab # v1.64.2
         with:
-          scope: test
+          scope: lint
 
       # The two Python generators ship real unittest suites that CI never ran:
       # nothing in .github/, scripts/ or .githooks/ referenced them, so they only
@@ -455,7 +467,7 @@ jobs:
 
       - uses: rknightion/.github/.github/actions/setup-go@282c2e532e9f25650b5e4e9d45ccd67b64c02fab # v1.64.2
         with:
-          scope: test
+          scope: lint
 
       - name: install govulncheck (pinned)
         run: go install "golang.org/x/vuln/cmd/govulncheck@$(just --evaluate govulncheck_version)"
