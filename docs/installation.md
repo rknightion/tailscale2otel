@@ -3,6 +3,8 @@ title: Installation
 description: Install tailscale2otel with Docker Compose, the Kubernetes Helm chart, or a locally built static binary.
 tags:
   - Deployment
+kind: guide
+reader: operator
 ---
 
 # Installation

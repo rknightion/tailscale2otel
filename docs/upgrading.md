@@ -4,6 +4,8 @@ description: Upgrade notes and breaking changes, including the v2.0.0 semantic-c
 tags:
   - Deployment
   - Configuration
+kind: guide
+reader: operator
 ---
 
 # Upgrading

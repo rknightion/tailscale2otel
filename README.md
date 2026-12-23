@@ -323,7 +323,7 @@ just setup
 just check
 ```
 
-`just load-wal` runs the [local WAL throughput comparison](docs/wal-load-testing.md)
+`just load-wal` runs the [local WAL throughput comparison](reference/wal-load-testing.md)
 with synthetic traffic and a loopback OTLP sink; it does not use a live tailnet.
 
 Small single-purpose packages under `internal/`: `telemetry` (OTEL facade), `collector`

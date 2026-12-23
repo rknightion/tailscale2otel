@@ -1,6 +1,8 @@
 ---
 title: Metrics & Signals
 description: The as-built reference for every OpenTelemetry metric and log signal tailscale2otel emits, including OTLP→Prometheus naming
+kind: reference
+reader: user
 ---
 
 # Metrics & Logs Reference

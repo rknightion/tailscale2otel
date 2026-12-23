@@ -1,6 +1,8 @@
 ---
 title: Configuration
 description: Full key-by-key configuration reference for tailscale2otel — layered defaults, YAML, and TS2OTEL_* environment variables
+kind: reference
+reader: operator
 ---
 
 # Configuration Reference
@@ -212,6 +214,11 @@ suggests it. Keys under a dynamic map (`otlp.headers.*`, a node-metrics target's
 ---
 
 ## Delivery modes {#delivery-modes}
+
+| Key | Default | Description |
+|-----|---------|-------------|
+| `delivery.log_max_record_age` | `144h` | Age horizon for poll, object-store, key lifecycle and PAM session history, described below. |
+| `delivery.mode` | `otlp` | Metrics delivery path: `otlp`, `prometheus` or `dual`, described below. |
 
 `delivery.log_max_record_age` defaults to `144h` (six days). Poll and object-store
 catch-up starts at the newer of its cursor/initial lookback and `now - log_max_record_age`.
@@ -439,6 +446,11 @@ single-tailnet `tailscale:` block above is used instead.
 | Key | Default | Description |
 |-----|---------|-------------|
 | `tailnets` | `[]` | List of tailnet entries to fan out over. A non-empty list enables multi-tailnet mode. **File-defined** - a list of structs cannot be set via flat indexed `TS2OTEL_*` variables; the documented name-keyed OAuth-secret overlay below is the sole exception. |
+
+The fields of each entry:
+
+| Entry field | Default | Description |
+|-------------|---------|-------------|
 | `tailnets[].name` | - (required) | The tailnet's name (e.g. `acme.example.com`). Required, and must be unique within the list - a missing or duplicate name is rejected at startup. |
 | `tailnets[].auth` | - | Same shape as [`tailscale.auth`](#tailscale-api-connection-authentication) (`method: oauth\|apikey\|workload_identity` plus the matching sub-fields). **Not inherited** from the top-level `tailscale.auth` - every entry is fully self-contained, including credentials. An entry with an invalid or missing `auth.method` is rejected at startup. Its OAuth `client_secret` may be supplied by the name-keyed environment overlay below. |
 | `tailnets[].http` | - | Same shape as [`tailscale.http`](#tailscalehttp). Unlike `auth`, this **is** backfilled field-by-field from the top-level `tailscale.http` block (itself defaulted), which is why `tailscale.http` doubles as the fleet-wide default for the whole list (see the note above). An entry that sets its own `http.*` field overrides the fleet default for that field only. |
@@ -938,6 +950,7 @@ These knobs affect flow **metrics** only. Flow **logs** carry detail regardless 
 | `cardinality.flow.destination_port` | `false` | `all`, `both` | Add `destination.port` to flow **metrics**. **Inert under `rollup`**, where `tailscale.dst.service` is the bounded stand-in. |
 | `cardinality.flow.node_dims` | `true` | all modes | Include `tailscale.src.node`/`tailscale.dst.node` device names on flow metrics - *who talked to whom*. Off keeps totals accurate but drops the per-peer breakdown, and suppresses the `tailscale.network.unique.*` gauges (they are keyed by source node, so emitting them would reintroduce exactly the cardinality this removes). |
 | `cardinality.flow.identity_dims` | `false` | all modes | Include the per-flow endpoint identity - `tailscale.{src,dst}.user`, `.tags` and `.os` - on flow **metrics**. Sourced from the `srcNode`/`dstNodes` blocks the control plane embeds in every flow record, so it costs no extra API call. Identity is a property of the **node**, so with `node_dims` on it widens the label set without multiplying the series count. **Requires `node_dims`** and is ignored without it: identity would otherwise become the only dimension splitting the metric, reintroducing the cardinality that turning `node_dims` off is meant to shed. Off by default because `user` is an email address. Flow **logs** carry these attributes regardless. PII filtering still applies: `tailscale.{src,dst}.user` is classified as an email. On the `*.rollup` families the `__other__` remainder drops identity - the fold is many nodes, so it has no single user to report. |
+| `cardinality.flow.geo_dims` | `false` | all modes | Add source and destination country and continent codes to flow **metrics** (needs `enrichment.geoip`). See [`enrichment.geoip`](#enrichmentgeoip). |
 | `cardinality.flow.collapse_external` | `true` | all modes | Bucket unresolved/off-tailnet IPs as `external`/`unknown` instead of the raw address. Off = one series per distinct external IP. |
 | `cardinality.flow.exit_node_attribution` | `true` | all modes | Emit the bounded `tailscale.exit_node.io`/`tailscale.exit_node.packets` counters attributing exit traffic to the relaying node (bounded by exit-node count). Independent of `metrics_mode`. |
 
@@ -986,8 +999,8 @@ snapshots.
 
 ### Common fields
 
-| Key | Applies to | Default | Description |
-|-----|-----------|---------|-------------|
+| Field | Applies to | Default | Description |
+|-------|-----------|---------|-------------|
 | `<collector>.enabled` | all | per-collector | Whether the collector runs. Both `node_metrics` and `peer_status` default to `false`. |
 | `<collector>.interval` | all except `peer_status` | per-collector | Poll cadence. Snapshot collectors read once per interval; window (log) collectors poll one time-window per interval. |
 
@@ -1276,6 +1289,10 @@ objectstore` reads that export.
 (`collectors.auditlogs.objectstore.*`). With a `tailnets:` list, each entry carries its own
 `objectstore.audit` block instead, with no inheritance from here.
 
+| Key | Default | Description |
+|-----|---------|-------------|
+| `collectors.auditlogs.objectstore.endpoint`, `collectors.auditlogs.objectstore.region`, `collectors.auditlogs.objectstore.bucket`, `collectors.auditlogs.objectstore.prefix`, `collectors.auditlogs.objectstore.layout`, `collectors.auditlogs.objectstore.path_style`, `collectors.auditlogs.objectstore.allow_insecure_http`, `collectors.auditlogs.objectstore.access_key_id`, `collectors.auditlogs.objectstore.access_key_id_file`, `collectors.auditlogs.objectstore.secret_access_key`, `collectors.auditlogs.objectstore.secret_access_key_file`, `collectors.auditlogs.objectstore.session_token`, `collectors.auditlogs.objectstore.session_token_file`, `collectors.auditlogs.objectstore.interval`, `collectors.auditlogs.objectstore.lookback`, `collectors.auditlogs.objectstore.initial_lookback`, `collectors.auditlogs.objectstore.max_objects`, `collectors.auditlogs.objectstore.max_seen_keys`, `collectors.auditlogs.objectstore.max_object_wire_bytes`, `collectors.auditlogs.objectstore.max_object_decompressed_bytes`, `collectors.auditlogs.objectstore.max_object_records`, `collectors.auditlogs.objectstore.max_cycle_wire_bytes`, `collectors.auditlogs.objectstore.max_cycle_decompressed_bytes`, `collectors.auditlogs.objectstore.max_cycle_records` | As for `collectors.flowlogs.objectstore` | Read the network flow export's [field table](#collectorsflowlogsobjectstore-the-s3-export-as-an-ingestion-source) for each one. |
+
 `collectors.auditlogs.objectstore.max_seen_keys` defaults to `5000`, as does
 `collectors.k8s_audit.objectstore.max_seen_keys`; both are positive bounds on the durable
 seen-object identities retained per destination.
@@ -1307,37 +1324,41 @@ The keys under `collectors.k8s_audit.objectstore.*` are the same as
 Object storage is the only source, so there is no `source` key. See
 [Kubernetes audit collection](kubernetes-audit.md) for setup.
 
+| Key | Default | Description |
+|-----|---------|-------------|
+| `collectors.k8s_audit.objectstore.endpoint`, `collectors.k8s_audit.objectstore.region`, `collectors.k8s_audit.objectstore.bucket`, `collectors.k8s_audit.objectstore.prefix`, `collectors.k8s_audit.objectstore.layout`, `collectors.k8s_audit.objectstore.path_style`, `collectors.k8s_audit.objectstore.allow_insecure_http`, `collectors.k8s_audit.objectstore.access_key_id`, `collectors.k8s_audit.objectstore.access_key_id_file`, `collectors.k8s_audit.objectstore.secret_access_key`, `collectors.k8s_audit.objectstore.secret_access_key_file`, `collectors.k8s_audit.objectstore.session_token`, `collectors.k8s_audit.objectstore.session_token_file`, `collectors.k8s_audit.objectstore.interval`, `collectors.k8s_audit.objectstore.lookback`, `collectors.k8s_audit.objectstore.initial_lookback`, `collectors.k8s_audit.objectstore.max_objects`, `collectors.k8s_audit.objectstore.max_seen_keys`, `collectors.k8s_audit.objectstore.max_object_wire_bytes`, `collectors.k8s_audit.objectstore.max_object_decompressed_bytes`, `collectors.k8s_audit.objectstore.max_object_records`, `collectors.k8s_audit.objectstore.max_cycle_wire_bytes`, `collectors.k8s_audit.objectstore.max_cycle_decompressed_bytes`, `collectors.k8s_audit.objectstore.max_cycle_records` | As for `collectors.flowlogs.objectstore`, except `layout` (`recorder`) | Read the network flow export's [field table](#collectorsflowlogsobjectstore-the-s3-export-as-an-ingestion-source) for each one. |
+
 ### Snapshot collectors
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `collectors.users.enabled` / `.interval` | `true` / `300s` | User/role/status counts and per-user device & connection gauges. |
-| `collectors.keys.enabled` / `.interval` | `true` / `300s` | Key inventory gauges (auth keys, OAuth clients, and API tokens via the unified key model), counts bucketed by `type`/`auth_kind`/`revoked`/`invalid`, and an "expiring soon" WARN log. Per-key `key.expiry`/`key.scopes`/`key.preauthorized` gauges are gated by `cardinality.per_entity.key`. |
+| `collectors.users.enabled` / `collectors.users.interval` | `true` / `300s` | User/role/status counts and per-user device & connection gauges. |
+| `collectors.keys.enabled` / `collectors.keys.interval` | `true` / `300s` | Key inventory gauges (auth keys, OAuth clients, and API tokens via the unified key model), counts bucketed by `type`/`auth_kind`/`revoked`/`invalid`, and an "expiring soon" WARN log. Per-key `key.expiry`/`key.scopes`/`key.preauthorized` gauges are gated by `cardinality.per_entity.key`. |
 | `collectors.keys.expiry_warn` | `168h` | Emit the "expiring soon" WARN log when a key expires within this window (default 7 days). |
 | `collectors.keys.expiry_log_mode` | `daily` | Expiry WARN cadence: `daily` logs a change plus at most one reminder per 24h; `always` preserves every-scrape behavior; `off` suppresses only the log. Metrics still emit. |
-| `collectors.settings.enabled` / `.interval` | `true` / `600s` | Tailnet feature-toggle gauges. |
+| `collectors.settings.enabled` / `collectors.settings.interval` | `true` / `600s` | Tailnet feature-toggle gauges. |
 | `collectors.settings.snapshot_enabled` | `false` | Emit the complete settings response to logs on change plus a heartbeat. |
-| `collectors.pam.enabled` / `.interval` | `false` / `600s` | Opt-in Border0-only PAM connector, service, policy, identity, organization and subscription telemetry. It does not duplicate Tailscale Service ports or audit-change metrics. |
+| `collectors.pam.enabled` / `collectors.pam.interval` | `false` / `600s` | Opt-in Border0-only PAM connector, service, policy, identity, organization and subscription telemetry. It does not duplicate Tailscale Service ports or audit-change metrics. |
 | `collectors.pam.sessions_interval` | `60s` | Poll cadence for the independent newest-first session poller. It stops at the durable seen-session boundary rather than paging the whole history. |
 | `collectors.pam.session_log_enabled` | `false` | Emit one log record per newly observed session, with replay and restart deduplication. The result is authorization outcome, not connection health; grant-layer denials produce no record. Existing `pii_filter` semantics apply: false removes the category, true retains it. Email, display name, SSH user, device name and command use emails, user_display_names, user_ids, hostnames and command_text respectively; client IP uses tailscale_ips for tailnet addresses and external_ips otherwise, with its port emitted only alongside the IP. Raw auth_info and event metadata are never emitted. |
 | `collectors.pam.snapshot_enabled` | `false` | Emit safe PAM inventory and configuration-shape snapshots on change plus a heartbeat. Authentication objects, credentials and identity details are removed before serialization. |
 | `collectors.pam.snapshot_heartbeat` | `24h` | Refresh an unchanged PAM snapshot at this cadence. Must be positive. |
 | `collectors.pam.snapshot_body_bytes` | `32768` | Maximum bytes in one PAM snapshot log body chunk. Must be positive. |
-| `collectors.acl.enabled` / `.interval` | `true` / `600s` | ACL size + a "policy changed" signal (detected by ETag), plus policy risk-scoring gauges (wildcard / unrestricted / auto-approver / SSH-wildcard / posture-gated rules). |
+| `collectors.acl.enabled` / `collectors.acl.interval` | `true` / `600s` | ACL size + a "policy changed" signal (detected by ETag), plus policy risk-scoring gauges (wildcard / unrestricted / auto-approver / SSH-wildcard / posture-gated rules). |
 | `collectors.acl.snapshot_enabled` | `false` | **Explicit PII consent:** ship the raw policy and its diffs, including every user email and group member, to the logs backend. This opt-in overrides `pii_filter` for those raw bodies, so logs retention holds tailnet identity data. |
 | `collectors.acl.snapshot_heartbeat` | `24h` | Refresh an unchanged raw policy snapshot at this cadence. Must be positive. |
 | `collectors.acl.validate` | `true` | Validate the tailnet's active policy each tick via `POST /tailnet/{tailnet}/acl/validate`. The exporter sends the fetched policy document for validation and rejects an empty document locally. This read-only operation requires `policy_file:read` and leaves the active policy unchanged. It is the only non-GET call in ordinary Tailscale collection, so set `false` if you require a strictly GET-only client. Permission denial reports as unavailable, never as a passing validation. |
-| `collectors.dns.enabled` / `.interval` | `true` / `600s` | Nameserver / search-path / split-zone counts, the MagicDNS and override-local flags, the count of exit-node-eligible resolvers, and a per-resolver info gauge (`tailscale.dns.resolver`) labeled by address, kind, domain, and exit-node eligibility. |
+| `collectors.dns.enabled` / `collectors.dns.interval` | `true` / `600s` | Nameserver / search-path / split-zone counts, the MagicDNS and override-local flags, the count of exit-node-eligible resolvers, and a per-resolver info gauge (`tailscale.dns.resolver`) labeled by address, kind, domain, and exit-node eligibility. |
 | `collectors.dns.snapshot_enabled` | `false` | Emit the complete DNS response to logs on change plus a heartbeat. |
-| `collectors.contacts.enabled` / `.interval` | `true` / `600s` | Tailnet security-contact gauges. |
-| `collectors.webhooks.enabled` / `.interval` | `true` / `600s` | Configured webhook gauges and per-webhook status. |
+| `collectors.contacts.enabled` / `collectors.contacts.interval` | `true` / `600s` | Tailnet security-contact gauges. |
+| `collectors.webhooks.enabled` / `collectors.webhooks.interval` | `true` / `600s` | Configured webhook gauges and per-webhook status. |
 | `collectors.webhooks.snapshot_enabled` | `false` | Emit the complete webhook inventory response to logs on change plus a heartbeat. |
 | `collectors.webhooks.desired_events` | `[]` | Optional list of webhook event categories this tailnet is expected to subscribe to (e.g. `["nodeCreated","userSuspended"]`). When set, the collector reports which desired categories no endpoint covers, so a silently-unsubscribed alerting path becomes visible. Empty means coverage is still exported per category but nothing is flagged as missing. Values outside the documented event vocabulary fold to `other`. |
-| `collectors.posture_integrations.enabled` / `.interval` | `true` / `600s` | MDM/EDR posture-integration gauges. |
+| `collectors.posture_integrations.enabled` / `collectors.posture_integrations.interval` | `true` / `600s` | MDM/EDR posture-integration gauges. |
 | `collectors.posture_integrations.snapshot_enabled` | `false` | Emit the complete posture-integration response to logs on change plus a heartbeat. |
-| `collectors.log_stream.enabled` / `.interval` | `true` / `600s` | Log-streaming configuration gauges. |
-| `collectors.log_stream.configuration_interval` / `.network_interval` | `0s` / `0s` | Independent probe cadences. `0` inherits the shared `interval`. |
-| `collectors.oauth_apps.enabled` / `.interval` | `true` / `300s` | Polls OAuth-application inventory. Per-app telemetry requires `cardinality.per_entity.oauth_app`. The collector idles silently on tailnets without this alpha API. |
+| `collectors.log_stream.enabled` / `collectors.log_stream.interval` | `true` / `600s` | Log-streaming configuration gauges. |
+| `collectors.log_stream.configuration_interval` / `collectors.log_stream.network_interval` | `0s` / `0s` | Independent probe cadences. `0` inherits the shared `interval`. |
+| `collectors.oauth_apps.enabled` / `collectors.oauth_apps.interval` | `true` / `300s` | Polls OAuth-application inventory. Per-app telemetry requires `cardinality.per_entity.oauth_app`. The collector idles silently on tailnets without this alpha API. |
 
 ### `collectors.services`
 
@@ -1386,6 +1407,7 @@ attribute `service.instance.id` to the `instance` label, and that would clobber 
 | Key | Default | Description |
 |-----|---------|-------------|
 | `collectors.node_metrics.enabled` | `false` | Master switch. Even when `true`, the scraper only runs if `targets` is non-empty **or** `discovery.enabled` is `true`. |
+| `collectors.node_metrics.targets` | `[]` | Static list of endpoints to scrape. See [`targets[]`](#collectorsnode_metricstargets). **File-only**. |
 | `collectors.node_metrics.native_histograms` | `false` | Forward supported classic histogram families as OTLP histograms. See [Node histogram forwarding](node-histograms.md). |
 | `collectors.node_metrics.interval` | `60s` | Scrape cadence. |
 | `collectors.node_metrics.timeout` | `10s` | Per-target scrape timeout. |
@@ -1421,8 +1443,8 @@ A static list of endpoints to scrape (keys below are relative to each list entry
 `tailscaled` endpoints are plain HTTP and need no auth/TLS; the optional fields cover proxied/HTTPS
 targets.
 
-| Key | Default | Description |
-|-----|---------|-------------|
+| Entry field | Default | Description |
+|-------------|---------|-------------|
 | `url` | - (required) | Scrape URL, e.g. `http://100.64.0.10:5252/metrics`. Required for each target when the scraper is enabled. |
 | `instance` | URL `host:port` | Overrides the `tailscale.node` identity label for this target. |
 | `labels` | `{}` | Extra static labels merged onto every series from this target. |
@@ -1434,27 +1456,27 @@ targets.
 
 #### `collectors.node_metrics.discovery`
 
-Discover scrape targets dynamically from the Tailscale devices API (keys below are relative to the
-`discovery` block). Discovered targets are unioned (deduped by URL, static wins) with the static
+Discover scrape targets dynamically from the Tailscale devices API (under
+`collectors.node_metrics.discovery`). Discovered targets are unioned (deduped by URL, static wins) with the static
 `targets`, on this block's **own** interval.
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `enabled` | `false` | Turn on dynamic discovery. |
-| `interval` | `5m` | How often the devices API is polled for targets (independent of the scrape `interval`). Must be `> 0`. |
-| `max_targets` | `1000` | Cap on emitted discovered targets per refresh, not devices; static targets are not counted. Must be `> 0`. |
-| `scheme` | `http` | `http` \| `https`. The metrics-endpoint scheme applied to each device. |
-| `port` | `5252` | Metrics port (1-65535). |
-| `port_overrides` | `{}` | Optional **file-only** YAML map from a tag string to a non-empty list of ports (the full key is `collectors.node_metrics.discovery.port_overrides`; there is no `TS2OTEL_*` encoding). A matching override tag replaces `discovery.port`; multiple matching tags contribute a deduplicated, sorted union. A device with no matching tag uses `discovery.port`. Ports must be 1-65535, and an empty list is invalid. `max_targets` counts emitted targets. |
-| `path` | `/metrics` | Metrics path. |
-| `online_only` | `true` | Only devices currently connected to the control plane. |
-| `exclude_external` | `true` | Skip shared/external devices. |
-| `include_tags` | `[]` | If non-empty, only devices with one of these tags (e.g. `["tag:server"]`). |
-| `exclude_tags` | `[]` | Devices with any of these tags are skipped (wins over `include_tags`). |
-| `address_order` | `ipv4` | Preferred address family, `ipv4` \| `ipv6` (falls back to the other). |
-| `instance_source` | `name` | Identity-label source: `name` (MagicDNS short name - unique per tailnet **and** human-friendly; the default), `address` (Tailscale host:port - always unique), or `hostname` (OS hostname - every label is suffixed with `@<address>` to keep devices distinct, with the port before the suffix for multiple ports). The hostname form is removed when `pii_filter.tailscale_ips` is `false`; use `name` for a unique label without an address. |
-| `include_host_labels` | `true` | Attach `host.name`/`host.id` for joins with `tailscale.device.*`. |
-| `include_tags_label` | `true` | Attach `tailscale.tags`. |
+| `collectors.node_metrics.discovery.enabled` | `false` | Turn on dynamic discovery. |
+| `collectors.node_metrics.discovery.interval` | `5m` | How often the devices API is polled for targets (independent of the scrape `interval`). Must be `> 0`. |
+| `collectors.node_metrics.discovery.max_targets` | `1000` | Cap on emitted discovered targets per refresh, not devices; static targets are not counted. Must be `> 0`. |
+| `collectors.node_metrics.discovery.scheme` | `http` | `http` \| `https`. The metrics-endpoint scheme applied to each device. |
+| `collectors.node_metrics.discovery.port` | `5252` | Metrics port (1-65535). |
+| `collectors.node_metrics.discovery.port_overrides` | `{}` | Optional **file-only** YAML map from a tag string to a non-empty list of ports (the full key is `collectors.node_metrics.discovery.port_overrides`; there is no `TS2OTEL_*` encoding). A matching override tag replaces `discovery.port`; multiple matching tags contribute a deduplicated, sorted union. A device with no matching tag uses `discovery.port`. Ports must be 1-65535, and an empty list is invalid. `max_targets` counts emitted targets. |
+| `collectors.node_metrics.discovery.path` | `/metrics` | Metrics path. |
+| `collectors.node_metrics.discovery.online_only` | `true` | Only devices currently connected to the control plane. |
+| `collectors.node_metrics.discovery.exclude_external` | `true` | Skip shared/external devices. |
+| `collectors.node_metrics.discovery.include_tags` | `[]` | If non-empty, only devices with one of these tags (e.g. `["tag:server"]`). |
+| `collectors.node_metrics.discovery.exclude_tags` | `[]` | Devices with any of these tags are skipped (wins over `include_tags`). |
+| `collectors.node_metrics.discovery.address_order` | `ipv4` | Preferred address family, `ipv4` \| `ipv6` (falls back to the other). |
+| `collectors.node_metrics.discovery.instance_source` | `name` | Identity-label source: `name` (MagicDNS short name - unique per tailnet **and** human-friendly; the default), `address` (Tailscale host:port - always unique), or `hostname` (OS hostname - every label is suffixed with `@<address>` to keep devices distinct, with the port before the suffix for multiple ports). The hostname form is removed when `pii_filter.tailscale_ips` is `false`; use `name` for a unique label without an address. |
+| `collectors.node_metrics.discovery.include_host_labels` | `true` | Attach `host.name`/`host.id` for joins with `tailscale.device.*`. |
+| `collectors.node_metrics.discovery.include_tags_label` | `true` | Attach `tailscale.tags`. |
 
 ---
 
@@ -1763,7 +1785,7 @@ relevant log collector(s) to `source: stream` so each log type is ingested by ex
 | `streaming.token` | `""` | Shared secret for the receiver. Required at startup when the enabled listener is network-reachable; credential-free loopback remains supported for local-only use. Tailscale's log-streaming sender authenticates with **HTTP Basic auth** - `Authorization: Basic base64(<user>:<token>)`, where the password is this token (any username is accepted). The `Authorization: Splunk <token>` scheme is also accepted, as a fallback for other Splunk-HEC-compatible senders, but is not what Tailscale itself sends. Set via `TS2OTEL_STREAMING__TOKEN`. |
 | `streaming.token_file` | `""` | Read `streaming.token` from a file at startup instead of a literal value (Docker-secrets style). Setting both the value and the file is a config error. File content is whitespace-trimmed. |
 | `streaming.public_url` | `""` | Externally reachable receiver URL. **Required when `auto_configure: true`**. Must be an absolute HTTP(S) URL with a valid host and port. HTTPS may use a public endpoint. Tailscale's private-HTTP contract accepts a shared-node hostname/FQDN or IPv6 literal but rejects every IPv4 literal; such HTTP URLs receive a startup warning because local validation cannot prove node sharing or policy. The configured path and query are preserved exactly. |
-| `streaming.tls.cert_file` / `.key_file` | `""` | HTTPS is required by Tailscale; a `tailscale cert` works for private tailnet endpoints. |
+| `streaming.tls.cert_file` / `streaming.tls.key_file` | `""` | HTTPS is required by Tailscale; a `tailscale cert` works for private tailnet endpoints. |
 | `streaming.decompress` | `auto` | Request-body decompression: `auto` \| `gzip` \| `zstd` \| `none`. |
 | `streaming.auto_configure` | `false` | On startup, PUT this receiver as a Splunk-HEC log-streaming sink. **Requires `enabled: true`, `public_url`, and an OAuth client with the `log_streaming` scope.** |
 | `streaming.max_body_bytes` | `0` | Cap on the **decompressed** request body. `0` selects a 64 MiB default; a negative value disables the cap. An over-cap POST is rejected with HTTP 413. When `ingress_wal.enabled=true` and this receiver is enabled, set an explicit value `> 0` and `<= 67108864` (64 MiB). |
@@ -1894,7 +1916,7 @@ Optional receiver for real-time Tailscale events (HMAC-verified). **Off by defau
 | `webhook.path` | `/tailscale/webhook` | Webhook path. |
 | `webhook.secret` | `""` | Shared secret for HMAC-SHA256 verification. Empty is accepted only on a loopback `webhook.listen`; an enabled network-reachable listener without a secret fails configuration validation at startup. Set via `TS2OTEL_WEBHOOK__SECRET`. |
 | `webhook.secret_file` | `""` | Read `webhook.secret` from a file at startup instead of a literal value (Docker-secrets style). Setting both the value and the file is a config error. File content is whitespace-trimmed. |
-| `webhook.tls.cert_file` / `.key_file` | `""` | Serve the webhook listener over native HTTPS when both readable files are set. Tailscale webhook endpoints require HTTPS. Leave both empty for an HTTPS reverse proxy; setting only one is a startup error. Certificate issuance/ACME is out of scope. |
+| `webhook.tls.cert_file` / `webhook.tls.key_file` | `""` | Serve the webhook listener over native HTTPS when both readable files are set. Tailscale webhook endpoints require HTTPS. Leave both empty for an HTTPS reverse proxy; setting only one is a startup error. Certificate issuance/ACME is out of scope. |
 | `webhook.tolerance` | `5m` | Allowed clock skew in **both** directions: a signed timestamp older than `now - tolerance` **or** newer than `now + tolerance` is rejected (the boundary itself is allowed). The two-sided check matters because a correctly signed but future-dated request would otherwise stay replayable until its future timestamp plus this window - turning a short skew allowance into a much longer one. `0` disables the timestamp check. |
 | `webhook.max_body_bytes` | `0` | Cap on the **raw** request body read before signature verification. `0` selects a 1 MiB default; a negative value disables the cap. An over-cap POST is rejected with HTTP 413 and counted into `tailscale.webhook.rejected{reason="too_large"}`. Distinct from `streaming.max_body_bytes`, which caps a *decompressed* body. When `ingress_wal.enabled=true` and this receiver is enabled, set an explicit value `> 0` and `<= 67108864` (64 MiB). |
 | `webhook.max_concurrent_requests` | `0` | How many requests may buffer a body **at once**, before the HMAC is verified. The signature covers the whole body, so buffering necessarily precedes authentication; `max_body_bytes` caps one body and this caps their sum, so unauthenticated senders cannot multiply it. `0` selects a default of `4`; a negative value disables the limit. An over-limit POST is rejected with HTTP 503 + `Retry-After: 1` and counted into `tailscale.webhook.rejected{reason="overloaded"}`. Worst-case buffering is roughly this × `max_body_bytes`. |
@@ -2288,6 +2310,11 @@ monitor [Tailscale's public DERP map](derp-inventory.md). The default is
 `false`. The active exporter makes an anonymous HTTPS request on startup
 and every 24 hours, shared across tailnets. No device collection or
 self-observability setting is required. Leave this off in air-gapped deployments.
+
+| Key | Default | Description |
+|-----|---------|-------------|
+| `public_derp.enabled` | `false` | Monitor Tailscale's public DERP map. |
+| `public_derp.default_map_tailnets` | `[]` | Tailnets confirmed to use the public default map, described below. |
 
 Set `public_derp.default_map_tailnets` to a list of configured Tailscale
 tailnet names only where the effective map is the public default. The empty

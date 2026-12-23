@@ -4,6 +4,8 @@ description: What each tailscale2otel alert means, what legitimately causes it, 
 tags:
   - Alerting
   - Troubleshooting
+kind: guide
+reader: operator
 ---
 
 # Alert runbooks

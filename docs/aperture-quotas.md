@@ -1,3 +1,8 @@
+---
+kind: guide
+reader: operator
+---
+
 # Aperture quota health
 
 Set `aperture.quotas_url` to the HTTPS URL for an Aperture gateway's quota endpoint.

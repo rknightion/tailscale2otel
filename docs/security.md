@@ -3,6 +3,8 @@ title: Security
 description: Data sensitivity, receiver authentication, secrets handling, and operational footguns
 tags:
   - Security
+kind: explanation
+reader: operator
 ---
 
 # Security

@@ -1,6 +1,8 @@
 ---
 title: Event explorer
 description: Inspect recent audit and webhook events locally, with bounded history and filtered JSON access.
+kind: guide
+reader: user
 ---
 
 # Event explorer

@@ -77,6 +77,7 @@ Reference = [
     { "Signal Coverage" = "signal-coverage.md" },
     { "Environment Variables" = "env-vars.md" },
     { "Admin API Compatibility" = "api/compatibility.md" },
+    { "Flow view JSON API" = "api/flows.md" },
 ]
 
 [[site.nav]]

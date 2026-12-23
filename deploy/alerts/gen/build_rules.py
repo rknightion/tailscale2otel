@@ -4013,6 +4013,8 @@ _DOC_HEADER = """\
 ---
 title: Alert Profiles
 description: Installable alert profiles (baseline/recommended/strict) and how to materialize one
+kind: reference
+reader: operator
 ---
 
 # Alert installation profiles
