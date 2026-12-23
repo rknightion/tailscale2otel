@@ -9,7 +9,6 @@ package services
 import (
 	"context"
 	"net/netip"
-	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -51,11 +50,7 @@ const (
 	attrConfigured   = "tailscale.service.configured"
 )
 
-const (
-	// tagOther is the bounded overflow value shared with the devices tag rollup.
-	tagOther              = "__other__"
-	defaultTagRollupLimit = 50
-)
+const defaultTagRollupLimit = 50
 
 // opListServices is the upstream OpenAPI operationId (spec/tailscale-api.json)
 // of GET /api/v2/tailnet/{tailnet}/services. Both Services() and ServiceAddrs()
@@ -142,9 +137,8 @@ func WithSubrequestConcurrency(n int) Option {
 }
 
 // WithTagRollup controls the tailscale.services.by_tag distribution gauge.
-// enabled gates the rollup; limit caps the distinct tag series (the busiest
-// services keep their own series and the rest fold into tagOther). A limit <= 0
-// means unlimited, matching the devices collector's tag_rollup_limit behavior.
+// The tags carried by the most services keep their own series, and overflow
+// folds into __other__. A non-positive limit is unlimited.
 func WithTagRollup(enabled bool, limit int) Option {
 	return func(c *Collector) {
 		c.collectTags = enabled
@@ -448,43 +442,9 @@ func (c *Collector) emitTagRollup(svcs []tsapi.VIPService) {
 			byTag[tag]++
 		}
 	}
-	if len(byTag) == 0 {
-		return
-	}
-	emit := func(tag string, n int) {
+	collector.RollupTags(byTag, c.tagLimit, func(tag string, n int) {
 		c.listGauges.Add(docByTag.Name, docByTag.Unit, docByTag.Description, float64(n), telemetry.Attrs{attrTag: tag})
-	}
-	if c.tagLimit <= 0 || len(byTag) <= c.tagLimit {
-		for tag, n := range byTag {
-			emit(tag, n)
-		}
-		return
-	}
-	type tagCount struct {
-		tag string
-		n   int
-	}
-	tags := make([]tagCount, 0, len(byTag))
-	for tag, n := range byTag {
-		tags = append(tags, tagCount{tag: tag, n: n})
-	}
-	sort.Slice(tags, func(i, j int) bool {
-		if tags[i].n != tags[j].n {
-			return tags[i].n > tags[j].n
-		}
-		return tags[i].tag < tags[j].tag
 	})
-	other := 0
-	for i, tc := range tags {
-		if i < c.tagLimit {
-			emit(tc.tag, tc.n)
-		} else {
-			other += tc.n
-		}
-	}
-	if other > 0 {
-		emit(tagOther, other)
-	}
 }
 
 // emitHostInfo emits one identity point per service host. The raw NodeID is
