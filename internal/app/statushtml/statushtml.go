@@ -10,6 +10,7 @@ import (
 	"io"
 
 	"github.com/rknightion/tailscale2otel/v6/internal/apistate"
+	"github.com/rknightion/tailscale2otel/v6/internal/app/pagepoller"
 	"github.com/rknightion/tailscale2otel/v6/internal/app/statusdata"
 )
 
@@ -18,7 +19,7 @@ var files embed.FS
 
 // tmpl is parsed once at init; a malformed template panics here (and is caught
 // by any test that imports this package), never at request time.
-var tmpl = template.Must(template.New("page.html.tmpl").Funcs(funcs).ParseFS(files, "page.html.tmpl"))
+var tmpl = template.Must(pagepoller.Add(template.New("page.html.tmpl").Funcs(funcs)).ParseFS(files, "page.html.tmpl"))
 
 var funcs = template.FuncMap{
 	// minus subtracts b from a (used to show "discovered = active - static").
