@@ -8,8 +8,8 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry/pii"
+	"github.com/rknightion/tailscale2otel/v6/internal/semconv"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry/pii"
 )
 
 // newPIISpanExporter wraps next so every exported span is run through the

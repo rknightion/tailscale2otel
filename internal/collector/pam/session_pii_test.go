@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/b0api"
-	"github.com/rknightion/tailscale2otel/v5/internal/collector"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
+	"github.com/rknightion/tailscale2otel/v6/internal/b0api"
+	"github.com/rknightion/tailscale2otel/v6/internal/collector"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetrytest"
 )
 
 func TestSessionMetricAttributesUseStrictPIIAllowlist(t *testing.T) {

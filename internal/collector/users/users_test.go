@@ -10,12 +10,12 @@ import (
 
 	tsclient "tailscale.com/client/tailscale/v2"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/aclpolicy"
-	"github.com/rknightion/tailscale2otel/v5/internal/apistate"
-	"github.com/rknightion/tailscale2otel/v5/internal/collector/users"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry/pii"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
-	"github.com/rknightion/tailscale2otel/v5/internal/tsapi"
+	"github.com/rknightion/tailscale2otel/v6/internal/aclpolicy"
+	"github.com/rknightion/tailscale2otel/v6/internal/apistate"
+	"github.com/rknightion/tailscale2otel/v6/internal/collector/users"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry/pii"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetrytest"
+	"github.com/rknightion/tailscale2otel/v6/internal/tsapi"
 )
 
 // fakeLister returns a canned slice of users and user invites (or an error).

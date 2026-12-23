@@ -9,8 +9,8 @@ import (
 
 	tsclient "tailscale.com/client/tailscale/v2"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/collector/acl"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
+	"github.com/rknightion/tailscale2otel/v6/internal/collector/acl"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetrytest"
 )
 
 func TestDeclarativeSharing(t *testing.T) {

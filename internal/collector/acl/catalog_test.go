@@ -7,10 +7,10 @@ import (
 
 	tsclient "tailscale.com/client/tailscale/v2"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/apistate"
-	"github.com/rknightion/tailscale2otel/v5/internal/collector/acl"
-	"github.com/rknightion/tailscale2otel/v5/internal/metricdoc"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
+	"github.com/rknightion/tailscale2otel/v6/internal/apistate"
+	"github.com/rknightion/tailscale2otel/v6/internal/collector/acl"
+	"github.com/rknightion/tailscale2otel/v6/internal/metricdoc"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetrytest"
 )
 
 // TestCatalogMatchesEmitted is the declaration<->emission drift guard: every

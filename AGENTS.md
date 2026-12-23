@@ -76,7 +76,7 @@ tests.
 
 ## Modules and CI
 
-Go floor is 1.27.4 across all five modules: root `github.com/rknightion/tailscale2otel/v5` plus four
+Go floor is 1.27.5 across all five modules: root `github.com/rknightion/tailscale2otel/v6` plus four
 CI-only tool modules (`tools/{configcheck,metricscatalog,apidrift,promqlcheck}`). **No `go.work`**
 deliberately, so tool modules never affect root builds. `internal/ci/workflowcontract_test.go`
 guards module coverage, workflow contracts, fuzz matrices and `semconv-check`.

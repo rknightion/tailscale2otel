@@ -1,3 +1,8 @@
+---
+kind: guide
+reader: operator
+---
+
 # Aperture gateway metrics
 
 Enable native gateway scraping by giving the exporter an exact HTTPS endpoint.

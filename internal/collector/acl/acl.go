@@ -17,13 +17,13 @@ import (
 	"github.com/tailscale/hujson"
 	tsclient "tailscale.com/client/tailscale/v2"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/aclpolicy"
-	"github.com/rknightion/tailscale2otel/v5/internal/apistate"
-	"github.com/rknightion/tailscale2otel/v5/internal/collector"
-	"github.com/rknightion/tailscale2otel/v5/internal/enrich"
-	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
-	"github.com/rknightion/tailscale2otel/v5/internal/snapshot"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
+	"github.com/rknightion/tailscale2otel/v6/internal/aclpolicy"
+	"github.com/rknightion/tailscale2otel/v6/internal/apistate"
+	"github.com/rknightion/tailscale2otel/v6/internal/collector"
+	"github.com/rknightion/tailscale2otel/v6/internal/enrich"
+	"github.com/rknightion/tailscale2otel/v6/internal/semconv"
+	"github.com/rknightion/tailscale2otel/v6/internal/snapshot"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
 )
 
 const defaultInterval = 600 * time.Second

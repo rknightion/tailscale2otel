@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/enrich"
+	"github.com/rknightion/tailscale2otel/v6/internal/enrich"
 )
 
 // NetworkResponse is the GET /tailnet/{tailnet}/logging/network response body.

@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/catalog"
-	"github.com/rknightion/tailscale2otel/v5/internal/metricdoc"
+	"github.com/rknightion/tailscale2otel/v6/internal/catalog"
+	"github.com/rknightion/tailscale2otel/v6/internal/metricdoc"
 )
 
 func TestAbsoluteTimestampMetricsDeclareProvenance(t *testing.T) {

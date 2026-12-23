@@ -1,6 +1,8 @@
 ---
 title: Node Metrics
 description: Enable and scrape the optional per-node tailscaled :5252 metrics endpoint
+kind: guide
+reader: operator
 ---
 
 # How to expose `tailscaled` metrics

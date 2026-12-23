@@ -10,8 +10,8 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetrytest"
 )
 
 const restartEdition = "Fixture-Country"

@@ -25,7 +25,7 @@ jobs:
   changes:
     permissions:
       contents: read
-    uses: rknightion/.github/.github/workflows/changes.yml@00c7da1ee27cfff6f8b8bf63bb4cec91a99414b1 # v1.63.0
+    uses: rknightion/.github/.github/workflows/changes.yml@6b87c19a6b37d32be7853f694fba290b0bd8a58c # v1.64.0
     with:
       version-files: |
         deploy/docker-compose.yaml
@@ -61,12 +61,12 @@ jobs:
         with:
           just-version: '1.60.0'
 
-      - uses: rknightion/.github/.github/actions/setup-go@00c7da1ee27cfff6f8b8bf63bb4cec91a99414b1 # v1.63.0
+      - uses: rknightion/.github/.github/actions/setup-go@6b87c19a6b37d32be7853f694fba290b0bd8a58c # v1.64.0
         with:
           scope: test
 
       # The tool-pin test calls `just lint`, which also runs locked Ruff.
-      - uses: rknightion/.github/.github/actions/setup-uv@00c7da1ee27cfff6f8b8bf63bb4cec91a99414b1 # v1.63.0
+      - uses: rknightion/.github/.github/actions/setup-uv@6b87c19a6b37d32be7853f694fba290b0bd8a58c # v1.64.0
 
       - name: Sync locked Python tooling
         run: uv sync --locked
@@ -95,7 +95,7 @@ jobs:
       # This job owns the Go caches and is the only one that saves them, the
       # build cache at most once a day and only on main. Every other job restores
       # with the same scope. The action adds -count=1, so tests always run.
-      - uses: rknightion/.github/.github/actions/setup-go@00c7da1ee27cfff6f8b8bf63bb4cec91a99414b1 # v1.63.0
+      - uses: rknightion/.github/.github/actions/setup-go@6b87c19a6b37d32be7853f694fba290b0bd8a58c # v1.64.0
         with:
           scope: test
           save: 'true'
@@ -109,7 +109,7 @@ jobs:
           done
 
       # The tool-pin test calls `just lint`, which also runs locked Ruff.
-      - uses: rknightion/.github/.github/actions/setup-uv@00c7da1ee27cfff6f8b8bf63bb4cec91a99414b1 # v1.63.0
+      - uses: rknightion/.github/.github/actions/setup-uv@6b87c19a6b37d32be7853f694fba290b0bd8a58c # v1.64.0
 
       - name: Sync locked Python tooling
         run: uv sync --locked
@@ -160,7 +160,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: rknightion/.github/.github/actions/setup-go@00c7da1ee27cfff6f8b8bf63bb4cec91a99414b1 # v1.63.0
+      - uses: rknightion/.github/.github/actions/setup-go@6b87c19a6b37d32be7853f694fba290b0bd8a58c # v1.64.0
         with:
           scope: test
 
@@ -219,6 +219,15 @@ jobs:
           working-directory: tools/promqlcheck
           skip-cache: true
 
+      # This job runs on every pull request, documentation-only ones included, and ci-success needs it.
+      - name: Check the docs
+        if: ${{ !cancelled() }}
+        uses: rknightion/.github/.github/actions/docs-check@6b87c19a6b37d32be7853f694fba290b0bd8a58c # v1.64.0
+        with:
+          settings-command: python3 scripts/list_config_keys.py
+          settings-pages: configuration.md
+          settings-column: Key
+
   # Per-module verification for the CI-only tool modules, packed into one job (#1145).
   #
   # There is no go.work, ON PURPOSE: each tool module is a separate go.mod so it
@@ -244,7 +253,7 @@ jobs:
         with:
           just-version: '1.60.0'
 
-      - uses: rknightion/.github/.github/actions/setup-go@00c7da1ee27cfff6f8b8bf63bb4cec91a99414b1 # v1.63.0
+      - uses: rknightion/.github/.github/actions/setup-go@6b87c19a6b37d32be7853f694fba290b0bd8a58c # v1.64.0
         with:
           scope: test
 
@@ -317,11 +326,11 @@ jobs:
         with:
           just-version: '1.60.0'
 
-      - uses: rknightion/.github/.github/actions/setup-go@00c7da1ee27cfff6f8b8bf63bb4cec91a99414b1 # v1.63.0
+      - uses: rknightion/.github/.github/actions/setup-go@6b87c19a6b37d32be7853f694fba290b0bd8a58c # v1.64.0
         with:
           scope: test
 
-      - uses: rknightion/.github/.github/actions/setup-uv@00c7da1ee27cfff6f8b8bf63bb4cec91a99414b1 # v1.63.0
+      - uses: rknightion/.github/.github/actions/setup-uv@6b87c19a6b37d32be7853f694fba290b0bd8a58c # v1.64.0
 
       # Fail if the generated metric/log tables in docs/metrics.md drift from the
       # in-code telemetry catalog. Regenerate with `go run ./tools/metricscatalog
@@ -366,7 +375,7 @@ jobs:
         with:
           just-version: '1.60.0'
 
-      - uses: rknightion/.github/.github/actions/setup-uv@00c7da1ee27cfff6f8b8bf63bb4cec91a99414b1 # v1.63.0
+      - uses: rknightion/.github/.github/actions/setup-uv@6b87c19a6b37d32be7853f694fba290b0bd8a58c # v1.64.0
 
       - name: Sync locked Python tooling
         run: uv sync --locked
@@ -375,7 +384,7 @@ jobs:
         run: just fmt-check-python lint-python typecheck
 
       # For promqlcheck, below.
-      - uses: rknightion/.github/.github/actions/setup-go@00c7da1ee27cfff6f8b8bf63bb4cec91a99414b1 # v1.63.0
+      - uses: rknightion/.github/.github/actions/setup-go@6b87c19a6b37d32be7853f694fba290b0bd8a58c # v1.64.0
         with:
           scope: test
 
@@ -444,7 +453,7 @@ jobs:
         with:
           just-version: '1.60.0'
 
-      - uses: rknightion/.github/.github/actions/setup-go@00c7da1ee27cfff6f8b8bf63bb4cec91a99414b1 # v1.63.0
+      - uses: rknightion/.github/.github/actions/setup-go@6b87c19a6b37d32be7853f694fba290b0bd8a58c # v1.64.0
         with:
           scope: test
 
@@ -640,7 +649,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: rknightion/.github/.github/actions/setup-go@00c7da1ee27cfff6f8b8bf63bb4cec91a99414b1 # v1.63.0
+      - uses: rknightion/.github/.github/actions/setup-go@6b87c19a6b37d32be7853f694fba290b0bd8a58c # v1.64.0
         with:
           scope: test
 
@@ -691,20 +700,20 @@ jobs:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
-    uses: rknightion/.github/.github/workflows/privacy-sweep.yml@00c7da1ee27cfff6f8b8bf63bb4cec91a99414b1 # v1.63.0
+    uses: rknightion/.github/.github/workflows/privacy-sweep.yml@6b87c19a6b37d32be7853f694fba290b0bd8a58c # v1.64.0
 
   actionlint:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
-    uses: rknightion/.github/.github/workflows/actionlint.yml@00c7da1ee27cfff6f8b8bf63bb4cec91a99414b1 # v1.63.0
+    uses: rknightion/.github/.github/workflows/actionlint.yml@6b87c19a6b37d32be7853f694fba290b0bd8a58c # v1.64.0
 
   dependency-review:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
       pull-requests: write
-    uses: rknightion/.github/.github/workflows/dependency-review.yml@00c7da1ee27cfff6f8b8bf63bb4cec91a99414b1 # v1.63.0
+    uses: rknightion/.github/.github/workflows/dependency-review.yml@6b87c19a6b37d32be7853f694fba290b0bd8a58c # v1.64.0
 
   # zizmor fails a pull request on any finding (enforce); push runs upload SARIF instead.
   zizmor:
@@ -712,7 +721,7 @@ jobs:
       contents: read
       security-events: write
       actions: read
-    uses: rknightion/.github/.github/workflows/zizmor.yml@00c7da1ee27cfff6f8b8bf63bb4cec91a99414b1 # v1.63.0
+    uses: rknightion/.github/.github/workflows/zizmor.yml@6b87c19a6b37d32be7853f694fba290b0bd8a58c # v1.64.0
     with:
       enforce: true
 

@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/objectstore"
+	"github.com/rknightion/tailscale2otel/v6/internal/objectstore"
 )
 
 func staticCreds() Provider {

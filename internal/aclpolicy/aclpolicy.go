@@ -38,7 +38,7 @@ import (
 
 	"github.com/tailscale/hujson"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/enrich"
+	"github.com/rknightion/tailscale2otel/v6/internal/enrich"
 )
 
 // Verdict is the outcome of evaluating one connection against the policy.

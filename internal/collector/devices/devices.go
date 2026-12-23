@@ -22,16 +22,16 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/apistate"
-	"github.com/rknightion/tailscale2otel/v5/internal/collector"
-	"github.com/rknightion/tailscale2otel/v5/internal/enrich"
-	"github.com/rknightion/tailscale2otel/v5/internal/entityage"
-	"github.com/rknightion/tailscale2otel/v5/internal/geoip"
-	"github.com/rknightion/tailscale2otel/v5/internal/release"
-	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry/pii"
-	"github.com/rknightion/tailscale2otel/v5/internal/tsapi"
+	"github.com/rknightion/tailscale2otel/v6/internal/apistate"
+	"github.com/rknightion/tailscale2otel/v6/internal/collector"
+	"github.com/rknightion/tailscale2otel/v6/internal/enrich"
+	"github.com/rknightion/tailscale2otel/v6/internal/entityage"
+	"github.com/rknightion/tailscale2otel/v6/internal/geoip"
+	"github.com/rknightion/tailscale2otel/v6/internal/release"
+	"github.com/rknightion/tailscale2otel/v6/internal/semconv"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry/pii"
+	"github.com/rknightion/tailscale2otel/v6/internal/tsapi"
 )
 
 // Compile-time assertions: *Collector is a SnapshotCollector and *tsapi.Client

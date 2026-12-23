@@ -9,9 +9,9 @@ import (
 	"net"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/config"
-	"github.com/rknightion/tailscale2otel/v5/internal/credreload"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
+	"github.com/rknightion/tailscale2otel/v6/internal/config"
+	"github.com/rknightion/tailscale2otel/v6/internal/credreload"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
 )
 
 // Outbound credential/TLS rotation (#362). Kubernetes and Docker rotate a

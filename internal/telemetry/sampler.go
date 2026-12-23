@@ -8,7 +8,7 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/trace"
 
-	tsemconv "github.com/rknightion/tailscale2otel/v5/internal/telemetry/semconv"
+	tsemconv "github.com/rknightion/tailscale2otel/v6/internal/telemetry/semconv"
 )
 
 // Head-sampling policy. Split out of trace.go so sampler composition lives in

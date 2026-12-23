@@ -1,3 +1,8 @@
+---
+kind: guide
+reader: operator
+---
+
 # OpenTelemetry configuration
 
 Use the [application configuration](configuration.md) to control the OpenTelemetry

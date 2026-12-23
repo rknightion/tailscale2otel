@@ -1,6 +1,8 @@
 ---
 title: Signal Coverage
 description: Which emitted metrics and log events are charted, alerted on, recorded, or used by dashboard variables
+kind: reference
+reader: user
 ---
 
 # Signal coverage

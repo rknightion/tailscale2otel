@@ -1,6 +1,8 @@
 ---
 title: Tailscale PAM
 description: Configure Border0 PAM inventory and session collection, with privacy controls and diagnostic limits.
+kind: guide
+reader: operator
 ---
 
 # Tailscale PAM

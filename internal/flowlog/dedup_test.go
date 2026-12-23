@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/flowlog"
+	"github.com/rknightion/tailscale2otel/v6/internal/flowlog"
 )
 
 func TestConnectionKeyIncludesTrafficTypeAndUTCWindow(t *testing.T) {

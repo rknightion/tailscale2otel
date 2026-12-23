@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/aclpolicy"
+	"github.com/rknightion/tailscale2otel/v6/internal/aclpolicy"
 )
 
 // The store's promises come from its callers and their published behavior:

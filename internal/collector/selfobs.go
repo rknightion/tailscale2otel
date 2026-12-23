@@ -5,9 +5,9 @@ import (
 	"errors"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
-	tsemconv "github.com/rknightion/tailscale2otel/v5/internal/telemetry/semconv"
+	"github.com/rknightion/tailscale2otel/v6/internal/semconv"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
+	tsemconv "github.com/rknightion/tailscale2otel/v6/internal/telemetry/semconv"
 )
 
 // Per-collector self-observability metric names. Each carries the

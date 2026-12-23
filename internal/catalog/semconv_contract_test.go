@@ -4,11 +4,11 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/catalog"
-	"github.com/rknightion/tailscale2otel/v5/internal/metricdoc"
-	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
-	tsemconv "github.com/rknightion/tailscale2otel/v5/internal/telemetry/semconv"
+	"github.com/rknightion/tailscale2otel/v6/internal/catalog"
+	"github.com/rknightion/tailscale2otel/v6/internal/metricdoc"
+	"github.com/rknightion/tailscale2otel/v6/internal/semconv"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
+	tsemconv "github.com/rknightion/tailscale2otel/v6/internal/telemetry/semconv"
 )
 
 // TestWeaverSemconvMatchesCatalogAndAttrs pins that every Weaver-generated

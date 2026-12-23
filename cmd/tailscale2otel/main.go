@@ -14,9 +14,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/app"
-	"github.com/rknightion/tailscale2otel/v5/internal/config"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
+	"github.com/rknightion/tailscale2otel/v6/internal/app"
+	"github.com/rknightion/tailscale2otel/v6/internal/config"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
 )
 
 // version is overridden at build time via -ldflags "-X main.version=...".

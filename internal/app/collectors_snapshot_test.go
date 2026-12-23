@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/aclpolicy"
+	"github.com/rknightion/tailscale2otel/v6/internal/aclpolicy"
 )
 
 func TestACLSnapshotStateStoreFollowsEvidenceDurability(t *testing.T) {

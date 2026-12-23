@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetrytest"
 )
 
 // Count the actual baseline entries, not a proxy: curation must use the same

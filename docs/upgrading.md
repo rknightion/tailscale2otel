@@ -4,6 +4,8 @@ description: Upgrade notes and breaking changes, including the v2.0.0 semantic-c
 tags:
   - Deployment
   - Configuration
+kind: guide
+reader: operator
 ---
 
 # Upgrading
@@ -220,8 +222,11 @@ This is a breaking change with no period in which both names are sent.
 - Every exporter sends the shared names, so add `tailscale2otel_provider!=""` to your own queries
   to read only this one.
 - Update your own dashboards, alert rules, recording rules, silences and any
-  `otlp` allow or deny lists that name the old metrics or attribute.
+  `otlp` allow or deny lists that name the old metrics or attribute. Queries using the old names
+  will no longer match the exporter's current data.
 - Checkpoints and other persisted state are unchanged.
+- Go consumers must update their module requirement and imports to
+  `github.com/rknightion/tailscale2otel/v6`.
 
 ## Upgrading the Helm chart to 0.36.0
 

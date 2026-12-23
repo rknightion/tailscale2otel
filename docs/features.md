@@ -1,6 +1,8 @@
 ---
 title: Feature guide
 description: Find setup and operating guidance for each tailscale2otel feature.
+kind: reference
+reader: operator
 ---
 
 # Feature guide

@@ -1,3 +1,8 @@
+---
+kind: guide
+reader: operator
+---
+
 # Node histogram forwarding
 
 Enable `collectors.node_metrics.native_histograms` to calculate quantiles

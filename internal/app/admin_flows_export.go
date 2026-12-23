@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/app/flowsdata"
-	"github.com/rknightion/tailscale2otel/v5/internal/flowstore"
+	"github.com/rknightion/tailscale2otel/v6/internal/app/flowsdata"
+	"github.com/rknightion/tailscale2otel/v6/internal/flowstore"
 )
 
 // maxExportRows bounds one export response at THIS store's recent-connection

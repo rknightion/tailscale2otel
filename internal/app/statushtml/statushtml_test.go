@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/app/statusdata"
-	"github.com/rknightion/tailscale2otel/v5/internal/app/statushtml"
-	"github.com/rknightion/tailscale2otel/v5/internal/repotest"
+	"github.com/rknightion/tailscale2otel/v6/internal/app/statusdata"
+	"github.com/rknightion/tailscale2otel/v6/internal/app/statushtml"
+	"github.com/rknightion/tailscale2otel/v6/internal/repotest"
 )
 
 func repositoryRoot(t *testing.T) string {

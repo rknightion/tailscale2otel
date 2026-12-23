@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/eventstore"
+	"github.com/rknightion/tailscale2otel/v6/internal/eventstore"
 )
 
 func TestNewMemory_NonPositiveCapacitySelectsDefault(t *testing.T) {

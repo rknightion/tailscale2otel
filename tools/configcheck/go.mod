@@ -2,11 +2,11 @@
 // It validates config files (config.example.yaml and the Helm-rendered configmap)
 // by invoking the real internal/config.Load, which enforces the cross-field rules
 // that JSON Schema draft-07 cannot express.
-module github.com/rknightion/tailscale2otel/v5/tools/configcheck
+module github.com/rknightion/tailscale2otel/v6/tools/configcheck
 
 go 1.27.5
 
-require github.com/rknightion/tailscale2otel/v5 v5.0.0
+require github.com/rknightion/tailscale2otel/v6 v6.0.0
 
 require (
 	github.com/beorn7/perks v1.0.1 // indirect
@@ -72,4 +72,4 @@ require (
 	tailscale.com/client/tailscale/v2 v2.13.0 // indirect
 )
 
-replace github.com/rknightion/tailscale2otel/v5 => ../..
+replace github.com/rknightion/tailscale2otel/v6 => ../..

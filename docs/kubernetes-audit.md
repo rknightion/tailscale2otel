@@ -1,3 +1,8 @@
+---
+kind: guide
+reader: operator
+---
+
 # Kubernetes audit (tsrecorder)
 
 Export OpenTelemetry metrics and logs from the Kubernetes API requests that Tailscale's

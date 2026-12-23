@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/catalog"
+	"github.com/rknightion/tailscale2otel/v6/internal/catalog"
 )
 
 // Dashboards and alert rules are the only artifacts that reference metric names

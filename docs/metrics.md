@@ -1,6 +1,8 @@
 ---
 title: Metrics & Signals
 description: The as-built reference for every OpenTelemetry metric and log signal tailscale2otel emits, including OTLP→Prometheus naming
+kind: reference
+reader: user
 ---
 
 # Metrics & Logs Reference
@@ -1035,7 +1037,7 @@ Devices whose node key expires within 7 days:
 Scrape error rate by collector:
 
 ```promql
-sum by (io_m7kni_exporter_collector_name) (rate(io_m7kni_exporter_collector_errors_total[$__rate_interval]))
+sum by (io_m7kni_exporter_collector_name) (rate(io_m7kni_exporter_collector_errors_total{tailscale2otel_provider!=""}[$__rate_interval]))
 ```
 
 ### LogQL (logs)

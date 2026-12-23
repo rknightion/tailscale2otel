@@ -5,6 +5,8 @@ tags:
   - Tailscale
   - OpenTelemetry
   - Metrics
+kind: explanation
+reader: operator
 ---
 
 # Why this exporter

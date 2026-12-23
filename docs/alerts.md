@@ -3,6 +3,8 @@ title: Alerts
 description: Deploy and tune the Grafana-managed alert and recording rules supplied with tailscale2otel for tailnet monitoring.
 tags:
   - Alerting
+kind: guide
+reader: operator
 ---
 
 # Alerts
