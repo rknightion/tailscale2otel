@@ -47,10 +47,10 @@ import (
 
 	"github.com/oschwald/maxminddb-golang/v2"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/enrich"
-	"github.com/rknightion/tailscale2otel/v5/internal/metricdoc"
-	"github.com/rknightion/tailscale2otel/v5/internal/safefile"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
+	"github.com/rknightion/tailscale2otel/v6/internal/enrich"
+	"github.com/rknightion/tailscale2otel/v6/internal/metricdoc"
+	"github.com/rknightion/tailscale2otel/v6/internal/safefile"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
 )
 
 // Lookup is the narrow, fakeable interface consumers depend on. A nil *DB

@@ -1,4 +1,4 @@
-module github.com/rknightion/tailscale2otel/v5/tools/promqlcheck
+module github.com/rknightion/tailscale2otel/v6/tools/promqlcheck
 
 go 1.27.5
 

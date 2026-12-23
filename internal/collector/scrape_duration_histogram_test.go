@@ -10,10 +10,10 @@ import (
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/collector"
-	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
+	"github.com/rknightion/tailscale2otel/v6/internal/collector"
+	"github.com/rknightion/tailscale2otel/v6/internal/semconv"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetrytest"
 )
 
 // TestSelfObs_CollectorDurationHistogramEmittedAlongsideGauge verifies that a

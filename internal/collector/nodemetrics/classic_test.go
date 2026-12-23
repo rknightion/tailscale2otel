@@ -14,9 +14,9 @@ import (
 	pb "go.opentelemetry.io/proto/otlp/metrics/v1"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/annotations"
-	"github.com/rknightion/tailscale2otel/v5/internal/collector/nodemetrics"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
+	"github.com/rknightion/tailscale2otel/v6/internal/annotations"
+	"github.com/rknightion/tailscale2otel/v6/internal/collector/nodemetrics"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
 )
 
 func TestNativeHistogramDelivery(t *testing.T) {

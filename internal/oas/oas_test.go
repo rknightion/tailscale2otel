@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/oas"
+	"github.com/rknightion/tailscale2otel/v6/internal/oas"
 )
 
 const refSpec = `{

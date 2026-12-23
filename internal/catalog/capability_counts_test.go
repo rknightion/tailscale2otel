@@ -9,9 +9,9 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/catalog"
-	"github.com/rknightion/tailscale2otel/v5/internal/config"
-	"github.com/rknightion/tailscale2otel/v5/internal/repotest"
+	"github.com/rknightion/tailscale2otel/v6/internal/catalog"
+	"github.com/rknightion/tailscale2otel/v6/internal/config"
+	"github.com/rknightion/tailscale2otel/v6/internal/repotest"
 )
 
 var writeCapabilityCounts = flag.Bool("write-capability-counts", false, "rewrite internal/catalog/capability_counts.json")

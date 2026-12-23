@@ -10,13 +10,13 @@ import (
 
 	tracenoop "go.opentelemetry.io/otel/trace/noop"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/collector"
-	"github.com/rknightion/tailscale2otel/v5/internal/config"
-	"github.com/rknightion/tailscale2otel/v5/internal/enrich"
-	"github.com/rknightion/tailscale2otel/v5/internal/flowlog"
-	"github.com/rknightion/tailscale2otel/v5/internal/provider"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
+	"github.com/rknightion/tailscale2otel/v6/internal/collector"
+	"github.com/rknightion/tailscale2otel/v6/internal/config"
+	"github.com/rknightion/tailscale2otel/v6/internal/enrich"
+	"github.com/rknightion/tailscale2otel/v6/internal/flowlog"
+	"github.com/rknightion/tailscale2otel/v6/internal/provider"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetrytest"
 )
 
 // rollupFlowRecord is a single accumulable flow used to prime the rollup path.

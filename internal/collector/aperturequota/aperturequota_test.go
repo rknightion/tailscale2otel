@@ -12,9 +12,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/apistate"
-	"github.com/rknightion/tailscale2otel/v5/internal/jsonbudget"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
+	"github.com/rknightion/tailscale2otel/v6/internal/apistate"
+	"github.com/rknightion/tailscale2otel/v6/internal/jsonbudget"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetrytest"
 )
 
 func TestQuotaSnapshot(t *testing.T) {

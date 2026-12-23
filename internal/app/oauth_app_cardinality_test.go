@@ -11,9 +11,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/collector"
-	"github.com/rknightion/tailscale2otel/v5/internal/config"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
+	"github.com/rknightion/tailscale2otel/v6/internal/collector"
+	"github.com/rknightion/tailscale2otel/v6/internal/config"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetrytest"
 )
 
 func TestOAuthAppCardinality(t *testing.T) {

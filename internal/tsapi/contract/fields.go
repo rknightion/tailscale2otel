@@ -28,9 +28,9 @@ import (
 
 	tsclient "tailscale.com/client/tailscale/v2"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/audit"
-	"github.com/rknightion/tailscale2otel/v5/internal/flowlog"
-	"github.com/rknightion/tailscale2otel/v5/internal/tsapi"
+	"github.com/rknightion/tailscale2otel/v6/internal/audit"
+	"github.com/rknightion/tailscale2otel/v6/internal/flowlog"
+	"github.com/rknightion/tailscale2otel/v6/internal/tsapi"
 )
 
 // maxFieldDepth bounds the walk so a self-referential type cannot recurse

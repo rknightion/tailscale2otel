@@ -14,12 +14,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/collector"
-	"github.com/rknightion/tailscale2otel/v5/internal/config"
-	"github.com/rknightion/tailscale2otel/v5/internal/flowlog"
-	"github.com/rknightion/tailscale2otel/v5/internal/provider"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
-	"github.com/rknightion/tailscale2otel/v5/internal/tsapi"
+	"github.com/rknightion/tailscale2otel/v6/internal/collector"
+	"github.com/rknightion/tailscale2otel/v6/internal/config"
+	"github.com/rknightion/tailscale2otel/v6/internal/flowlog"
+	"github.com/rknightion/tailscale2otel/v6/internal/provider"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetrytest"
+	"github.com/rknightion/tailscale2otel/v6/internal/tsapi"
 )
 
 func TestMultiTailnetReceiversRouteToMatchingRuntime(t *testing.T) {

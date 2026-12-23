@@ -223,6 +223,8 @@ This is a breaking change with no period in which both names are sent.
   `otlp` allow or deny lists that name the old metrics or attribute. Queries using the old names
   will no longer match the exporter's current data.
 - Checkpoints and other persisted state are unchanged.
+- Go consumers must update their module requirement and imports to
+  `github.com/rknightion/tailscale2otel/v6`.
 
 ## Upgrading the Helm chart to 0.36.0
 

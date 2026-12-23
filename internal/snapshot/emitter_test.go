@@ -7,9 +7,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/snapshot"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
+	"github.com/rknightion/tailscale2otel/v6/internal/snapshot"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetrytest"
 )
 
 func TestEmitterEmitsOnChangeAndHeartbeatOnly(t *testing.T) {

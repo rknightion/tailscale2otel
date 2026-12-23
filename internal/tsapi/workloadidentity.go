@@ -12,7 +12,7 @@ import (
 
 	"golang.org/x/oauth2"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/safefile"
+	"github.com/rknightion/tailscale2otel/v6/internal/safefile"
 )
 
 const (

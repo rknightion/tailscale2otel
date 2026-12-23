@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetrytest"
 )
 
 // TestWireHTTP_RequestPathsPerSignal guards otlpHTTPURL's whole reason for

@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/collector/objectstore"
-	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
+	"github.com/rknightion/tailscale2otel/v6/internal/collector/objectstore"
+	"github.com/rknightion/tailscale2otel/v6/internal/semconv"
 )
 
 func seedHorizonScan(t *testing.T, h *harness, prefix string) {

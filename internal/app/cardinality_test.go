@@ -4,10 +4,10 @@ import (
 	"context"
 	"testing"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/appcatalog"
-	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
+	"github.com/rknightion/tailscale2otel/v6/internal/appcatalog"
+	"github.com/rknightion/tailscale2otel/v6/internal/semconv"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetrytest"
 )
 
 // A non-positive metric interval (e.g. otlp.metric_interval: 0s) must not crash

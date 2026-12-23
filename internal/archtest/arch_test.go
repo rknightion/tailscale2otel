@@ -15,7 +15,7 @@ import (
 	"testing"
 )
 
-const modulePrefix = "github.com/rknightion/tailscale2otel/v5/"
+const modulePrefix = "github.com/rknightion/tailscale2otel/v6/"
 
 // archViolations checks a single parsed Go file's imports against the
 // repository's layering rules. rel is a slash-separated path from repo root.
@@ -137,7 +137,7 @@ func TestImportBoundaries_NegativeSources(t *testing.T) {
 	}{
 		"clean collector": {
 			rel:     "internal/collector/devices/devices.go",
-			source:  "package devices\nimport \"github.com/rknightion/tailscale2otel/v5/internal/telemetry\"\n",
+			source:  "package devices\nimport \"github.com/rknightion/tailscale2otel/v6/internal/telemetry\"\n",
 			wantBad: false,
 		},
 		"clean tracer API outside telemetry": {
@@ -182,32 +182,32 @@ func TestImportBoundaries_NegativeSources(t *testing.T) {
 		},
 		"collector imports app": {
 			rel:     "internal/collector/devices/devices.go",
-			source:  "package devices\nimport \"github.com/rknightion/tailscale2otel/v5/internal/app\"\n",
+			source:  "package devices\nimport \"github.com/rknightion/tailscale2otel/v6/internal/app\"\n",
 			wantBad: true,
 		},
 		"collector imports catalog": {
 			rel:     "internal/collector/devices/devices.go",
-			source:  "package devices\nimport \"github.com/rknightion/tailscale2otel/v5/internal/catalog\"\n",
+			source:  "package devices\nimport \"github.com/rknightion/tailscale2otel/v6/internal/catalog\"\n",
 			wantBad: true,
 		},
 		"collector imports config": {
 			rel:     "internal/collector/devices/devices.go",
-			source:  "package devices\nimport \"github.com/rknightion/tailscale2otel/v5/internal/config\"\n",
+			source:  "package devices\nimport \"github.com/rknightion/tailscale2otel/v6/internal/config\"\n",
 			wantBad: true,
 		},
 		"catalog imports app": {
 			rel:     "internal/catalog/catalog.go",
-			source:  "package catalog\nimport \"github.com/rknightion/tailscale2otel/v5/internal/app\"\n",
+			source:  "package catalog\nimport \"github.com/rknightion/tailscale2otel/v6/internal/app\"\n",
 			wantBad: true,
 		},
 		"appcatalog imports app": {
 			rel:     "internal/appcatalog/catalog.go",
-			source:  "package appcatalog\nimport \"github.com/rknightion/tailscale2otel/v5/internal/app\"\n",
+			source:  "package appcatalog\nimport \"github.com/rknightion/tailscale2otel/v6/internal/app\"\n",
 			wantBad: true,
 		},
 		"semconv imports internal": {
 			rel:     "internal/semconv/attrs.go",
-			source:  "package semconv\nimport \"github.com/rknightion/tailscale2otel/v5/internal/config\"\n",
+			source:  "package semconv\nimport \"github.com/rknightion/tailscale2otel/v6/internal/config\"\n",
 			wantBad: true,
 		},
 	}

@@ -2,11 +2,11 @@
 // It regenerates (with -write) or verifies (with -check) the generated metric/log
 // tables in docs/metrics.md from the in-code telemetry catalog (internal/catalog),
 // keeping the docs derived from code rather than hand-maintained.
-module github.com/rknightion/tailscale2otel/v5/tools/metricscatalog
+module github.com/rknightion/tailscale2otel/v6/tools/metricscatalog
 
 go 1.27.5
 
-require github.com/rknightion/tailscale2otel/v5 v5.0.0
+require github.com/rknightion/tailscale2otel/v6 v6.0.0
 
 require (
 	github.com/beorn7/perks v1.0.1 // indirect
@@ -59,4 +59,4 @@ require (
 	tailscale.com/client/tailscale/v2 v2.13.0 // indirect
 )
 
-replace github.com/rknightion/tailscale2otel/v5 => ../..
+replace github.com/rknightion/tailscale2otel/v6 => ../..

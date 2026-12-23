@@ -1,11 +1,11 @@
 // Separate CI-only module so it never affects the main module's `go build ./...`.
 // It diffs two Tailscale OpenAPI JSON specs restricted to the operations
 // tailscale2otel consumes, reporting drift with severity-ranked exit codes.
-module github.com/rknightion/tailscale2otel/v5/tools/apidrift
+module github.com/rknightion/tailscale2otel/v6/tools/apidrift
 
 go 1.27.5
 
-require github.com/rknightion/tailscale2otel/v5 v5.0.0
+require github.com/rknightion/tailscale2otel/v6 v6.0.0
 
 require (
 	github.com/beorn7/perks v1.0.1 // indirect
@@ -57,4 +57,4 @@ require (
 	tailscale.com/client/tailscale/v2 v2.13.0 // indirect
 )
 
-replace github.com/rknightion/tailscale2otel/v5 => ../..
+replace github.com/rknightion/tailscale2otel/v6 => ../..

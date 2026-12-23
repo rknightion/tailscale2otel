@@ -1,4 +1,4 @@
-module github.com/rknightion/tailscale2otel/v5
+module github.com/rknightion/tailscale2otel/v6
 
 go 1.27.5
 

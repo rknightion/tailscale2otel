@@ -71,7 +71,7 @@ OLD="$BASE/v$FROM"
 NEW="$BASE/v$TO"
 echo "==> rewriting module path: $OLD -> $NEW"
 
-# CHANGELOG.md is deliberately excluded: it is the historical record of past
+# CHANGELOG.md and docs/upgrading.md are deliberately excluded: they record past
 # releases, and those releases really were published under the old path.
 # Rewriting it would make the history lie about what shipped.
 # Deliberately no `mapfile`/`readarray` here: macOS still ships bash 3.2, where
@@ -80,7 +80,7 @@ FILELIST=$(mktemp)
 trap 'rm -f "$FILELIST"' EXIT
 git ls-files -z |
   xargs -0 grep -l -F "$OLD" 2>/dev/null |
-  grep -v '^CHANGELOG.md$' >"$FILELIST" || true
+  grep -vE '^(CHANGELOG|docs/upgrading)\.md$' >"$FILELIST" || true
 
 COUNT=$(wc -l <"$FILELIST" | tr -d ' ')
 if [ "$COUNT" -eq 0 ]; then

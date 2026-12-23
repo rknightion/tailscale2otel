@@ -12,7 +12,7 @@ import (
 
 	tsclient "tailscale.com/client/tailscale/v2"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/tsapi"
+	"github.com/rknightion/tailscale2otel/v6/internal/tsapi"
 )
 
 // Kind identifies the control-plane backend.

@@ -11,11 +11,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/collector/nodemetrics"
-	"github.com/rknightion/tailscale2otel/v5/internal/config"
-	"github.com/rknightion/tailscale2otel/v5/internal/enrich"
-	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
-	"github.com/rknightion/tailscale2otel/v5/internal/tsapi"
+	"github.com/rknightion/tailscale2otel/v6/internal/collector/nodemetrics"
+	"github.com/rknightion/tailscale2otel/v6/internal/config"
+	"github.com/rknightion/tailscale2otel/v6/internal/enrich"
+	"github.com/rknightion/tailscale2otel/v6/internal/semconv"
+	"github.com/rknightion/tailscale2otel/v6/internal/tsapi"
 )
 
 // discardLog is a no-op logger for discoverer tests that don't assert on logs.

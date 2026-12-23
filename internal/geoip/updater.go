@@ -7,7 +7,7 @@ import (
 	"math/rand/v2"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
 )
 
 // Fetcher is the narrow view of the MaxMind downloader the updater needs, so the

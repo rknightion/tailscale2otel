@@ -15,7 +15,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/tsapi"
+	"github.com/rknightion/tailscale2otel/v6/internal/tsapi"
 )
 
 // LiveResource names a real tailnet resource that the live-contract lane must

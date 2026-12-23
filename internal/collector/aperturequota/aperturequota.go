@@ -7,10 +7,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/aperturehttp"
-	"github.com/rknightion/tailscale2otel/v5/internal/apistate"
-	"github.com/rknightion/tailscale2otel/v5/internal/jsonbudget"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
+	"github.com/rknightion/tailscale2otel/v6/internal/aperturehttp"
+	"github.com/rknightion/tailscale2otel/v6/internal/apistate"
+	"github.com/rknightion/tailscale2otel/v6/internal/jsonbudget"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
 )
 
 const (

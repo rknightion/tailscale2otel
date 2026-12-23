@@ -4,9 +4,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/audit"
-	"github.com/rknightion/tailscale2otel/v5/internal/dedup"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
+	"github.com/rknightion/tailscale2otel/v6/internal/audit"
+	"github.com/rknightion/tailscale2otel/v6/internal/dedup"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetrytest"
 )
 
 // TestNormalizedCrossKey pins the shared cross-source key FORMAT. This is the

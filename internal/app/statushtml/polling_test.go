@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/app/statusdata"
-	"github.com/rknightion/tailscale2otel/v5/internal/app/statushtml"
+	"github.com/rknightion/tailscale2otel/v6/internal/app/statusdata"
+	"github.com/rknightion/tailscale2otel/v6/internal/app/statushtml"
 )
 
 // pollerGuardSubstring names one exact construct createPoller (#328) relies

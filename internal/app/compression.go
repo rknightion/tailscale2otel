@@ -5,7 +5,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/config"
+	"github.com/rknightion/tailscale2otel/v6/internal/config"
 )
 
 // EffectiveCompression reports the compression setting and the key that

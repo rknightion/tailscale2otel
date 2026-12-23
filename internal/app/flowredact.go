@@ -1,9 +1,9 @@
 package app
 
 import (
-	"github.com/rknightion/tailscale2otel/v5/internal/flowstore"
-	"github.com/rknightion/tailscale2otel/v5/internal/semconv"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry/pii"
+	"github.com/rknightion/tailscale2otel/v6/internal/flowstore"
+	"github.com/rknightion/tailscale2otel/v6/internal/semconv"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry/pii"
 )
 
 // flowRedactor builds the PII gate the persistent flow store applies before a

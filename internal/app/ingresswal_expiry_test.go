@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/config"
-	"github.com/rknightion/tailscale2otel/v5/internal/ingresswal"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetry"
+	"github.com/rknightion/tailscale2otel/v6/internal/config"
+	"github.com/rknightion/tailscale2otel/v6/internal/ingresswal"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
 )
 
 func appendTestEnvelope(t *testing.T, store *ingresswal.Store, accepted time.Time, tailnet, source, signal, body string) {

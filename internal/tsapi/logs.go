@@ -8,8 +8,8 @@ import (
 	"path"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/audit"
-	"github.com/rknightion/tailscale2otel/v5/internal/flowlog"
+	"github.com/rknightion/tailscale2otel/v6/internal/audit"
+	"github.com/rknightion/tailscale2otel/v6/internal/flowlog"
 )
 
 // NetworkFlowLogs fetches network flow logs for the window [start, end].

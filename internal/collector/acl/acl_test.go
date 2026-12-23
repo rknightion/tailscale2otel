@@ -11,9 +11,9 @@ import (
 	"github.com/tailscale/hujson"
 	tsclient "tailscale.com/client/tailscale/v2"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/collector"
-	"github.com/rknightion/tailscale2otel/v5/internal/collector/acl"
-	"github.com/rknightion/tailscale2otel/v5/internal/telemetrytest"
+	"github.com/rknightion/tailscale2otel/v6/internal/collector"
+	"github.com/rknightion/tailscale2otel/v6/internal/collector/acl"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetrytest"
 )
 
 // fakeAPI implements the narrow acl api interface for tests. It is the single

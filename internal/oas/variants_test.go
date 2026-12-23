@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/oas"
+	"github.com/rknightion/tailscale2otel/v6/internal/oas"
 )
 
 // Boundary variants (#433). SynthesizeBody produced exactly one representative

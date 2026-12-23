@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/flowstore"
+	"github.com/rknightion/tailscale2otel/v6/internal/flowstore"
 )
 
 // #295: the aggregate Query already honors an [Start, End) window, but the

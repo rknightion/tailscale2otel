@@ -49,22 +49,22 @@ linters:
             - "**/internal/collector/**"
             - "!$test"
           deny:
-            - pkg: "github.com/rknightion/tailscale2otel/v5/internal/app$"
+            - pkg: "github.com/rknightion/tailscale2otel/v6/internal/app$"
               desc: "collectors must not import the composition root internal/app"
-            - pkg: "github.com/rknightion/tailscale2otel/v5/internal/app/"
+            - pkg: "github.com/rknightion/tailscale2otel/v6/internal/app/"
               desc: "collectors must not import the composition root internal/app"
-            - pkg: "github.com/rknightion/tailscale2otel/v5/internal/catalog$"
+            - pkg: "github.com/rknightion/tailscale2otel/v6/internal/catalog$"
               desc: "collectors must not import the aggregate catalog"
-            - pkg: "github.com/rknightion/tailscale2otel/v5/internal/config$"
+            - pkg: "github.com/rknightion/tailscale2otel/v6/internal/config$"
               desc: "collectors depend on narrow options/interfaces, not internal/config"
         catalog-layering:
           files:
             - "**/internal/catalog/**"
             - "**/internal/appcatalog/**"
           deny:
-            - pkg: "github.com/rknightion/tailscale2otel/v5/internal/app$"
+            - pkg: "github.com/rknightion/tailscale2otel/v6/internal/app$"
               desc: "catalog packages must not import internal/app"
-            - pkg: "github.com/rknightion/tailscale2otel/v5/internal/app/"
+            - pkg: "github.com/rknightion/tailscale2otel/v6/internal/app/"
               desc: "catalog packages must not import internal/app"
     misspell:
       locale: US

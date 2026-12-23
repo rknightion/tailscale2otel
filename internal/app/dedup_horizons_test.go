@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/config"
+	"github.com/rknightion/tailscale2otel/v6/internal/config"
 )
 
 func dur(d time.Duration) config.Duration { return config.Duration(d) }

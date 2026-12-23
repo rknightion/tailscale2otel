@@ -4,7 +4,7 @@ import (
 	"net/netip"
 	"testing"
 
-	"github.com/rknightion/tailscale2otel/v5/internal/aclpolicy"
+	"github.com/rknightion/tailscale2otel/v6/internal/aclpolicy"
 )
 
 const groups = `"groups": {"group:eng": ["alice@example.com"]}, `
