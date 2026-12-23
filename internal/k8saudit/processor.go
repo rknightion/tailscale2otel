@@ -6,19 +6,12 @@
 package k8saudit
 
 import (
-	"crypto/sha256"
-	"fmt"
 	"log/slog"
 	"strings"
-	"sync"
 	"time"
 
+	"github.com/rknightion/tailscale2otel/v6/internal/schemawarn"
 	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
-)
-
-const (
-	schemaDriftWarningLimit  = 128
-	schemaDriftWarningWindow = 24 * time.Hour
 )
 
 // Processor converts decoded k8saudit objects into OTEL metrics and log
@@ -28,10 +21,7 @@ type Processor struct {
 	now             func() time.Time
 	emitCommandText bool
 
-	mu                     sync.Mutex
-	unknownSchemaValues    map[string]struct{}
-	unknownSchemaWindow    time.Time
-	unknownSchemaWindowSet bool
+	schemaDriftWarnings schemawarn.Gate
 }
 
 // Option configures a Processor at construction time.
@@ -71,9 +61,8 @@ func WithEmitCommandText(emit bool) Option {
 // emitted (see WithEmitCommandText) and no schema-drift warnings are logged.
 func NewProcessor(opts ...Option) *Processor {
 	p := &Processor{
-		now:                 time.Now,
-		emitCommandText:     true,
-		unknownSchemaValues: make(map[string]struct{}),
+		now:             time.Now,
+		emitCommandText: true,
 	}
 	for _, opt := range opts {
 		opt(p)
@@ -310,53 +299,14 @@ func (p *Processor) ProcessSession(h CastHeader, at time.Time, e telemetry.Emitt
 
 // observeSchemaDrift records that field carried a value outside this
 // package's understanding of the tsrecorder wire schema (today, only
-// event.type is checked — see Process). It logs at most once per unique
-// (field, value) pair in a warning window, and only ever logs a digest of the
-// value, never the value itself, mirroring internal/audit's schema-drift warning.
+// event.type is checked — see Process). Warning suppression is independent
+// of the counter, which records every unknown observation.
 func (p *Processor) observeSchemaDrift(field, value string, e telemetry.Emitter) {
 	e.Counter(docSchemaDrift.Name, docSchemaDrift.Unit, docSchemaDrift.Description, 1, telemetry.Attrs{
 		"field":  field,
 		"status": "unknown",
 	})
-	p.warnUnknownSchemaValue(field, value)
-}
-
-func (p *Processor) warnUnknownSchemaValue(field, value string) {
-	if p.logger == nil {
-		return
-	}
-	key := field + "\x00" + value
-	now := p.now()
-	p.mu.Lock()
-	if !p.unknownSchemaWindowSet {
-		p.unknownSchemaWindow = now
-		p.unknownSchemaWindowSet = true
-	} else if !now.Before(p.unknownSchemaWindow.Add(schemaDriftWarningWindow)) {
-		// Start a fresh bounded warning window so a long-lived process can
-		// report a newly observed value again without reopening the flood path.
-		clear(p.unknownSchemaValues)
-		p.unknownSchemaWindow = now
-	}
-	if len(p.unknownSchemaValues) >= schemaDriftWarningLimit {
-		p.mu.Unlock()
-		return
-	}
-	if _, seen := p.unknownSchemaValues[key]; seen {
-		p.mu.Unlock()
-		return
-	}
-	p.unknownSchemaValues[key] = struct{}{}
-	p.mu.Unlock()
-
-	p.logger.Warn("unrecognized k8saudit schema value", "field", field, "digest", schemaValueDigest(value))
-}
-
-// schemaValueDigest turns an unknown wire value into a short, non-reversible
-// fingerprint so the same value can be recognized across log lines without
-// ever being logged in the clear.
-func schemaValueDigest(value string) string {
-	sum := sha256.Sum256([]byte(value))
-	return fmt.Sprintf("%x", sum[:6])
+	p.schemaDriftWarnings.Warn(p.logger, p.now, "unrecognized k8saudit schema value", field, value)
 }
 
 // requestSummary is the human-readable log body for an API-request record. It
