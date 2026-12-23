@@ -320,18 +320,7 @@ var keyExpiryBucketsDays = []float64{0, 7, 30, 90, 180, 365}
 // device's node key triggers the per-device tailscale.device.key_expiring WARN
 // log event. Keys expiring further than this threshold in the future are
 // covered by the fleet-wide histogram only.
-const (
-	keyExpiryWarnDays      = 14
-	expiryReminderInterval = 24 * time.Hour
-	expiryLogModeDaily     = "daily"
-	expiryLogModeAlways    = "always"
-	expiryLogModeOff       = "off"
-)
-
-type expiryState struct {
-	expiresAt   time.Time
-	lastEmitted time.Time
-}
+const keyExpiryWarnDays = 14
 
 type attributeExpiryKey struct {
 	deviceID  string
@@ -417,11 +406,8 @@ type Collector struct {
 	lastPosture       map[string]string
 	lastPostureStatus map[string][32]byte
 
-	// Expiry state is retained only while an entity remains inside the warning
-	// window. The maps are pruned to the current tick's expiring entities after
-	// each successful collection, so device churn cannot grow them forever.
-	deviceKeyExpiryState map[string]expiryState
-	attributeExpiryState map[attributeExpiryKey]expiryState
+	deviceKeyExpiryLogs collector.ExpiryLogGate[string]
+	attributeExpiryLogs collector.ExpiryLogGate[attributeExpiryKey]
 
 	// collectTagRollup gates the tailscale.devices.by_tag distribution gauge;
 	// tagRollupLimit caps its distinct tag series (<=0 = unlimited, overflow folds
@@ -660,41 +646,7 @@ func normalizePostureLogMode(mode string) string {
 //
 // An empty or unrecognized mode falls back to "daily".
 func WithExpiryLogMode(mode string) Option {
-	return func(c *Collector) { c.expiryLogMode = normalizeExpiryLogMode(mode) }
-}
-
-// normalizeExpiryLogMode maps an arbitrary mode string to a known mode,
-// defaulting unknown/empty values to "daily".
-func normalizeExpiryLogMode(mode string) string {
-	switch mode {
-	case expiryLogModeDaily, expiryLogModeAlways, expiryLogModeOff:
-		return mode
-	default:
-		return expiryLogModeDaily
-	}
-}
-
-// expiryLogDue records the current expiry timestamp and reports whether a WARN
-// should be emitted for id. State is written only for the daily mode; always
-// and off retain the legacy/suppressed behavior without building a second
-// cadence.
-func expiryLogDue[K comparable](mode string, states map[K]expiryState, id K, expiresAt, now time.Time) bool {
-	switch mode {
-	case expiryLogModeAlways:
-		return true
-	case expiryLogModeOff:
-		return false
-	}
-
-	state, seen := states[id]
-	due := !seen || !state.expiresAt.Equal(expiresAt) ||
-		now.Sub(state.lastEmitted) >= expiryReminderInterval
-	state.expiresAt = expiresAt
-	if due {
-		state.lastEmitted = now
-	}
-	states[id] = state
-	return due
+	return func(c *Collector) { c.expiryLogMode = mode }
 }
 
 // WithAttributeNamespaces sets the posture-attribute namespace allow-list: each
@@ -856,9 +808,6 @@ func New(api api, cache *enrich.DeviceCache, interval time.Duration, collectRout
 		inviteLogs:            make(map[string]*collector.StateLogGate[inviteLogID]),
 		lastPosture:           make(map[string]string),
 		changeLogBaseline:     make(map[string]deviceChangeState),
-		expiryLogMode:         expiryLogModeDaily,
-		deviceKeyExpiryState:  make(map[string]expiryState),
-		attributeExpiryState:  make(map[attributeExpiryKey]expiryState),
 		collectTagRollup:      true,
 		tagRollupLimit:        50,
 		now:                   time.Now,
@@ -1430,7 +1379,7 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 			// this log is the actionable per-device signal.
 			if days > 0 && days <= keyExpiryWarnDays {
 				currentDeviceKeyExpiries[d.ID] = struct{}{}
-				if expiryLogDue(c.expiryLogMode, c.deviceKeyExpiryState, d.ID, d.Expires, nowT) {
+				if c.deviceKeyExpiryLogs.Due(c.expiryLogMode, d.ID, d.Expires, nowT) {
 					e.LogEvent(telemetry.Event{
 						Name:     docDeviceKeyExpiryLog.Name,
 						Severity: telemetry.SeverityWarn,
@@ -1482,21 +1431,9 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 		}
 	}
 
-	// Expiry state is intentionally narrower than lastPosture: an entity that
-	// leaves the warning window must be forgotten so a later re-entry emits a
-	// fresh change warning. Attribute state is keyed by device plus attribute,
-	// since one device can carry multiple independently expiring attributes.
-	for id := range c.deviceKeyExpiryState {
-		if _, ok := currentDeviceKeyExpiries[id]; !ok {
-			delete(c.deviceKeyExpiryState, id)
-		}
-	}
+	c.deviceKeyExpiryLogs.Retain(currentDeviceKeyExpiries)
 	if complete {
-		for id := range c.attributeExpiryState {
-			if _, ok := currentAttributeExpiries[id]; !ok {
-				delete(c.attributeExpiryState, id)
-			}
-		}
+		c.attributeExpiryLogs.Retain(currentAttributeExpiries)
 	}
 
 	for k, n := range counts {
@@ -2248,7 +2185,7 @@ func (c *Collector) emitAttributeExpiries(e telemetry.Emitter, sub *telemetry.Ga
 		if days > 0 && days <= keyExpiryWarnDays {
 			stateKey := attributeExpiryKey{deviceID: d.ID, attribute: key}
 			current[stateKey] = struct{}{}
-			if expiryLogDue(c.expiryLogMode, c.attributeExpiryState, stateKey, expiry, nowT) {
+			if c.attributeExpiryLogs.Due(c.expiryLogMode, stateKey, expiry, nowT) {
 				e.LogEvent(telemetry.Event{Name: docDeviceAttributeExpiringLog.Name, Severity: telemetry.SeverityWarn,
 					Body: "device posture attribute expiring soon", Attrs: telemetry.Attrs{
 						semconv.HostName: d.Hostname, semconv.HostID: d.ID, attrAttribute: key,
