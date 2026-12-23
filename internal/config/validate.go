@@ -1774,7 +1774,7 @@ func (c *Config) validationChecks() []configCheck {
 	add("webhook.secret", "Set webhook.secret (or webhook.secret_file) for a network-reachable listener, or bind webhook.listen to loopback.", func() error {
 		return c.validateWebhookCredentials()
 	})
-	add("checkpoint.store", oneOfRemediation("checkpoint.store", "memory", "file"), func() error {
+	add("checkpoint.store", oneOfRemediation("checkpoint.store", "memory", "file", "kubernetes"), func() error {
 		if !oneOf(c.Checkpoint.Store, "memory", "file", "kubernetes") {
 			return fmt.Errorf("checkpoint.store %q invalid: must be one of memory, file, kubernetes", c.Checkpoint.Store)
 		}
