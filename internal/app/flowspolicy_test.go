@@ -1,12 +1,20 @@
 package app
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 
+	tsclient "tailscale.com/client/tailscale/v2"
+
+	"github.com/rknightion/tailscale2otel/v6/internal/aclpolicy"
+	"github.com/rknightion/tailscale2otel/v6/internal/app/flowsdata"
+	"github.com/rknightion/tailscale2otel/v6/internal/collector/acl"
 	"github.com/rknightion/tailscale2otel/v6/internal/flowstore"
+	"github.com/rknightion/tailscale2otel/v6/internal/telemetrytest"
 )
 
 // flowsPolicyDoc permits the connection seedFlows produces (camden, tag:servers,
@@ -82,6 +90,57 @@ func TestFlowsJSON_PolicyCompileErrorIsReported(t *testing.T) {
 	}
 	if got.Policy.Error == "" {
 		t.Error("Policy.Error is empty; the page has nothing to explain the empty section with")
+	}
+}
+
+type policyPollInput struct{ raw tsclient.RawACL }
+
+func (p *policyPollInput) PolicyFileRaw(context.Context) (*tsclient.RawACL, error) {
+	return &p.raw, nil
+}
+
+func TestFlowsJSON_PolicyRecoversOnIdenticalDocument(t *testing.T) {
+	a := flowsTestApp(t, nil)
+	store := a.runtimes[0].policy
+	loadPolicy(t, a, `{"grants": []}`)
+	older := store.Policy()
+
+	input := &policyPollInput{}
+	poller := acl.New(input, 0, nil, acl.WithPolicySink(store))
+	emitter := telemetrytest.New().Emitter()
+	poll := func(doc, etag string) flowsdata.PolicyInfo {
+		t.Helper()
+		input.raw = tsclient.RawACL{HuJSON: doc, ETag: etag}
+		if err := poller.Collect(t.Context(), emitter); err != nil {
+			t.Fatalf("collect policy %q: %v", etag, err)
+		}
+		w, got := getFlows(t, a, "")
+		if w.Code != http.StatusOK {
+			t.Fatalf("GET /api/flows.json = %d, want 200: %s", w.Code, w.Body.String())
+		}
+		return got.Policy
+	}
+
+	initial := poll(flowsPolicyDoc, "good")
+	good := store.Policy()
+	if good == nil || !initial.Available || initial.Error != "" {
+		t.Fatalf("first valid poll did not publish a healthy policy: %+v", initial)
+	}
+	if rejected := poll(`{"grants": "not a list"}`, "bad"); rejected.Error == "" || store.Policy() != good {
+		t.Fatalf("rejected poll did not report an error and keep the compiled policy: %+v", rejected)
+	}
+	if recovered := poll(flowsPolicyDoc, "good"); recovered.Error != "" {
+		t.Errorf("identical valid document left a stale compile error: %s", recovered.Error)
+	} else if !reflect.DeepEqual(recovered, initial) {
+		t.Errorf("recovered policy = %+v, want %+v", recovered, initial)
+	}
+	if store.Policy() != good {
+		t.Error("identical valid document replaced the compiled policy")
+	}
+	for _, p := range []*aclpolicy.Policy{older, good} {
+		if rules, ok := store.Snapshot(p.Version()); !ok || !reflect.DeepEqual(rules, p.Rules()) {
+			t.Errorf("recovery changed the rule snapshot for %s", p.Version())
+		}
 	}
 }
 
