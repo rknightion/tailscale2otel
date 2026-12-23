@@ -316,6 +316,11 @@ OTLP delivery and process-level data are process-global and always cover every t
 such. The `/healthz` and `/readyz` endpoints are always available without authentication and are
 suitable for container health checks.
 
+On the status page and the [event](events.md) and [flow](flow-view.md) views, you can request a
+refresh while a request is in progress, for example by applying filters. The page discards the
+first result or error and sends one request with the latest selection when the first request finishes,
+even when automatic refresh is paused.
+
 A loopback default means "loopback **inside the container**", so reaching it from your machine takes
 both a published port and a bind the container will accept traffic on - plus a token, because a
 non-loopback bind without one is refused:
