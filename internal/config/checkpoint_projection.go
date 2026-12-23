@@ -53,55 +53,48 @@ func (c *Config) validateKubernetesCheckpointProjection() error {
 // cursor, scan and gap state have no configuration-only cardinality bound and
 // remain protected by the store's visible no-truncation oversize error.
 func (c *Config) checkpointProjectionFeeds() []objectstore.CheckpointProjectionFeed {
+	signals := [...]struct {
+		enabled bool
+		spec    objectStoreSignalSpec
+		resolve func(string) (ObjectStoreConfig, bool)
+	}{
+		{c.Collectors.Flowlogs.Enabled && objectStoreSource(c.Collectors.Flowlogs.Source), objectStoreFlowSpec, c.FlowObjectStore},
+		{c.Collectors.Auditlogs.Enabled && objectStoreSource(c.Collectors.Auditlogs.Source), objectStoreAuditSpec, c.AuditObjectStore},
+		{c.Collectors.K8sAudit.Enabled, objectStoreK8sAuditSpec, c.K8sAuditObjectStore},
+	}
+
 	var feeds []objectstore.CheckpointProjectionFeed
-	add := func(tailnet, path, signal string, dest ObjectStoreConfig) {
-		feeds = append(feeds, objectstore.CheckpointProjectionFeed{
-			Tailnet:         tailnet,
-			Provider:        "s3",
-			Signal:          signal,
-			Endpoint:        dest.Endpoint,
-			Bucket:          dest.Bucket,
-			Prefix:          dest.Prefix,
-			MaxSeenKeys:     dest.MaxSeenKeys,
-			MaxSeenKeysPath: path,
-		})
+	addTailnet := func(tailnet, entryPrefix string) {
+		for _, signal := range signals {
+			if !signal.enabled {
+				continue
+			}
+			dest, ok := signal.resolve(tailnet)
+			if !ok {
+				continue
+			}
+			path := signal.spec.globalKey
+			if entryPrefix != "" {
+				path = entryPrefix + signal.spec.entryKey
+			}
+			feeds = append(feeds, objectstore.CheckpointProjectionFeed{
+				Tailnet:         tailnet,
+				Provider:        "s3",
+				Signal:          signal.spec.signal,
+				Endpoint:        dest.Endpoint,
+				Bucket:          dest.Bucket,
+				Prefix:          dest.Prefix,
+				MaxSeenKeys:     dest.MaxSeenKeys,
+				MaxSeenKeysPath: path + ".max_seen_keys",
+			})
+		}
 	}
 
 	if len(c.Tailnets) == 0 {
-		tailnet := c.Tailscale.Tailnet
-		if c.Collectors.Flowlogs.Enabled && objectStoreSource(c.Collectors.Flowlogs.Source) {
-			if dest, ok := c.FlowObjectStore(tailnet); ok {
-				add(tailnet, "collectors.flowlogs.objectstore.max_seen_keys", objectStoreFlowSpec.signal, dest)
-			}
-		}
-		if c.Collectors.Auditlogs.Enabled && objectStoreSource(c.Collectors.Auditlogs.Source) {
-			if dest, ok := c.AuditObjectStore(tailnet); ok {
-				add(tailnet, "collectors.auditlogs.objectstore.max_seen_keys", objectStoreAuditSpec.signal, dest)
-			}
-		}
-		if c.Collectors.K8sAudit.Enabled {
-			if dest, ok := c.K8sAuditObjectStore(tailnet); ok {
-				add(tailnet, "collectors.k8s_audit.objectstore.max_seen_keys", objectStoreK8sAuditSpec.signal, dest)
-			}
-		}
-		return feeds
-	}
-
-	for i, tailnet := range c.Tailnets {
-		if c.Collectors.Flowlogs.Enabled && objectStoreSource(c.Collectors.Flowlogs.Source) {
-			if dest, ok := c.FlowObjectStore(tailnet.Name); ok {
-				add(tailnet.Name, fmt.Sprintf("tailnets[%d].objectstore.flow.max_seen_keys", i), objectStoreFlowSpec.signal, dest)
-			}
-		}
-		if c.Collectors.Auditlogs.Enabled && objectStoreSource(c.Collectors.Auditlogs.Source) {
-			if dest, ok := c.AuditObjectStore(tailnet.Name); ok {
-				add(tailnet.Name, fmt.Sprintf("tailnets[%d].objectstore.audit.max_seen_keys", i), objectStoreAuditSpec.signal, dest)
-			}
-		}
-		if c.Collectors.K8sAudit.Enabled {
-			if dest, ok := c.K8sAuditObjectStore(tailnet.Name); ok {
-				add(tailnet.Name, fmt.Sprintf("tailnets[%d].objectstore.k8s_audit.max_seen_keys", i), objectStoreK8sAuditSpec.signal, dest)
-			}
+		addTailnet(c.Tailscale.Tailnet, "")
+	} else {
+		for i, tailnet := range c.Tailnets {
+			addTailnet(tailnet.Name, fmt.Sprintf("tailnets[%d].", i))
 		}
 	}
 	return feeds
