@@ -14,13 +14,13 @@ from builder import (
     panel,
     prom_t,
     row,
+    sel,
     sentinel,
     stat_opts,
     ts_custom,
     ts_opts,
 )
 
-TNP = 'tailscale_tailnet=~"$tailnet", tailscale2otel_provider=~"$provider"'
 LOKI_TN = (
     '{service_name="tailscale2otel"} | tailscale_tailnet=~"$tailnet" '
     '| tailscale2otel_provider=~"$provider"'
@@ -37,10 +37,6 @@ _INFRA = [
     "otel_scope_name",
     "otel_scope_version",
 ]
-
-
-def sel(metric, extra=""):
-    return "{}{{{}{}}}".format(metric, TNP, (", " + extra) if extra else "")
 
 
 def latest(metric):

@@ -22,6 +22,7 @@ from builder import (
     panel,
     prom_t,
     row,
+    sel,
     stat_opts,
     vmap,
 )
@@ -43,16 +44,10 @@ _INFRA_TBL = [
     "otel_scope_version",
 ]
 
-TNP = 'tailscale_tailnet=~"$tailnet", tailscale2otel_provider=~"$provider"'
 LOKI_TN = (
     '{service_name="tailscale2otel"} | tailscale_tailnet=~"$tailnet" '
     '| tailscale2otel_provider=~"$provider"'
 )
-
-
-def sel(metric, extra=""):
-    """`<metric>{<tailnet/provider filter>[, <extra>]}` — the filtered selector."""
-    return "{}{{{}{}}}".format(metric, TNP, (", " + extra) if extra else "")
 
 
 def snapshot_log(event, kind):

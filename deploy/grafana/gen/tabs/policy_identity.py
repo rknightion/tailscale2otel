@@ -45,6 +45,7 @@ from builder import (
     pii_sentinel,
     prom_t,
     row,
+    sel,
     sentinel,
     stat_opts,
     thr,
@@ -55,7 +56,6 @@ from builder import (
 DOCS = "https://m7kni.io/tailscale2otel"
 CFG_DOC = DOCS + "/configuration/"
 
-TNP = 'tailscale_tailnet=~"$tailnet", tailscale2otel_provider=~"$provider"'
 LOKI_TN = (
     '{service_name="tailscale2otel"} | tailscale_tailnet=~"$tailnet" '
     '| tailscale2otel_provider=~"$provider"'
@@ -73,12 +73,6 @@ _INFRA_TBL = [
     "otel_scope_name",
     "otel_scope_version",
 ]
-
-
-def sel(metric, extra=""):
-    """`<metric>{<tailnet/provider filter>[, <extra>]}` — the filtered selector."""
-    return "{}{{{}{}}}".format(metric, TNP, (", " + extra) if extra else "")
-
 
 _USERS_AGG = "max by (tailscale_user_role, tailscale_user_status, tailscale_user_type) ({})".format(
     lot(sel("tailscale_users_count_ratio"), WIN_SLOW)

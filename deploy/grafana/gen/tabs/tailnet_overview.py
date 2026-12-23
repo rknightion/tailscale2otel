@@ -65,6 +65,7 @@ from builder import (
     prom_t,
     raw_sentinel,
     row,
+    sel,
     sentinel,
     stat_opts,
     thr,
@@ -81,11 +82,6 @@ HEALTH_LINK = 'Follow "Exporter health →" in the controls menu for the full pe
 # tailscale_tailnet is a real per-series metric label (roadmap item L) — filter it
 # directly, no target_info join. Excludes "" and the "-" single-tailnet placeholder.
 _TN = 'tailscale_tailnet!="", tailscale_tailnet!="-"'
-TNP = 'tailscale_tailnet=~"$tailnet", tailscale2otel_provider=~"$provider"'
-
-
-def sel(metric, extra=""):
-    return "{}{{{}{}}}".format(metric, TNP, (", " + extra) if extra else "")
 
 
 # Frozen fleet/user/key tile set: Devices online / total / offline, Users,

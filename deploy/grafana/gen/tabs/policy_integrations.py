@@ -47,7 +47,9 @@ from builder import (
     panel,
     pii_sentinel,
     prom_t,
+    q_hist,
     row,
+    sel,
     sentinel,
     stat_opts,
     thr,
@@ -59,7 +61,6 @@ from maps import BOOL_HEALTHY_OFF, BOOL_HEALTHY_ON
 DOCS = "https://m7kni.io/tailscale2otel"
 CFG_DOC = DOCS + "/configuration/"
 
-TNP = 'tailscale_tailnet=~"$tailnet", tailscale2otel_provider=~"$provider"'
 LOKI_TN = (
     '{service_name="tailscale2otel"} | tailscale_tailnet=~"$tailnet" '
     '| tailscale2otel_provider=~"$provider"'
@@ -89,20 +90,6 @@ _GEO_DL_EMPTY = (
     "with MaxMind credentials, and self_observability.enabled. Databases supplied "
     "by an external geoipupdate cron never produce these. See " + CFG_DOC
 )
-
-
-def sel(metric, extra=""):
-    """`<metric>{<tailnet/provider filter>[, <extra>]}` — the filtered selector."""
-    return "{}{{{}{}}}".format(metric, TNP, (", " + extra) if extra else "")
-
-
-def q_hist(quantile, metric):
-    """histogram_quantile over a tailnet-filtered `<metric>_bucket`."""
-    return "histogram_quantile({}, sum by (le) (rate({}[{}])))".format(
-        quantile,
-        sel(metric + "_bucket"),
-        RI,
-    )
 
 
 def tab_policy_integrations(scope):
