@@ -25,7 +25,8 @@ the whole page to it and dim everything it does not talk to.
 
 **Traffic over time.** Transmit and receive over the selected window. Drag horizontally on the chart
 to zoom into a span - that pins the view and pauses polling; double-click, or press **jump to now**,
-to go back to live.
+to go back to live. See [admin page refresh behaviour](getting-started.md#confirm-data-is-flowing)
+for changes made while a request is in progress.
 
 **Top devices and conversations.** Ranked by bytes, split by role, so you can tell what a device sent
 from what it received rather than inferring it from edge direction.

@@ -28,6 +28,9 @@ may see those identities. See [Security](security.md).
 
 ## Filtering and JSON access
 
+See [admin page refresh behaviour](getting-started.md#confirm-data-is-flowing) for filter changes
+made while a request is in progress.
+
 The page reads `GET /api/events.json`. You can use the same API with admin authentication:
 
 ```sh
