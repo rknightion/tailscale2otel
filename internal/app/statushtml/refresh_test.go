@@ -82,3 +82,30 @@ func TestRollupLastExportFailingRefresh(t *testing.T) {
 		})
 	}
 }
+
+func TestStatusHTML_CollectorsA11y(t *testing.T) {
+	var buf bytes.Buffer
+	err := statushtml.Render(&buf, statusdata.Status{
+		RefreshMs: 5000,
+		Collectors: []statusdata.CollectorStatus{{
+			Name:          "devices",
+			HasRun:        true,
+			LastSuccess:   true,
+			OutcomeSeries: []bool{true, false, true},
+			Description:   "Lists every tailnet device and refreshes the enrichment cache.",
+			Metrics: []statusdata.MetricBrief{
+				{Name: "tailscale.device.online", Description: "1 if the device is online."},
+			},
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "node", "testdata/collectors_a11y.cjs")
+	cmd.Stdin = &buf
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("running collectors a11y script: %v\n%s", err, out)
+	}
+}

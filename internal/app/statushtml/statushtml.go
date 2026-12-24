@@ -6,6 +6,7 @@ package statushtml
 
 import (
 	"embed"
+	"fmt"
 	"html/template"
 	"io"
 
@@ -147,6 +148,38 @@ var funcs = template.FuncMap{
 		}
 		return false
 	},
+	// outcomeSummary slices up to the most recent 24 runs (matching JS
+	// outcomeStrip) and builds the text alternative counting failures among
+	// the shown runs.
+	"outcomeSummary": func(series []bool) *outcomeStripView {
+		if len(series) == 0 {
+			return nil
+		}
+		start := 0
+		if len(series) > 24 {
+			start = len(series) - 24
+		}
+		dots := series[start:]
+		failed := 0
+		for _, ok := range dots {
+			if !ok {
+				failed++
+			}
+		}
+		unit := "runs"
+		if len(dots) == 1 {
+			unit = "run"
+		}
+		return &outcomeStripView{
+			Dots:    dots,
+			Summary: fmt.Sprintf("%d of %d recent %s failed", failed, len(dots), unit),
+		}
+	},
+}
+
+type outcomeStripView struct {
+	Dots    []bool
+	Summary string
 }
 
 // Render writes the HTML status page for s to w.

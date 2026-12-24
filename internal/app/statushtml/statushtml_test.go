@@ -1194,6 +1194,61 @@ func TestRender_FlowStoreJournalCard(t *testing.T) {
 	}
 }
 
+// TestRender_CollectorA11yAndRunHistory asserts the initial server-rendered
+// collector info button + tooltip association, non-color differentiation and
+// summary label for the run-history strip, and sparkline text-alternative
+// attributes in the rendered template.
+func TestRender_CollectorA11yAndRunHistory(t *testing.T) {
+	thirty := make([]bool, 30)
+	for i := range thirty {
+		thirty[i] = i >= 6 // 6 older failures cropped out; 24 shown runs all ok
+	}
+	s := statusdata.Status{
+		Collectors: []statusdata.CollectorStatus{
+			{
+				Name:          "devices",
+				HasRun:        true,
+				LastSuccess:   true,
+				OutcomeSeries: []bool{true, false, true, true, false, true, true, true, true, true},
+				Description:   "Lists every tailnet device.",
+				Metrics: []statusdata.MetricBrief{
+					{Name: "tailscale.device.online", Description: "1 if the device is online."},
+				},
+			},
+			{
+				Name:          "users",
+				HasRun:        true,
+				LastSuccess:   true,
+				OutcomeSeries: thirty,
+				Description:   "Lists tailnet users.",
+			},
+		},
+	}
+	var buf bytes.Buffer
+	if err := statushtml.Render(&buf, s); err != nil {
+		t.Fatalf("Render error: %v", err)
+	}
+	out := buf.String()
+
+	for _, want := range []string{
+		`<button type="button" class="collector-info" aria-label="About devices" aria-describedby="cinfo-tip-0" data-collector="devices">`,
+		`<span class="cinfo-tip" id="cinfo-tip-0" role="tooltip">`,
+		`<button type="button" class="collector-info" aria-label="About users" aria-describedby="cinfo-tip-1" data-collector="users">`,
+		`<span class="cinfo-tip" id="cinfo-tip-1" role="tooltip">`,
+		`.outcome i{width:5px;height:14px;border-radius:1px;background:var(--ok);display:inline-block}`,
+		`.outcome i.f{width:6px;height:6px;border-radius:50%;background:var(--err)}`,
+		`<span class="outcome" role="img" aria-label="2 of 10 recent runs failed">`,
+		`<span class="outcome" role="img" aria-label="0 of 24 recent runs failed">`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("rendered page missing %q", want)
+		}
+	}
+	if strings.Contains(out, `<span class="collector-info" tabindex="0"`) {
+		t.Error("rendered page still uses non-button span for collector-info trigger")
+	}
+}
+
 // TestRender_CapabilityNoteExplainsUnknown pins the #524 wording fix. The note
 // tells the operator the State column is "the column to trust", which only
 // became true once every collector recorded its outcome. A residual `unknown`
