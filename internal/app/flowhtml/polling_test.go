@@ -1,8 +1,15 @@
 package flowhtml_test
 
 import (
+	"bytes"
+	"context"
+	"os/exec"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/rknightion/tailscale2otel/v6/internal/app/flowhtml"
+	"github.com/rknightion/tailscale2otel/v6/internal/app/flowsdata"
 )
 
 // pollerGuardSubstring names one exact construct createPoller (#328) relies
@@ -58,7 +65,7 @@ func TestRender_FlowsPollerWiring(t *testing.T) {
 		"fetchFn: fetchFlows,",
 		"onResult: applyFlows,",
 		"function poll(){\n  flowsPoller.kick();\n}",
-		"if (state.end) flowsPoller.stop(); else flowsPoller.start();",
+		"if (state.end || state.paused) flowsPoller.stop(); else flowsPoller.start();",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("rendered page missing %q", want)
@@ -72,5 +79,22 @@ func TestRender_FlowsPollerWiring(t *testing.T) {
 		if strings.Contains(out, unwanted) {
 			t.Errorf("rendered page still contains the pre-#328 construct %q", unwanted)
 		}
+	}
+}
+
+// TestFlowControlsAndFocus runs the rendered flow page script in node:vm to
+// prove live/pause/pinned transitions, manual fetches while paused, load-more
+// retention while paused, and identity-based keyboard focus preservation.
+func TestFlowControlsAndFocus(t *testing.T) {
+	var buf bytes.Buffer
+	if err := flowhtml.Render(&buf, flowsdata.Page{RefreshMs: 5000}); err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "node", "testdata/flow_controls.cjs")
+	cmd.Stdin = &buf
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("running flow_controls.cjs: %v\n%s", err, out)
 	}
 }
