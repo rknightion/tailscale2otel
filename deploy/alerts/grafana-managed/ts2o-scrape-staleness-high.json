@@ -14,7 +14,7 @@
     "annotations": {
       "__dashboardUid__": "tailscale2otel-health",
       "__panelId__": "38",
-      "description": "tailscale2otel_scrape_staleness_seconds > 30m for {{ $labels.io_m7kni_exporter_collector_name }} \u2014 its series have not refreshed recently. Friendlier framing of CollectorScrapeStale.",
+      "description": "Time since the last successful scrape > 30m for {{ $labels.io_m7kni_exporter_collector_name }} (time() - io_m7kni_exporter_collector_last_success_timestamp_seconds, falling back to tailscale2otel_scrape_staleness_seconds before the first success) \u2014 its series have not refreshed recently, including when a scrape is stuck. Friendlier framing of CollectorScrapeStale.",
       "runbook_url": "https://m7kni.io/tailscale2otel/runbooks/#collector-scrape-health",
       "summary": "Collector {{ $labels.io_m7kni_exporter_collector_name }} scrape data is stale"
     },
@@ -28,7 +28,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "max by (io_m7kni_exporter_collector_name) (tailscale2otel_scrape_staleness_seconds)",
+          "expr": "max by (io_m7kni_exporter_collector_name) ((time() - io_m7kni_exporter_collector_last_success_timestamp_seconds{tailscale2otel_provider!=\"\"}) or tailscale2otel_scrape_staleness_seconds)",
           "instant": false,
           "intervalMs": 1000,
           "maxDataPoints": 43200,

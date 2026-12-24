@@ -1508,14 +1508,18 @@ def groups():
         alert(
             "ts2o-scrape-staleness-high",
             "Scrape staleness high",
-            "max by (io_m7kni_exporter_collector_name) (tailscale2otel_scrape_staleness_seconds)",
+            "max by (io_m7kni_exporter_collector_name) ("
+            '(time() - io_m7kni_exporter_collector_last_success_timestamp_seconds{tailscale2otel_provider!=""}) '
+            "or tailscale2otel_scrape_staleness_seconds)",
             "gt",
             1800,
             "10m",
             "warning",
             "Collector {{ $labels.io_m7kni_exporter_collector_name }} scrape data is stale",
-            "tailscale2otel_scrape_staleness_seconds > 30m for {{ $labels.io_m7kni_exporter_collector_name }} — its "
-            "series have not refreshed recently. Friendlier framing of CollectorScrapeStale.",
+            "Time since the last successful scrape > 30m for {{ $labels.io_m7kni_exporter_collector_name }} "
+            "(time() - io_m7kni_exporter_collector_last_success_timestamp_seconds, falling back to "
+            "tailscale2otel_scrape_staleness_seconds before the first success) — its series have not "
+            "refreshed recently, including when a scrape is stuck. Friendlier framing of CollectorScrapeStale.",
             domain="observability",
             paused=True,
             policy="core",
@@ -3560,10 +3564,15 @@ def groups():
         record(
             "ts2o-rec-scrape-freshness",
             "tailscale2otel:scrape_freshness:seconds",
-            "max by (io_m7kni_exporter_collector_name) (tailscale2otel_scrape_staleness_seconds)",
-            "Seconds since each collector's last SUCCESSFUL scrape. Keeps io_m7kni_exporter_collector_name: "
-            'bounded (~15 collectors) and useless aggregated, since "something is stale" is only '
-            "actionable once it names the collector.",
+            "max by (io_m7kni_exporter_collector_name) ("
+            '(time() - io_m7kni_exporter_collector_last_success_timestamp_seconds{tailscale2otel_provider!=""}) '
+            "or tailscale2otel_scrape_staleness_seconds)",
+            "Seconds since each collector's last SUCCESSFUL scrape, computed from "
+            "time() - io_m7kni_exporter_collector_last_success_timestamp_seconds (falling back to "
+            "tailscale2otel_scrape_staleness_seconds before the first success) so it keeps aging "
+            "when a scrape gets stuck. Keeps io_m7kni_exporter_collector_name: bounded (~15 collectors) "
+            'and useless aggregated, since "something is stale" is only actionable once it names '
+            "the collector.",
             domain="observability",
             paused=True,
         ),
