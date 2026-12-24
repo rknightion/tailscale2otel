@@ -59,7 +59,7 @@ jobs:
       # note this lane pushes commits rather than firing a repository_dispatch.
       - name: Mint a scoped GitSync token
         id: bao
-        uses: rknightion/.github/.github/actions/broker-token@48053f28285f785efb61965a7dbb265e4cc76e90 # v1.64.4
+        uses: rknightion/.github/.github/actions/broker-token@296391240ac63a6a9b2d9a1682ff0fe0d96e04f6 # v1.65.0
         with:
           permission-set: gitsync
           # One shared permission set — all three publisher repos target the same hub
@@ -150,7 +150,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: rknightion/.github/.github/actions/setup-uv@48053f28285f785efb61965a7dbb265e4cc76e90 # v1.64.4
+      - uses: rknightion/.github/.github/actions/setup-uv@296391240ac63a6a9b2d9a1682ff0fe0d96e04f6 # v1.65.0
 
       - name: install gcx
         run: |
@@ -180,7 +180,7 @@ jobs:
 
       # A token of this repository's own service account, for this job only.
       - name: Lease a Grafana token
-        uses: rknightion/.github/.github/actions/bao-grafana@48053f28285f785efb61965a7dbb265e4cc76e90 # v1.64.4
+        uses: rknightion/.github/.github/actions/bao-grafana@296391240ac63a6a9b2d9a1682ff0fe0d96e04f6 # v1.65.0
         with:
           role: grafana-tailscale2otel
           grafana-role: ci-tailscale2otel
@@ -206,6 +206,6 @@ jobs:
 
       - name: Revoke the Grafana token
         if: always()
-        uses: rknightion/.github/.github/actions/bao-revoke@48053f28285f785efb61965a7dbb265e4cc76e90 # v1.64.4
+        uses: rknightion/.github/.github/actions/bao-revoke@296391240ac63a6a9b2d9a1682ff0fe0d96e04f6 # v1.65.0
         with:
           token-file: ${{ runner.temp }}/bao-grafana-token
