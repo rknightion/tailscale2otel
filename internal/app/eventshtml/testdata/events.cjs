@@ -16,7 +16,13 @@ function makeElement(attrs = {}, text = '') {
     checked: false,
     className: '',
     innerHTML: '',
-    classList: {add(){}, remove(){}, toggle(){}},
+    classList: {
+      _set: new Set(),
+      add(...cs){ cs.forEach(c => this._set.add(c)); },
+      remove(...cs){ cs.forEach(c => this._set.delete(c)); },
+      contains(c){ return this._set.has(c); },
+      toggle(c){ if (this._set.has(c)) this._set.delete(c); else this._set.add(c); },
+    },
     appendChild(child){ return child; },
     setAttribute(k, v){ attrMap.set(String(k), String(v)); },
     getAttribute(k){ return attrMap.has(String(k)) ? attrMap.get(String(k)) : null; },
@@ -64,13 +70,17 @@ function setupRuntime(markup) {
     createDocumentFragment: () => makeElement(),
     createTextNode: text => makeElement({}, text),
   };
+  const historyCalls = [];
   const browser = {
     ...makeElement(),
     document,
     URLSearchParams,
     AbortController,
     location: {search: '', pathname: '/events'},
-    history: {replaceState(){}, pushState(){}},
+    history: {
+      replaceState(...args){ historyCalls.push(['replaceState', ...args]); },
+      pushState(...args){ historyCalls.push(['pushState', ...args]); },
+    },
     clearTimeout: timer => timers.delete(timer),
     setTimeout(fn, ms) { const timer = {fn, ms}; timers.add(timer); return timer; },
     fetch(url, {signal}) {
@@ -89,7 +99,7 @@ function setupRuntime(markup) {
   for (const [, script] of markup.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
     vm.runInContext(script, browser);
   }
-  return {nodes, timers, requests, document};
+  return {nodes, timers, requests, document, browser, historyCalls};
 }
 
 function payload(matched, rows = []) {
@@ -106,32 +116,52 @@ function pollTimers(timers) {
 }
 
 async function testLivePage() {
-  const {nodes, timers, requests, document} = setupRuntime(html);
+  const {nodes, timers, requests, document, browser, historyCalls} = setupRuntime(html);
   const pauseBtn = nodes.get('pauseBtn');
+  const refreshBtn = nodes.get('refreshBtn');
+  const loadingState = nodes.get('loadingState');
   const filterStatus = nodes.get('filterStatus');
   const statMatched = nodes.get('statMatched');
   const errBanner = nodes.get('errBanner');
   assert.ok(pauseBtn, 'expected #pauseBtn when RefreshMs > 0');
+  assert.ok(refreshBtn, 'expected #refreshBtn in header');
+  assert.ok(loadingState, 'expected #loadingState');
   assert.ok(filterStatus, 'expected #filterStatus live region');
   assert.equal(filterStatus.getAttribute('role'), 'status');
   assert.equal(filterStatus.getAttribute('aria-live'), 'polite');
 
-  // 1. Initial load fetches once, schedules periodic refresh, and does NOT announce.
+  // 1. Initial load shows loading message until first response, fetches once,
+  // schedules periodic refresh, and does NOT announce.
+  assert.notEqual(loadingState.style.display, 'none');
   assert.equal(requests.length, 1);
   requests[0].reply(payload(3));
   await new Promise(setImmediate);
+  assert.equal(loadingState.style.display, 'none');
+  assert.equal(loadingState.textContent, '');
   assert.equal(statMatched.textContent, '3');
   assert.deepEqual(filterStatus._writes, []);
   assert.deepEqual(pollTimers(timers).map(t => t.ms), [5000]);
 
-  // 2. Background periodic refresh changes count but does NOT announce.
+  // 2. Unapplied edits in filter inputs do NOT affect periodic refreshes or manual refresh.
+  nodes.get('fActor').value = 'draft';
   pollTimers(timers)[0].fn();
   assert.equal(requests.length, 2);
+  assert.equal(requests[1].url, '/api/events.json');
   requests[1].reply(payload(7));
   await new Promise(setImmediate);
   assert.equal(statMatched.textContent, '7');
   assert.deepEqual(filterStatus._writes, []);
   assert.deepEqual(pollTimers(timers).map(t => t.ms), [5000]);
+
+  // Manual header refresh while live also uses applied (still empty) filters, without announcing.
+  refreshBtn.click();
+  assert.equal(requests.length, 3);
+  assert.equal(requests[2].url, '/api/events.json');
+  requests[2].reply(payload(8));
+  await new Promise(setImmediate);
+  assert.equal(statMatched.textContent, '8');
+  assert.deepEqual(filterStatus._writes, []);
+  nodes.get('fActor').value = '';
 
   // 3. Pause stops periodic refresh and updates label + aria-pressed.
   pauseBtn.click();
@@ -144,18 +174,31 @@ async function testLivePage() {
   document.visibilitychange();
   document.hidden = false;
   document.visibilitychange();
-  assert.equal(requests.length, 2);
+  assert.equal(requests.length, 3);
   assert.equal(pollTimers(timers).length, 0);
 
-  // 4. While paused, #btnApply fetches once, announces once, and stays paused.
+  // 4. While paused, #btnApply snapshots filters, fetches once, announces once, and stays paused.
   nodes.get('fSource').value = 'audit';
   nodes.get('btnApply').click();
-  assert.equal(requests.length, 3);
-  assert.match(requests[2].url, /source=audit/);
-  requests[2].reply(payload(1));
+  assert.equal(requests.length, 4);
+  assert.match(requests[3].url, /source=audit/);
+  requests[3].reply(payload(1));
   await new Promise(setImmediate);
   assert.equal(statMatched.textContent, '1');
   assert.deepEqual(filterStatus._writes, ['', '1 event matches']);
+  assert.equal(pollTimers(timers).length, 0);
+
+  // Unapplied edit after an apply still does not leak into manual #refreshBtn while paused;
+  // #refreshBtn fetches immediately with last applied filters and stays paused.
+  filterStatus._writes.length = 0;
+  nodes.get('fActor').value = 'unapplied';
+  refreshBtn.click();
+  assert.equal(requests.length, 5);
+  assert.equal(requests[4].url, '/api/events.json?source=audit');
+  requests[4].reply(payload(6));
+  await new Promise(setImmediate);
+  assert.equal(statMatched.textContent, '6');
+  assert.deepEqual(filterStatus._writes, []);
   assert.equal(pollTimers(timers).length, 0);
 
   // Another visibilitychange while paused still stays paused.
@@ -163,108 +206,211 @@ async function testLivePage() {
   document.visibilitychange();
   document.hidden = false;
   document.visibilitychange();
-  assert.equal(requests.length, 3);
+  assert.equal(requests.length, 5);
   assert.equal(pollTimers(timers).length, 0);
 
-  // 5. While paused, #btnClear resets filters, fetches once, announces "no events match", and stays paused.
+  // 4b. Pressing Enter in any filter field applies without reloading, announces via applyFilterPoll,
+  // and stays paused when paused. Non-Enter keys and IME composition are ignored.
+  nodes.get('fActor').value = '';
+  let prevented = 0;
+  nodes.get('fActor').keydown({key: 'a', preventDefault(){ prevented++; }});
+  nodes.get('fActor').keydown({key: 'Enter', isComposing: true, preventDefault(){ prevented++; }});
+  assert.equal(requests.length, 5);
+  assert.equal(prevented, 0);
+
+  for (const [id, prop, val, queryRe] of [
+    ['fSource', 'value', 'webhook', /source=webhook/],
+    ['fSeverity', 'value', 'warn', /severity=warn/],
+    ['fActor', 'value', 'alice', /actor=alice/],
+    ['fAction', 'value', 'create', /action=create/],
+    ['fTarget', 'value', 'node-1', /target=node-1/],
+    ['fType', 'value', 'nodeCreated', /type=nodeCreated/],
+    ['fErrors', 'checked', true, /errors=1/],
+  ]) {
+    filterStatus._writes.length = 0;
+    nodes.get(id)[prop] = val;
+    let calls = 0;
+    nodes.get(id).keydown({key: 'Enter', preventDefault(){ calls++; }});
+    assert.equal(calls, 1, `expected preventDefault on Enter in ${id}`);
+    const req = requests[requests.length - 1];
+    assert.match(req.url, queryRe);
+    req.reply(payload(2));
+    await new Promise(setImmediate);
+    assert.deepEqual(filterStatus._writes, ['', '2 events match']);
+    assert.equal(pollTimers(timers).length, 0, `Enter in ${id} must not resume polling`);
+  }
+
+  // 5. While paused, #btnClear resets filters AND applied snapshot, fetches once, announces "no events match", and stays paused.
   filterStatus._writes.length = 0;
-  nodes.get('fActor').value = 'alice';
-  nodes.get('fErrors').checked = true;
+  const clearIdx = requests.length;
   nodes.get('btnClear').click();
   assert.equal(nodes.get('fSource').value, '');
+  assert.equal(nodes.get('fSeverity').value, '');
   assert.equal(nodes.get('fActor').value, '');
+  assert.equal(nodes.get('fAction').value, '');
+  assert.equal(nodes.get('fTarget').value, '');
+  assert.equal(nodes.get('fType').value, '');
   assert.equal(nodes.get('fErrors').checked, false);
-  assert.equal(requests.length, 4);
-  assert.equal(requests[3].url, '/api/events.json');
-  requests[3].reply(payload(0));
+  assert.equal(requests.length, clearIdx + 1);
+  assert.equal(requests[clearIdx].url, '/api/events.json');
+  requests[clearIdx].reply(payload(0));
   await new Promise(setImmediate);
   assert.equal(statMatched.textContent, '0');
   assert.deepEqual(filterStatus._writes, ['', 'no events match']);
   assert.equal(pollTimers(timers).length, 0);
 
+  // Subsequent manual refresh after Clear uses the cleared snapshot.
+  refreshBtn.click();
+  assert.equal(requests[requests.length - 1].url, '/api/events.json');
+  requests[requests.length - 1].reply(payload(0));
+  await new Promise(setImmediate);
+
   // 6. Plural match count + consecutive identical count still transitions "" -> msg.
   filterStatus._writes.length = 0;
   nodes.get('btnApply').click();
-  requests[4].reply(payload(4));
+  requests[requests.length - 1].reply(payload(4));
   await new Promise(setImmediate);
   assert.deepEqual(filterStatus._writes, ['', '4 events match']);
 
   filterStatus._writes.length = 0;
   nodes.get('btnApply').click();
-  requests[5].reply(payload(4));
+  requests[requests.length - 1].reply(payload(4));
   await new Promise(setImmediate);
   assert.deepEqual(filterStatus._writes, ['', '4 events match']);
 
-  // 7. Failed apply clears announcement intent so subsequent Resume does not announce.
+  // 7. Failed apply clears announcement intent and shows #errBanner;
+  // clicking #refreshBtn retries and clears #errBanner on success (while staying paused).
   filterStatus._writes.length = 0;
   nodes.get('btnApply').click();
-  requests[6].reject(new Error('boom'));
+  requests[requests.length - 1].reject(new Error('boom'));
   await new Promise(setImmediate);
   assert.match(errBanner.textContent, /boom/);
+  assert.equal(errBanner.classList.contains('show'), true);
   assert.deepEqual(filterStatus._writes, ['']);
+
+  refreshBtn.click();
+  requests[requests.length - 1].reply(payload(5));
+  await new Promise(setImmediate);
+  assert.equal(errBanner.textContent, '');
+  assert.equal(errBanner.classList.contains('show'), false);
+  assert.equal(statMatched.textContent, '5');
+  assert.equal(pollTimers(timers).length, 0);
 
   // 8. Resume updates button, kicks one fetch (without announcing), and restarts periodic timer.
   filterStatus._writes.length = 0;
   pauseBtn.click();
   assert.equal(pauseBtn.textContent, 'Pause');
   assert.equal(pauseBtn.getAttribute('aria-pressed'), 'false');
-  assert.equal(requests.length, 8);
-  requests[7].reply(payload(9));
+  const resumeIdx = requests.length - 1;
+  requests[resumeIdx].reply(payload(9));
   await new Promise(setImmediate);
   assert.equal(statMatched.textContent, '9');
   assert.deepEqual(filterStatus._writes, []);
   assert.deepEqual(pollTimers(timers).map(t => t.ms), [5000]);
 
-  // 9. Background refresh after Resume still does not announce when count changes.
+  // 9. Background refresh after Resume still does not announce when count changes,
+  // and still ignores unapplied input edits.
+  nodes.get('fTarget').value = 'unapplied-target';
   pollTimers(timers)[0].fn();
-  assert.equal(requests.length, 9);
-  requests[8].reply(payload(12));
+  assert.equal(requests[requests.length - 1].url, '/api/events.json');
+  requests[requests.length - 1].reply(payload(12));
   await new Promise(setImmediate);
   assert.equal(statMatched.textContent, '12');
   assert.deepEqual(filterStatus._writes, []);
 
   // 10. In-flight background refresh superseded by #btnApply announces only the applied result.
+  nodes.get('fTarget').value = '';
   pollTimers(timers)[0].fn();
-  assert.equal(requests.length, 10);
+  const bgIdx = requests.length - 1;
   nodes.get('fSeverity').value = 'warn';
   nodes.get('btnApply').click();
-  assert.equal(requests.length, 10); // queued behind in-flight request
-  requests[9].reply(payload(99));
+  assert.equal(requests.length, bgIdx + 1); // queued behind in-flight request
+  requests[bgIdx].reply(payload(99));
   await new Promise(setImmediate);
-  assert.equal(requests.length, 11);
-  assert.match(requests[10].url, /severity=warn/);
+  assert.equal(requests.length, bgIdx + 2);
+  assert.match(requests[bgIdx + 1].url, /severity=warn/);
   assert.deepEqual(filterStatus._writes, ['']); // superseded background response did not announce
-  requests[10].reply(payload(2));
+  requests[bgIdx + 1].reply(payload(2));
   await new Promise(setImmediate);
   assert.equal(statMatched.textContent, '2');
   assert.deepEqual(filterStatus._writes, ['', '2 events match']);
+
+  // 11. Filters never touch URL or history.
+  assert.equal(browser.location.search, '');
+  assert.deepEqual(historyCalls, []);
+}
+
+async function testInitialErrorClearsLoadingAndRetryRecovers() {
+  const {nodes, requests} = setupRuntime(html);
+  const loadingState = nodes.get('loadingState');
+  const errBanner = nodes.get('errBanner');
+  const statMatched = nodes.get('statMatched');
+  const refreshBtn = nodes.get('refreshBtn');
+
+  assert.notEqual(loadingState.style.display, 'none');
+  assert.equal(requests.length, 1);
+  requests[0].reject(new Error('initial fail'));
+  await new Promise(setImmediate);
+
+  assert.equal(loadingState.style.display, 'none');
+  assert.equal(loadingState.textContent, '');
+  assert.match(errBanner.textContent, /initial fail/);
+  assert.equal(errBanner.classList.contains('show'), true);
+
+  refreshBtn.click();
+  assert.equal(requests.length, 2);
+  requests[1].reply(payload(4));
+  await new Promise(setImmediate);
+
+  assert.equal(errBanner.textContent, '');
+  assert.equal(errBanner.classList.contains('show'), false);
+  assert.equal(statMatched.textContent, '4');
 }
 
 async function testDisabledRefreshPage() {
-  const {nodes, timers, requests} = setupRuntime(html);
+  const {nodes, timers, requests, browser, historyCalls} = setupRuntime(html);
   const pauseBtn = nodes.get('pauseBtn');
+  const refreshBtn = nodes.get('refreshBtn');
+  const loadingState = nodes.get('loadingState');
   const filterStatus = nodes.get('filterStatus');
   assert.equal(pauseBtn, undefined, 'expected #pauseBtn to be absent when RefreshMs <= 0');
+  assert.ok(refreshBtn, 'expected #refreshBtn when RefreshMs <= 0');
   assert.ok(filterStatus, 'expected #filterStatus live region');
 
-  // Initial load fetches once, schedules no timer, does not announce.
+  // Initial load shows loading until response, fetches once, schedules no timer, does not announce.
+  assert.notEqual(loadingState.style.display, 'none');
   assert.equal(requests.length, 1);
   requests[0].reply(payload(5));
   await new Promise(setImmediate);
+  assert.equal(loadingState.style.display, 'none');
   assert.deepEqual(filterStatus._writes, []);
   assert.equal(pollTimers(timers).length, 0);
 
-  // Apply and clear still fetch once and announce once, with no periodic timer.
-  nodes.get('fType').value = 'nodeCreated';
-  nodes.get('btnApply').click();
+  // Unapplied edit is ignored by manual #refreshBtn when auto-refresh is disabled.
+  nodes.get('fType').value = 'draftType';
+  refreshBtn.click();
   assert.equal(requests.length, 2);
-  requests[1].reply(payload(2));
+  assert.equal(requests[1].url, '/api/events.json');
+  requests[1].reply(payload(5));
+  await new Promise(setImmediate);
+
+  // Pressing Enter applies filters, fetches once and announces once, with no periodic timer.
+  nodes.get('fType').value = 'nodeCreated';
+  nodes.get('fType').keydown({key: 'Enter', preventDefault(){}});
+  assert.equal(requests.length, 3);
+  assert.match(requests[2].url, /type=nodeCreated/);
+  requests[2].reply(payload(2));
   await new Promise(setImmediate);
   assert.deepEqual(filterStatus._writes, ['', '2 events match']);
   assert.equal(pollTimers(timers).length, 0);
+  assert.equal(browser.location.search, '');
+  assert.deepEqual(historyCalls, []);
 }
 
-(mode === 'disabled' ? testDisabledRefreshPage() : testLivePage()).catch(err => {
+(mode === 'disabled'
+  ? testDisabledRefreshPage()
+  : Promise.all([testLivePage(), testInitialErrorClearsLoadingAndRetryRecovers()])
+).catch(err => {
   console.error(err);
   process.exit(1);
 });

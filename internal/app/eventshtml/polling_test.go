@@ -114,8 +114,10 @@ func TestRender_EventsPollerRefreshMsZeroStillDisablesPeriodicOnly(t *testing.T)
 
 // TestEventsPage_PauseAndFilterAnnouncements executes the rendered events page
 // scripts in node:vm across live (RefreshMs > 0) and disabled (RefreshMs == 0)
-// configurations, proving pause/resume, visibilitychange, apply/clear while
-// paused, polite filter announcements, and silent background refreshes.
+// configurations, proving pause/resume, visibilitychange, apply/clear/Enter
+// while paused, applied-filter snapshots, initial loading state, manual
+// #refreshBtn + error retry, polite filter announcements, silent background
+// refreshes, and no URL/history writes.
 func TestEventsPage_PauseAndFilterAnnouncements(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
