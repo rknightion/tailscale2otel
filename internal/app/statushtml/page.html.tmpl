@@ -420,7 +420,7 @@ svg.spark.card{width:100%;height:36px;display:block;margin-top:8px}
 <script>
   // Apply the persisted theme BEFORE first paint to avoid a flash of the wrong
   // theme. Falls back silently to the prefers-color-scheme media query.
-  (function(){try{var t=localStorage.getItem('ts2otel-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
+  (function(){try{var t=localStorage.getItem('ts2otel-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 </script>
 <script>window.__refreshMs = {{if .RefreshMs}}{{.RefreshMs}}{{else}}5000{{end}};</script>
 <script>var TAILNETS = [{{range $i,$t := .Tailnets}}{{if $i}},{{end}}"{{$t.Name}}"{{end}}];</script>
@@ -453,7 +453,7 @@ svg.spark.card{width:100%;height:36px;display:block;margin-top:8px}
   {{if .Events.Enabled}}<a href="/events" title="Explore recent audit and webhook events">events &rarr;</a>{{end}}
   <span class="badge {{healthClass .Health}}" id="healthBadge" title="{{range .HealthReasons}}{{.}}&#10;{{end}}">{{.Health}}</span>
   <span class="controls">
-    <button class="ctl" id="themeToggle" title="Toggle light/dark theme" aria-label="Toggle theme">◐</button>
+    <button class="ctl" id="themeToggle" title="Toggle light/dark theme" aria-label="Dark theme" aria-pressed="false">◐</button>
     <button class="ctl" id="pauseBtn">Pause</button> <a href="#" id="refreshNow">refresh now</a></span>
 </header>
 <div class="reasons" id="healthReasons" role="status"{{if not .HealthReasons}} style="display:none"{{end}}>{{range .HealthReasons}}{{.}} · {{end}}</div>
@@ -1131,13 +1131,18 @@ function initTabs(){
 // ── Theme toggle ──────────────────────────────────────────────────────────
 function currentTheme(){
   var t = document.documentElement.getAttribute('data-theme');
-  if(t) return t;
+  if(t==='dark' || t==='light') return t;
   return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+}
+function syncThemeToggle(){
+  var tt = document.getElementById('themeToggle');
+  if(tt) tt.setAttribute('aria-pressed', currentTheme()==='dark' ? 'true' : 'false');
 }
 function toggleTheme(){
   var next = currentTheme()==='light' ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', next);
   try{ localStorage.setItem('ts2otel-theme', next); }catch(e){}
+  syncThemeToggle();
   redrawCharts();
 }
 
@@ -1812,6 +1817,7 @@ function tickFreshness(){
 
   initTabs();
   initTailnetSelector();
+  syncThemeToggle();
   var tt=document.getElementById('themeToggle'); if(tt) tt.addEventListener('click', toggleTheme);
   var p=document.getElementById('pauseBtn'); if(p) p.addEventListener('click', togglePause);
   var rn=document.getElementById('refreshNow'); if(rn) rn.addEventListener('click', function(ev){ ev.preventDefault(); statusPoller.kick(); });
