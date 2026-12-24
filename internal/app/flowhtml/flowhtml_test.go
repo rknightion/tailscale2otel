@@ -546,26 +546,37 @@ func TestRender_ErrorAndTruncationBannersAreLiveRegions(t *testing.T) {
 
 // TestRender_TableRowSelectionIsKeyboardOperable asserts the shared
 // buildTable() row-picking path (used today only by the top-devices table)
-// makes a clickable row keyboard-focusable and operable, and gives it an
-// accessible name — not just a bare "button" with no indication of what
-// picking it does. This is checked in the JS SOURCE (there is no browser
-// here to actually press Enter and observe the click fire); see the package
-// doc comment on why that gap is real, not covered, and cannot be closed
-// without a browser harness this repo deliberately does not add.
+// keeps native row semantics on <tr> while putting a native <button> in the
+// first cell that carries the accessible name and pressed state, and still
+// lets clicks anywhere else on the row filter without double-firing.
 func TestRender_TableRowSelectionIsKeyboardOperable(t *testing.T) {
 	out := render(t, samplePage())
-	for _, want := range []string{
-		`tr.tabIndex = 0;`,
-		`tr.setAttribute("role", "button");`,
-		`tr.setAttribute("aria-pressed", r.selected ? "true" : "false");`,
-		`if (r.label) tr.setAttribute("aria-label", r.label);`,
-		`row.label += " " + row.cells.slice(1).map(function(c){ return c.text; }).join(" ");`,
-		`if (r.pick) tr.append(" ");`,
-		`if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); r.pick(); }`,
+	fn := extractJSFunction(t, out, "buildTable")
+	for _, forbidden := range []string{
+		`tr.tabIndex`,
+		`tr.setAttribute("role"`,
+		`tr.setAttribute("aria-pressed"`,
 	} {
-		if !strings.Contains(out, want) {
-			t.Errorf("rendered page missing %q", want)
+		if strings.Contains(fn, forbidden) {
+			t.Errorf("buildTable() still overrides native row semantics with %q", forbidden)
 		}
+	}
+	for _, want := range []string{
+		`if (r.pick && i === 0){`,
+		`var btn = document.createElement("button");`,
+		`btn.type = "button";`,
+		`btn.setAttribute("aria-pressed", r.selected ? "true" : "false");`,
+		`if (r.label) btn.setAttribute("aria-label", r.label);`,
+		`btn.addEventListener("click", r.pick);`,
+		`td.appendChild(btn);`,
+		`if (ev.target && ev.target.closest && ev.target.closest("button")) return;`,
+	} {
+		if !strings.Contains(fn, want) {
+			t.Errorf("buildTable() missing %q", want)
+		}
+	}
+	if !strings.Contains(out, `row.label += " " + row.cells.slice(1).map(function(c){ return c.text; }).join(" ");`) {
+		t.Error("renderNodes() does not include row values in the row button label")
 	}
 }
 
@@ -621,19 +632,91 @@ func TestRender_MatrixCellsAreKeyboardOperable(t *testing.T) {
 }
 
 // TestRender_FocusVisibleAndReducedMotionPresent asserts explicit
-// focus-visible styling for the newly-focusable topology nodes, matrix cells
-// and pickable rows, and a prefers-reduced-motion rule exists.
+// focus-visible styling for the focusable topology nodes, matrix cells
+// and row-pick buttons, and a prefers-reduced-motion rule exists.
 func TestRender_FocusVisibleAndReducedMotionPresent(t *testing.T) {
 	out := render(t, samplePage())
 	for _, want := range []string{
 		"#topo .node:focus-visible{",
 		".cell:focus-visible{",
-		"tbody tr.pick:focus-visible{",
+		"button.row-pick:focus-visible{",
 		"@media (prefers-reduced-motion: reduce){",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("rendered page missing %q", want)
 		}
+	}
+}
+
+// TestRender_TimelineHasKeyboardNavigationControls asserts native buttons near
+// the timeline let a keyboard or click user zoom in and pan earlier or later,
+// pinning the window through the same pinSpan path as brush drag while
+// keeping drag and double-click reset wired.
+func TestRender_TimelineHasKeyboardNavigationControls(t *testing.T) {
+	out := render(t, samplePage())
+	for _, want := range []string{
+		`<div class="tl-controls" role="group" aria-label="Timeline navigation">`,
+		`<button type="button" class="ctl" id="tlEarlier"`,
+		`<button type="button" class="ctl" id="tlZoomIn"`,
+		`<button type="button" class="ctl" id="tlLater"`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("timeline controls missing %q", want)
+		}
+	}
+	initFn := extractJSFunction(t, out, "init")
+	for _, want := range []string{
+		`el("tlEarlier").addEventListener("click"`,
+		`el("tlZoomIn").addEventListener("click"`,
+		`el("tlLater").addEventListener("click"`,
+	} {
+		if !strings.Contains(initFn, want) {
+			t.Errorf("init() missing timeline button handler %q", want)
+		}
+	}
+	pinFn := extractJSFunction(t, out, "pinSpan")
+	for _, want := range []string{
+		`state.end = new Date(endMs).toISOString();`,
+		`state.window = windowStr;`,
+		`setLive(false);`,
+		`syncURL(true);`,
+		`poll();`,
+	} {
+		if !strings.Contains(pinFn, want) {
+			t.Errorf("pinSpan() missing %q", want)
+		}
+	}
+	brushFn := extractJSFunction(t, out, "wireBrush")
+	if !strings.Contains(brushFn, `pinSpan(hi, span + "s");`) {
+		t.Error("wireBrush() does not route brush drag through pinSpan()")
+	}
+	if !strings.Contains(brushFn, `svg.addEventListener("dblclick", function(){ resetWindow(); });`) {
+		t.Error("wireBrush() lost double-click reset")
+	}
+	liveFn := extractJSFunction(t, out, "setLive")
+	if !strings.Contains(liveFn, `if (el("tlLater")) el("tlLater").disabled = live;`) {
+		t.Error("setLive() does not toggle tlLater.disabled")
+	}
+}
+
+// TestRender_MatrixByGroupSingleScrollAndSegBorders asserts the matrix "By"
+// selector is a named group like #winSeg, the matrix has one focusable scroll
+// container (not two nested ones), and .seg borders use --t2o-line-strong.
+func TestRender_MatrixByGroupSingleScrollAndSegBorders(t *testing.T) {
+	out := render(t, samplePage())
+	for _, want := range []string{
+		`<span id="matrixLabel">By</span>`,
+		`<div class="seg" id="matrixSeg" role="group" aria-labelledby="matrixLabel">`,
+		`<div class="panel">` + "\n" + `    <div tabindex="0" class="matrix" id="matrix"></div>`,
+		`.seg{display:inline-flex;border:1px solid var(--t2o-line-strong);`,
+		`border-right:1px solid var(--t2o-line-strong);`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("rendered page missing %q", want)
+		}
+	}
+	if strings.Contains(out, `<div tabindex="0" class="panel">`+"\n"+`    <div tabindex="0" class="matrix" id="matrix"></div>`) {
+		t.Error("matrix still has two nested focusable scroll containers")
 	}
 }
 
