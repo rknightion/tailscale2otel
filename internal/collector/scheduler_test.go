@@ -873,6 +873,257 @@ func TestRunTick_ShutdownErrorClassification(t *testing.T) {
 	})
 }
 
+// stepContext lets a test deterministically transition ctx.Err() from nil to a
+// shutdown error mid-tick without relying on wall-clock timers.
+type stepContext struct {
+	context.Context
+	mu   sync.Mutex
+	err  error
+	done chan struct{}
+}
+
+func newStepContext() *stepContext {
+	return &stepContext{
+		Context: context.Background(),
+		done:    make(chan struct{}),
+	}
+}
+
+func (c *stepContext) Done() <-chan struct{} { return c.done }
+
+func (c *stepContext) Err() error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.err
+}
+
+func (c *stepContext) trigger(err error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.err == nil {
+		c.err = err
+		close(c.done)
+	}
+}
+
+func TestRunTick_ShutdownTimeoutPreservation(t *testing.T) {
+	now := time.Unix(1_700_000_000, 0).UTC()
+
+	t.Run("report_timeout_before_cancel_with_canceled_return", func(t *testing.T) {
+		rec := telemetrytest.New()
+		tracker := collector.NewStatusTracker()
+		var logBuf bytes.Buffer
+		logger := slog.New(slog.NewTextHandler(&logBuf, nil))
+
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+
+		entry := collector.Entry{
+			Collector: snapFunc{
+				name: "timeoutbeforecancel",
+				def:  time.Minute,
+				fn: func(ctx context.Context, _ telemetry.Emitter) error {
+					collector.ReportError(ctx, context.DeadlineExceeded)
+					cancel()
+					return context.Canceled
+				},
+			},
+			Interval: time.Minute,
+		}
+
+		s := collector.NewScheduler(rec.Emitter(), collector.NewMemoryStore(),
+			collector.WithStaggerWindow(0),
+			collector.WithClock(func() time.Time { return now }),
+			collector.WithStatusTracker(tracker),
+			collector.WithLogger(logger),
+		)
+
+		last := now
+		s.RunTick(ctx, entry, &last)
+
+		byType := map[string]float64{}
+		var totalErrs float64
+		for _, p := range rec.MetricPoints(collector.MetricCollectorErrors) {
+			if p.Attrs["io.m7kni.exporter.collector.name"] == "timeoutbeforecancel" {
+				byType[p.Attrs["error.type"]] += p.Value
+				totalErrs += p.Value
+			}
+		}
+		if totalErrs != 1 || byType["timeout"] != 1 {
+			t.Fatalf("%s byType=%v total=%v, want timeout=1 and total=1",
+				collector.MetricCollectorErrors, byType, totalErrs)
+		}
+		for _, name := range []string{
+			collector.MetricScrapeDuration,
+			collector.MetricScrapeSuccess,
+			collector.MetricScrapeLastTimestamp,
+			collector.MetricScrapeStaleness,
+			collector.MetricScrapeBudget,
+			collector.MetricCollectorDuration,
+			collector.MetricCollectorLastSuccess,
+		} {
+			if pts := rec.MetricPoints(name); len(pts) != 0 {
+				t.Errorf("pure cancellation emitted %s: %+v, want none", name, pts)
+			}
+		}
+		if run, ok := tracker.Snapshot()["timeoutbeforecancel"]; ok || run.Runs != 0 {
+			t.Errorf("StatusTracker recorded run on pure cancellation: ok=%v run=%+v", ok, run)
+		}
+		if strings.Contains(logBuf.String(), "collector failed") {
+			t.Errorf("unexpected collector failed log: %s", logBuf.String())
+		}
+	})
+
+	t.Run("report_timeout_before_deadline_with_deadline_return", func(t *testing.T) {
+		rec := telemetrytest.New()
+		tracker := collector.NewStatusTracker()
+		var logBuf bytes.Buffer
+		logger := slog.New(slog.NewTextHandler(&logBuf, nil))
+
+		ctx := newStepContext()
+		entry := collector.Entry{
+			Collector: snapFunc{
+				name: "timeoutbeforedeadline",
+				def:  time.Minute,
+				fn: func(runCtx context.Context, _ telemetry.Emitter) error {
+					collector.ReportError(runCtx, context.DeadlineExceeded)
+					ctx.trigger(context.DeadlineExceeded)
+					return context.DeadlineExceeded
+				},
+			},
+			Interval: time.Minute,
+		}
+
+		s := collector.NewScheduler(rec.Emitter(), collector.NewMemoryStore(),
+			collector.WithStaggerWindow(0),
+			collector.WithClock(func() time.Time { return now }),
+			collector.WithStatusTracker(tracker),
+			collector.WithLogger(logger),
+		)
+
+		last := now
+		s.RunTick(ctx, entry, &last)
+
+		byType := map[string]float64{}
+		var totalErrs float64
+		for _, p := range rec.MetricPoints(collector.MetricCollectorErrors) {
+			if p.Attrs["io.m7kni.exporter.collector.name"] == "timeoutbeforedeadline" {
+				byType[p.Attrs["error.type"]] += p.Value
+				totalErrs += p.Value
+			}
+		}
+		if totalErrs != 1 || byType["timeout"] != 1 {
+			t.Fatalf("%s byType=%v total=%v, want timeout=1 and total=1",
+				collector.MetricCollectorErrors, byType, totalErrs)
+		}
+	})
+
+	t.Run("joined_timeout_and_canceled_return_on_cancel", func(t *testing.T) {
+		rec := telemetrytest.New()
+		tracker := collector.NewStatusTracker()
+		var logBuf bytes.Buffer
+		logger := slog.New(slog.NewTextHandler(&logBuf, nil))
+
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+
+		entry := collector.Entry{
+			Collector: snapFunc{
+				name: "joinedtimeoutcancel",
+				def:  time.Minute,
+				fn: func(context.Context, telemetry.Emitter) error {
+					return errors.Join(context.DeadlineExceeded, context.Canceled)
+				},
+			},
+			Interval: time.Minute,
+		}
+
+		s := collector.NewScheduler(rec.Emitter(), collector.NewMemoryStore(),
+			collector.WithStaggerWindow(0),
+			collector.WithClock(func() time.Time { return now }),
+			collector.WithStatusTracker(tracker),
+			collector.WithLogger(logger),
+		)
+
+		last := now
+		s.RunTick(ctx, entry, &last)
+
+		success, ok := findPoint(rec, collector.MetricScrapeSuccess, "joinedtimeoutcancel")
+		if !ok || success.Value != 0 {
+			t.Fatalf("success = %+v (ok=%v), want gauge value 0", success, ok)
+		}
+		durPt, ok := findPoint(rec, collector.MetricCollectorDuration, "joinedtimeoutcancel")
+		if !ok || durPt.Attrs["error.type"] != "timeout" {
+			t.Fatalf("%s = %+v (ok=%v), want error.type=\"timeout\"",
+				collector.MetricCollectorDuration, durPt, ok)
+		}
+		byType := map[string]float64{}
+		var totalErrs float64
+		for _, p := range rec.MetricPoints(collector.MetricCollectorErrors) {
+			if p.Attrs["io.m7kni.exporter.collector.name"] == "joinedtimeoutcancel" {
+				byType[p.Attrs["error.type"]] += p.Value
+				totalErrs += p.Value
+			}
+		}
+		if totalErrs != 1 || byType["timeout"] != 1 {
+			t.Fatalf("%s byType=%v total=%v, want timeout=1 and total=1",
+				collector.MetricCollectorErrors, byType, totalErrs)
+		}
+		if run, ok := tracker.Snapshot()["joinedtimeoutcancel"]; !ok || run.Runs != 1 || run.LastSuccess {
+			t.Fatalf("StatusTracker = %+v (ok=%v), want 1 failed run", run, ok)
+		}
+		if !strings.Contains(logBuf.String(), "collector failed") {
+			t.Errorf("expected \"collector failed\" log, got: %s", logBuf.String())
+		}
+	})
+
+	t.Run("report_joined_timeout_and_canceled_after_cancel", func(t *testing.T) {
+		rec := telemetrytest.New()
+		tracker := collector.NewStatusTracker()
+		var logBuf bytes.Buffer
+		logger := slog.New(slog.NewTextHandler(&logBuf, nil))
+
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+
+		entry := collector.Entry{
+			Collector: snapFunc{
+				name: "reportjoinedtimeout",
+				def:  time.Minute,
+				fn: func(ctx context.Context, _ telemetry.Emitter) error {
+					cancel()
+					collector.ReportError(ctx, errors.Join(context.DeadlineExceeded, context.Canceled))
+					return context.Canceled
+				},
+			},
+			Interval: time.Minute,
+		}
+
+		s := collector.NewScheduler(rec.Emitter(), collector.NewMemoryStore(),
+			collector.WithStaggerWindow(0),
+			collector.WithClock(func() time.Time { return now }),
+			collector.WithStatusTracker(tracker),
+			collector.WithLogger(logger),
+		)
+
+		last := now
+		s.RunTick(ctx, entry, &last)
+
+		byType := map[string]float64{}
+		var totalErrs float64
+		for _, p := range rec.MetricPoints(collector.MetricCollectorErrors) {
+			if p.Attrs["io.m7kni.exporter.collector.name"] == "reportjoinedtimeout" {
+				byType[p.Attrs["error.type"]] += p.Value
+				totalErrs += p.Value
+			}
+		}
+		if totalErrs != 1 || byType["timeout"] != 1 {
+			t.Fatalf("%s byType=%v total=%v, want timeout=1 and total=1",
+				collector.MetricCollectorErrors, byType, totalErrs)
+		}
+	})
+}
+
 // --- #376: bounded collector labels on continuous profiles ---
 
 // profileLabelProbe is a collector that, from inside its own Collect, reports
