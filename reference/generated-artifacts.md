@@ -11,11 +11,11 @@ reproduces the set; the `gen` group in `just --list` is the only place the set i
 `just gen <family>...` and `just gen-<family>` are the same thing - test failure messages and CI job
 names use the spaced spelling.
 
-- The two Helm generators are version-pinned in the justfile and installed by `just gen-tools`. A
+- The two Helm generators are version-pinned in `scripts/regen-generated.sh` and installed by `just gen-tools`. A
   different version produces different bytes, landing as unrelated churn or a red fail-on-diff. CI
   pins the *actions*, and an action version is not its tool version, so when Renovate bumps
   `losisin/helm-docs-github-action` or `losisin/helm-values-schema-json-action` in
-  `.github/workflows/helm.yml`, re-derive the justfile pins. The generation script verifies the
+  `.github/workflows/helm.yml`, re-derive the script pins. The generation script verifies the
   installed version against the pin and SKIPs loudly rather than writing a wrong file.
   `just helm-gen-check` fails when a generator is missing or off its pin; run `just setup` or
   `just gen-tools` to repair it.
