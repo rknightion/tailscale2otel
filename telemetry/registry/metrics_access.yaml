@@ -1,0 +1,666 @@
+# ACL, keys, users, settings, OAuth apps, contacts, webhooks, and log-streaming metrics.
+groups:
+  # --- ACL ---
+  - id: metric.tailscale.acl.autoapprovers
+    type: metric
+    metric_name: tailscale.acl.autoapprovers
+    stability: development
+    brief: "Number of auto-approver entries by kind (routes, exit_node, services)."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.acl.autoapprover_kind
+        requirement_level: required
+  - id: metric.tailscale.acl.last_audit_change
+    type: metric
+    metric_name: tailscale.acl.last_audit_change
+    stability: development
+    brief: "Unix timestamp of the newest classified ACL configuration-audit event, taken from the event's upstream source timestamp and persisted through the checkpoint store."
+    instrument: gauge
+    unit: "s"
+  - id: metric.tailscale.acl.last_changed
+    type: metric
+    metric_name: tailscale.acl.last_changed
+    stability: development
+    brief: "Unix timestamp when this exporter first observed the current ACL policy ETag."
+    instrument: gauge
+    unit: "s"
+  - id: metric.tailscale.acl.posture_gated_rules
+    type: metric
+    metric_name: tailscale.acl.posture_gated_rules
+    stability: development
+    brief: "Number of rules gated by a device-posture condition (`srcPosture`), per section."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.acl.section
+        requirement_level: required
+  - id: metric.tailscale.acl.rules
+    type: metric
+    metric_name: tailscale.acl.rules
+    stability: development
+    brief: "Number of rules per ACL section."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.acl.section
+        requirement_level: required
+  - id: metric.tailscale.acl.sharing
+    type: metric
+    metric_name: tailscale.acl.sharing
+    stability: development
+    brief: "Counts of grants referencing configured external tailnets and distinct peers added or removed since the previous successful policy read."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.acl.sharing_kind
+        requirement_level: required
+  - id: metric.tailscale.acl.size
+    type: metric
+    metric_name: tailscale.acl.size
+    stability: development
+    brief: "Size of the current ACL policy document, in bytes."
+    instrument: gauge
+    unit: "By"
+  - id: metric.tailscale.acl.ssh_wildcard
+    type: metric
+    metric_name: tailscale.acl.ssh_wildcard
+    stability: development
+    brief: "Number of Tailscale SSH rules with a wildcard (`*`) source or destination."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.acl.unrestricted_rules
+    type: metric
+    metric_name: tailscale.acl.unrestricted_rules
+    stability: development
+    brief: "Number of non-deny rules matching any source to any destination (wildcard `src` and `dst`), per section."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.acl.section
+        requirement_level: required
+  - id: metric.tailscale.acl.validation.errors
+    type: metric
+    metric_name: tailscale.acl.validation.errors
+    stability: development
+    brief: "Count of generic validation errors on the last policy check."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.acl.validation.ok
+    type: metric
+    metric_name: tailscale.acl.validation.ok
+    stability: development
+    brief: "`1` if the tailnet's currently active ACL policy (including any tests embedded in its own `tests` section) validated cleanly on the last check, else `0`."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.acl.validation.test_failures
+    type: metric
+    metric_name: tailscale.acl.validation.test_failures
+    stability: development
+    brief: "Count of failed tests embedded in the policy's own `tests` section, evaluated against the policy's own rules on the last check."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.acl.validation.warnings
+    type: metric
+    metric_name: tailscale.acl.validation.warnings
+    stability: development
+    brief: "Count of validation warnings on the last policy check (e.g. a group not syncing from SCIM)."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.acl.wildcard_rules
+    type: metric
+    metric_name: tailscale.acl.wildcard_rules
+    stability: development
+    brief: "Number of non-deny ACL/grant rules with a wildcard (`*`) source or destination, per section and position."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.acl.section
+        requirement_level: required
+      - ref: tailscale.acl.position
+        requirement_level: required
+  # --- Keys ---
+  - id: metric.tailscale.key.allowed_tags
+    type: metric
+    metric_name: tailscale.key.allowed_tags
+    stability: development
+    brief: "Number of tags an OAuth client's trust credential is restricted to (a count; 0 means unrestricted: see `tailscale.key.tag_scope`, #416)."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.key.id
+        requirement_level: required
+      - ref: tailscale.key.type
+        requirement_level: required
+      - ref: tailscale.key.description
+        requirement_level: required
+      - ref: tailscale.key.owner
+        requirement_level: required
+  - id: metric.tailscale.key.expiry
+    type: metric
+    metric_name: tailscale.key.expiry
+    stability: development
+    brief: "Unix timestamp a Tailscale key expires; one series per key."
+    instrument: gauge
+    unit: "s"
+    attributes:
+      - ref: tailscale.key.id
+        requirement_level: required
+      - ref: tailscale.key.type
+        requirement_level: required
+      - ref: tailscale.key.auth_kind
+        requirement_level: required
+      - ref: tailscale.key.description
+        requirement_level: required
+      - ref: tailscale.key.owner
+        requirement_level: required
+      - ref: tailscale.key.tags
+        requirement_level: required
+  - id: metric.tailscale.key.preauthorized
+    type: metric
+    metric_name: tailscale.key.preauthorized
+    stability: development
+    brief: "Whether an auth key is preauthorized (1) or not (0); one series per auth key. Gated by `cardinality.per_entity.key`."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.key.id
+        requirement_level: required
+      - ref: tailscale.key.type
+        requirement_level: required
+      - ref: tailscale.key.description
+        requirement_level: required
+      - ref: tailscale.key.owner
+        requirement_level: required
+      - ref: tailscale.key.tags
+        requirement_level: required
+  - id: metric.tailscale.key.scope_class
+    type: metric
+    metric_name: tailscale.key.scope_class
+    stability: development
+    brief: "Credential privilege class (info gauge, 1 for the active class and 0 for the rest): none, read, all_read, write, or all."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.key.id
+        requirement_level: required
+      - ref: tailscale.key.type
+        requirement_level: required
+      - ref: tailscale.key.description
+        requirement_level: required
+      - ref: tailscale.key.owner
+        requirement_level: required
+      - ref: tailscale.key.scope_class
+        requirement_level: required
+  - id: metric.tailscale.key.scopes
+    type: metric
+    metric_name: tailscale.key.scopes
+    stability: development
+    brief: "Number of OAuth scopes granted to a credential (scope-sprawl signal); one series per OAuth-client/API credential. Gated by `cardinality.per_entity.key`."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.key.id
+        requirement_level: required
+      - ref: tailscale.key.type
+        requirement_level: required
+      - ref: tailscale.key.description
+        requirement_level: required
+      - ref: tailscale.key.owner
+        requirement_level: required
+  - id: metric.tailscale.key.tag_scope
+    type: metric
+    metric_name: tailscale.key.tag_scope
+    stability: development
+    brief: "Top-level trust-credential tag-authority class (info gauge, 1 for the active class and 0 for the rest): none or restricted."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.key.id
+        requirement_level: required
+      - ref: tailscale.key.type
+        requirement_level: required
+      - ref: tailscale.key.description
+        requirement_level: required
+      - ref: tailscale.key.owner
+        requirement_level: required
+      - ref: tailscale.key.tag_scope
+        requirement_level: required
+  - id: metric.tailscale.keys.age
+    type: metric
+    metric_name: tailscale.keys.age
+    stability: development
+    brief: "Fleet age distribution of tailnet keys, in seconds since `created` (#426)."
+    instrument: histogram
+    unit: "s"
+  - id: metric.tailscale.keys.assignments.assigned
+    type: metric
+    metric_name: tailscale.keys.assignments.assigned
+    stability: development
+    brief: "Returned auth keys with a non-empty registration posture map."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.keys.assignments.reported
+    type: metric
+    metric_name: tailscale.keys.assignments.reported
+    stability: development
+    brief: "Returned auth keys with a reported registration posture map, including empty maps."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.keys.assignments.returned
+    type: metric
+    metric_name: tailscale.keys.assignments.returned
+    stability: development
+    brief: "Returned Tailscale keys with explicit auth type."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.keys.by_owner
+    type: metric
+    metric_name: tailscale.keys.by_owner
+    stability: development
+    brief: "Key count bucketed by owning user and type: the \"who holds the keys\" breakdown. Emitted only for keys with a non-empty owner (userId); stays available when `cardinality.per_entity.key` is off."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.key.owner
+        requirement_level: required
+      - ref: tailscale.key.type
+        requirement_level: required
+  - id: metric.tailscale.keys.count
+    type: metric
+    metric_name: tailscale.keys.count
+    stability: development
+    brief: "Key count, bucketed by type/auth_kind/revoked/invalid."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.key.type
+        requirement_level: required
+      - ref: tailscale.key.auth_kind
+        requirement_level: required
+      - ref: tailscale.key.revoked
+        requirement_level: required
+      - ref: tailscale.key.invalid
+        requirement_level: required
+  - id: metric.tailscale.keys.federated.age
+    type: metric
+    metric_name: tailscale.keys.federated.age
+    stability: development
+    brief: "Creation age in seconds at each poll for observed federated identities with a known creation time. Uses the fleet age buckets."
+    instrument: histogram
+    unit: "s"
+  - id: metric.tailscale.keys.federated.by_class
+    type: metric
+    metric_name: tailscale.keys.federated.by_class
+    stability: development
+    brief: "Observed federated identities by reported scope class (read, all_read, write, all or unknown). Only populated classes appear."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.key.scope_class
+        requirement_level: required
+  - id: metric.tailscale.keys.federated.observed
+    type: metric
+    metric_name: tailscale.keys.federated.observed
+    stability: development
+    brief: "Federated identities observed in the last successful keys response. Zero means none returned. Caller visibility may be limited."
+    instrument: gauge
+    unit: "1"
+  # --- Users ---
+  - id: metric.tailscale.user.connected
+    type: metric
+    metric_name: tailscale.user.connected
+    stability: development
+    brief: "`1` if the user is currently connected, else `0`."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: user.id
+        requirement_level: required
+      - ref: user.name
+        requirement_level: required
+  - id: metric.tailscale.user.devices
+    type: metric
+    metric_name: tailscale.user.devices
+    stability: development
+    brief: "Number of devices owned by the user."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: user.id
+        requirement_level: required
+      - ref: user.name
+        requirement_level: required
+  - id: metric.tailscale.user.last_seen
+    type: metric
+    metric_name: tailscale.user.last_seen
+    stability: development
+    brief: "Unix timestamp the user was last seen."
+    instrument: gauge
+    unit: "s"
+    attributes:
+      - ref: user.id
+        requirement_level: required
+      - ref: user.name
+        requirement_level: required
+  - id: metric.tailscale.user_invites.count
+    type: metric
+    metric_name: tailscale.user_invites.count
+    stability: development
+    brief: "Outstanding open user invites, by role and delivery method."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.user_invite.role
+        requirement_level: required
+      - ref: tailscale.user_invite.delivery
+        requirement_level: required
+  - id: metric.tailscale.user_invites.pending_age
+    type: metric
+    metric_name: tailscale.user_invites.pending_age
+    stability: development
+    brief: "Distribution of time since Tailscale last emailed each pending invite (a distribution)."
+    instrument: histogram
+    unit: "s"
+    attributes:
+      - ref: tailscale.user_invite.role
+        requirement_level: required
+  - id: metric.tailscale.users.age
+    type: metric
+    metric_name: tailscale.users.age
+    stability: development
+    brief: "Distribution of user account age (a distribution), i.e. time since each user was created. Users with no reported creation time are omitted rather than reported as age zero."
+    instrument: histogram
+    unit: "s"
+  - id: metric.tailscale.users.count
+    type: metric
+    metric_name: tailscale.users.count
+    stability: development
+    brief: "User count, bucketed by role/status/type."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.user.role
+        requirement_level: required
+      - ref: tailscale.user.status
+        requirement_level: required
+      - ref: tailscale.user.type
+        requirement_level: required
+  # --- Settings ---
+  - id: metric.tailscale.setting.admin_console_session_timeout
+    type: metric
+    metric_name: tailscale.setting.admin_console_session_timeout
+    stability: development
+    brief: "Admin console inactivity timeout in seconds. Zero disables the timeout. An absent or null setting emits no point."
+    instrument: gauge
+    unit: "s"
+  - id: metric.tailscale.setting.devices_key_duration
+    type: metric
+    metric_name: tailscale.setting.devices_key_duration
+    stability: development
+    brief: "Configured device key expiry duration, in days."
+    instrument: gauge
+    unit: "d"
+  - id: metric.tailscale.setting.enabled
+    type: metric
+    metric_name: tailscale.setting.enabled
+    stability: development
+    brief: "`1` if the named tailnet setting is enabled, else `0`."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.setting.name
+        requirement_level: required
+  - id: metric.tailscale.setting.route_selection
+    type: metric
+    metric_name: tailscale.setting.route_selection
+    stability: development
+    brief: "Info gauge (constant `1`); tailnet route-selection mode carried as `tailscale.setting.route_selection`: active-passive-failover, regional-routing, regional-routing-failover, magicroute, or unknown."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.setting.route_selection
+        requirement_level: required
+  - id: metric.tailscale.setting.users_external_tailnets_role
+    type: metric
+    metric_name: tailscale.setting.users_external_tailnets_role
+    stability: development
+    brief: "Info gauge (constant `1`); the user role allowed to join external tailnets, carried as the `tailscale.setting.role` label."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.setting.role
+        requirement_level: required
+  # --- OAuth Apps ---
+  - id: metric.tailscale.oauth_app.node_attributes
+    type: metric
+    metric_name: tailscale.oauth_app.node_attributes
+    stability: development
+    brief: "Number of custom node attributes an OAuth application is allowed to set; one series per app."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.oauth_app.id
+        requirement_level: required
+      - ref: tailscale.oauth_app.name
+        requirement_level: required
+  - id: metric.tailscale.oauth_app.redirect_uris
+    type: metric
+    metric_name: tailscale.oauth_app.redirect_uris
+    stability: development
+    brief: "Number of redirect URIs configured for an OAuth application (a count: the URI values are never emitted); one series per app with at least one configured. #419."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.oauth_app.id
+        requirement_level: required
+      - ref: tailscale.oauth_app.name
+        requirement_level: required
+  - id: metric.tailscale.oauth_app.scope_class
+    type: metric
+    metric_name: tailscale.oauth_app.scope_class
+    stability: development
+    brief: "OAuth application privilege class (info gauge, 1 for the active class and 0 for the rest): none, read, all_read, write, or all."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.oauth_app.id
+        requirement_level: required
+      - ref: tailscale.oauth_app.name
+        requirement_level: required
+      - ref: tailscale.oauth_app.scope_class
+        requirement_level: required
+  - id: metric.tailscale.oauth_app.scopes
+    type: metric
+    metric_name: tailscale.oauth_app.scopes
+    stability: development
+    brief: "Number of OAuth scopes granted to an OAuth application (scope-sprawl signal); one series per app."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.oauth_app.id
+        requirement_level: required
+      - ref: tailscale.oauth_app.name
+        requirement_level: required
+  - id: metric.tailscale.oauth_apps.age
+    type: metric
+    metric_name: tailscale.oauth_apps.age
+    stability: development
+    brief: "Fleet age distribution of OAuth applications, in seconds since `created` (#426)."
+    instrument: histogram
+    unit: "s"
+  - id: metric.tailscale.oauth_apps.count
+    type: metric
+    metric_name: tailscale.oauth_apps.count
+    stability: development
+    brief: "Number of OAuth applications registered on the tailnet."
+    instrument: gauge
+    unit: "1"
+  # --- Contacts ---
+  - id: metric.tailscale.contact.needs_verification
+    type: metric
+    metric_name: tailscale.contact.needs_verification
+    stability: development
+    brief: "`1` if the tailnet contact email still needs verification, else `0`; one series per contact type (`account`/`support`/`security`). The email address is never emitted."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.contact.type
+        requirement_level: required
+  # --- Webhooks ---
+  - id: metric.tailscale.webhook_endpoint.age
+    type: metric
+    metric_name: tailscale.webhook_endpoint.age
+    stability: development
+    brief: "Age distribution of configured webhook endpoints, in seconds since creation."
+    instrument: histogram
+    unit: "s"
+  - id: metric.tailscale.webhook_endpoint.subscriptions
+    type: metric
+    metric_name: tailscale.webhook_endpoint.subscriptions
+    stability: development
+    brief: "Number of event categories a webhook endpoint is subscribed to; one series per endpoint. Gated by `cardinality.per_entity.webhook`. The endpoint URL/secret/creator are never emitted."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.webhook_endpoint.id
+        requirement_level: required
+      - ref: tailscale.webhook_endpoint.provider
+        requirement_level: required
+  - id: metric.tailscale.webhook_endpoints.count
+    type: metric
+    metric_name: tailscale.webhook_endpoints.count
+    stability: development
+    brief: "Number of configured webhook endpoints. Emitted as `0` when the tailnet exposes no webhook surface at all (HTTP 404); a rejected or under-scoped credential emits nothing here: see `tailscale2otel.api.availability`."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.webhook_endpoints.desired_unrecognized
+    type: metric
+    metric_name: tailscale.webhook_endpoints.desired_unrecognized
+    stability: development
+    brief: "Number of `collectors.webhooks.desired_events` entries that are not documented subscription categories: almost always a typo."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.webhook_endpoints.event_desired_covered
+    type: metric
+    metric_name: tailscale.webhook_endpoints.event_desired_covered
+    stability: development
+    brief: "`1` if an event category listed in `collectors.webhooks.desired_events` has at least one subscribed endpoint, else `0`."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.webhook.event
+        requirement_level: required
+  - id: metric.tailscale.webhook_endpoints.event_subscriptions
+    type: metric
+    metric_name: tailscale.webhook_endpoints.event_subscriptions
+    stability: development
+    brief: "Number of webhook endpoints subscribed to each documented event category."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.webhook.event
+        requirement_level: required
+  # --- Log streaming ---
+  - id: metric.tailscale.logstream.bytes_sent
+    type: metric
+    metric_name: tailscale.logstream.bytes_sent
+    stability: development
+    brief: "Bytes delivered to the log-stream sink (emitted as the delta of Tailscale's cumulative counter)."
+    instrument: counter
+    unit: "By"
+    attributes:
+      - ref: tailscale.logstream.type
+        requirement_level: required
+  - id: metric.tailscale.logstream.configured
+    type: metric
+    metric_name: tailscale.logstream.configured
+    stability: development
+    brief: "`1` if a log stream is configured for this log type, else `0`."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.logstream.type
+        requirement_level: required
+  - id: metric.tailscale.logstream.destination.configured
+    type: metric
+    metric_name: tailscale.logstream.destination.configured
+    stability: development
+    brief: "`1` when Tailscale reports a configured log-stream destination for the log type, keyed by the bounded destination type. No point is emitted when the configuration lookup is ambiguous or denied."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.logstream.log_type
+        requirement_level: required
+      - ref: tailscale.logstream.destination_type
+        requirement_level: required
+  - id: metric.tailscale.logstream.entries_sent
+    type: metric
+    metric_name: tailscale.logstream.entries_sent
+    stability: development
+    brief: "Log entries delivered to the sink."
+    instrument: counter
+    unit: "{event}"
+    attributes:
+      - ref: tailscale.logstream.type
+        requirement_level: required
+  - id: metric.tailscale.logstream.error
+    type: metric
+    metric_name: tailscale.logstream.error
+    stability: development
+    brief: "`1` if the last delivery reported an error, else `0`. The error text is on the `tailscale.logstream.error` LOG event, never a label."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.logstream.type
+        requirement_level: required
+  - id: metric.tailscale.logstream.last_activity
+    type: metric
+    metric_name: tailscale.logstream.last_activity
+    stability: development
+    brief: "Unix timestamp of the most recent delivery activity (alert on staleness)."
+    instrument: gauge
+    unit: "s"
+    attributes:
+      - ref: tailscale.logstream.type
+        requirement_level: required
+  - id: metric.tailscale.logstream.max_body_requests
+    type: metric
+    metric_name: tailscale.logstream.max_body_requests
+    stability: development
+    brief: "Delivery requests that hit the maximum body size (a SIEM backpressure signal)."
+    instrument: counter
+    unit: "{request}"
+    attributes:
+      - ref: tailscale.logstream.type
+        requirement_level: required
+  - id: metric.tailscale.logstream.requests
+    type: metric
+    metric_name: tailscale.logstream.requests
+    stability: development
+    brief: "Total delivery requests to the sink."
+    instrument: counter
+    unit: "{request}"
+    attributes:
+      - ref: tailscale.logstream.type
+        requirement_level: required
+  - id: metric.tailscale.logstream.requests_failed
+    type: metric
+    metric_name: tailscale.logstream.requests_failed
+    stability: development
+    brief: "Failed delivery requests to the sink (alert on a sustained rate)."
+    instrument: counter
+    unit: "{request}"
+    attributes:
+      - ref: tailscale.logstream.type
+        requirement_level: required
+  - id: metric.tailscale.logstream.spoofed_entries
+    type: metric
+    metric_name: tailscale.logstream.spoofed_entries
+    stability: development
+    brief: "Log entries rejected as spoofed."
+    instrument: counter
+    unit: "{event}"
+    attributes:
+      - ref: tailscale.logstream.type
+        requirement_level: required

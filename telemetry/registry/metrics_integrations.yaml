@@ -1,0 +1,675 @@
+# PAM, Aperture gateway, receiver, object-store, and Kubernetes audit metrics.
+groups:
+  # --- PAM ---
+  - id: metric.tailscale.pam.connector.connected
+    type: metric
+    metric_name: tailscale.pam.connector.connected
+    stability: development
+    brief: "`1` when the named PAM connector currently reports connected, else `0`. Connector names are operator-supplied and subject to the configured metric-cardinality limit."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.pam.connector.name
+        requirement_level: required
+  - id: metric.tailscale.pam.connector.info
+    type: metric
+    metric_name: tailscale.pam.connector.info
+    stability: development
+    brief: "Info gauge (constant `1`) carrying the named PAM connector's software version and build date."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.pam.connector.name
+        requirement_level: required
+      - ref: tailscale.pam.version
+        requirement_level: required
+      - ref: tailscale.pam.built_date
+        requirement_level: required
+  - id: metric.tailscale.pam.connector.last_seen_age
+    type: metric
+    metric_name: tailscale.pam.connector.last_seen_age
+    stability: development
+    brief: "Seconds since the named PAM connector was last seen. Connector names are operator-supplied and subject to the configured metric-cardinality limit."
+    instrument: gauge
+    unit: "s"
+    attributes:
+      - ref: tailscale.pam.connector.name
+        requirement_level: required
+  - id: metric.tailscale.pam.connector.plugins
+    type: metric
+    metric_name: tailscale.pam.connector.plugins
+    stability: development
+    brief: "Active plugin count reported by the named PAM connector."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.pam.connector.name
+        requirement_level: required
+  - id: metric.tailscale.pam.connector.sockets
+    type: metric
+    metric_name: tailscale.pam.connector.sockets
+    stability: development
+    brief: "PAM service count reported by the named connector. This is connector-local Border0 state, not Tailscale Service port inventory."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.pam.connector.name
+        requirement_level: required
+  - id: metric.tailscale.pam.connector.tokens
+    type: metric
+    metric_name: tailscale.pam.connector.tokens
+    stability: development
+    brief: "Active token metadata count reported by the named PAM connector."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.pam.connector.name
+        requirement_level: required
+  - id: metric.tailscale.pam.connectors
+    type: metric
+    metric_name: tailscale.pam.connectors
+    stability: development
+    brief: "Configured Border0 PAM connector count."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.pam.identities
+    type: metric
+    metric_name: tailscale.pam.identities
+    stability: development
+    brief: "PAM identity count by kind and role; service accounts are split by role so tag-mirrored client accounts remain distinguishable."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.pam.identity.kind
+        requirement_level: required
+      - ref: tailscale.pam.identity.role
+        requirement_level: required
+  - id: metric.tailscale.pam.org.plan.info
+    type: metric
+    metric_name: tailscale.pam.org.plan.info
+    stability: development
+    brief: "Info gauge (constant `1`) carrying the PAM organization's bounded plan slug."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.pam.plan
+        requirement_level: required
+  - id: metric.tailscale.pam.org.setting.enabled
+    type: metric
+    metric_name: tailscale.pam.org.setting.enabled
+    stability: development
+    brief: "`1` when the stable named PAM organization setting is enabled, else `0`."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.pam.setting.name
+        requirement_level: required
+  - id: metric.tailscale.pam.policies
+    type: metric
+    metric_name: tailscale.pam.policies
+    stability: development
+    brief: "Configured Border0 PAM policy count."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.pam.policy.setting.enabled
+    type: metric
+    metric_name: tailscale.pam.policy.setting.enabled
+    stability: development
+    brief: "`1` when the stable named boolean is enabled for the PAM policy, else `0`."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.pam.policy.name
+        requirement_level: required
+      - ref: tailscale.pam.version
+        requirement_level: required
+      - ref: tailscale.pam.setting.name
+        requirement_level: required
+  - id: metric.tailscale.pam.service.alive
+    type: metric
+    metric_name: tailscale.pam.service.alive
+    stability: development
+    brief: "`1` when the named PAM service reports alive, else `0`; a Border0 health dimension, not Tailscale Service inventory. Service names are operator-supplied and subject to the configured metric-cardinality limit."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.pam.service.name
+        requirement_level: required
+      - ref: tailscale.pam.service.type
+        requirement_level: required
+  - id: metric.tailscale.pam.service.setting.enabled
+    type: metric
+    metric_name: tailscale.pam.service.setting.enabled
+    stability: development
+    brief: "`1` when the stable named setting is enabled for the named PAM service, else `0`. Service names are operator-supplied and subject to the configured metric-cardinality limit."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.pam.service.name
+        requirement_level: required
+      - ref: tailscale.pam.service.type
+        requirement_level: required
+      - ref: tailscale.pam.setting.name
+        requirement_level: required
+  - id: metric.tailscale.pam.services
+    type: metric
+    metric_name: tailscale.pam.services
+    stability: development
+    brief: "Configured PAM service count by Border0 socket type; does not restate `tailscale.service.ports`."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.pam.service.type
+        requirement_level: required
+  - id: metric.tailscale.pam.subscription.limit
+    type: metric
+    metric_name: tailscale.pam.subscription.limit
+    stability: development
+    brief: "Configured PAM subscription limit keyed by its stable limit name."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.pam.limit.name
+        requirement_level: required
+  # --- PAM sessions ---
+  - id: metric.tailscale.pam.session.duration
+    type: metric
+    metric_name: tailscale.pam.session.duration
+    stability: development
+    brief: "Duration of completed PAM sessions, in seconds."
+    instrument: histogram
+    unit: "s"
+    attributes:
+      - ref: tailscale.pam.session.type
+        requirement_level: required
+  - id: metric.tailscale.pam.session.events
+    type: metric
+    metric_name: tailscale.pam.session.events
+    stability: development
+    brief: "Bounded PAM session events observed on newly accepted session records, by event type and status; event metadata is never emitted."
+    instrument: counter
+    unit: "{event}"
+    attributes:
+      - ref: tailscale.pam.session.event.type
+        requirement_level: required
+      - ref: tailscale.pam.session.event.status
+        requirement_level: required
+  - id: metric.tailscale.pam.sessions
+    type: metric
+    metric_name: tailscale.pam.sessions
+    stability: development
+    brief: "PAM sessions authorized to reach a connector; this is authorization outcome telemetry, not connection-health or access-attempt telemetry."
+    instrument: counter
+    unit: "{session}"
+    attributes:
+      - ref: tailscale.pam.service.name
+        requirement_level: required
+      - ref: tailscale.pam.session.type
+        requirement_level: required
+      - ref: tailscale.pam.session.authorization_result
+        requirement_level: required
+  - id: metric.tailscale.pam.sessions.active
+    type: metric
+    metric_name: tailscale.pam.sessions.active
+    stability: development
+    brief: "Active PAM sessions visible in the newest-first polling prefix, identified by an absent end time."
+    instrument: gauge
+    unit: "{session}"
+    attributes:
+      - ref: tailscale.pam.service.name
+        requirement_level: required
+      - ref: tailscale.pam.session.type
+        requirement_level: required
+  - id: metric.tailscale.pam.sessions.killed
+    type: metric
+    metric_name: tailscale.pam.sessions.killed
+    stability: development
+    brief: "PAM sessions reported as killed by Border0."
+    instrument: counter
+    unit: "{session}"
+    attributes:
+      - ref: tailscale.pam.service.name
+        requirement_level: required
+      - ref: tailscale.pam.session.type
+        requirement_level: required
+  # --- Aperture ---
+  - id: metric.tailscale.aperture.gateway.duration.lifetime_count
+    type: metric
+    metric_name: tailscale.aperture.gateway.duration.lifetime_count
+    stability: development
+    brief: "Cumulative number of duration observations reported by the Aperture gateway at scrape time."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: source
+        requirement_level: required
+  - id: metric.tailscale.aperture.gateway.duration.lifetime_sum
+    type: metric
+    metric_name: tailscale.aperture.gateway.duration.lifetime_sum
+    stability: development
+    brief: "Cumulative request or hook response duration reported by the Aperture gateway at scrape time."
+    instrument: gauge
+    unit: "s"
+    attributes:
+      - ref: source
+        requirement_level: required
+  - id: metric.tailscale.aperture.gateway.failures.lifetime
+    type: metric
+    metric_name: tailscale.aperture.gateway.failures.lifetime
+    stability: development
+    brief: "Cumulative failures reported by the Aperture gateway at scrape time, grouped by failure kind."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: failure_kind
+        requirement_level: required
+  - id: metric.tailscale.aperture.gateway.hook_calls.lifetime
+    type: metric
+    metric_name: tailscale.aperture.gateway.hook_calls.lifetime
+    stability: development
+    brief: "Cumulative hook call totals reported by the Aperture gateway at scrape time, grouped by status class."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: status_class
+        requirement_level: required
+  - id: metric.tailscale.aperture.gateway.inflight
+    type: metric
+    metric_name: tailscale.aperture.gateway.inflight
+    stability: development
+    brief: "Requests currently in flight on the Aperture gateway."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.aperture.gateway.responses.lifetime
+    type: metric
+    metric_name: tailscale.aperture.gateway.responses.lifetime
+    stability: development
+    brief: "Cumulative response totals reported by the Aperture gateway at scrape time, grouped by status class."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: status_class
+        requirement_level: required
+  - id: metric.tailscale.aperture.gateway.storage
+    type: metric
+    metric_name: tailscale.aperture.gateway.storage
+    stability: development
+    brief: "Aperture database and write-ahead log size."
+    instrument: gauge
+    unit: "By"
+    attributes:
+      - ref: storage
+        requirement_level: required
+  - id: metric.tailscale.aperture.gateway.unknown_models
+    type: metric
+    metric_name: tailscale.aperture.gateway.unknown_models
+    stability: development
+    brief: "Models with unknown pricing on the Aperture gateway."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.aperture.gateway.users
+    type: metric
+    metric_name: tailscale.aperture.gateway.users
+    stability: development
+    brief: "Active users reported by the Aperture gateway."
+    instrument: gauge
+    unit: "1"
+  # --- Receivers ---
+  - id: metric.tailscale.stream.decode_errors
+    type: metric
+    metric_name: tailscale.stream.decode_errors
+    stability: development
+    brief: "Records that classified as a known type but failed to decode, by stream type (`flow`/`audit`)."
+    instrument: counter
+    unit: "{record}"
+    attributes:
+      - ref: type
+        requirement_level: required
+  - id: metric.tailscale.stream.inflight
+    type: metric
+    metric_name: tailscale.stream.inflight
+    stability: development
+    brief: "In-flight HTTP requests currently being processed by the HEC receiver."
+    instrument: updowncounter
+    unit: "{request}"
+  - id: metric.tailscale.stream.records
+    type: metric
+    metric_name: tailscale.stream.records
+    stability: development
+    brief: "Records accepted by the HEC stream receiver, by stream type (`flow`/`audit`)."
+    instrument: counter
+    unit: "{record}"
+    attributes:
+      - ref: type
+        requirement_level: required
+  - id: metric.tailscale.stream.rejected
+    type: metric
+    metric_name: tailscale.stream.rejected
+    stability: development
+    brief: "Whole HTTP requests rejected by the stream receiver, by bounded rejection reason."
+    instrument: counter
+    unit: "{rejection}"
+    attributes:
+      - ref: reason
+        requirement_level: required
+  - id: metric.tailscale.stream.request.duration
+    type: metric
+    metric_name: tailscale.stream.request.duration
+    stability: development
+    brief: "Wall-clock duration of HEC receiver HTTP request handling, in seconds."
+    instrument: histogram
+    unit: "s"
+  - id: metric.tailscale.stream.skipped
+    type: metric
+    metric_name: tailscale.stream.skipped
+    stability: development
+    brief: "Records extracted from a valid stream request body but never routed to a processor, by bounded reason."
+    instrument: counter
+    unit: "{record}"
+    attributes:
+      - ref: reason
+        requirement_level: required
+  - id: metric.tailscale.webhook.duplicates
+    type: metric
+    metric_name: tailscale.webhook.duplicates
+    stability: development
+    brief: "Webhook events suppressed as duplicate deliveries."
+    instrument: counter
+    unit: "{event}"
+  - id: metric.tailscale.webhook.events
+    type: metric
+    metric_name: tailscale.webhook.events
+    stability: development
+    brief: "Webhook events accepted, by Tailscale event type."
+    instrument: counter
+    unit: "{event}"
+    attributes:
+      - ref: tailscale.webhook.type
+        requirement_level: required
+  - id: metric.tailscale.webhook.inflight
+    type: metric
+    metric_name: tailscale.webhook.inflight
+    stability: development
+    brief: "In-flight HTTP requests currently being processed by the webhook receiver."
+    instrument: updowncounter
+    unit: "{request}"
+  - id: metric.tailscale.webhook.rejected
+    type: metric
+    metric_name: tailscale.webhook.rejected
+    stability: development
+    brief: "Webhook deliveries rejected (e.g. bad HMAC), by reason."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: reason
+        requirement_level: required
+  - id: metric.tailscale.webhook.request.duration
+    type: metric
+    metric_name: tailscale.webhook.request.duration
+    stability: development
+    brief: "Wall-clock duration of webhook receiver HTTP request handling, in seconds."
+    instrument: histogram
+    unit: "s"
+  - id: metric.tailscale.webhook.schema_drift
+    type: metric
+    metric_name: tailscale.webhook.schema_drift
+    stability: development
+    brief: "Webhook event schema version observations, by known status."
+    instrument: counter
+    unit: "{event}"
+    attributes:
+      - ref: field
+        requirement_level: required
+      - ref: status
+        requirement_level: required
+  # --- Object-store ingestion ---
+  - id: metric.tailscale2otel.objectstore.backlog
+    type: metric
+    metric_name: tailscale2otel.objectstore.backlog
+    stability: development
+    brief: "Objects listed but not yet ingested at the end of the last cycle."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale2otel.objectstore.bytes
+    type: metric
+    metric_name: tailscale2otel.objectstore.bytes
+    stability: development
+    brief: "Compressed object bytes actually read from the export bucket, including unsuccessful ingestion attempts."
+    instrument: counter
+    unit: "By"
+  - id: metric.tailscale2otel.objectstore.cursor.age
+    type: metric
+    metric_name: tailscale2otel.objectstore.cursor.age
+    stability: development
+    brief: "Age in seconds of the ingestion cursor: the wall clock minus the timestamp this cycle leaves persisted, which is the lower bound of the next cycle's listing window."
+    instrument: gauge
+    unit: "s"
+  - id: metric.tailscale2otel.objectstore.decompressed.bytes
+    type: metric
+    metric_name: tailscale2otel.objectstore.decompressed.bytes
+    stability: development
+    brief: "Decompressed object bytes consumed by ingestion attempts, including attempts stopped by a configured expansion limit."
+    instrument: counter
+    unit: "By"
+  - id: metric.tailscale2otel.objectstore.discovered.newest.age
+    type: metric
+    metric_name: tailscale2otel.objectstore.discovered.newest.age
+    stability: development
+    brief: "Age in seconds of the newest object the last cycle listed, measured from its key timestamp."
+    instrument: gauge
+    unit: "s"
+  - id: metric.tailscale2otel.objectstore.expansion.limit_failures
+    type: metric
+    metric_name: tailscale2otel.objectstore.expansion.limit_failures
+    stability: development
+    brief: "Object-store ingestion attempts stopped by a configured wire-byte, decompressed-byte, or record-count limit. The bounded limit attribute identifies the object or cycle limit that was breached."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: limit
+        requirement_level: required
+  - id: metric.tailscale2otel.objectstore.gap.healthy
+    type: metric
+    metric_name: tailscale2otel.objectstore.gap.healthy
+    stability: development
+    brief: "Whether object-store ingestion has no unresolved gaps. One is healthy; zero means at least one pending or quarantined object remains."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale2otel.objectstore.gap.oldest.age
+    type: metric
+    metric_name: tailscale2otel.objectstore.gap.oldest.age
+    stability: development
+    brief: "Age in seconds of the oldest unresolved object-store gap. Zero when no gaps remain."
+    instrument: gauge
+    unit: "s"
+  - id: metric.tailscale2otel.objectstore.gaps
+    type: metric
+    metric_name: tailscale2otel.objectstore.gaps
+    stability: development
+    brief: "Failed object-store objects awaiting retry or operator acknowledgement. This count has no object-key attributes."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale2otel.objectstore.objects
+    type: metric
+    metric_name: tailscale2otel.objectstore.objects
+    stability: development
+    brief: "Objects successfully ingested from the flow-log export bucket."
+    instrument: counter
+    unit: "1"
+  - id: metric.tailscale2otel.objectstore.pending.oldest.age
+    type: metric
+    metric_name: tailscale2otel.objectstore.pending.oldest.age
+    stability: development
+    brief: "Age in seconds of the oldest object listed but not yet ingested at the end of the last cycle, measured from its key timestamp."
+    instrument: gauge
+    unit: "s"
+  - id: metric.tailscale2otel.objectstore.records
+    type: metric
+    metric_name: tailscale2otel.objectstore.records
+    stability: development
+    brief: "Flow-log records decoded from ingested objects. Compare against the flow metrics to see what de-duplication removed."
+    instrument: counter
+    unit: "1"
+  - id: metric.tailscale2otel.objectstore.request.duration
+    type: metric
+    metric_name: tailscale2otel.objectstore.request.duration
+    stability: development
+    brief: "Wall-clock duration of object-store provider calls, by operation and outcome."
+    instrument: histogram
+    unit: "s"
+    attributes:
+      - ref: operation
+        requirement_level: required
+      - ref: outcome
+        requirement_level: required
+  - id: metric.tailscale2otel.objectstore.requests
+    type: metric
+    metric_name: tailscale2otel.objectstore.requests
+    stability: development
+    brief: "Object-store provider calls, by operation and outcome."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: operation
+        requirement_level: required
+      - ref: outcome
+        requirement_level: required
+  - id: metric.tailscale2otel.objectstore.retries
+    type: metric
+    metric_name: tailscale2otel.objectstore.retries
+    stability: development
+    brief: "Object ingestion attempts that retried a previously failed object."
+    instrument: counter
+    unit: "1"
+  - id: metric.tailscale2otel.objectstore.scan.truncated
+    type: metric
+    metric_name: tailscale2otel.objectstore.scan.truncated
+    stability: development
+    brief: "Whether unexamined object-listing ground remains after the last cycle."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale2otel.objectstore.skipped
+    type: metric
+    metric_name: tailscale2otel.objectstore.skipped
+    stability: development
+    brief: "Objects or lines not ingested, by reason."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: reason
+        requirement_level: required
+  # --- Kubernetes audit ---
+  - id: metric.tailscale.k8s.api.exec_sessions
+    type: metric
+    metric_name: tailscale.k8s.api.exec_sessions
+    stability: development
+    brief: "Interactive exec/attach/portforward requests against a pod, by namespace, bounded command class, session type, and user. command_class summarizes what the command does (interactive_shell, recon, package_mgmt, ...); the raw command text is a log attribute only."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: tailscale.k8s.namespace
+        requirement_level: required
+      - ref: tailscale.k8s.command_class
+        requirement_level: required
+      - ref: tailscale.k8s.session_type
+        requirement_level: required
+      - ref: tailscale.k8s.user
+        requirement_level: required
+  - id: metric.tailscale.k8s.api.mutations
+    type: metric
+    metric_name: tailscale.k8s.api.mutations
+    stability: development
+    brief: "Mutating Kubernetes API requests (create/update/patch/delete/deletecollection) proxied through Tailscale, by verb, resource, namespace, and user."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: tailscale.k8s.verb
+        requirement_level: required
+      - ref: tailscale.k8s.resource
+        requirement_level: required
+      - ref: tailscale.k8s.namespace
+        requirement_level: required
+      - ref: tailscale.k8s.user
+        requirement_level: required
+  - id: metric.tailscale.k8s.api.rbac_probes
+    type: metric
+    metric_name: tailscale.k8s.api.rbac_probes
+    stability: development
+    brief: "SelfSubjectAccessReview/SelfSubjectRulesReview/SubjectAccessReview/TokenReview requests: a client asking what it or another identity is allowed to do: by resource, namespace, and user. A probe being made, not its answer."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: tailscale.k8s.resource
+        requirement_level: required
+      - ref: tailscale.k8s.namespace
+        requirement_level: required
+      - ref: tailscale.k8s.user
+        requirement_level: required
+  - id: metric.tailscale.k8s.api.requests
+    type: metric
+    metric_name: tailscale.k8s.api.requests
+    stability: development
+    brief: "Kubernetes API requests proxied through the Tailscale API-server proxy, by verb, resource, subresource, API group, namespace, user agent, user, and recorder node."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: tailscale.k8s.verb
+        requirement_level: required
+      - ref: tailscale.k8s.resource
+        requirement_level: required
+      - ref: tailscale.k8s.subresource
+        requirement_level: required
+      - ref: tailscale.k8s.api_group
+        requirement_level: required
+      - ref: tailscale.k8s.namespace
+        requirement_level: required
+      - ref: tailscale.k8s.user_agent
+        requirement_level: required
+      - ref: tailscale.k8s.user
+        requirement_level: required
+      - ref: tailscale.k8s.recorder
+        requirement_level: required
+  - id: metric.tailscale.k8s.api.sensitive_reads
+    type: metric
+    metric_name: tailscale.k8s.api.sensitive_reads
+    stability: development
+    brief: "Read (get/list/watch) requests against sensitive resources: secrets, service accounts, RBAC objects, token/CSR reviews: by resource, namespace, user, and user agent."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: tailscale.k8s.resource
+        requirement_level: required
+      - ref: tailscale.k8s.namespace
+        requirement_level: required
+      - ref: tailscale.k8s.user
+        requirement_level: required
+      - ref: tailscale.k8s.user_agent
+        requirement_level: required
+  - id: metric.tailscale.k8s.schema_drift
+    type: metric
+    metric_name: tailscale.k8s.schema_drift
+    stability: development
+    brief: "Kubernetes-audit schema vocabulary observations, by field and whether its value is known to this collector version."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: field
+        requirement_level: required
+      - ref: status
+        requirement_level: required
+  - id: metric.tailscale.k8s.session.started
+    type: metric
+    metric_name: tailscale.k8s.session.started
+    stability: development
+    brief: "Recorded terminal sessions started against a Kubernetes pod (from the tsrecorder .cast header), by session type, namespace, bounded command class, and user."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: tailscale.k8s.session_type
+        requirement_level: required
+      - ref: tailscale.k8s.namespace
+        requirement_level: required
+      - ref: tailscale.k8s.command_class
+        requirement_level: required
+      - ref: tailscale.k8s.user
+        requirement_level: required

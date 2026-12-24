@@ -1,0 +1,646 @@
+# Network flow, DNS, Services, Reverse DNS, and GeoIP metrics.
+groups:
+  # --- Network / flow ---
+  - id: metric.tailscale.config.audit.changes
+    type: metric
+    metric_name: tailscale.config.audit.changes
+    stability: development
+    brief: "Curated security- and lifecycle-relevant configuration-audit changes, by change category, action, and actor type."
+    instrument: counter
+    unit: "{event}"
+    attributes:
+      - ref: tailscale.audit.change
+        requirement_level: required
+      - ref: tailscale.audit.action
+        requirement_level: required
+      - ref: tailscale.actor.type
+        requirement_level: required
+  - id: metric.tailscale.config.audit.deferred.delay
+    type: metric
+    metric_name: tailscale.config.audit.deferred.delay
+    stability: development
+    brief: "Distribution of time Tailscale deferred configuration-audit records before logging them, in seconds. Emitted only when both eventTime and deferredAt are present and ordered."
+    instrument: histogram
+    unit: "s"
+  - id: metric.tailscale.config.audit.events
+    type: metric
+    metric_name: tailscale.config.audit.events
+    stability: development
+    brief: "Configuration-audit events, by action and origin."
+    instrument: counter
+    unit: "{event}"
+    attributes:
+      - ref: tailscale.audit.action
+        requirement_level: required
+      - ref: tailscale.audit.origin
+        requirement_level: required
+  - id: metric.tailscale.config.audit.processing.delay
+    type: metric
+    metric_name: tailscale.config.audit.processing.delay
+    stability: development
+    brief: "Distribution of time from a configuration-audit record's deferredAt (or eventTime when not deferred) to local processor acceptance, in seconds. Emitted only for a present, non-future source timestamp."
+    instrument: histogram
+    unit: "s"
+  - id: metric.tailscale.config.audit.schema_drift
+    type: metric
+    metric_name: tailscale.config.audit.schema_drift
+    stability: development
+    brief: "Configuration-audit schema vocabulary observations, by enum field and whether its value is known to this collector version."
+    instrument: counter
+    unit: "{observation}"
+    attributes:
+      - ref: field
+        requirement_level: required
+      - ref: status
+        requirement_level: required
+  - id: metric.tailscale.exit_node.io
+    type: metric
+    metric_name: tailscale.exit_node.io
+    stability: development
+    brief: "Bytes relayed through each exit node, by direction."
+    instrument: counter
+    unit: "By"
+    attributes:
+      - ref: tailscale.exit_node
+        requirement_level: required
+      - ref: network.io.direction
+        requirement_level: required
+  - id: metric.tailscale.exit_node.packets
+    type: metric
+    metric_name: tailscale.exit_node.packets
+    stability: development
+    brief: "Packets relayed through each exit node, with the same dimensions as tailscale.exit_node.io."
+    instrument: counter
+    unit: "{packet}"
+    attributes:
+      - ref: tailscale.exit_node
+        requirement_level: required
+      - ref: network.io.direction
+        requirement_level: required
+  - id: metric.tailscale.network.data_quality
+    type: metric
+    metric_name: tailscale.network.data_quality
+    stability: development
+    brief: "Semantically invalid flow records rejected before processor side effects, classified by a closed ingestion source and validation reason."
+    instrument: counter
+    unit: "{violation}"
+    attributes:
+      - ref: source
+        requirement_level: required
+      - ref: reason
+        requirement_level: required
+  - id: metric.tailscale.network.dedup.conflicts
+    type: metric
+    metric_name: tailscale.network.dedup.conflicts
+    stability: development
+    brief: "Duplicate flow connections whose counters conflict with the first observation; first observed counters remain authoritative."
+    instrument: counter
+    unit: "{conflict}"
+    attributes:
+      - ref: scope
+        requirement_level: required
+      - ref: tailscale.traffic_type
+        requirement_level: required
+  - id: metric.tailscale.network.field.observations
+    type: metric
+    metric_name: tailscale.network.field.observations
+    stability: development
+    brief: "Observed flow connection field completeness by traffic type, field class, and present or missing state. Missing fields are source evidence, not an inferred Destination Logging configuration setting."
+    instrument: counter
+    unit: "{observation}"
+    attributes:
+      - ref: tailscale.traffic_type
+        requirement_level: required
+      - ref: field_class
+        requirement_level: required
+      - ref: state
+        requirement_level: required
+  - id: metric.tailscale.network.flow.logs_dropped
+    type: metric
+    metric_name: tailscale.network.flow.logs_dropped
+    stability: development
+    brief: "Flow LOG records suppressed by the per-window volume guard (collectors.flowlogs.max_log_records_per_window); 0 unless truncating. Metrics are never dropped, only logs."
+    instrument: counter
+    unit: "{record}"
+  - id: metric.tailscale.network.flows
+    type: metric
+    metric_name: tailscale.network.flows
+    stability: development
+    brief: "Count of distinct flows observed (lower cardinality than network.io/packets)."
+    instrument: counter
+    unit: "{flow}"
+    attributes:
+      - ref: network.transport
+        requirement_level: required
+      - ref: tailscale.traffic_type
+        requirement_level: required
+  - id: metric.tailscale.network.io
+    type: metric
+    metric_name: tailscale.network.io
+    stability: development
+    brief: "Bytes transferred on the tailnet, by direction, transport, traffic type, and source/destination node."
+    instrument: counter
+    unit: "By"
+    attributes:
+      - ref: network.io.direction
+        requirement_level: required
+      - ref: network.transport
+        requirement_level: required
+      - ref: tailscale.traffic_type
+        requirement_level: required
+      - ref: tailscale.src.node
+        requirement_level: required
+      - ref: tailscale.dst.node
+        requirement_level: required
+      - ref: source.port
+        requirement_level: required
+      - ref: destination.port
+        requirement_level: required
+      - ref: tailscale.dst.service
+        requirement_level: required
+      - ref: tailscale.path
+        requirement_level: required
+      - ref: tailscale.derp.region_id
+        requirement_level: required
+      - ref: tailscale.src.user
+        requirement_level: required
+      - ref: tailscale.src.tags
+        requirement_level: required
+      - ref: tailscale.src.os
+        requirement_level: required
+      - ref: tailscale.dst.user
+        requirement_level: required
+      - ref: tailscale.dst.tags
+        requirement_level: required
+      - ref: tailscale.dst.os
+        requirement_level: required
+      - ref: source.geo.country.iso_code
+        requirement_level: required
+      - ref: source.geo.continent.code
+        requirement_level: required
+      - ref: destination.geo.country.iso_code
+        requirement_level: required
+      - ref: destination.geo.continent.code
+        requirement_level: required
+  - id: metric.tailscale.network.io.rollup
+    type: metric
+    metric_name: tailscale.network.io.rollup
+    stability: development
+    brief: "Bytes transferred on the tailnet in a bounded top-N node-pair rollup with remainder folded into __other__."
+    instrument: counter
+    unit: "By"
+    attributes:
+      - ref: network.io.direction
+        requirement_level: required
+      - ref: network.transport
+        requirement_level: required
+      - ref: tailscale.traffic_type
+        requirement_level: required
+      - ref: tailscale.src.node
+        requirement_level: required
+      - ref: tailscale.dst.node
+        requirement_level: required
+      - ref: tailscale.dst.service
+        requirement_level: required
+      - ref: tailscale.path
+        requirement_level: required
+      - ref: tailscale.derp.region_id
+        requirement_level: required
+      - ref: tailscale.src.user
+        requirement_level: required
+      - ref: tailscale.src.tags
+        requirement_level: required
+      - ref: tailscale.src.os
+        requirement_level: required
+      - ref: tailscale.dst.user
+        requirement_level: required
+      - ref: tailscale.dst.tags
+        requirement_level: required
+      - ref: tailscale.dst.os
+        requirement_level: required
+      - ref: source.geo.country.iso_code
+        requirement_level: required
+      - ref: source.geo.continent.code
+        requirement_level: required
+      - ref: destination.geo.country.iso_code
+        requirement_level: required
+      - ref: destination.geo.continent.code
+        requirement_level: required
+  - id: metric.tailscale.network.packets
+    type: metric
+    metric_name: tailscale.network.packets
+    stability: development
+    brief: "Packets transferred on the tailnet, with the same dimensions as network.io."
+    instrument: counter
+    unit: "{packet}"
+    attributes:
+      - ref: network.io.direction
+        requirement_level: required
+      - ref: network.transport
+        requirement_level: required
+      - ref: tailscale.traffic_type
+        requirement_level: required
+      - ref: tailscale.src.node
+        requirement_level: required
+      - ref: tailscale.dst.node
+        requirement_level: required
+      - ref: source.port
+        requirement_level: required
+      - ref: destination.port
+        requirement_level: required
+      - ref: tailscale.dst.service
+        requirement_level: required
+      - ref: tailscale.path
+        requirement_level: required
+      - ref: tailscale.derp.region_id
+        requirement_level: required
+      - ref: tailscale.src.user
+        requirement_level: required
+      - ref: tailscale.src.tags
+        requirement_level: required
+      - ref: tailscale.src.os
+        requirement_level: required
+      - ref: tailscale.dst.user
+        requirement_level: required
+      - ref: tailscale.dst.tags
+        requirement_level: required
+      - ref: tailscale.dst.os
+        requirement_level: required
+      - ref: source.geo.country.iso_code
+        requirement_level: required
+      - ref: source.geo.continent.code
+        requirement_level: required
+      - ref: destination.geo.country.iso_code
+        requirement_level: required
+      - ref: destination.geo.continent.code
+        requirement_level: required
+  - id: metric.tailscale.network.packets.rollup
+    type: metric
+    metric_name: tailscale.network.packets.rollup
+    stability: development
+    brief: "Packets transferred on the tailnet, with the same bounded top-N rollup dimensions as network.io.rollup."
+    instrument: counter
+    unit: "{packet}"
+    attributes:
+      - ref: network.io.direction
+        requirement_level: required
+      - ref: network.transport
+        requirement_level: required
+      - ref: tailscale.traffic_type
+        requirement_level: required
+      - ref: tailscale.src.node
+        requirement_level: required
+      - ref: tailscale.dst.node
+        requirement_level: required
+      - ref: tailscale.dst.service
+        requirement_level: required
+      - ref: tailscale.path
+        requirement_level: required
+      - ref: tailscale.derp.region_id
+        requirement_level: required
+      - ref: tailscale.src.user
+        requirement_level: required
+      - ref: tailscale.src.tags
+        requirement_level: required
+      - ref: tailscale.src.os
+        requirement_level: required
+      - ref: tailscale.dst.user
+        requirement_level: required
+      - ref: tailscale.dst.tags
+        requirement_level: required
+      - ref: tailscale.dst.os
+        requirement_level: required
+      - ref: source.geo.country.iso_code
+        requirement_level: required
+      - ref: source.geo.continent.code
+        requirement_level: required
+      - ref: destination.geo.country.iso_code
+        requirement_level: required
+      - ref: destination.geo.continent.code
+        requirement_level: required
+  - id: metric.tailscale.network.reporter.observations
+    type: metric
+    metric_name: tailscale.network.reporter.observations
+    stability: development
+    brief: "Flow-record reporter observations, classified by the configured trust policy and whether the verified reporter node ID agrees with the unverified embedded source reference. Carries no node ID."
+    instrument: counter
+    unit: "{observation}"
+    attributes:
+      - ref: trust
+        requirement_level: required
+      - ref: consistency
+        requirement_level: required
+  - id: metric.tailscale.network.store.dropped
+    type: metric
+    metric_name: tailscale.network.store.dropped
+    stability: development
+    brief: "Flow observations rejected from the local flow view (the in-memory ring, or the persistent store when flows.store.directory is set) because their timestamps are outside its retention or future-skew bounds."
+    instrument: counter
+    unit: "{record}"
+    attributes:
+      - ref: reason
+        requirement_level: required
+  - id: metric.tailscale.network.unique.dst_peers
+    type: metric
+    metric_name: tailscale.network.unique.dst_peers
+    stability: development
+    brief: "Distinct destination nodes (peers) observed per source node in the last rollup flush interval (exact count, reset each flush)."
+    instrument: gauge
+    unit: "{peer}"
+    attributes:
+      - ref: tailscale.src.node
+        requirement_level: required
+  - id: metric.tailscale.network.unique.dst_ports
+    type: metric
+    metric_name: tailscale.network.unique.dst_ports
+    stability: development
+    brief: "Distinct destination ports observed per source node in the last rollup flush interval (exact count, reset each flush): port-level visibility without per-port series."
+    instrument: gauge
+    unit: "{port}"
+    attributes:
+      - ref: tailscale.src.node
+        requirement_level: required
+  # --- DNS ---
+  - id: metric.tailscale.dns.magic_dns
+    type: metric
+    metric_name: tailscale.dns.magic_dns
+    stability: development
+    brief: "`1` if MagicDNS is enabled, else `0`."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.dns.nameservers.count
+    type: metric
+    metric_name: tailscale.dns.nameservers.count
+    stability: development
+    brief: "Number of configured nameservers."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.dns.override_local
+    type: metric
+    metric_name: tailscale.dns.override_local
+    stability: development
+    brief: "`1` if Tailscale DNS resolvers override the local OS DNS configuration (`preferences.overrideLocalDNS`), else `0`."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.dns.resolver
+    type: metric
+    metric_name: tailscale.dns.resolver
+    stability: development
+    brief: "Info gauge (always 1) for each configured DNS resolver, labeled by address, kind, domain, and exit-node usage."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.dns.resolver.address
+        requirement_level: required
+      - ref: tailscale.dns.resolver.kind
+        requirement_level: required
+      - ref: tailscale.dns.resolver.domain
+        requirement_level: required
+      - ref: tailscale.dns.resolver.use_with_exit_node
+        requirement_level: required
+  - id: metric.tailscale.dns.resolvers.use_with_exit_node
+    type: metric
+    metric_name: tailscale.dns.resolvers.use_with_exit_node
+    stability: development
+    brief: "Number of DNS resolvers (global + split-DNS) set to remain in use under an exit node (`useWithExitNode`, Tailscale v1.88.1+; a count)."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.dns.search_path
+    type: metric
+    metric_name: tailscale.dns.search_path
+    stability: development
+    brief: "Info gauge (always `1`) for each configured DNS search path, labeled by `domain`."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.dns.search_path.domain
+        requirement_level: required
+  - id: metric.tailscale.dns.search_paths.count
+    type: metric
+    metric_name: tailscale.dns.search_paths.count
+    stability: development
+    brief: "Number of DNS search paths."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.dns.split_zones.count
+    type: metric
+    metric_name: tailscale.dns.split_zones.count
+    stability: development
+    brief: "Number of split-DNS zones configured."
+    instrument: gauge
+    unit: "1"
+  # --- Services ---
+  - id: metric.tailscale.service.eligible_hosts
+    type: metric
+    metric_name: tailscale.service.eligible_hosts
+    stability: development
+    brief: "Distinct approved, ready hosts online in fresh device inventory. A count of zero includes an explicitly empty host list. A value of -1 means unknown. Use only before host_valid_until."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.service.name
+        requirement_level: required
+  - id: metric.tailscale.service.host.info
+    type: metric
+    metric_name: tailscale.service.host.info
+    stability: development
+    brief: "Info gauge (constant `1`) for each device backing a Tailscale Service, carrying the service name/display name, approval/configured state, the host's `tailscale.node.id`, and joined device identity when the devices cache contains that node."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.service.name
+        requirement_level: required
+      - ref: tailscale.service.display_name
+        requirement_level: required
+      - ref: tailscale.node.id
+        requirement_level: required
+      - ref: tailscale.service.approval
+        requirement_level: required
+      - ref: tailscale.service.configured
+        requirement_level: required
+      - ref: host.name
+        requirement_level: required
+      - ref: host.id
+        requirement_level: required
+      - ref: os.type
+        requirement_level: required
+      - ref: os.version
+        requirement_level: required
+      - ref: tailscale.user
+        requirement_level: required
+      - ref: tailscale.tags
+        requirement_level: required
+  - id: metric.tailscale.service.host_count
+    type: metric
+    metric_name: tailscale.service.host_count
+    stability: development
+    brief: "Distinct backing nodes per Service, including offline and unapproved hosts. Requires host collection and per-service metrics. Use only before host_valid_until."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.service.name
+        requirement_level: required
+  - id: metric.tailscale.service.host_valid_until
+    type: metric
+    metric_name: tailscale.service.host_valid_until
+    stability: development
+    brief: "Unix time when this Service host snapshot expires (two service intervals). Zero invalidates a failed lookup."
+    instrument: gauge
+    unit: "s"
+    attributes:
+      - ref: tailscale.service.name
+        requirement_level: required
+  - id: metric.tailscale.service.hosts
+    type: metric
+    metric_name: tailscale.service.hosts
+    stability: development
+    brief: "Backing-host count for a Tailscale Service, bucketed by approval + configured state and carrying its optional display name; one series per service/approval/configured."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.service.name
+        requirement_level: required
+      - ref: tailscale.service.display_name
+        requirement_level: required
+      - ref: tailscale.service.approval
+        requirement_level: required
+      - ref: tailscale.service.configured
+        requirement_level: required
+  - id: metric.tailscale.service.ports
+    type: metric
+    metric_name: tailscale.service.ports
+    stability: development
+    brief: "Number of port rules exposed by a Tailscale Service; one series per service, carrying its optional display name. Gated by `cardinality.per_entity.service`."
+    instrument: gauge
+    unit: "{port}"
+    attributes:
+      - ref: tailscale.service.name
+        requirement_level: required
+      - ref: tailscale.service.display_name
+        requirement_level: required
+  - id: metric.tailscale.services.by_tag
+    type: metric
+    metric_name: tailscale.services.by_tag
+    stability: development
+    brief: "Number of Tailscale Services carrying each ACL tag (a service with N tags counts in N series). Gated by `collect_tag_rollup`; capped by `tag_rollup_limit` with overflow tags folded into `tailscale.tag=\"__other__\"`."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.tag
+        requirement_level: required
+  - id: metric.tailscale.services.count
+    type: metric
+    metric_name: tailscale.services.count
+    stability: development
+    brief: "Number of Tailscale Services (VIP services) in the tailnet."
+    instrument: gauge
+    unit: "1"
+  # --- Reverse DNS ---
+  - id: metric.tailscale.rdns.cache.capacity
+    type: metric
+    metric_name: tailscale.rdns.cache.capacity
+    stability: development
+    brief: "Configured maximum number of entries (enrichment.reverse_dns.max_entries)."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.rdns.cache.entries
+    type: metric
+    metric_name: tailscale.rdns.cache.entries
+    stability: development
+    brief: "Current number of entries in the reverse-DNS cache (positive and negative)."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.rdns.cache.evictions
+    type: metric
+    metric_name: tailscale.rdns.cache.evictions
+    stability: development
+    brief: "Cache entries removed, by reason: expired (swept after their TTL), stale_expired (a positive entry swept after outliving its TTL plus enrichment.reverse_dns.stale_ttl, #297), or purge (manual purge via the admin endpoint)."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: reason
+        requirement_level: required
+  - id: metric.tailscale.rdns.cache.lookups
+    type: metric
+    metric_name: tailscale.rdns.cache.lookups
+    stability: development
+    brief: "Reverse-DNS cache hot-path lookups by result (hit, stale, negative, or miss)."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: result
+        requirement_level: required
+  - id: metric.tailscale.rdns.cache.overflows
+    type: metric
+    metric_name: tailscale.rdns.cache.overflows
+    stability: development
+    brief: "Hot-path misses for new addresses that could not be scheduled because the cache was at enrichment.reverse_dns.max_entries. A non-zero rate means the cache is too small."
+    instrument: counter
+    unit: "1"
+  - id: metric.tailscale.rdns.queries
+    type: metric
+    metric_name: tailscale.rdns.queries
+    stability: development
+    brief: "Background PTR resolutions sent to the upstream resolver, by result (success or failure). This is the load the cache places on the resolver: it should stay low relative to lookups."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: result
+        requirement_level: required
+  - id: metric.tailscale.rdns.refreshes
+    type: metric
+    metric_name: tailscale.rdns.refreshes
+    stability: development
+    brief: "Background PTR resolutions triggered by serving a stale name (#297), by result (success or failure)."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: result
+        requirement_level: required
+  # --- GeoIP ---
+  - id: metric.tailscale.geoip.database.build_time
+    type: metric
+    metric_name: tailscale.geoip.database.build_time
+    stability: development
+    brief: "Unix timestamp of the loaded GeoIP database's build, per database."
+    instrument: gauge
+    unit: "s"
+    attributes:
+      - ref: geoip.database
+        requirement_level: required
+  - id: metric.tailscale.geoip.downloads
+    type: metric
+    metric_name: tailscale.geoip.downloads
+    stability: development
+    brief: "MaxMind GeoIP database downloads by edition and result (updated, unmodified, or failure)."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: geoip.edition
+        requirement_level: required
+      - ref: result
+        requirement_level: required
+  - id: metric.tailscale.geoip.lookups
+    type: metric
+    metric_name: tailscale.geoip.lookups
+    stability: development
+    brief: "GeoIP enrichment lookups, by database (`country`, `asn`, or `skipped`) and result."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: geoip.database
+        requirement_level: required
+      - ref: result
+        requirement_level: required
+  - id: metric.tailscale.geoip.reloads
+    type: metric
+    metric_name: tailscale.geoip.reloads
+    stability: development
+    brief: "GeoIP database hot-swaps, by database and result."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: geoip.database
+        requirement_level: required
+      - ref: result
+        requirement_level: required

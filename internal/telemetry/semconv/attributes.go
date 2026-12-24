@@ -9,6 +9,12 @@ import "go.opentelemetry.io/otel/attribute"
 // Agento11yRecordKey is agento11y.record: Grafana Agent Observability opt-in flag, set to true only on eligible inference spans.
 const Agento11yRecordKey = attribute.Key("agento11y.record")
 
+// AttributeKey is attribute: Namespaced device posture attribute key.
+const AttributeKey = attribute.Key("attribute")
+
+// AutoUpdateKey is auto_update: Device Tailscale auto-update setting reported in posture attributes.
+const AutoUpdateKey = attribute.Key("auto_update")
+
 // BalanceBandKey is balance_band: Bounded remaining-balance category for an Aperture quota bucket.
 const BalanceBandKey = attribute.Key("balance_band")
 
@@ -23,6 +29,12 @@ var (
 	// BalanceBandUnknown is the value "unknown": Reported quota fields do not establish a valid balance band.
 	BalanceBandUnknown = BalanceBandKey.String("unknown")
 )
+
+// CategoryKey is category: Bounded category name on PII filter state or annotation publication metrics.
+const CategoryKey = attribute.Key("category")
+
+// CheckKey is check: Configured posture compliance check name.
+const CheckKey = attribute.Key("check")
 
 // ComponentKey is component: Bounded subsystem name on component-error and TLS-reload metrics.
 const ComponentKey = attribute.Key("component")
@@ -43,6 +55,24 @@ var (
 	ComponentIngressWal = ComponentKey.String("ingress_wal")
 )
 
+// ConsistencyKey is consistency: Whether a flow record's verified reporter identity matched the payload node ID.
+const ConsistencyKey = attribute.Key("consistency")
+
+// CoordinationIdentityKey is coordination.identity: Pod or instance identity participating in Kubernetes Lease coordination.
+const CoordinationIdentityKey = attribute.Key("coordination.identity")
+
+// CoordinationLeaseNameKey is coordination.lease_name: Configured Kubernetes Lease object name.
+const CoordinationLeaseNameKey = attribute.Key("coordination.lease_name")
+
+// CoordinationModeKey is coordination.mode: Configured active-passive coordination mode.
+const CoordinationModeKey = attribute.Key("coordination.mode")
+
+// CoordinationNamespaceKey is coordination.namespace: Kubernetes namespace holding the coordination Lease.
+const CoordinationNamespaceKey = attribute.Key("coordination.namespace")
+
+// CoordinationStateKey is coordination.state: Current Lease leadership state of this exporter process.
+const CoordinationStateKey = attribute.Key("coordination.state")
+
 // DedupSetKey is dedup.set: De-duplication set name on dedup self-observability metrics.
 const DedupSetKey = attribute.Key("dedup.set")
 
@@ -56,8 +86,20 @@ var (
 	DedupSetWebhookCross = DedupSetKey.String("webhook_cross")
 )
 
+// DestinationGeoContinentCodeKey is destination.geo.continent.code: Two-letter continent code for an external destination IP.
+const DestinationGeoContinentCodeKey = attribute.Key("destination.geo.continent.code")
+
+// DestinationGeoCountryIsoCodeKey is destination.geo.country.iso_code: Two-letter ISO 3166-1 alpha-2 country code for an external destination IP.
+const DestinationGeoCountryIsoCodeKey = attribute.Key("destination.geo.country.iso_code")
+
+// EncryptedKey is encrypted: Device state encryption setting reported in posture attributes.
+const EncryptedKey = attribute.Key("encrypted")
+
 // EndpointKey is endpoint: Bounded logical API endpoint class for Tailscale API request metrics.
 const EndpointKey = attribute.Key("endpoint")
+
+// FailureKindKey is failure_kind: Bounded failure class reported by the Aperture gateway.
+const FailureKindKey = attribute.Key("failure_kind")
 
 // FieldKey is field: Log record field affected by truncation before OTLP export.
 const FieldKey = attribute.Key("field")
@@ -69,6 +111,15 @@ var (
 	// FieldAttribute is the value "attribute": A log record attribute value was truncated.
 	FieldAttribute = FieldKey.String("attribute")
 )
+
+// FieldClassKey is field_class: Flow connection field category evaluated for source completeness.
+const FieldClassKey = attribute.Key("field_class")
+
+// GeoipDatabaseKey is geoip.database: GeoIP database selector or skipped lookup classification.
+const GeoipDatabaseKey = attribute.Key("geoip.database")
+
+// GeoipEditionKey is geoip.edition: MaxMind GeoIP database edition name.
+const GeoipEditionKey = attribute.Key("geoip.edition")
 
 // GoVersionKey is go.version: Go toolchain version reported by runtime.Version() on tailscale2otel.build_info.
 const GoVersionKey = attribute.Key("go.version")
@@ -84,6 +135,9 @@ const InstanceKey = attribute.Key("instance")
 
 // IoM7kniExporterCollectorNameKey is io.m7kni.exporter.collector.name: Name of the collector, the unit inside the exporter that fetches one area.
 const IoM7kniExporterCollectorNameKey = attribute.Key("io.m7kni.exporter.collector.name")
+
+// LimitKey is limit: Bounded expansion limit exceeded during object-store ingestion.
+const LimitKey = attribute.Key("limit")
 
 // MetricGroupKey is metric.group: Catalog group name on tailscale2otel.series.by_group.
 const MetricGroupKey = attribute.Key("metric.group")
@@ -106,6 +160,15 @@ var (
 	OnlineCandidatesUnknown = OnlineCandidatesKey.String("unknown")
 )
 
+// OperationKey is operation: Bounded object-store provider API operation.
+const OperationKey = attribute.Key("operation")
+
+// OsKey is os: Device operating system reported in curated posture attributes.
+const OsKey = attribute.Key("os")
+
+// OsVersionKey is os_version: Device operating system version reported in curated posture attributes.
+const OsVersionKey = attribute.Key("os_version")
+
 // OutcomeKey is outcome: Bounded outcome classification on export duration metrics.
 const OutcomeKey = attribute.Key("outcome")
 
@@ -122,6 +185,12 @@ const ReasonKey = attribute.Key("reason")
 
 // ReleaseSourceKey is release.source: Release-check feed name on release.check client spans.
 const ReleaseSourceKey = attribute.Key("release.source")
+
+// ResultKey is result: Bounded lookup, query, download, or refresh outcome.
+const ResultKey = attribute.Key("result")
+
+// ScopeKey is scope: Scope where a duplicate flow counter conflict was observed.
+const ScopeKey = attribute.Key("scope")
 
 // SignalKey is signal: Bounded OTLP or ingestion signal class.
 const SignalKey = attribute.Key("signal")
@@ -163,8 +232,41 @@ var (
 	SourceAperture = SourceKey.String("aperture")
 )
 
+// SourceGeoContinentCodeKey is source.geo.continent.code: Two-letter continent code for an external source IP.
+const SourceGeoContinentCodeKey = attribute.Key("source.geo.continent.code")
+
+// SourceGeoCountryIsoCodeKey is source.geo.country.iso_code: Two-letter ISO 3166-1 alpha-2 country code for an external source IP.
+const SourceGeoCountryIsoCodeKey = attribute.Key("source.geo.country.iso_code")
+
+// StateKey is state: Whether an observed flow connection field was present or missing.
+const StateKey = attribute.Key("state")
+
+// StatusKey is status: Bounded schema-drift observation status indicating whether an enum value is known.
+const StatusKey = attribute.Key("status")
+
+// StatusClassKey is status_class: HTTP status-code class reported by the Aperture gateway.
+const StatusClassKey = attribute.Key("status_class")
+
+// StorageKey is storage: Aperture gateway storage component.
+const StorageKey = attribute.Key("storage")
+
+// TailscaleAclAutoapproverKindKey is tailscale.acl.autoapprover_kind: Kind of ACL auto-approver entry (routes, exit_node, or services).
+const TailscaleAclAutoapproverKindKey = attribute.Key("tailscale.acl.autoapprover_kind")
+
 // TailscaleAclEtagKey is tailscale.acl.etag: ACL policy ETag revision reported by the Tailscale API.
 const TailscaleAclEtagKey = attribute.Key("tailscale.acl.etag")
+
+// TailscaleAclPositionKey is tailscale.acl.position: Rule side carrying a wildcard selector in an ACL or grant rule.
+const TailscaleAclPositionKey = attribute.Key("tailscale.acl.position")
+
+// TailscaleAclSectionKey is tailscale.acl.section: Tailscale ACL policy section name.
+const TailscaleAclSectionKey = attribute.Key("tailscale.acl.section")
+
+// TailscaleAclSharingKindKey is tailscale.acl.sharing_kind: External tailnet sharing metric classification.
+const TailscaleAclSharingKindKey = attribute.Key("tailscale.acl.sharing_kind")
+
+// TailscaleActorTypeKey is tailscale.actor.type: Bounded actor type on curated configuration audit changes.
+const TailscaleActorTypeKey = attribute.Key("tailscale.actor.type")
 
 // TailscaleAPIOperationKey is tailscale.api.operation: Upstream OpenAPI operationId probed by a collector.
 const TailscaleAPIOperationKey = attribute.Key("tailscale.api.operation")
@@ -172,14 +274,74 @@ const TailscaleAPIOperationKey = attribute.Key("tailscale.api.operation")
 // TailscaleAPIStateKey is tailscale.api.state: Bounded API availability state observed for an operation.
 const TailscaleAPIStateKey = attribute.Key("tailscale.api.state")
 
+// TailscaleAuditActionKey is tailscale.audit.action: Tailscale configuration audit action.
+const TailscaleAuditActionKey = attribute.Key("tailscale.audit.action")
+
+// TailscaleAuditChangeKey is tailscale.audit.change: Curated security or lifecycle audit change category.
+const TailscaleAuditChangeKey = attribute.Key("tailscale.audit.change")
+
+// TailscaleAuditOriginKey is tailscale.audit.origin: Origin surface of a configuration audit event.
+const TailscaleAuditOriginKey = attribute.Key("tailscale.audit.origin")
+
+// TailscaleAuthorizedKey is tailscale.authorized: Whether a tailnet device is authorized.
+const TailscaleAuthorizedKey = attribute.Key("tailscale.authorized")
+
 // TailscaleCapabilityKey is tailscale.capability: Required upstream capability on the configuration-to-capability matrix.
 const TailscaleCapabilityKey = attribute.Key("tailscale.capability")
+
+// TailscaleClientVersionKey is tailscale.client_version: Normalized Tailscale client version (major.minor.patch or unknown).
+const TailscaleClientVersionKey = attribute.Key("tailscale.client_version")
+
+// TailscaleConnectivityCapabilityKey is tailscale.connectivity.capability: Direct-connectivity capability reported by a Tailscale client.
+const TailscaleConnectivityCapabilityKey = attribute.Key("tailscale.connectivity.capability")
+
+// TailscaleContactTypeKey is tailscale.contact.type: Tailnet contact category (account, support, or security).
+const TailscaleContactTypeKey = attribute.Key("tailscale.contact.type")
 
 // TailscaleDerpMatchKey is tailscale.derp.match: Match state of a reported region name against the effective public DERP inventory.
 const TailscaleDerpMatchKey = attribute.Key("tailscale.derp.match")
 
+// TailscaleDerpPreferredKey is tailscale.derp.preferred: Whether the DERP region is the device's preferred home DERP.
+const TailscaleDerpPreferredKey = attribute.Key("tailscale.derp.preferred")
+
+// TailscaleDerpRegionKey is tailscale.derp.region: DERP region name reported by a device or the public DERP map.
+const TailscaleDerpRegionKey = attribute.Key("tailscale.derp.region")
+
 // TailscaleDerpRegionIDKey is tailscale.derp.region_id: Numeric DERP region ID on relayed flows, public map events and uniquely matched device rollups.
 const TailscaleDerpRegionIDKey = attribute.Key("tailscale.derp.region_id")
+
+// TailscaleDeviceInviteAcceptedKey is tailscale.device_invite.accepted: Whether a device-share invite has been accepted.
+const TailscaleDeviceInviteAcceptedKey = attribute.Key("tailscale.device_invite.accepted")
+
+// TailscaleDeviceInviteAllowExitNodeKey is tailscale.device_invite.allow_exit_node: Whether a device-share invite allows exit-node usage.
+const TailscaleDeviceInviteAllowExitNodeKey = attribute.Key("tailscale.device_invite.allow_exit_node")
+
+// TailscaleDeviceInviteDeliveryKey is tailscale.device_invite.delivery: Bounded delivery method for a device-share invite (emailed, manual_link, or unknown).
+const TailscaleDeviceInviteDeliveryKey = attribute.Key("tailscale.device_invite.delivery")
+
+// TailscaleDeviceInviteMultiUseKey is tailscale.device_invite.multi_use: Whether a device-share invite allows multiple uses.
+const TailscaleDeviceInviteMultiUseKey = attribute.Key("tailscale.device_invite.multi_use")
+
+// TailscaleDistroCodenameKey is tailscale.distro.codename: Linux distribution codename reported by a device.
+const TailscaleDistroCodenameKey = attribute.Key("tailscale.distro.codename")
+
+// TailscaleDistroNameKey is tailscale.distro.name: Linux distribution name reported by a device.
+const TailscaleDistroNameKey = attribute.Key("tailscale.distro.name")
+
+// TailscaleDnsResolverAddressKey is tailscale.dns.resolver.address: Configured DNS nameserver IP address.
+const TailscaleDnsResolverAddressKey = attribute.Key("tailscale.dns.resolver.address")
+
+// TailscaleDnsResolverDomainKey is tailscale.dns.resolver.domain: Split-DNS domain name, or empty for global nameservers.
+const TailscaleDnsResolverDomainKey = attribute.Key("tailscale.dns.resolver.domain")
+
+// TailscaleDnsResolverKindKey is tailscale.dns.resolver.kind: DNS resolver scope (global or split).
+const TailscaleDnsResolverKindKey = attribute.Key("tailscale.dns.resolver.kind")
+
+// TailscaleDnsResolverUseWithExitNodeKey is tailscale.dns.resolver.use_with_exit_node: Whether a DNS resolver is used with exit nodes (true or false).
+const TailscaleDnsResolverUseWithExitNodeKey = attribute.Key("tailscale.dns.resolver.use_with_exit_node")
+
+// TailscaleDnsSearchPathDomainKey is tailscale.dns.search_path.domain: Configured DNS search path domain.
+const TailscaleDnsSearchPathDomainKey = attribute.Key("tailscale.dns.search_path.domain")
 
 // TailscaleDropReasonKey is tailscale.drop.reason: Bounded admit-set of packet drop reasons on curated node metrics.
 const TailscaleDropReasonKey = attribute.Key("tailscale.drop.reason")
@@ -225,6 +387,15 @@ const TailscaleEndpointKey = attribute.Key("tailscale.endpoint")
 // TailscaleExitNodeKey is tailscale.exit_node: Short hostname or node ID of the exit node relaying exit traffic.
 const TailscaleExitNodeKey = attribute.Key("tailscale.exit_node")
 
+// TailscaleExitNodeEnabledKey is tailscale.exit_node.enabled: Whether an advertised exit route is enabled on the device.
+const TailscaleExitNodeEnabledKey = attribute.Key("tailscale.exit_node.enabled")
+
+// TailscaleExitNodeStateKey is tailscale.exit_node.state: Exit-node state category (advertised or enabled).
+const TailscaleExitNodeStateKey = attribute.Key("tailscale.exit_node.state")
+
+// TailscaleExternalKey is tailscale.external: Whether a device is shared from an external tailnet.
+const TailscaleExternalKey = attribute.Key("tailscale.external")
+
 // TailscaleFeatureKey is tailscale.feature: Optional Tailscale feature name on tailscale.feature.enabled gauges.
 const TailscaleFeatureKey = attribute.Key("tailscale.feature")
 
@@ -237,8 +408,134 @@ const TailscaleFlowWindowStartKey = attribute.Key("tailscale.flow.window.start")
 // TailscaleHealthTypeKey is tailscale.health.type: Code-defined tailscaled health-warning class on curated node health gauges.
 const TailscaleHealthTypeKey = attribute.Key("tailscale.health.type")
 
+// TailscaleK8sAPIGroupKey is tailscale.k8s.api_group: Bounded Kubernetes API group on proxied API audit metrics.
+const TailscaleK8sAPIGroupKey = attribute.Key("tailscale.k8s.api_group")
+
+// TailscaleK8sCommandClassKey is tailscale.k8s.command_class: Bounded classification of a Kubernetes exec session command.
+const TailscaleK8sCommandClassKey = attribute.Key("tailscale.k8s.command_class")
+
+// TailscaleK8sNamespaceKey is tailscale.k8s.namespace: Bounded Kubernetes namespace on proxied API audit metrics.
+const TailscaleK8sNamespaceKey = attribute.Key("tailscale.k8s.namespace")
+
+// TailscaleK8sRecorderKey is tailscale.k8s.recorder: Tailscale Kubernetes recorder node hostname.
+const TailscaleK8sRecorderKey = attribute.Key("tailscale.k8s.recorder")
+
+// TailscaleK8sResourceKey is tailscale.k8s.resource: Bounded Kubernetes resource type on proxied API audit metrics.
+const TailscaleK8sResourceKey = attribute.Key("tailscale.k8s.resource")
+
+// TailscaleK8sSessionTypeKey is tailscale.k8s.session_type: Bounded interactive Kubernetes session kind (exec, attach, or portforward).
+const TailscaleK8sSessionTypeKey = attribute.Key("tailscale.k8s.session_type")
+
+// TailscaleK8sSubresourceKey is tailscale.k8s.subresource: Bounded Kubernetes subresource on proxied API audit metrics.
+const TailscaleK8sSubresourceKey = attribute.Key("tailscale.k8s.subresource")
+
+// TailscaleK8sUserKey is tailscale.k8s.user: Tailnet user identity on proxied Kubernetes API audit metrics.
+const TailscaleK8sUserKey = attribute.Key("tailscale.k8s.user")
+
+// TailscaleK8sUserAgentKey is tailscale.k8s.user_agent: Bounded client user-agent family on proxied Kubernetes API audit metrics.
+const TailscaleK8sUserAgentKey = attribute.Key("tailscale.k8s.user_agent")
+
+// TailscaleK8sVerbKey is tailscale.k8s.verb: Bounded Kubernetes API verb on proxied API audit metrics.
+const TailscaleK8sVerbKey = attribute.Key("tailscale.k8s.verb")
+
+// TailscaleKeyAuthKindKey is tailscale.key.auth_kind: Sub-kind of a Tailscale auth key (reusable, ephemeral, preauthorized, or one_off).
+const TailscaleKeyAuthKindKey = attribute.Key("tailscale.key.auth_kind")
+
+// TailscaleKeyDescriptionKey is tailscale.key.description: Operator-supplied description on a Tailscale key.
+const TailscaleKeyDescriptionKey = attribute.Key("tailscale.key.description")
+
+// TailscaleKeyIDKey is tailscale.key.id: Opaque Tailscale key identifier.
+const TailscaleKeyIDKey = attribute.Key("tailscale.key.id")
+
+// TailscaleKeyInvalidKey is tailscale.key.invalid: Whether a Tailscale key is marked invalid.
+const TailscaleKeyInvalidKey = attribute.Key("tailscale.key.invalid")
+
+// TailscaleKeyOwnerKey is tailscale.key.owner: Owner user ID associated with a Tailscale key.
+const TailscaleKeyOwnerKey = attribute.Key("tailscale.key.owner")
+
+// TailscaleKeyRevokedKey is tailscale.key.revoked: Whether a Tailscale key has been revoked.
+const TailscaleKeyRevokedKey = attribute.Key("tailscale.key.revoked")
+
+// TailscaleKeyScopeClassKey is tailscale.key.scope_class: Bounded credential privilege class (none, read, all_read, write, or all).
+const TailscaleKeyScopeClassKey = attribute.Key("tailscale.key.scope_class")
+
+// TailscaleKeyTagScopeKey is tailscale.key.tag_scope: Bounded trust-credential tag-authority class (none or restricted).
+const TailscaleKeyTagScopeKey = attribute.Key("tailscale.key.tag_scope")
+
+// TailscaleKeyTagsKey is tailscale.key.tags: Comma-joined ACL tags auto-applied by a Tailscale key.
+const TailscaleKeyTagsKey = attribute.Key("tailscale.key.tags")
+
+// TailscaleKeyTypeKey is tailscale.key.type: Tailscale key category (auth, api, oauth, or federated).
+const TailscaleKeyTypeKey = attribute.Key("tailscale.key.type")
+
+// TailscaleLogstreamDestinationTypeKey is tailscale.logstream.destination_type: Bounded Tailscale log-stream destination type.
+const TailscaleLogstreamDestinationTypeKey = attribute.Key("tailscale.logstream.destination_type")
+
+// TailscaleLogstreamLogTypeKey is tailscale.logstream.log_type: Bounded Tailscale log-stream log type (network or configuration).
+const TailscaleLogstreamLogTypeKey = attribute.Key("tailscale.logstream.log_type")
+
+// TailscaleLogstreamTypeKey is tailscale.logstream.type: Tailscale log-stream type on configuration and status metrics.
+const TailscaleLogstreamTypeKey = attribute.Key("tailscale.logstream.type")
+
+// TailscaleNodeKey is tailscale.node: Target tailnet node hostname or identifier on curated node metrics.
+const TailscaleNodeKey = attribute.Key("tailscale.node")
+
 // TailscaleNodeIDKey is tailscale.node.id: Tailscale node identifier.
 const TailscaleNodeIDKey = attribute.Key("tailscale.node.id")
+
+// TailscaleOauthAppIDKey is tailscale.oauth_app.id: Opaque Tailscale OAuth application identifier.
+const TailscaleOauthAppIDKey = attribute.Key("tailscale.oauth_app.id")
+
+// TailscaleOauthAppNameKey is tailscale.oauth_app.name: Operator-chosen Tailscale OAuth application name.
+const TailscaleOauthAppNameKey = attribute.Key("tailscale.oauth_app.name")
+
+// TailscaleOauthAppScopeClassKey is tailscale.oauth_app.scope_class: Bounded OAuth application privilege class (none, read, all_read, write, or all).
+const TailscaleOauthAppScopeClassKey = attribute.Key("tailscale.oauth_app.scope_class")
+
+// TailscalePamBuiltDateKey is tailscale.pam.built_date: Build date reported by a PAM connector.
+const TailscalePamBuiltDateKey = attribute.Key("tailscale.pam.built_date")
+
+// TailscalePamConnectorNameKey is tailscale.pam.connector.name: Operator-supplied PAM connector name.
+const TailscalePamConnectorNameKey = attribute.Key("tailscale.pam.connector.name")
+
+// TailscalePamIdentityKindKey is tailscale.pam.identity.kind: Bounded PAM identity kind (user or service_account).
+const TailscalePamIdentityKindKey = attribute.Key("tailscale.pam.identity.kind")
+
+// TailscalePamIdentityRoleKey is tailscale.pam.identity.role: Bounded PAM identity role.
+const TailscalePamIdentityRoleKey = attribute.Key("tailscale.pam.identity.role")
+
+// TailscalePamLimitNameKey is tailscale.pam.limit.name: Stable PAM subscription limit name.
+const TailscalePamLimitNameKey = attribute.Key("tailscale.pam.limit.name")
+
+// TailscalePamPlanKey is tailscale.pam.plan: Bounded PAM organization subscription plan slug.
+const TailscalePamPlanKey = attribute.Key("tailscale.pam.plan")
+
+// TailscalePamPolicyNameKey is tailscale.pam.policy.name: Operator-supplied PAM policy name.
+const TailscalePamPolicyNameKey = attribute.Key("tailscale.pam.policy.name")
+
+// TailscalePamServiceNameKey is tailscale.pam.service.name: Operator-supplied PAM service (socket) name.
+const TailscalePamServiceNameKey = attribute.Key("tailscale.pam.service.name")
+
+// TailscalePamServiceTypeKey is tailscale.pam.service.type: Bounded PAM service (socket) type.
+const TailscalePamServiceTypeKey = attribute.Key("tailscale.pam.service.type")
+
+// TailscalePamSessionAuthorizationResultKey is tailscale.pam.session.authorization_result: Bounded PAM session authorization result.
+const TailscalePamSessionAuthorizationResultKey = attribute.Key("tailscale.pam.session.authorization_result")
+
+// TailscalePamSessionEventStatusKey is tailscale.pam.session.event.status: Bounded PAM session event status.
+const TailscalePamSessionEventStatusKey = attribute.Key("tailscale.pam.session.event.status")
+
+// TailscalePamSessionEventTypeKey is tailscale.pam.session.event.type: Bounded PAM session event type.
+const TailscalePamSessionEventTypeKey = attribute.Key("tailscale.pam.session.event.type")
+
+// TailscalePamSessionTypeKey is tailscale.pam.session.type: Bounded PAM session protocol type.
+const TailscalePamSessionTypeKey = attribute.Key("tailscale.pam.session.type")
+
+// TailscalePamSettingNameKey is tailscale.pam.setting.name: Stable PAM setting name on boolean configuration gauges.
+const TailscalePamSettingNameKey = attribute.Key("tailscale.pam.setting.name")
+
+// TailscalePamVersionKey is tailscale.pam.version: Software or policy version reported by PAM.
+const TailscalePamVersionKey = attribute.Key("tailscale.pam.version")
 
 // TailscalePathKey is tailscale.path: Bounded data-plane path vocabulary shared by flow metrics and curated node metrics.
 const TailscalePathKey = attribute.Key("tailscale.path")
@@ -310,11 +607,41 @@ var (
 // TailscalePostureImpactingKey is tailscale.posture.impacting: Whether a server-evaluated posture assertion is impacting access.
 const TailscalePostureImpactingKey = attribute.Key("tailscale.posture.impacting")
 
+// TailscalePostureIntegrationKey is tailscale.posture.integration: Tailscale posture integration identifier.
+const TailscalePostureIntegrationKey = attribute.Key("tailscale.posture.integration")
+
 // TailscalePostureNameKey is tailscale.posture.name: Name of a server-evaluated device posture check.
 const TailscalePostureNameKey = attribute.Key("tailscale.posture.name")
 
+// TailscalePostureProviderKey is tailscale.posture.provider: External MDM or EDR posture integration provider.
+const TailscalePostureProviderKey = attribute.Key("tailscale.posture.provider")
+
 // TailscaleRateLimitWaitMsKey is tailscale.rate_limit.wait_ms: Milliseconds a Tailscale API request waited on the client-side rate limiter.
 const TailscaleRateLimitWaitMsKey = attribute.Key("tailscale.rate_limit.wait_ms")
+
+// TailscaleRouteCidrKey is tailscale.route.cidr: Advertised subnet route CIDR.
+const TailscaleRouteCidrKey = attribute.Key("tailscale.route.cidr")
+
+// TailscaleServiceApprovalKey is tailscale.service.approval: Tailscale Service backing-host approval state.
+const TailscaleServiceApprovalKey = attribute.Key("tailscale.service.approval")
+
+// TailscaleServiceConfiguredKey is tailscale.service.configured: Tailscale Service backing-host configuration readiness state.
+const TailscaleServiceConfiguredKey = attribute.Key("tailscale.service.configured")
+
+// TailscaleServiceDisplayNameKey is tailscale.service.display_name: Optional display name of a Tailscale Service.
+const TailscaleServiceDisplayNameKey = attribute.Key("tailscale.service.display_name")
+
+// TailscaleServiceNameKey is tailscale.service.name: Tailscale Service name.
+const TailscaleServiceNameKey = attribute.Key("tailscale.service.name")
+
+// TailscaleSettingNameKey is tailscale.setting.name: Tailnet setting name on boolean setting gauges.
+const TailscaleSettingNameKey = attribute.Key("tailscale.setting.name")
+
+// TailscaleSettingRoleKey is tailscale.setting.role: User role allowed to join external tailnets.
+const TailscaleSettingRoleKey = attribute.Key("tailscale.setting.role")
+
+// TailscaleSettingRouteSelectionKey is tailscale.setting.route_selection: Bounded tailnet route-selection mode.
+const TailscaleSettingRouteSelectionKey = attribute.Key("tailscale.setting.route_selection")
 
 // TailscaleSnapshotBytesKey is tailscale.snapshot.bytes: Total byte length of a chunked snapshot emission.
 const TailscaleSnapshotBytesKey = attribute.Key("tailscale.snapshot.bytes")
@@ -361,6 +688,9 @@ const TailscaleStreamSkippedKey = attribute.Key("tailscale.stream.skipped")
 // TailscaleSubrequestKey is tailscale.subrequest: Bounded per-entity API subrequest name (for example device_invites).
 const TailscaleSubrequestKey = attribute.Key("tailscale.subrequest")
 
+// TailscaleTagKey is tailscale.tag: Single ACL tag name on per-tag rollup metrics.
+const TailscaleTagKey = attribute.Key("tailscale.tag")
+
 // TailscaleTagsKey is tailscale.tags: Comma-joined ACL tags on a tailnet entity.
 const TailscaleTagsKey = attribute.Key("tailscale.tags")
 
@@ -385,8 +715,35 @@ var (
 // TailscaleUserKey is tailscale.user: Tailscale user login associated with a device or event.
 const TailscaleUserKey = attribute.Key("tailscale.user")
 
+// TailscaleUserRoleKey is tailscale.user.role: Tailscale user role.
+const TailscaleUserRoleKey = attribute.Key("tailscale.user.role")
+
+// TailscaleUserStatusKey is tailscale.user.status: Tailscale user account status.
+const TailscaleUserStatusKey = attribute.Key("tailscale.user.status")
+
+// TailscaleUserTypeKey is tailscale.user.type: Tailscale user account type.
+const TailscaleUserTypeKey = attribute.Key("tailscale.user.type")
+
+// TailscaleUserInviteDeliveryKey is tailscale.user_invite.delivery: Bounded delivery method for a user invite (emailed, manual_link, or unknown).
+const TailscaleUserInviteDeliveryKey = attribute.Key("tailscale.user_invite.delivery")
+
+// TailscaleUserInviteRoleKey is tailscale.user_invite.role: Role assigned by an open user invite.
+const TailscaleUserInviteRoleKey = attribute.Key("tailscale.user_invite.role")
+
+// TailscaleWebhookEventKey is tailscale.webhook.event: Bounded Tailscale webhook event category.
+const TailscaleWebhookEventKey = attribute.Key("tailscale.webhook.event")
+
 // TailscaleWebhookEventsKey is tailscale.webhook.events: Webhook events decoded from one webhook.receive request.
 const TailscaleWebhookEventsKey = attribute.Key("tailscale.webhook.events")
+
+// TailscaleWebhookTypeKey is tailscale.webhook.type: Tailscale webhook event type received on the webhook listener.
+const TailscaleWebhookTypeKey = attribute.Key("tailscale.webhook.type")
+
+// TailscaleWebhookEndpointIDKey is tailscale.webhook_endpoint.id: Tailscale webhook endpoint identifier.
+const TailscaleWebhookEndpointIDKey = attribute.Key("tailscale.webhook_endpoint.id")
+
+// TailscaleWebhookEndpointProviderKey is tailscale.webhook_endpoint.provider: Configured webhook provider type (slack, generic, etc.).
+const TailscaleWebhookEndpointProviderKey = attribute.Key("tailscale.webhook_endpoint.provider")
 
 // ProviderKey is tailscale2otel.provider: Control-plane provider configured for this exporter runtime.
 const ProviderKey = attribute.Key("tailscale2otel.provider")
@@ -439,6 +796,21 @@ var (
 	// TokenTypeReasoning is the value "reasoning": Reported reasoning tokens, which may overlap output.
 	TokenTypeReasoning = TokenTypeKey.String("reasoning")
 )
+
+// TrackKey is track: Tailscale client release track reported in posture attributes.
+const TrackKey = attribute.Key("track")
+
+// TrustKey is trust: Configured flow reporter trust policy mode.
+const TrustKey = attribute.Key("trust")
+
+// TsVersionKey is ts_version: Tailscale client version reported in curated posture attributes.
+const TsVersionKey = attribute.Key("ts_version")
+
+// TypeKey is type: Bounded record stream type on the HEC streaming receiver.
+const TypeKey = attribute.Key("type")
+
+// ValueKey is value: String or enum device posture attribute value.
+const ValueKey = attribute.Key("value")
 
 // VersionKey is version: Exporter build version carried on tailscale2otel.build_info (kept off the metrics Resource).
 const VersionKey = attribute.Key("version")

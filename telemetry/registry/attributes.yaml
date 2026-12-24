@@ -302,6 +302,176 @@ groups:
         stability: development
         brief: Exporter build version carried on tailscale2otel.build_info (kept off the metrics Resource).
         examples: ["v5.0.0"]
+      - id: attribute
+        type: string
+        stability: development
+        brief: "Namespaced device posture attribute key."
+        examples: ["node:os"]
+      - id: auto_update
+        type: string
+        stability: development
+        brief: "Device Tailscale auto-update setting reported in posture attributes."
+        examples: ["true"]
+      - id: category
+        type: string
+        stability: development
+        brief: "Bounded category name on PII filter state or annotation publication metrics."
+        examples: ["emails"]
+      - id: check
+        type: string
+        stability: development
+        brief: "Configured posture compliance check name."
+        examples: ["disk_encrypted"]
+      - id: consistency
+        type: string
+        stability: development
+        brief: "Whether a flow record's verified reporter identity matched the payload node ID."
+        examples: ["consistent"]
+      - id: coordination.identity
+        type: string
+        stability: development
+        brief: "Pod or instance identity participating in Kubernetes Lease coordination."
+        examples: ["pod-1"]
+      - id: coordination.lease_name
+        type: string
+        stability: development
+        brief: "Configured Kubernetes Lease object name."
+        examples: ["tailscale2otel-leader"]
+      - id: coordination.mode
+        type: string
+        stability: development
+        brief: "Configured active-passive coordination mode."
+        examples: ["kubernetes"]
+      - id: coordination.namespace
+        type: string
+        stability: development
+        brief: "Kubernetes namespace holding the coordination Lease."
+        examples: ["default"]
+      - id: coordination.state
+        type: string
+        stability: development
+        brief: "Current Lease leadership state of this exporter process."
+        examples: ["leader"]
+      - id: destination.geo.continent.code
+        type: string
+        stability: development
+        brief: "Two-letter continent code for an external destination IP."
+        examples: ["NA"]
+      - id: destination.geo.country.iso_code
+        type: string
+        stability: development
+        brief: "Two-letter ISO 3166-1 alpha-2 country code for an external destination IP."
+        examples: ["US"]
+      - id: encrypted
+        type: string
+        stability: development
+        brief: "Device state encryption setting reported in posture attributes."
+        examples: ["true"]
+      - id: failure_kind
+        type: string
+        stability: development
+        brief: "Bounded failure class reported by the Aperture gateway."
+        examples: ["upstream_error"]
+      - id: field_class
+        type: string
+        stability: development
+        brief: "Flow connection field category evaluated for source completeness."
+        examples: ["source_address"]
+      - id: geoip.database
+        type: string
+        stability: development
+        brief: "GeoIP database selector or skipped lookup classification."
+        examples: ["country"]
+      - id: geoip.edition
+        type: string
+        stability: development
+        brief: "MaxMind GeoIP database edition name."
+        examples: ["GeoLite2-Country"]
+      - id: limit
+        type: string
+        stability: development
+        brief: "Bounded expansion limit exceeded during object-store ingestion."
+        examples: ["decompressed_bytes"]
+      - id: operation
+        type: string
+        stability: development
+        brief: "Bounded object-store provider API operation."
+        examples: ["list"]
+      - id: os
+        type: string
+        stability: development
+        brief: "Device operating system reported in curated posture attributes."
+        examples: ["linux"]
+      - id: os_version
+        type: string
+        stability: development
+        brief: "Device operating system version reported in curated posture attributes."
+        examples: ["6.12.0"]
+      - id: result
+        type: string
+        stability: development
+        brief: "Bounded lookup, query, download, or refresh outcome."
+        examples: ["hit"]
+      - id: scope
+        type: string
+        stability: development
+        brief: "Scope where a duplicate flow counter conflict was observed."
+        examples: ["batch"]
+      - id: source.geo.continent.code
+        type: string
+        stability: development
+        brief: "Two-letter continent code for an external source IP."
+        examples: ["EU"]
+      - id: source.geo.country.iso_code
+        type: string
+        stability: development
+        brief: "Two-letter ISO 3166-1 alpha-2 country code for an external source IP."
+        examples: ["GB"]
+      - id: state
+        type: string
+        stability: development
+        brief: "Whether an observed flow connection field was present or missing."
+        examples: ["present"]
+      - id: status
+        type: string
+        stability: development
+        brief: "Bounded schema-drift observation status indicating whether an enum value is known."
+        examples: ["known"]
+      - id: status_class
+        type: string
+        stability: development
+        brief: "HTTP status-code class reported by the Aperture gateway."
+        examples: ["2xx"]
+      - id: storage
+        type: string
+        stability: development
+        brief: "Aperture gateway storage component."
+        examples: ["database"]
+      - id: track
+        type: string
+        stability: development
+        brief: "Tailscale client release track reported in posture attributes."
+        examples: ["stable"]
+      - id: trust
+        type: string
+        stability: development
+        brief: "Configured flow reporter trust policy mode."
+        examples: ["verify"]
+      - id: ts_version
+        type: string
+        stability: development
+        brief: "Tailscale client version reported in curated posture attributes."
+        examples: ["1.80.0"]
+      - id: type
+        type: string
+        stability: development
+        brief: "Bounded record stream type on the HEC streaming receiver."
+        examples: ["flow"]
+      - id: value
+        type: string
+        stability: development
+        brief: "String or enum device posture attribute value."
+        examples: ["linux"]
 
   - id: registry.tailscale2otel.tailscale
     type: attribute_group
@@ -654,3 +824,444 @@ groups:
         stability: development
         brief: Webhook events decoded from one webhook.receive request.
         examples: [2]
+      - id: tailscale.acl.autoapprover_kind
+        type: string
+        stability: development
+        brief: "Kind of ACL auto-approver entry (routes, exit_node, or services)."
+        examples: ["routes"]
+      - id: tailscale.acl.position
+        type: string
+        stability: development
+        brief: "Rule side carrying a wildcard selector in an ACL or grant rule."
+        examples: ["src"]
+      - id: tailscale.acl.section
+        type: string
+        stability: development
+        brief: "Tailscale ACL policy section name."
+        examples: ["grants"]
+      - id: tailscale.acl.sharing_kind
+        type: string
+        stability: development
+        brief: "External tailnet sharing metric classification."
+        examples: ["external_grants"]
+      - id: tailscale.actor.type
+        type: string
+        stability: development
+        brief: "Bounded actor type on curated configuration audit changes."
+        examples: ["user"]
+      - id: tailscale.audit.action
+        type: string
+        stability: development
+        brief: "Tailscale configuration audit action."
+        examples: ["UPDATE"]
+      - id: tailscale.audit.change
+        type: string
+        stability: development
+        brief: "Curated security or lifecycle audit change category."
+        examples: ["acl_updated"]
+      - id: tailscale.audit.origin
+        type: string
+        stability: development
+        brief: "Origin surface of a configuration audit event."
+        examples: ["ADMIN_CONSOLE"]
+      - id: tailscale.authorized
+        type: boolean
+        stability: development
+        brief: "Whether a tailnet device is authorized."
+      - id: tailscale.client_version
+        type: string
+        stability: development
+        brief: "Normalized Tailscale client version (major.minor.patch or unknown)."
+        examples: ["1.80.0"]
+      - id: tailscale.connectivity.capability
+        type: string
+        stability: development
+        brief: "Direct-connectivity capability reported by a Tailscale client."
+        examples: ["ipv6"]
+      - id: tailscale.contact.type
+        type: string
+        stability: development
+        brief: "Tailnet contact category (account, support, or security)."
+        examples: ["security"]
+      - id: tailscale.derp.preferred
+        type: boolean
+        stability: development
+        brief: "Whether the DERP region is the device's preferred home DERP."
+      - id: tailscale.derp.region
+        type: string
+        stability: development
+        brief: "DERP region name reported by a device or the public DERP map."
+        examples: ["nyc"]
+      - id: tailscale.device_invite.accepted
+        type: boolean
+        stability: development
+        brief: "Whether a device-share invite has been accepted."
+      - id: tailscale.device_invite.allow_exit_node
+        type: boolean
+        stability: development
+        brief: "Whether a device-share invite allows exit-node usage."
+      - id: tailscale.device_invite.delivery
+        type: string
+        stability: development
+        brief: "Bounded delivery method for a device-share invite (emailed, manual_link, or unknown)."
+        examples: ["emailed"]
+      - id: tailscale.device_invite.multi_use
+        type: boolean
+        stability: development
+        brief: "Whether a device-share invite allows multiple uses."
+      - id: tailscale.distro.codename
+        type: string
+        stability: development
+        brief: "Linux distribution codename reported by a device."
+        examples: ["bookworm"]
+      - id: tailscale.distro.name
+        type: string
+        stability: development
+        brief: "Linux distribution name reported by a device."
+        examples: ["debian"]
+      - id: tailscale.dns.resolver.address
+        type: string
+        stability: development
+        brief: "Configured DNS nameserver IP address."
+        examples: ["198.51.100.53"]
+      - id: tailscale.dns.resolver.domain
+        type: string
+        stability: development
+        brief: "Split-DNS domain name, or empty for global nameservers."
+        examples: ["corp.example.invalid"]
+      - id: tailscale.dns.resolver.kind
+        type: string
+        stability: development
+        brief: "DNS resolver scope (global or split)."
+        examples: ["global"]
+      - id: tailscale.dns.resolver.use_with_exit_node
+        type: string
+        stability: development
+        brief: "Whether a DNS resolver is used with exit nodes (true or false)."
+        examples: ["true"]
+      - id: tailscale.dns.search_path.domain
+        type: string
+        stability: development
+        brief: "Configured DNS search path domain."
+        examples: ["corp.example.invalid"]
+      - id: tailscale.exit_node.enabled
+        type: boolean
+        stability: development
+        brief: "Whether an advertised exit route is enabled on the device."
+      - id: tailscale.exit_node.state
+        type: string
+        stability: development
+        brief: "Exit-node state category (advertised or enabled)."
+        examples: ["enabled"]
+      - id: tailscale.external
+        type: boolean
+        stability: development
+        brief: "Whether a device is shared from an external tailnet."
+      - id: tailscale.k8s.api_group
+        type: string
+        stability: development
+        brief: "Bounded Kubernetes API group on proxied API audit metrics."
+        examples: ["core"]
+      - id: tailscale.k8s.command_class
+        type: string
+        stability: development
+        brief: "Bounded classification of a Kubernetes exec session command."
+        examples: ["shell"]
+      - id: tailscale.k8s.namespace
+        type: string
+        stability: development
+        brief: "Bounded Kubernetes namespace on proxied API audit metrics."
+        examples: ["default"]
+      - id: tailscale.k8s.recorder
+        type: string
+        stability: development
+        brief: "Tailscale Kubernetes recorder node hostname."
+        examples: ["k8s-recorder-1"]
+      - id: tailscale.k8s.resource
+        type: string
+        stability: development
+        brief: "Bounded Kubernetes resource type on proxied API audit metrics."
+        examples: ["pods"]
+      - id: tailscale.k8s.session_type
+        type: string
+        stability: development
+        brief: "Bounded interactive Kubernetes session kind (exec, attach, or portforward)."
+        examples: ["exec"]
+      - id: tailscale.k8s.subresource
+        type: string
+        stability: development
+        brief: "Bounded Kubernetes subresource on proxied API audit metrics."
+        examples: ["exec"]
+      - id: tailscale.k8s.user
+        type: string
+        stability: development
+        brief: "Tailnet user identity on proxied Kubernetes API audit metrics."
+        examples: ["user@example.invalid"]
+      - id: tailscale.k8s.user_agent
+        type: string
+        stability: development
+        brief: "Bounded client user-agent family on proxied Kubernetes API audit metrics."
+        examples: ["kubectl"]
+      - id: tailscale.k8s.verb
+        type: string
+        stability: development
+        brief: "Bounded Kubernetes API verb on proxied API audit metrics."
+        examples: ["get"]
+      - id: tailscale.key.auth_kind
+        type: string
+        stability: development
+        brief: "Sub-kind of a Tailscale auth key (reusable, ephemeral, preauthorized, or one_off)."
+        examples: ["reusable"]
+      - id: tailscale.key.description
+        type: string
+        stability: development
+        brief: "Operator-supplied description on a Tailscale key."
+        examples: ["ci-key"]
+      - id: tailscale.key.id
+        type: string
+        stability: development
+        brief: "Opaque Tailscale key identifier."
+        examples: ["k-example-1"]
+      - id: tailscale.key.invalid
+        type: boolean
+        stability: development
+        brief: "Whether a Tailscale key is marked invalid."
+      - id: tailscale.key.owner
+        type: string
+        stability: development
+        brief: "Owner user ID associated with a Tailscale key."
+        examples: ["u-example-1"]
+      - id: tailscale.key.revoked
+        type: boolean
+        stability: development
+        brief: "Whether a Tailscale key has been revoked."
+      - id: tailscale.key.scope_class
+        type: string
+        stability: development
+        brief: "Bounded credential privilege class (none, read, all_read, write, or all)."
+        examples: ["read"]
+      - id: tailscale.key.tag_scope
+        type: string
+        stability: development
+        brief: "Bounded trust-credential tag-authority class (none or restricted)."
+        examples: ["restricted"]
+      - id: tailscale.key.tags
+        type: string
+        stability: development
+        brief: "Comma-joined ACL tags auto-applied by a Tailscale key."
+        examples: ["tag:ci"]
+      - id: tailscale.key.type
+        type: string
+        stability: development
+        brief: "Tailscale key category (auth, api, oauth, or federated)."
+        examples: ["auth"]
+      - id: tailscale.logstream.destination_type
+        type: string
+        stability: development
+        brief: "Bounded Tailscale log-stream destination type."
+        examples: ["splunk"]
+      - id: tailscale.logstream.log_type
+        type: string
+        stability: development
+        brief: "Bounded Tailscale log-stream log type (network or configuration)."
+        examples: ["network"]
+      - id: tailscale.logstream.type
+        type: string
+        stability: development
+        brief: "Tailscale log-stream type on configuration and status metrics."
+        examples: ["network"]
+      - id: tailscale.node
+        type: string
+        stability: development
+        brief: "Target tailnet node hostname or identifier on curated node metrics."
+        examples: ["node-1"]
+      - id: tailscale.oauth_app.id
+        type: string
+        stability: development
+        brief: "Opaque Tailscale OAuth application identifier."
+        examples: ["app-example-1"]
+      - id: tailscale.oauth_app.name
+        type: string
+        stability: development
+        brief: "Operator-chosen Tailscale OAuth application name."
+        examples: ["example-app"]
+      - id: tailscale.oauth_app.scope_class
+        type: string
+        stability: development
+        brief: "Bounded OAuth application privilege class (none, read, all_read, write, or all)."
+        examples: ["read"]
+      - id: tailscale.pam.built_date
+        type: string
+        stability: development
+        brief: "Build date reported by a PAM connector."
+        examples: ["2026-01-01"]
+      - id: tailscale.pam.connector.name
+        type: string
+        stability: development
+        brief: "Operator-supplied PAM connector name."
+        examples: ["connector-1"]
+      - id: tailscale.pam.identity.kind
+        type: string
+        stability: development
+        brief: "Bounded PAM identity kind (user or service_account)."
+        examples: ["user"]
+      - id: tailscale.pam.identity.role
+        type: string
+        stability: development
+        brief: "Bounded PAM identity role."
+        examples: ["admin"]
+      - id: tailscale.pam.limit.name
+        type: string
+        stability: development
+        brief: "Stable PAM subscription limit name."
+        examples: ["sockets"]
+      - id: tailscale.pam.plan
+        type: string
+        stability: development
+        brief: "Bounded PAM organization subscription plan slug."
+        examples: ["enterprise"]
+      - id: tailscale.pam.policy.name
+        type: string
+        stability: development
+        brief: "Operator-supplied PAM policy name."
+        examples: ["default-policy"]
+      - id: tailscale.pam.service.name
+        type: string
+        stability: development
+        brief: "Operator-supplied PAM service (socket) name."
+        examples: ["db-prod"]
+      - id: tailscale.pam.service.type
+        type: string
+        stability: development
+        brief: "Bounded PAM service (socket) type."
+        examples: ["ssh"]
+      - id: tailscale.pam.session.authorization_result
+        type: string
+        stability: development
+        brief: "Bounded PAM session authorization result."
+        examples: ["allowed"]
+      - id: tailscale.pam.session.event.status
+        type: string
+        stability: development
+        brief: "Bounded PAM session event status."
+        examples: ["success"]
+      - id: tailscale.pam.session.event.type
+        type: string
+        stability: development
+        brief: "Bounded PAM session event type."
+        examples: ["ssh_exec"]
+      - id: tailscale.pam.session.type
+        type: string
+        stability: development
+        brief: "Bounded PAM session protocol type."
+        examples: ["ssh"]
+      - id: tailscale.pam.setting.name
+        type: string
+        stability: development
+        brief: "Stable PAM setting name on boolean configuration gauges."
+        examples: ["recording_enabled"]
+      - id: tailscale.pam.version
+        type: string
+        stability: development
+        brief: "Software or policy version reported by PAM."
+        examples: ["v1"]
+      - id: tailscale.posture.integration
+        type: string
+        stability: development
+        brief: "Tailscale posture integration identifier."
+        examples: ["int-example-1"]
+      - id: tailscale.posture.provider
+        type: string
+        stability: development
+        brief: "External MDM or EDR posture integration provider."
+        examples: ["intune"]
+      - id: tailscale.route.cidr
+        type: string
+        stability: development
+        brief: "Advertised subnet route CIDR."
+        examples: ["192.0.2.0/24"]
+      - id: tailscale.service.approval
+        type: string
+        stability: development
+        brief: "Tailscale Service backing-host approval state."
+        examples: ["approved:auto"]
+      - id: tailscale.service.configured
+        type: string
+        stability: development
+        brief: "Tailscale Service backing-host configuration readiness state."
+        examples: ["ready"]
+      - id: tailscale.service.display_name
+        type: string
+        stability: development
+        brief: "Optional display name of a Tailscale Service."
+        examples: ["Example Service"]
+      - id: tailscale.service.name
+        type: string
+        stability: development
+        brief: "Tailscale Service name."
+        examples: ["svc:example"]
+      - id: tailscale.setting.name
+        type: string
+        stability: development
+        brief: "Tailnet setting name on boolean setting gauges."
+        examples: ["devices_approval_on"]
+      - id: tailscale.setting.role
+        type: string
+        stability: development
+        brief: "User role allowed to join external tailnets."
+        examples: ["admin"]
+      - id: tailscale.setting.route_selection
+        type: string
+        stability: development
+        brief: "Bounded tailnet route-selection mode."
+        examples: ["active-passive-failover"]
+      - id: tailscale.tag
+        type: string
+        stability: development
+        brief: "Single ACL tag name on per-tag rollup metrics."
+        examples: ["tag:server"]
+      - id: tailscale.user.role
+        type: string
+        stability: development
+        brief: "Tailscale user role."
+        examples: ["member"]
+      - id: tailscale.user.status
+        type: string
+        stability: development
+        brief: "Tailscale user account status."
+        examples: ["active"]
+      - id: tailscale.user.type
+        type: string
+        stability: development
+        brief: "Tailscale user account type."
+        examples: ["member"]
+      - id: tailscale.user_invite.delivery
+        type: string
+        stability: development
+        brief: "Bounded delivery method for a user invite (emailed, manual_link, or unknown)."
+        examples: ["emailed"]
+      - id: tailscale.user_invite.role
+        type: string
+        stability: development
+        brief: "Role assigned by an open user invite."
+        examples: ["member"]
+      - id: tailscale.webhook.event
+        type: string
+        stability: development
+        brief: "Bounded Tailscale webhook event category."
+        examples: ["nodeCreated"]
+      - id: tailscale.webhook.type
+        type: string
+        stability: development
+        brief: "Tailscale webhook event type received on the webhook listener."
+        examples: ["nodeCreated"]
+      - id: tailscale.webhook_endpoint.id
+        type: string
+        stability: development
+        brief: "Tailscale webhook endpoint identifier."
+        examples: ["wh-example-1"]
+      - id: tailscale.webhook_endpoint.provider
+        type: string
+        stability: development
+        brief: "Configured webhook provider type (slack, generic, etc.)."
+        examples: ["generic"]
