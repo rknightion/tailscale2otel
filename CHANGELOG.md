@@ -1,5 +1,39 @@
 # Changelog
 
+## [6.1.0](https://github.com/rknightion/tailscale2otel/compare/v6.0.2...v6.1.0) (2026-12-24)
+
+
+### Features
+
+* **alerts:** add --prom-uid and --loki-uid flags to rule generator ([#1742](https://github.com/rknightion/tailscale2otel/issues/1742)) ([d475001](https://github.com/rknightion/tailscale2otel/commit/d475001169fb9697adc79449b6ab2d3c2219b98d))
+* **semconv:** cover all 382 catalog metrics in Weaver registry ([#1739](https://github.com/rknightion/tailscale2otel/issues/1739)) ([6e32c7c](https://github.com/rknightion/tailscale2otel/commit/6e32c7c408eb801e4aab5f08e82b92ab3155ee80))
+* **ui:** add enter-to-apply, applied-filter snapshot, loading state, and refresh button to events page ([#1748](https://github.com/rknightion/tailscale2otel/issues/1748)) ([a674f10](https://github.com/rknightion/tailscale2otel/commit/a674f108cbec84701e1658fb9885fc0ec80c7023))
+* **ui:** add pause toggle and filter status announcement to events page ([#1745](https://github.com/rknightion/tailscale2otel/issues/1745)) ([9e2993e](https://github.com/rknightion/tailscale2otel/commit/9e2993e946e7c94ee5b78520805e9adc07fcb2a3))
+* **ui:** let flow view pause auto-refresh and preserve keyboard focus ([#1750](https://github.com/rknightion/tailscale2otel/issues/1750)) ([9a84a43](https://github.com/rknightion/tailscale2otel/commit/9a84a4392c13bbd82498c0e4a338bf2287c841a8))
+* **ui:** link status health reasons to tabs and surface permanent delivery losses ([#1751](https://github.com/rknightion/tailscale2otel/issues/1751)) ([e5529d3](https://github.com/rknightion/tailscale2otel/commit/e5529d36f10d86f727f61e1b3962aa328c36ae91))
+
+
+### Bug Fixes
+
+* **hooks:** fail pre-commit when re-staging regenerated files fails ([#1733](https://github.com/rknightion/tailscale2otel/issues/1733)) ([a374f50](https://github.com/rknightion/tailscale2otel/commit/a374f5005ecf8e07a3955608980f5204d6b8ea5e))
+* **scheduler:** preserve collector timeouts when shutdown follows ([#1743](https://github.com/rknightion/tailscale2otel/issues/1743)) ([c39c6a0](https://github.com/rknightion/tailscale2otel/commit/c39c6a048d631fdae2fe7cd1a21fae38c21c0c78))
+* **scheduler:** record joined real failures when shutdown cancels a tick ([#1734](https://github.com/rknightion/tailscale2otel/issues/1734)) ([2d3872e](https://github.com/rknightion/tailscale2otel/commit/2d3872e38efa26f52a121641184ca821ca6fc491))
+* **ui:** expose effective theme state on theme toggle ([#1738](https://github.com/rknightion/tailscale2otel/issues/1738)) ([854b4b2](https://github.com/rknightion/tailscale2otel/commit/854b4b2583d8e7e5b4cea010a38c478fef567b77))
+* **ui:** fix flow view 320px reflow, topology edge contrast, and keyboard-readable legends ([#1752](https://github.com/rknightion/tailscale2otel/issues/1752)) ([253cb0a](https://github.com/rknightion/tailscale2otel/commit/253cb0aeb0d89d09cb98dcb90d46560ecc38edaa))
+* **ui:** improve flow view keyboard navigation, row buttons, and ARIA ([#1746](https://github.com/rknightion/tailscale2otel/issues/1746)) ([00cfa80](https://github.com/rknightion/tailscale2otel/commit/00cfa801b400f3764795699abfb1ece589abb5eb))
+* **ui:** make status collector tooltips and run-history graphics accessible ([#1749](https://github.com/rknightion/tailscale2otel/issues/1749)) ([d4bd35e](https://github.com/rknightion/tailscale2otel/commit/d4bd35eb3a6772e21920469dba54d5d0e6d78714))
+* **ui:** show failing text on status export tile and fix config headings ([#1744](https://github.com/rknightion/tailscale2otel/issues/1744)) ([683a2fd](https://github.com/rknightion/tailscale2otel/commit/683a2fdfbec6b23d0bc55527342ee4d782a48e78))
+
+
+### Performance
+
+* **flowstore:** aggregate SQLite flow query in a single scan ([#1740](https://github.com/rknightion/tailscale2otel/issues/1740)) ([6fbebd0](https://github.com/rknightion/tailscale2otel/commit/6fbebd0bd4db3c5345ae9555008d844cfe83ee3c))
+
+
+### Refactoring
+
+* remove unused exported symbols in internal packages ([#1741](https://github.com/rknightion/tailscale2otel/issues/1741)) ([7103821](https://github.com/rknightion/tailscale2otel/commit/710382106b9c2f4365037870b0b9055fc496858a))
+
 ## [6.0.2](https://github.com/rknightion/tailscale2otel/compare/v6.0.1...v6.0.2) (2026-12-24)
 
 
