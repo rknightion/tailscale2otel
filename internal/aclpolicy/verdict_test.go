@@ -178,12 +178,14 @@ func TestMalformedPolicy(t *testing.T) {
 		"acls is no list":   `{"acls": "not a list"}`,
 		// Leaving acls out allows everything, so a policy that cannot be read must not
 		// look like one that leaves it out.
-		"empty":                "",
-		"only a comment":       "// nothing here",
-		"null":                 "null",
-		"acls is null":         `{"acls": null}`,
-		"grants is null":       `{"grants": null}`,
-		"a source is a number": `{"grants": [{"src": [1], "dst": ["*"], "ip": ["*"]}]}`,
+		"empty":                    "",
+		"only a comment":           "// nothing here",
+		"null":                     "null",
+		"acls is null":             `{"acls": null}`,
+		"grants is null":           `{"grants": null}`,
+		"acls is null with grants": `{"acls": null, "grants": []}`,
+		"grants is null with acls": `{"grants": null, "acls": []}`,
+		"a source is a number":     `{"grants": [{"src": [1], "dst": ["*"], "ip": ["*"]}]}`,
 	} {
 		if p, err := aclpolicy.Compile([]byte(doc), aclpolicy.Directory{}); err == nil {
 			t.Errorf("%s: compiled to %+v, want an error (%s)", name, p.Rules(), unconfirmed)
