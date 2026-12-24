@@ -1039,6 +1039,11 @@ recovered panics, so one scrape can add more than one. Its `error_type` is `time
 `error`. A successful scrape can still have non-fatal errors; for failed-scrape alerting, see
 [Collector scrape health](runbooks.md#collector-scrape-health).
 
+During shutdown, cancellation and deadline errors are excluded from the counter. Other errors
+are still counted, including errors joined with a cancellation or reported before a cancelled
+scrape ends. A scrape interrupted only by shutdown cancellation does not update scrape health
+metrics or collector status.
+
 Collector error rate (failed scrapes and non-fatal subrequest errors) by collector:
 
 ```promql
