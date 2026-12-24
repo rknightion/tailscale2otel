@@ -2,11 +2,14 @@ package flowhtml_test
 
 import (
 	"bytes"
+	"context"
 	"os"
+	"os/exec"
 	"reflect"
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/rknightion/tailscale2otel/v6/internal/app/flowhtml"
 	"github.com/rknightion/tailscale2otel/v6/internal/app/flowsdata"
@@ -741,6 +744,47 @@ func TestRender_HasBacklinkToStatusPage(t *testing.T) {
 	out := render(t, samplePage())
 	if !strings.Contains(out, `<a href="/">status &rarr;</a>`) {
 		t.Error(`rendered page is missing the backlink <a href="/">status &rarr;</a> to the status page`)
+	}
+}
+
+// TestRender_ParseDurationSecHandlesFractionalGoDurations asserts
+// parseDurationSec accepts Go's canonical fractional time.Duration.String()
+// output (such as 1m30.5s or 500.5ms) while falling back to 3600 on invalid
+// strings and keeping validWindow's narrower URL-input grammar unchanged.
+func TestRender_ParseDurationSecHandlesFractionalGoDurations(t *testing.T) {
+	out := render(t, samplePage())
+	goDurLine := regexp.MustCompile(`var GO_DURATION_RE = .*?;`).FindString(out)
+	if goDurLine == "" {
+		t.Fatal("missing GO_DURATION_RE declaration")
+	}
+	validFn := "function validWindow(s)" + extractJSFunction(t, out, "validWindow")
+	parseFn := "function parseDurationSec(s)" + extractJSFunction(t, out, "parseDurationSec")
+
+	script := strings.Join([]string{
+		goDurLine,
+		validFn,
+		parseFn,
+		`const assert = require("assert");`,
+		`assert.strictEqual(validWindow("1h"), true);`,
+		`assert.strictEqual(validWindow("90500ms"), true);`,
+		`assert.strictEqual(validWindow("1m30.5s"), false);`,
+		`assert.strictEqual(parseDurationSec("1m30.5s"), 91);`,
+		`assert.strictEqual(parseDurationSec("90.5s"), 91);`,
+		`assert.strictEqual(parseDurationSec("500.5ms"), 60);`,
+		`assert.strictEqual(parseDurationSec("1h30.5m"), 5430);`,
+		`assert.strictEqual(parseDurationSec(".5s"), 60);`,
+		`assert.strictEqual(parseDurationSec("1h0m0s"), 3600);`,
+		`assert.strictEqual(parseDurationSec("15m"), 900);`,
+		`for (const bad of ["", "abc", "-5m", "1d", "1.2.3s", ".", ".s", null, undefined]) {`,
+		`  assert.strictEqual(parseDurationSec(bad), 3600, "bad=" + String(bad));`,
+		`}`,
+	}, "\n")
+
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "node", "-e", script)
+	if cmdOut, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("node verification failed: %v\n%s", err, cmdOut)
 	}
 }
 
