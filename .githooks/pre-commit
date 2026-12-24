@@ -84,7 +84,7 @@ just "${recipes[@]}"
 # Re-stage anything regeneration touched so it's committed atomically, then
 # report which artifacts actually changed vs HEAD (so the commit's new contents
 # are no surprise).
-git add -- "${git_add[@]}" 2>/dev/null || true
+git add -- "${git_add[@]}"
 for f in "${git_add[@]}"; do
   if [ -e "$f" ] && ! git diff --cached --quiet HEAD -- "$f" 2>/dev/null; then
     echo "pre-commit: re-staged regenerated $f"
