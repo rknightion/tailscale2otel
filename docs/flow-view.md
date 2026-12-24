@@ -24,8 +24,9 @@ volume, edges by the bytes on that conversation. Drag a device to reposition it;
 the whole page to it and dim everything it does not talk to.
 
 **Traffic over time.** Transmit and receive over the selected window. Drag horizontally on the chart
-to zoom into a span - that pins the view and pauses polling; double-click, or press **jump to now**,
-to go back to live. See [admin page refresh behaviour](getting-started.md#confirm-data-is-flowing)
+to zoom into a span, or use **earlier**, **zoom in** and **later** to navigate the timeline. These
+controls pin the view and pause polling; **later** is available once the view is pinned. Double-click
+the chart, or press **jump to now**, to go back to live. See [admin page refresh behaviour](getting-started.md#confirm-data-is-flowing)
 for changes made while a request is in progress.
 
 **Top devices and conversations.** Ranked by bytes, split by role, so you can tell what a device sent
@@ -126,7 +127,7 @@ upgrading.
 
 - **Aggregates are exact, not capped.** The in-memory store folds per-bucket overflow into
   `__other__` and marks coverage partial (see [Limits worth knowing](#limits-worth-knowing)). The
-  disk store keeps one row per connection and computes every aggregate with `GROUP BY` at query time,
+  disk store keeps one row per connection and computes aggregates from a time-window scan at query time,
   so there is no per-key cap to overflow - `Truncated` on a query result is zero unless the
   write-behind queue below actually dropped something.
 - **Recent connections pages the whole retained window**, not a fixed 2,000-row ring. `recent`/
