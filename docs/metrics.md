@@ -1034,6 +1034,11 @@ Devices whose node key expires within 7 days:
 (tailscale_device_key_expiry_seconds - time()) < (7 * 24 * 3600)
 ```
 
+The counter records each error within a joined failure, as well as reported non-fatal errors and
+recovered panics, so one scrape can add more than one. Its `error_type` is `timeout`, `panic` or
+`error`. A successful scrape can still have non-fatal errors; for failed-scrape alerting, see
+[Collector scrape health](runbooks.md#collector-scrape-health).
+
 Collector error rate (failed scrapes and non-fatal subrequest errors) by collector:
 
 ```promql
