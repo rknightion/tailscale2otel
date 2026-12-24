@@ -84,9 +84,32 @@ func TestRender_ErrorAndTruncationBannersAreLiveRegions(t *testing.T) {
 	for _, want := range []string{
 		`<div id="errBanner" class="banner" role="alert"></div>`,
 		`<div id="truncBanner" class="banner" role="status"></div>`,
+		`<div id="filterStatus" class="sr-only" role="status" aria-live="polite"></div>`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("rendered page missing %q", want)
+		}
+	}
+}
+
+// TestRender_PauseButtonOnlyPresentWhenAutoRefreshEnabled asserts #pauseBtn
+// is rendered when RefreshMs > 0 and omitted when periodic refresh is disabled.
+func TestRender_PauseButtonOnlyPresentWhenAutoRefreshEnabled(t *testing.T) {
+	var live bytes.Buffer
+	if err := eventshtml.Render(&live, eventsdata.Page{RefreshMs: 5000}); err != nil {
+		t.Fatalf("Render live: %v", err)
+	}
+	if !strings.Contains(live.String(), `<button class="ctl" id="pauseBtn" aria-pressed="false">Pause</button>`) {
+		t.Errorf("live rendered page missing #pauseBtn")
+	}
+
+	for _, disabledMs := range []int{0, -1} {
+		var disabled bytes.Buffer
+		if err := eventshtml.Render(&disabled, eventsdata.Page{RefreshMs: disabledMs}); err != nil {
+			t.Fatalf("Render disabled (%d): %v", disabledMs, err)
+		}
+		if strings.Contains(disabled.String(), `id="pauseBtn"`) {
+			t.Errorf("disabled rendered page (RefreshMs=%d) unexpectedly contains #pauseBtn", disabledMs)
 		}
 	}
 }

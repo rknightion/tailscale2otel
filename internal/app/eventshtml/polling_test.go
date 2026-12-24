@@ -2,8 +2,11 @@ package eventshtml_test
 
 import (
 	"bytes"
+	"context"
+	"os/exec"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/rknightion/tailscale2otel/v6/internal/app/eventsdata"
 	"github.com/rknightion/tailscale2otel/v6/internal/app/eventshtml"
@@ -106,5 +109,35 @@ func TestRender_EventsPollerRefreshMsZeroStillDisablesPeriodicOnly(t *testing.T)
 	}
 	if !strings.Contains(out, "baseMs: refreshMs") {
 		t.Fatalf("eventsPoller is not constructed with the page's own refreshMs as baseMs")
+	}
+}
+
+// TestEventsPage_PauseAndFilterAnnouncements executes the rendered events page
+// scripts in node:vm across live (RefreshMs > 0) and disabled (RefreshMs == 0)
+// configurations, proving pause/resume, visibilitychange, apply/clear while
+// paused, polite filter announcements, and silent background refreshes.
+func TestEventsPage_PauseAndFilterAnnouncements(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		refreshMs int
+		mode      string
+	}{
+		{name: "live", refreshMs: 5000, mode: "live"},
+		{name: "disabled", refreshMs: 0, mode: "disabled"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			out := renderEvents(t, eventsdata.Page{
+				ServiceName: "tailscale2otel",
+				Version:     "vtest",
+				RefreshMs:   tc.refreshMs,
+			})
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			cmd := exec.CommandContext(ctx, "node", "testdata/events.cjs", tc.mode)
+			cmd.Stdin = strings.NewReader(out)
+			if res, err := cmd.CombinedOutput(); err != nil {
+				t.Fatalf("running events.cjs (%s): %v\n%s", tc.mode, err, res)
+			}
+		})
 	}
 }
