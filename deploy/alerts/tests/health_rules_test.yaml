@@ -908,3 +908,72 @@ tests:
             exp_annotations:
               summary: "Go heap is near its effective memory limit"
               runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#exporter-internal-errors"
+
+  # --- ScrapeStalenessHigh and tailscale2otel:scrape_freshness:seconds --------
+  # After a successful scrape, a stuck collector never runs the post-scrape
+  # metric emission path again, so tailscale2otel_scrape_staleness_seconds stays
+  # frozen at 0. Both rules must age from last_success_timestamp_seconds (scoped
+  # to tailscale2otel) and fall back to scrape_staleness_seconds only for a
+  # series that has never succeeded.
+  - name: stuck collector after a successful run ages in both staleness rules
+    interval: 1m
+    input_series:
+      - series: 'io_m7kni_exporter_collector_last_success_timestamp_seconds{tailscale2otel_provider="tailscale",io_m7kni_exporter_collector_name="devices"}'
+        values: '0+0x50'
+      - series: 'tailscale2otel_scrape_staleness_seconds{tailscale2otel_provider="tailscale",io_m7kni_exporter_collector_name="devices"}'
+        values: '0+0x50'
+      # Another exporter sharing the io.m7kni metric namespace without
+      # tailscale2otel_provider must not pollute tailscale2otel's staleness rules.
+      - series: 'io_m7kni_exporter_collector_last_success_timestamp_seconds{io_m7kni_exporter_collector_name="other_exporter"}'
+        values: '0+0x50'
+    promql_expr_test:
+      - expr: tailscale2otel:scrape_freshness:seconds
+        eval_time: 45m
+        exp_samples:
+          - labels: 'tailscale2otel:scrape_freshness:seconds{domain="observability",io_m7kni_exporter_collector_name="devices",service="tailscale2otel"}'
+            value: 2700
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: ScrapeStalenessHigh
+        exp_alerts: []
+      - eval_time: 41m
+        alertname: ScrapeStalenessHigh
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              service: tailscale2otel
+              domain: observability
+              skipinvestigation: "true"
+              io_m7kni_exporter_collector_name: devices
+            exp_annotations:
+              summary: "Collector devices scrape data is stale"
+              runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#collector-scrape-health"
+
+  - name: never-succeeded collector falls back to the staleness gauge alongside a healthy instance
+    interval: 1m
+    input_series:
+      - series: 'io_m7kni_exporter_collector_last_success_timestamp_seconds{instance="healthy",tailscale2otel_provider="tailscale",io_m7kni_exporter_collector_name="devices"}'
+        values: '0+60x50'
+      - series: 'tailscale2otel_scrape_staleness_seconds{instance="healthy",tailscale2otel_provider="tailscale",io_m7kni_exporter_collector_name="devices"}'
+        values: '0+0x50'
+      - series: 'tailscale2otel_scrape_staleness_seconds{instance="never-succeeded",tailscale2otel_provider="tailscale",io_m7kni_exporter_collector_name="devices"}'
+        values: '0+60x50'
+    promql_expr_test:
+      - expr: tailscale2otel:scrape_freshness:seconds
+        eval_time: 45m
+        exp_samples:
+          - labels: 'tailscale2otel:scrape_freshness:seconds{domain="observability",io_m7kni_exporter_collector_name="devices",service="tailscale2otel"}'
+            value: 2700
+    alert_rule_test:
+      - eval_time: 41m
+        alertname: ScrapeStalenessHigh
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              service: tailscale2otel
+              domain: observability
+              skipinvestigation: "true"
+              io_m7kni_exporter_collector_name: devices
+            exp_annotations:
+              summary: "Collector devices scrape data is stale"
+              runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#collector-scrape-health"
