@@ -28,11 +28,6 @@ type PageOptions struct {
 	PageSize int
 }
 
-// SessionListOptions is an explicit name for the same page selector used by
-// session methods. It is an alias so inventory and session paging cannot drift
-// into two subtly different query contracts.
-type SessionListOptions = PageOptions
-
 const defaultPageSize = 100
 
 func (o PageOptions) normalized() (PageOptions, error) {
@@ -398,15 +393,6 @@ type ServiceAccount struct {
 	UpdatedAt        time.Time         `json:"updated_at"`
 	LastSeenAt       time.Time         `json:"last_seen_at"`
 	DirectoryService *DirectoryService `json:"directory_service"`
-}
-
-type ServiceAccountToken struct {
-	ID             string `json:"id"`
-	Name           string `json:"name"`
-	Role           string `json:"role"`
-	CreatedBy      string `json:"created_by"`
-	ServiceAccount string `json:"service_account"`
-	TokenID        string `json:"token_id"`
 }
 
 // SessionPage is the response from /sessions and /socket/{id}/sessions. The

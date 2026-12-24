@@ -43,15 +43,6 @@ const (
 	FailureTransport FailureCode = "transport"
 )
 
-// FailureCodes returns every failure code in a stable order, so a test can
-// enumerate the closed set rather than restate it.
-func FailureCodes() []FailureCode {
-	return []FailureCode{
-		FailureUnauthorized, FailureRateLimited, FailureRejected,
-		FailureServerError, FailureTransport,
-	}
-}
-
 // PublishError carries a bounded code plus local transport detail. Peer response
 // bodies never reach Detail or Error because a server can reflect request
 // credentials.

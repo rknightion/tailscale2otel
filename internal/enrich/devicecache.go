@@ -632,15 +632,6 @@ func (c *DeviceCache) Age() time.Duration {
 	return c.now().Sub(updated)
 }
 
-// Stale reports whether the authoritative device snapshot has exceeded its
-// configured freshness bound. It is false when the bound is disabled.
-func (c *DeviceCache) Stale() bool {
-	now := c.now()
-	c.mu.RLock()
-	defer c.mu.RUnlock()
-	return c.staleLocked(now)
-}
-
 // staleLocked reports staleness while c.mu is held for reading or writing.
 func (c *DeviceCache) staleLocked(now time.Time) bool {
 	return c.staleAfter > 0 && now.Sub(c.updated) > c.staleAfter

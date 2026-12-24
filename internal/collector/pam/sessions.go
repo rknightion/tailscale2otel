@@ -70,7 +70,6 @@ type SessionsCollector struct {
 	evidenceStore          collector.CheckpointStore
 	tracker                *apistate.Tracker
 	now                    func() time.Time
-	pageSize               int
 	capacity               int
 	cursor                 time.Time
 	seen                   map[string]time.Time
@@ -96,16 +95,6 @@ func WithSessionsClock(now func() time.Time) SessionsOption {
 	return func(c *SessionsCollector) {
 		if now != nil {
 			c.now = now
-		}
-	}
-}
-
-// WithSessionsPageSize overrides the bounded page size. Non-positive values
-// retain the default.
-func WithSessionsPageSize(pageSize int) SessionsOption {
-	return func(c *SessionsCollector) {
-		if pageSize > 0 {
-			c.pageSize = pageSize
 		}
 	}
 }
@@ -154,7 +143,6 @@ func NewSessions(a sessionAPI, interval time.Duration, cursorStore, evidenceStor
 		cursorStore:        cursorStore,
 		evidenceStore:      evidenceStore,
 		now:                time.Now,
-		pageSize:           defaultSessionsPageSize,
 		capacity:           defaultSessionEvidenceCapacity,
 		seen:               make(map[string]time.Time),
 		open:               make(map[string]time.Time),
@@ -209,7 +197,7 @@ func (c *SessionsCollector) Collect(ctx context.Context, e telemetry.Emitter) er
 			return fmt.Errorf("pam sessions: pagination repeated page %d", pageNumber)
 		}
 		requestedPages[pageNumber] = struct{}{}
-		page, err := c.api.Sessions(ctx, b0api.PageOptions{Page: pageNumber, PageSize: c.pageSize})
+		page, err := c.api.Sessions(ctx, b0api.PageOptions{Page: pageNumber, PageSize: defaultSessionsPageSize})
 		apistate.Observe(e, c.tracker, c.Name(), opSessions, apistate.Disposition{}, err, c.now())
 		if err != nil {
 			return err
