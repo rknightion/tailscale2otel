@@ -893,7 +893,8 @@ func TestRender_TabsHaveARIARoles(t *testing.T) {
 	}
 	out := buf.String()
 	for _, want := range []string{
-		`<nav class="tabs" id="tabs" role="tablist" aria-label="Status sections">`,
+		`<nav aria-label="Status navigation">`,
+		`<div class="tabs" id="tabs" role="tablist" aria-label="Status sections">`,
 		`id="tab-overview" data-target="overview" role="tab" aria-controls="panel-overview" aria-selected="true" tabindex="0"`,
 		`id="tab-collectors" data-target="collectors" role="tab" aria-controls="panel-collectors" aria-selected="false" tabindex="-1"`,
 		`<section data-tab="overview" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">`,
@@ -902,6 +903,9 @@ func TestRender_TabsHaveARIARoles(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("rendered page missing %q", want)
 		}
+	}
+	if strings.Contains(out, `<nav class="tabs" id="tabs" role="tablist"`) || regexp.MustCompile(`<nav\b[^>]*role="tablist"`).MatchString(out) {
+		t.Error(`<nav> must not carry role="tablist" directly (overrides the navigation landmark)`)
 	}
 }
 
@@ -1545,5 +1549,128 @@ func TestRender_DeliveryPermanentLossColumns(t *testing.T) {
 	// Non-zero loss badge count must be exactly 2 (metrics metric-loss + logs log-loss).
 	if got := strings.Count(tableHTML, `<span class="badge err">loss</span>`); got != 2 {
 		t.Errorf("expected 2 non-zero loss badges, got %d", got)
+	}
+}
+
+// TestRender_SkipLinkButtonHeadingsTablesAndLiveRegion asserts AC1, AC3, AC4,
+// AC5, AC6, and self-contained assets on the status page.
+func TestRender_SkipLinkButtonHeadingsTablesAndLiveRegion(t *testing.T) {
+	s := statusdata.Status{
+		Service: statusdata.ServiceInfo{Name: "tailscale2otel", SelfObs: true},
+		Tailnets: []statusdata.TailnetStatus{
+			{Name: "acme.example.com"},
+			{Name: "beta.example.com"},
+		},
+		Collectors: []statusdata.CollectorStatus{{Name: "devices", HasRun: true, LastSuccess: true}},
+		API: statusdata.APIInfo{
+			Endpoints: []statusdata.APIEndpoint{{Endpoint: "/api/v2/devices", Requests: 1}},
+		},
+		CapabilityMatrix: []statusdata.CapabilityRow{{Collector: "devices", Capability: "devices", Active: true}},
+		Cardinality: statusdata.CardinalityInfo{
+			Available: true, Total: 10, TotalMetrics: 1,
+			Series: []statusdata.SeriesRow{{Metric: "m", Count: 10}},
+			Alerts: []statusdata.CardinalityAlert{{Metric: "m", Count: 10, Level: "warning"}},
+			Labels: []statusdata.LabelRow{{Label: "l", TotalDistinct: 1}},
+			Growth: []statusdata.GrowthRow{{Metric: "m", Current: 10, DeltaPct: 5}},
+		},
+		Devices:       []statusdata.DeviceRow{{Name: "laptop"}},
+		NodeDiscovery: statusdata.NodeDiscovery{Enabled: true, Targets: []statusdata.NodeTarget{{URL: "http://127.0.0.1:5252/metrics", Source: "static"}}},
+		Flows:         statusdata.FlowStoreInfo{Enabled: true, Failures: []statusdata.FlowStoreFailure{{Tailnet: "acme.example.com", Error: "disk full"}}},
+		RDNS:          statusdata.RDNSInfo{Enabled: true},
+		GeoIP:         statusdata.GeoIPInfo{Enabled: true},
+		Metrics:       []statusdata.MetricRow{{Name: "tailscale.devices.count"}},
+		LogEvents:     []statusdata.LogRow{{Name: "tailscale.acl.changed"}},
+		DurableState:  statusdata.DurableStateInfo{Stores: []statusdata.DurableStoreInfo{{Name: "Poll cursors", State: "durable"}}},
+		Advisories:    []statusdata.ConfigAdvisory{{Key: "k", Message: "msg"}},
+		Delivery:      []statusdata.DeliverySignal{{Signal: "metrics", Exports: 1}},
+		Components:    []statusdata.ComponentStatus{{Name: "admin", Enabled: true}},
+		Config:        statusdata.ConfigSummary{LogLevel: "info", AuthMethod: "oauth", EnabledCollectors: []string{"devices"}, OTLPHeaderKeys: []string{"x-scope"}},
+		Dedup:         []statusdata.DedupInfo{{Name: "audit", Len: 1, Capacity: 10}},
+	}
+	var buf bytes.Buffer
+	if err := statushtml.Render(&buf, s); err != nil {
+		t.Fatalf("Render error: %v", err)
+	}
+	out := buf.String()
+
+	// AC1: skip link is the first focusable element inside <body> and targets <main id="main" tabindex="-1">.
+	bodyIdx := strings.Index(out, "<body>")
+	if bodyIdx < 0 {
+		t.Fatal("missing <body>")
+	}
+	afterBody := out[bodyIdx+len("<body>"):]
+	skipTag := `<a class="skip-link" href="#main">Skip to main content</a>`
+	skipIdx := strings.Index(afterBody, skipTag)
+	if skipIdx < 0 {
+		t.Fatalf("missing skip link %q after <body>", skipTag)
+	}
+	if reFocusable := regexp.MustCompile(`<(a\b[^>]*\bhref=|button\b|input\b|select\b|textarea\b)`); reFocusable.FindStringIndex(afterBody[:skipIdx]) != nil {
+		t.Errorf("found focusable element before skip link: %q", afterBody[:skipIdx])
+	}
+	if !strings.Contains(out, `<main id="main" tabindex="-1">`) {
+		t.Error(`missing <main id="main" tabindex="-1">`)
+	}
+	for _, wantCSS := range []string{`.skip-link,.skip-link:hover{`, `.skip-link:focus,.skip-link:focus-visible{`} {
+		if !strings.Contains(out, wantCSS) {
+			t.Errorf("missing skip-link CSS rule %q", wantCSS)
+		}
+	}
+
+	// AC3: #refreshNow is a native button without href="#".
+	if !strings.Contains(out, `<button type="button" id="refreshNow">refresh now</button>`) {
+		t.Error(`#refreshNow must be rendered as <button type="button" id="refreshNow">refresh now</button>`)
+	}
+	if strings.Contains(out, `href="#" id="refreshNow"`) || strings.Contains(out, `<a `) && regexp.MustCompile(`<a\b[^>]*id="refreshNow"`).MatchString(out) {
+		t.Error(`#refreshNow must not be an anchor element`)
+	}
+
+	// AC4: all .sub-h headings are <h2>, no <div class="sub-h"> remains, and no h1->h3 jump exists.
+	if strings.Contains(out, `<div class="sub-h">`) {
+		t.Error(`found leftover <div class="sub-h"> instead of <h2 class="sub-h">`)
+	}
+	if !strings.Contains(out, `<h2 class="sub-h">Runtime trend (~10 min)`) || !strings.Contains(out, `<h2 class="sub-h">Diagnostics</h2>`) {
+		t.Error(`expected <h2 class="sub-h"> section headings`)
+	}
+
+	// AC5: every <table> on Status (including Active alerts and Config key/value) has <thead> with <th> headers.
+	tableRe := regexp.MustCompile(`(?s)<table\b[^>]*>.*?</table>`)
+	tables := tableRe.FindAllString(out, -1)
+	if len(tables) < 18 {
+		t.Fatalf("expected at least 18 tables in fully populated status page, got %d", len(tables))
+	}
+	for i, tbl := range tables {
+		if !strings.Contains(tbl, "<thead>") || !strings.Contains(tbl, "<th") {
+			t.Errorf("table #%d missing <thead>/<th> headers: %.120s", i, tbl)
+		}
+	}
+	for _, want := range []string{
+		`<thead><tr><th>Severity</th><th>Metric</th><th class="num">Series</th></tr></thead>`,
+		`<thead><tr><th>Setting</th><th>Value</th></tr></thead>`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing expected table header row %q", want)
+		}
+	}
+
+	// AC6: #rdnsPurgeMsg is a polite live region.
+	if !strings.Contains(out, `<span class="muted" id="rdnsPurgeMsg" role="status" aria-live="polite">`) {
+		t.Error(`#rdnsPurgeMsg missing role="status" aria-live="polite"`)
+	}
+
+	// AC7: self-contained (no CDN/external assets on default render).
+	var zero bytes.Buffer
+	if err := statushtml.Render(&zero, statusdata.Status{}); err != nil {
+		t.Fatalf("Render(zero): %v", err)
+	}
+	zout := zero.String()
+	for _, forbidden := range []string{
+		`src="http`, `src='http`, `src="//`,
+		`href="http`, `href='http`, `href="//`,
+		"@import", "url(http", "url(//",
+		`<link rel="stylesheet"`,
+	} {
+		if strings.Contains(zout, forbidden) {
+			t.Errorf("status page contains external reference %q", forbidden)
+		}
 	}
 }

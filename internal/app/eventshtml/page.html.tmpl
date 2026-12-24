@@ -234,6 +234,9 @@ a{color:var(--t2o-accent);text-underline-offset:3px}
 a:hover{color:var(--t2o-accent-hover)}
 code{font-family:var(--t2o-mono);font-size:var(--t2o-fs-sm);color:var(--t2o-fg)}
 :focus-visible{outline:2px solid var(--t2o-accent);outline-offset:3px}
+.skip-link,.skip-link:hover{position:fixed;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;z-index:60;padding:8px 14px;border-radius:var(--t2o-radius-control);background:var(--t2o-action);color:var(--t2o-on-action);font:600 var(--t2o-fs-md)/1.3 var(--t2o-sans);text-decoration:none}
+.skip-link:focus,.skip-link:focus-visible{left:8px;top:8px;width:auto;height:auto;overflow:visible;outline:2px solid var(--t2o-fg);outline-offset:2px}
+#main:focus-visible{outline-offset:-3px}
 header{
   min-height:60px;padding:10px var(--gutter);background:var(--t2o-nav);color:var(--t2o-on-nav);
   display:flex;align-items:center;gap:12px;flex-wrap:wrap;
@@ -341,6 +344,7 @@ td.details{max-width:420px;overflow-wrap:anywhere;font-size:var(--t2o-fs-xs);col
 </script>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to main content</a>
 <header>
   <h1>{{.ServiceName}} events</h1>
   <span class="ver">{{.Version}}</span>
@@ -352,7 +356,7 @@ td.details{max-width:420px;overflow-wrap:anywhere;font-size:var(--t2o-fs-xs);col
 </header>
 <div id="errBanner" class="banner" role="alert"></div>
 <div id="truncBanner" class="banner" role="status"></div>
-<main>
+<main id="main" tabindex="-1">
   <section>
     <div class="cards" id="statsCards">
       <div class="card"><div class="k">Retained</div><div class="v" id="statRetained">—</div></div>
@@ -654,6 +658,18 @@ td.details{max-width:420px;overflow-wrap:anywhere;font-size:var(--t2o-fs-xs);col
 
   syncThemeToggle();
   qs("themeToggle").addEventListener("click", toggleTheme);
+
+  var skipLink = document.querySelector(".skip-link");
+  if (skipLink) {
+    skipLink.addEventListener("click", function(ev){
+      var m = qs("main");
+      if (m) {
+        if (ev && ev.preventDefault) ev.preventDefault();
+        if (m.scrollIntoView) m.scrollIntoView();
+        if (m.focus) m.focus();
+      }
+    });
+  }
 
   eventsPoller.kick();
   if (refreshMs > 0) { eventsPoller.start(); }

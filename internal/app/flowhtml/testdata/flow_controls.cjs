@@ -13,6 +13,7 @@ function createHarness() {
   function makeElement(tagName) {
     const attrs = new Map();
     const listeners = new Map();
+    let currentText = '';
     const el = {
       tagName: String(tagName || 'div').toUpperCase(),
       style: {},
@@ -21,7 +22,17 @@ function createHarness() {
       children: [],
       parentNode: null,
       isConnected: false,
+      _writes: [],
       get firstChild() { return this.children[0] || null; },
+      get textContent() {
+        if (this.children.length === 0) return currentText;
+        return this.children.map(c => c.textContent).join('');
+      },
+      set textContent(v) {
+        this.children = [];
+        currentText = v == null ? '' : String(v);
+        this._writes.push(currentText);
+      },
       get className() { return attrs.get('class') || ''; },
       set className(v) { attrs.set('class', String(v)); },
       classList: {
@@ -161,6 +172,15 @@ function createHarness() {
   root.isConnected = true;
   const body = makeElement('body');
   root.appendChild(body);
+  const skipLink = makeElement('a');
+  skipLink.setAttribute('class', 'skip-link');
+  skipLink.setAttribute('href', '#main');
+  body.appendChild(skipLink);
+  const mainEl = makeElement('main');
+  mainEl.setAttribute('id', 'main');
+  mainEl.setAttribute('tabindex', '-1');
+  mainEl.scrollIntoView = () => {};
+  body.appendChild(mainEl);
 
   const docListeners = new Map();
   document = {
@@ -230,6 +250,15 @@ function createHarness() {
     const btn = makeElement('button');
     btn.setAttribute('id', id);
     body.appendChild(btn);
+  }
+  for (const [id, tag] of [['flowCount', 'span'], ['flowPageNote', 'p']]) {
+    const m = html.match(new RegExp(`<${tag}\\b([^>]*\\bid="${id}"[^>]*)>`));
+    assert.ok(m, `missing #${id} in rendered HTML`);
+    const node = makeElement(tag);
+    for (const [, k, v] of m[1].matchAll(/\b([a-z0-9-]+)="([^"]*)"/gi)) {
+      node.setAttribute(k, v);
+    }
+    body.appendChild(node);
   }
   for (const id of ['exportCsv', 'exportJson']) {
     const a = makeElement('a');
@@ -684,10 +713,54 @@ async function testLegendAccessibilityAndDetailsPersistence() {
   assert.equal(textOf(get('derpRegions').children[0]), '5 via region 12 (5.00 KiB)');
 }
 
+async function testSkipLinkAndPoliteLiveRegionGuard() {
+  const {document, requests, get} = createHarness();
+  const skipLink = document.querySelector('.skip-link');
+  const mainEl = get('main');
+  assert.ok(skipLink, 'expected .skip-link');
+  assert.equal(mainEl.getAttribute('tabindex'), '-1');
+
+  // AC1: skip link moves focus to #main.
+  let prevented = false;
+  skipLink.click({preventDefault() { prevented = true; }});
+  assert.equal(prevented, true);
+  assert.equal(document.activeElement, mainEl);
+
+  // AC6: #flowCount and #flowPageNote have polite live-region attributes and skip redundant textContent writes.
+  const flowCount = get('flowCount');
+  const flowPageNote = get('flowPageNote');
+  assert.equal(flowCount.getAttribute('role'), 'status');
+  assert.equal(flowCount.getAttribute('aria-live'), 'polite');
+  assert.equal(flowPageNote.getAttribute('role'), 'status');
+  assert.equal(flowPageNote.getAttribute('aria-live'), 'polite');
+
+  const p1 = makePayload({recent: [flowRow(1, 'alpha', 'beta')], recentMatched: 3, nextCursor: 'c1'});
+  requests[0].reply(p1);
+  await flush();
+  assert.deepEqual(flowCount._writes, ['1 of 3 matched']);
+  assert.deepEqual(flowPageNote._writes, ['2 more match the current filters — use load more.']);
+
+  // Second refresh with identical text must NOT rewrite textContent on either live region.
+  get('refreshBtn').click();
+  requests[1].reply(p1);
+  await flush();
+  assert.deepEqual(flowCount._writes, ['1 of 3 matched']);
+  assert.deepEqual(flowPageNote._writes, ['2 more match the current filters — use load more.']);
+
+  // Changed counts/note writes the new text once.
+  const p2 = makePayload({recent: [flowRow(1, 'alpha', 'beta'), flowRow(2, 'beta', 'gamma')], recentMatched: 2});
+  get('refreshBtn').click();
+  requests[2].reply(p2);
+  await flush();
+  assert.deepEqual(flowCount._writes, ['1 of 3 matched', '2 shown']);
+  assert.deepEqual(flowPageNote._writes, ['2 more match the current filters — use load more.', '']);
+}
+
 Promise.all([
   testPauseResumeAndPinned(),
   testFocusPreservation(),
   testLegendAccessibilityAndDetailsPersistence(),
+  testSkipLinkAndPoliteLiveRegionGuard(),
 ]).catch(err => {
   console.error(err);
   process.exit(1);

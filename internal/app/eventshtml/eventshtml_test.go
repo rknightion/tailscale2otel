@@ -3,6 +3,7 @@ package eventshtml_test
 import (
 	"bytes"
 	"reflect"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -201,6 +202,39 @@ func TestPageDTOCannotCarryACredential(t *testing.T) {
 		}
 		if f.Type.String() == "config.Secret" {
 			t.Errorf("eventsdata.Page.%s is a config.Secret; no credential may reach the events page", f.Name)
+		}
+	}
+}
+
+// TestRender_SkipLinkAndMainLandmark asserts AC1 on Events: the skip link is
+// the first focusable element inside <body>, hidden until focused, and targets
+// <main id="main" tabindex="-1">.
+func TestRender_SkipLinkAndMainLandmark(t *testing.T) {
+	var buf bytes.Buffer
+	if err := eventshtml.Render(&buf, eventsdata.Page{}); err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	out := buf.String()
+
+	bodyIdx := strings.Index(out, "<body>")
+	if bodyIdx < 0 {
+		t.Fatal("missing <body>")
+	}
+	afterBody := out[bodyIdx+len("<body>"):]
+	skipTag := `<a class="skip-link" href="#main">Skip to main content</a>`
+	skipIdx := strings.Index(afterBody, skipTag)
+	if skipIdx < 0 {
+		t.Fatalf("missing skip link %q after <body>", skipTag)
+	}
+	if reFocusable := regexp.MustCompile(`<(a\b[^>]*\bhref=|button\b|input\b|select\b|textarea\b)`); reFocusable.FindStringIndex(afterBody[:skipIdx]) != nil {
+		t.Errorf("found focusable element before skip link: %q", afterBody[:skipIdx])
+	}
+	if !strings.Contains(out, `<main id="main" tabindex="-1">`) {
+		t.Error(`missing <main id="main" tabindex="-1">`)
+	}
+	for _, wantCSS := range []string{`.skip-link,.skip-link:hover{`, `.skip-link:focus,.skip-link:focus-visible{`} {
+		if !strings.Contains(out, wantCSS) {
+			t.Errorf("missing skip-link CSS rule %q", wantCSS)
 		}
 	}
 }

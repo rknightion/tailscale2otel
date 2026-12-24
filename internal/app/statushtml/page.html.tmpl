@@ -235,6 +235,9 @@ a{color:var(--t2o-accent);text-underline-offset:3px}
 a:hover{color:var(--t2o-accent-hover)}
 code{font-family:var(--t2o-mono);font-size:var(--t2o-fs-sm);color:var(--t2o-fg)}
 :focus-visible{outline:2px solid var(--t2o-accent);outline-offset:3px}
+.skip-link,.skip-link:hover{position:fixed;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;z-index:60;padding:8px 14px;border-radius:var(--t2o-radius-control);background:var(--t2o-action);color:var(--t2o-on-action);font:600 var(--t2o-fs-md)/1.3 var(--t2o-sans);text-decoration:none}
+.skip-link:focus,.skip-link:focus-visible{left:8px;top:8px;width:auto;height:auto;overflow:visible;outline:2px solid var(--t2o-fg);outline-offset:2px}
+#main:focus-visible{outline-offset:-3px}
 /* Navigation remains a single tab list at every width. */
 .console-nav{
   position:fixed;inset:0 auto 0 0;z-index:5;width:var(--rail);
@@ -242,7 +245,7 @@ code{font-family:var(--t2o-mono);font-size:var(--t2o-fs-sm);color:var(--t2o-fg)}
   background:var(--t2o-nav);color:var(--t2o-on-nav);
 }
 h1{overflow-wrap:anywhere;display:flex;align-items:center;min-height:60px;margin:0 12px 8px;font-size:clamp(20px,1.68vw,25px);font-weight:700;letter-spacing:-.05em}
-nav.tabs{display:flex;flex-direction:column;gap:5px}
+.tabs{display:flex;flex-direction:column;gap:5px}
 .tab-btn{
   display:flex;align-items:center;gap:12px;min-height:var(--t2o-row);
   padding:6px 12px;border:0;border-radius:var(--t2o-radius-control);
@@ -394,7 +397,7 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
   .console-nav{position:static;width:auto;padding:8px var(--gutter) 12px}
   h1{min-height:36px;margin:0 0 6px;font-size:22px}
   a.cta,select.ctl{min-height:var(--t2o-row-narrow)}
-  nav.tabs{flex-direction:row;flex-wrap:wrap}
+  .tabs{flex-direction:row;flex-wrap:wrap}
   .tab-btn{min-height:var(--t2o-row-narrow);gap:8px}
   table td{height:var(--t2o-row-narrow)}
   header{gap:8px}
@@ -431,13 +434,15 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
   /* Without JS the tabs can't switch — show every section stacked and hide the
      tab bar, preserving the static snapshot. */
   section[data-tab]{display:block!important;margin-bottom:34px}
-  nav.tabs{display:none}
+  .tabs{display:none}
 </style></noscript>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to main content</a>
 <div class="console-nav">
 <h1>{{.Service.Name}}</h1>
-<nav class="tabs" id="tabs" role="tablist" aria-label="Status sections">
+<nav aria-label="Status navigation">
+<div class="tabs" id="tabs" role="tablist" aria-label="Status sections">
   <button class="tab-btn" id="tab-overview" data-target="overview" role="tab" aria-controls="panel-overview" aria-selected="true" tabindex="0"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M112,56v48a8,8,0,0,1-8,8H56a8,8,0,0,1-8-8V56a8,8,0,0,1,8-8h48A8,8,0,0,1,112,56Zm88-8H152a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V56A8,8,0,0,0,200,48Zm-96,96H56a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V152A8,8,0,0,0,104,144Zm96,0H152a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V152A8,8,0,0,0,200,144Z" opacity="0.34"></path><path d="M200,136H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,200,136Zm0,64H152V152h48v48ZM104,40H56A16,16,0,0,0,40,56v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,104,40Zm0,64H56V56h48v48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,64H152V56h48v48Zm-96,32H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm0,64H56V152h48v48Z"></path></svg>Overview</button>
   <button class="tab-btn" id="tab-collectors" data-target="collectors" role="tab" aria-controls="panel-collectors" aria-selected="false" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M224,80l-96,56L32,80l96-56Z" opacity="0.34"></path><path d="M230.91,172A8,8,0,0,1,228,182.91l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,36,169.09l92,53.65,92-53.65A8,8,0,0,1,230.91,172ZM220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09ZM24,80a8,8,0,0,1,4-6.91l96-56a8,8,0,0,1,8.06,0l96,56a8,8,0,0,1,0,13.82l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,24,80Zm23.88,0L128,126.74,208.12,80,128,33.26Z"></path></svg>Collectors</button>
   <button class="tab-btn" id="tab-api" data-target="api" role="tab" aria-controls="panel-api" aria-selected="false" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M76,124l56,56-29,29a24,24,0,0,1-33.94,0L47,186.91A24,24,0,0,1,47,153ZM209,69.09,186.91,47A24,24,0,0,0,153,47L124,76l56,56,29-29A24,24,0,0,0,209,69.09Z" opacity="0.34"></path><path d="M149.66,138.34a8,8,0,0,0-11.32,0L120,156.69,99.31,136l18.35-18.34a8,8,0,0,0-11.32-11.32L88,124.69,69.66,106.34a8,8,0,0,0-11.32,11.32L64.69,124,41.37,147.31a32,32,0,0,0,0,45.26l5.38,5.37-28.41,28.4a8,8,0,0,0,11.32,11.32l28.4-28.41,5.37,5.38a32,32,0,0,0,45.26,0L132,191.31l6.34,6.35a8,8,0,0,0,11.32-11.32L131.31,168l18.35-18.34A8,8,0,0,0,149.66,138.34Zm-52.29,65a16,16,0,0,1-22.62,0L52.69,181.25a16,16,0,0,1,0-22.62L76,135.31,120.69,180Zm140.29-185a8,8,0,0,0-11.32,0l-28.4,28.41-5.37-5.38a32.05,32.05,0,0,0-45.26,0L124,64.69l-6.34-6.35a8,8,0,0,0-11.32,11.32l80,80a8,8,0,0,0,11.32-11.32L191.31,132l23.32-23.31a32,32,0,0,0,0-45.26l-5.38-5.37,28.41-28.4A8,8,0,0,0,237.66,18.34Zm-34.35,79L180,120.69,135.31,76l23.32-23.31a16,16,0,0,1,22.62,0l22.06,22A16,16,0,0,1,203.31,97.37Z"></path></svg>API</button>
@@ -445,6 +450,7 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
   <button class="tab-btn" id="tab-cardinality" data-target="cardinality" role="tab" aria-controls="panel-cardinality" aria-selected="false" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M208,40V208H152V40Z" opacity="0.34"></path><path d="M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z"></path></svg>Cardinality</button>
   <button class="tab-btn" id="tab-inventory" data-target="inventory" role="tab" aria-controls="panel-inventory" aria-selected="false" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M200,64V80H176a16,16,0,0,0-16,16v80H40a16,16,0,0,1-16-16V64A16,16,0,0,1,40,48H184A16,16,0,0,1,200,64Z" opacity="0.34"></path><path d="M224,72H208V64a24,24,0,0,0-24-24H40A24,24,0,0,0,16,64v96a24,24,0,0,0,24,24H152v8a24,24,0,0,0,24,24h48a24,24,0,0,0,24-24V96A24,24,0,0,0,224,72ZM40,168a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H184a8,8,0,0,1,8,8v8H176a24,24,0,0,0-24,24v72Zm192,24a8,8,0,0,1-8,8H176a8,8,0,0,1-8-8V96a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8Zm-96,16a8,8,0,0,1-8,8H88a8,8,0,0,1,0-16h40A8,8,0,0,1,136,208Zm80-96a8,8,0,0,1-8,8H192a8,8,0,0,1,0-16h16A8,8,0,0,1,216,112Z"></path></svg>Inventory &amp; Catalog</button>
   <button class="tab-btn" id="tab-config" data-target="config" role="tab" aria-controls="panel-config" aria-selected="false" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M128,80a24,24,0,1,1-24-24A24,24,0,0,1,128,80Zm40,72a24,24,0,1,0,24,24A24,24,0,0,0,168,152Z" opacity="0.34"></path><path d="M40,88H73a32,32,0,0,0,62,0h81a8,8,0,0,0,0-16H135a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16Zm64-24A16,16,0,1,1,88,80,16,16,0,0,1,104,64ZM216,168H199a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16h97a32,32,0,0,0,62,0h17a8,8,0,0,0,0-16Zm-48,24a16,16,0,1,1,16-16A16,16,0,0,1,168,192Z"></path></svg>Config</button>
+</div>
 </nav>
 </div>
 <header>
@@ -457,7 +463,7 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
   <span class="badge {{healthClass .Health}}" id="healthBadge" title="{{range .HealthReasons}}{{.}}&#10;{{end}}">{{.Health}}</span>
   <span class="controls">
     <button class="ctl" id="themeToggle" title="Toggle light/dark theme" aria-label="Dark theme" aria-pressed="false">◐</button>
-    <button class="ctl" id="pauseBtn">Pause</button> <a href="#" id="refreshNow">refresh now</a></span>
+    <button class="ctl" id="pauseBtn">Pause</button> <button type="button" id="refreshNow">refresh now</button></span>
 </header>
 <div class="reasons" id="healthReasons" role="status"{{if not .HealthReasons}} style="display:none"{{else}} data-sig="{{healthReasonsSig .HealthReasons}}"{{end}}>{{range $i, $r := .HealthReasons}}{{if $i}} · {{end}}{{$t := healthReasonTarget $r}}{{if $t}}<a href="#{{$t}}">{{$r}}</a>{{else}}{{$r}}{{end}}{{end}}</div>
 <div id="staleBanner" role="alert"></div>
@@ -471,7 +477,7 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
   <span class="muted" style="font-size:12px">Filters Collectors, API, Cardinality and the device inventory below. Runtime, OTLP delivery and other process-wide data always cover every tailnet.</span>
 </div>
 {{end}}
-<main>
+<main id="main" tabindex="-1">
 
   <!-- ═══ OVERVIEW ═══ -->
   <section data-tab="overview" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
@@ -497,14 +503,14 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
       <div class="card"><div class="k">GC rate</div><div class="v" id="gcRate">—</div><div class="sub">cycles/sec</div></div>
     </div>
 
-    <div class="sub-h">Runtime trend (~10 min){{if gt (len .Tailnets) 1}} <span class="muted" style="font-size:11px;text-transform:none;font-weight:400">— process-global, covers every tailnet</span>{{end}}</div>
+    <h2 class="sub-h">Runtime trend (~10 min){{if gt (len .Tailnets) 1}} <span class="muted" style="font-size:11px;text-transform:none;font-weight:400">— process-global, covers every tailnet</span>{{end}}</h2>
     <div class="cards">
       <div class="card"><div class="k">Goroutines</div><div class="chart-wrap"><svg class="chart" id="chGoroutines" role="img" aria-label="Goroutines over the last 10 minutes" data-chart-name="Goroutines"></svg><div class="chart-tip"></div></div></div>
       <div class="card"><div class="k">Heap in use</div><div class="chart-wrap"><svg class="chart" id="chHeap" role="img" aria-label="Heap in use over the last 10 minutes" data-chart-name="Heap in use"></svg><div class="chart-tip"></div></div></div>
       <div class="card"><div class="k">GC rate</div><div class="chart-wrap"><svg class="chart" id="chGC" role="img" aria-label="GC rate over the last 10 minutes" data-chart-name="GC rate"></svg><div class="chart-tip"></div></div></div>
     </div>
 
-    <div class="sub-h">Throughput &amp; fleet trend (~10 min){{if gt (len .Tailnets) 1}} <span class="muted" style="font-size:11px;text-transform:none;font-weight:400">— process-global, covers every tailnet</span>{{end}}</div>
+    <h2 class="sub-h">Throughput &amp; fleet trend (~10 min){{if gt (len .Tailnets) 1}} <span class="muted" style="font-size:11px;text-transform:none;font-weight:400">— process-global, covers every tailnet</span>{{end}}</h2>
     <div class="cards">
       <div class="card"><div class="k">Metric points/sec</div><div class="v" id="emitMetricRate">{{printf "%.1f" .Throughput.MetricPointsPerSec}}</div><div class="sub">{{.Throughput.MetricPoints}} emitted</div></div>
       <div class="card"><div class="k">Log records/sec</div><div class="v" id="emitLogRate">{{printf "%.1f" .Throughput.LogRecordsPerSec}}</div><div class="sub">{{.Throughput.LogRecords}} emitted</div></div>
@@ -519,7 +525,7 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
 
     {{if gt (len .Tailnets) 1}}
     <div id="tailnets">
-    <div class="sub-h">Tailnets ({{len .Tailnets}})</div>
+    <h2 class="sub-h">Tailnets ({{len .Tailnets}})</h2>
     <div class="table-scroll" tabindex="0">
     <table>
       <thead><tr><th>Tailnet</th><th>Auth</th><th class="num">Devices</th><th class="num">Collectors</th><th class="num">Failing</th></tr></thead>
@@ -568,7 +574,7 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
     </table>
     </div>
 
-    <div class="sub-h">Node-metrics discovery</div>
+    <h2 class="sub-h">Node-metrics discovery</h2>
     {{if .NodeDiscovery.Enabled}}
       <details>
         <summary>{{.NodeDiscovery.Active}} active target(s) · {{.NodeDiscovery.Static}} static, {{minus .NodeDiscovery.Active .NodeDiscovery.Static}} discovered
@@ -676,9 +682,11 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
       </div>
 
       {{if .Cardinality.Alerts}}
-      <div class="sub-h">Active alerts</div>
+      <h2 class="sub-h">Active alerts</h2>
       <div class="table-scroll" tabindex="0">
-      <table style="margin-bottom:8px"><tbody id="cardAlertsBody">
+      <table style="margin-bottom:8px">
+        <thead><tr><th>Severity</th><th>Metric</th><th class="num">Series</th></tr></thead>
+        <tbody id="cardAlertsBody">
         {{range .Cardinality.Alerts}}
         <tr><td><span class="badge {{.Level}}">{{.Level}}</span></td><td><code>{{.Metric}}</code></td><td class="num">{{.Count}} series</td></tr>
         {{end}}
@@ -686,7 +694,7 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
       </div>
       {{end}}
 
-      <div class="sub-h">Top metrics by series</div>
+      <h2 class="sub-h">Top metrics by series</h2>
       <input class="filter" type="text" aria-label="Filter metrics" placeholder="Filter metrics…" oninput="filterTable(this,'cardTable')">
       <div class="scroll" tabindex="0">
       <table id="cardTable">
@@ -700,7 +708,7 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
       </div>
 
       {{if .Cardinality.Labels}}
-      <div class="sub-h">High-cardinality labels</div>
+      <h2 class="sub-h">High-cardinality labels</h2>
       <div class="scroll" tabindex="0">
       <table id="labelTable">
         <thead><tr><th>Label</th><th class="num">Distinct values</th><th>Top metrics (example values)</th></tr></thead>
@@ -718,7 +726,7 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
       {{end}}
 
       {{if .Cardinality.Growth}}
-      <div class="sub-h">Growth (change over retained window)</div>
+      <h2 class="sub-h">Growth (change over retained window)</h2>
       {{if gt (len .Tailnets) 1}}<p class="note">Combined across all tailnets (global) — the retained-history trend is not tracked per tailnet.</p>{{end}}
       <input class="filter" type="text" aria-label="Filter metrics" placeholder="Filter metrics…" oninput="filterTable(this,'growthTable')">
       <div class="scroll" tabindex="0">
@@ -742,7 +750,7 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
   <!-- ═══ INVENTORY & CATALOG ═══ -->
   <section data-tab="inventory" id="panel-inventory" role="tabpanel" aria-labelledby="tab-inventory" tabindex="0">
     {{if .Devices}}
-    <div class="sub-h">Devices (<span id="devCount">{{len .Devices}}</span>)</div>
+    <h2 class="sub-h">Devices (<span id="devCount">{{len .Devices}}</span>)</h2>
     <input class="filter" type="text" aria-label="Filter devices" placeholder="Filter devices…" oninput="filterTable(this,'devTable')">
     <div class="scroll" tabindex="0">
     <table id="devTable">
@@ -763,7 +771,7 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
     </div>
     {{end}}
 
-    <div class="sub-h">Flow view store</div>
+    <h2 class="sub-h">Flow view store</h2>
     {{if .Flows.Failures}}
     <div class="card warn2" id="flowFailures" style="margin-bottom:12px">
       <div class="k">Flow view disabled</div>
@@ -808,7 +816,7 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
     <p class="muted">The built-in flow view is disabled (<code>flows.enabled=false</code>, or the admin landing page is off). No traffic history is retained in memory; flow telemetry still exports over OTLP as usual.</p>
     {{end}}
 
-    <div class="sub-h">Reverse DNS (PTR) cache</div>
+    <h2 class="sub-h">Reverse DNS (PTR) cache</h2>
     {{if .RDNS.Enabled}}
     <div class="cards">
       <div class="card"><div class="k">Entries</div><div class="v" id="rdnsSize">{{.RDNS.Size}}</div><div class="sub">of {{.RDNS.Capacity}} max</div></div>
@@ -820,13 +828,13 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
     </div>
     <div class="controls" style="margin-top:12px">
       <button class="ctl" id="rdnsPurgeBtn">Purge cache</button>
-      <span class="muted" id="rdnsPurgeMsg">{{if .RDNS.LastPurge}}last purged {{.RDNS.LastPurge}}{{end}}</span>
+      <span class="muted" id="rdnsPurgeMsg" role="status" aria-live="polite">{{if .RDNS.LastPurge}}last purged {{.RDNS.LastPurge}}{{end}}</span>
     </div>
     {{else}}
     <p class="muted">Reverse-DNS enrichment is disabled (<code>enrichment.reverse_dns.enabled=false</code>). External flow addresses stay bucketed as <code>external</code>; no PTR lookups are made.</p>
     {{end}}
 
-    <div class="sub-h">GeoIP &amp; ASN enrichment</div>
+    <h2 class="sub-h">GeoIP &amp; ASN enrichment</h2>
     {{if .GeoIP.Enabled}}
     <div class="cards">
       <div class="card"><div class="k">Country database</div><div class="v" style="font-size:16px">{{if .GeoIP.CountryType}}{{.GeoIP.CountryType}}{{else}}not loaded{{end}}</div><div class="sub">{{if .GeoIP.CountryBuildTime}}built {{.GeoIP.CountryAge}} ago ({{.GeoIP.CountryBuildTime}}){{else}}no database at {{if .GeoIP.CountryPath}}{{.GeoIP.CountryPath}}{{else}}any configured path{{end}}{{end}}</div></div>
@@ -847,7 +855,7 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
     <p class="muted">GeoIP enrichment is disabled (<code>enrichment.geoip.enabled=false</code>). External flow addresses carry no country, continent or autonomous-system attributes. Tailnet addresses are never geolocated in any case.</p>
     {{end}}
 
-    <div class="sub-h">Metrics catalog ({{len .Metrics}})</div>
+    <h2 class="sub-h">Metrics catalog ({{len .Metrics}})</h2>
     <input class="filter" type="text" aria-label="Filter metrics" placeholder="Filter metrics…" oninput="filterTable(this,'metricsTable')">
     <div class="scroll" tabindex="0">
     <table id="metricsTable">
@@ -868,7 +876,7 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
     </table>
     </div>
 
-    <div class="sub-h">Log events ({{len .LogEvents}})</div>
+    <h2 class="sub-h">Log events ({{len .LogEvents}})</h2>
     <input class="filter" type="text" aria-label="Filter log events" placeholder="Filter log events…" oninput="filterTable(this,'logsTable')">
     <div class="scroll" tabindex="0">
     <table id="logsTable">
@@ -994,6 +1002,7 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
     </div>
     <div class="table-scroll" tabindex="0">
     <table style="margin-top:12px">
+      <thead><tr><th>Setting</th><th>Value</th></tr></thead>
       <tbody>
         <tr><td>Enabled collectors</td><td class="mono">{{range .Config.EnabledCollectors}}<code>{{.}}</code> {{end}}</td></tr>
         <tr><td>Secrets configured</td><td class="mono">
@@ -1010,7 +1019,7 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
     </table>
     </div>
     <p class="note" style="margin-top:12px">Download the redacted effective config: <a href="/api/config.json"><code>/api/config.json</code></a></p>
-    <div class="sub-h">Diagnostics</div>
+    <h2 class="sub-h">Diagnostics</h2>
     <div class="diagnostics">
       <a class="support-bundle" href="/api/support-bundle.zip">Download support bundle</a>
       <a href="/api/config.json">View redacted config JSON</a>
@@ -2030,8 +2039,8 @@ function purgeRDNS(){
   var btn=document.getElementById('rdnsPurgeBtn'); if(btn) btn.disabled=true;
   fetch('/api/rdns/purge',{method:'POST',headers:{'X-Requested-With':'fetch'},cache:'no-store'})
     .then(function(r){ if(!r.ok) throw new Error('status '+r.status); return r.json(); })
-    .then(function(d){ var m=document.getElementById('rdnsPurgeMsg'); if(m) m.textContent='purged '+d.purged+' entr'+(d.purged===1?'y':'ies'); statusPoller.kick(); })
-    .catch(function(e){ var m=document.getElementById('rdnsPurgeMsg'); if(m) m.textContent='purge failed: '+e.message; })
+    .then(function(d){ var m=document.getElementById('rdnsPurgeMsg'); if(m){ var next='purged '+d.purged+' entr'+(d.purged===1?'y':'ies'); if(m.textContent!==next) m.textContent=next; } statusPoller.kick(); })
+    .catch(function(e){ var m=document.getElementById('rdnsPurgeMsg'); if(m){ var next='purge failed: '+e.message; if(m.textContent!==next) m.textContent=next; } })
     .finally(function(){ if(btn) btn.disabled=false; });
 }
 function togglePause(){
@@ -2063,9 +2072,18 @@ function tickFreshness(){
   syncThemeToggle();
   wireInitialCollectorTooltips();
   document.addEventListener('keydown', handleTooltipEscape);
+  var sl=document.querySelector('.skip-link');
+  if(sl) sl.addEventListener('click', function(ev){
+    var m=document.getElementById('main');
+    if(m){
+      if(ev && ev.preventDefault) ev.preventDefault();
+      if(m.scrollIntoView) m.scrollIntoView();
+      if(m.focus) m.focus();
+    }
+  });
   var tt=document.getElementById('themeToggle'); if(tt) tt.addEventListener('click', toggleTheme);
   var p=document.getElementById('pauseBtn'); if(p) p.addEventListener('click', togglePause);
-  var rn=document.getElementById('refreshNow'); if(rn) rn.addEventListener('click', function(ev){ ev.preventDefault(); statusPoller.kick(); });
+  var rn=document.getElementById('refreshNow'); if(rn) rn.addEventListener('click', function(){ statusPoller.kick(); });
   var pb=document.getElementById('rdnsPurgeBtn'); if(pb) pb.addEventListener('click', purgeRDNS);
   window.addEventListener('resize', redrawCharts);
   statusPoller.kick();

@@ -56,20 +56,27 @@ function buildDom(markup) {
 
 function setupRuntime(markup) {
   const nodes = buildDom(markup);
+  const skipLink = makeElement({class: 'skip-link', href: '#main'});
   const timers = new Set();
   const requests = [];
   const document = {
     ...makeElement(),
+    activeElement: null,
     hidden: false,
     documentElement: makeElement(),
     getElementById: id => (nodes.has(id) ? nodes.get(id) : null),
-    querySelector: () => null,
+    querySelector: sel => (sel === '.skip-link' ? skipLink : null),
     querySelectorAll: () => [],
     createElement: () => makeElement(),
     createElementNS: () => makeElement(),
     createDocumentFragment: () => makeElement(),
     createTextNode: text => makeElement({}, text),
   };
+  const mainEl = nodes.get('main');
+  if (mainEl) {
+    mainEl.focus = function() { document.activeElement = this; };
+    mainEl.scrollIntoView = function() {};
+  }
   const historyCalls = [];
   const browser = {
     ...makeElement(),
@@ -99,7 +106,7 @@ function setupRuntime(markup) {
   for (const [, script] of markup.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
     vm.runInContext(script, browser);
   }
-  return {nodes, timers, requests, document, browser, historyCalls};
+  return {nodes, skipLink, timers, requests, document, browser, historyCalls};
 }
 
 function payload(matched, rows = []) {
@@ -116,7 +123,7 @@ function pollTimers(timers) {
 }
 
 async function testLivePage() {
-  const {nodes, timers, requests, document, browser, historyCalls} = setupRuntime(html);
+  const {nodes, skipLink, timers, requests, document, browser, historyCalls} = setupRuntime(html);
   const pauseBtn = nodes.get('pauseBtn');
   const refreshBtn = nodes.get('refreshBtn');
   const loadingState = nodes.get('loadingState');
@@ -129,6 +136,15 @@ async function testLivePage() {
   assert.ok(filterStatus, 'expected #filterStatus live region');
   assert.equal(filterStatus.getAttribute('role'), 'status');
   assert.equal(filterStatus.getAttribute('aria-live'), 'polite');
+
+  // AC1: skip link moves focus to <main id="main" tabindex="-1">.
+  const mainEl = nodes.get('main');
+  assert.ok(mainEl, 'expected #main landmark');
+  assert.equal(mainEl.getAttribute('tabindex'), '-1');
+  let skipPrevented = false;
+  skipLink.click({preventDefault(){ skipPrevented = true; }});
+  assert.equal(skipPrevented, true);
+  assert.equal(document.activeElement, mainEl);
 
   // 1. Initial load shows loading message until first response, fetches once,
   // schedules periodic refresh, and does NOT announce.
