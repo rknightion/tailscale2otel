@@ -432,7 +432,7 @@ tbody tr.pick:hover{background:var(--t2o-hover)}tbody tr.sel{background:var(--t2
 <script>
   // Apply the persisted theme BEFORE first paint. Shares the status page's key so
   // the two surfaces agree.
-  (function(){try{var t=localStorage.getItem('ts2otel-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
+  (function(){try{var t=localStorage.getItem('ts2otel-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 </script>
 </head>
 <body>
@@ -442,7 +442,7 @@ tbody tr.pick:hover{background:var(--t2o-hover)}tbody tr.sel{background:var(--t2
   <span class="ver">retention {{.Retention}}</span>
   <span class="spacer"></span>
   <a href="/">status &rarr;</a>
-  <button class="ctl" id="themeToggle" title="Toggle light/dark theme" aria-label="Toggle theme">&#9686;</button>
+  <button class="ctl" id="themeToggle" title="Toggle light/dark theme" aria-label="Dark theme" aria-pressed="false">&#9686;</button>
 </header>
 <div class="banner" id="errBanner" role="alert"></div>
 <div class="banner" id="truncBanner" role="status"></div>
@@ -2302,16 +2302,25 @@ function anyFilterSet(){
 
 // ------------------------------------------------------------------- wiring
 
+function currentTheme(){
+  var t = document.documentElement.getAttribute("data-theme");
+  if (t === "dark" || t === "light") return t;
+  return (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+}
+function syncThemeToggle(){
+  var tt = el("themeToggle");
+  if (tt) tt.setAttribute("aria-pressed", currentTheme() === "dark" ? "true" : "false");
+}
 function toggleTheme(){
-  var cur = document.documentElement.getAttribute("data-theme");
-  if (!cur) cur = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-  var next = cur === "dark" ? "light" : "dark";
+  var next = currentTheme() === "dark" ? "light" : "dark";
   document.documentElement.setAttribute("data-theme", next);
   try { localStorage.setItem("ts2otel-theme", next); } catch(e){}
+  syncThemeToggle();
   if (state.data) render(state.data);
 }
 
 function init(){
+  syncThemeToggle();
   el("themeToggle").addEventListener("click", toggleTheme);
   el("refreshBtn").addEventListener("click", poll);
   el("liveBtn").addEventListener("click", function(){

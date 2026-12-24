@@ -336,7 +336,7 @@ td.details{max-width:420px;overflow-wrap:anywhere;font-size:var(--t2o-fs-xs);col
 </style>
 <script>
   // Apply the persisted theme before first paint. This shares the console family's key.
-  (function(){try{var t=localStorage.getItem('ts2otel-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
+  (function(){try{var t=localStorage.getItem('ts2otel-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 </script>
 </head>
 <body>
@@ -345,7 +345,7 @@ td.details{max-width:420px;overflow-wrap:anywhere;font-size:var(--t2o-fs-xs);col
   <span class="ver">{{.Version}}</span>
   <span class="spacer"></span>
   <a href="/">status &rarr;</a>
-  <button class="ctl" id="themeToggle" title="Toggle light/dark theme" aria-label="Toggle theme">&#9686;</button>
+  <button class="ctl" id="themeToggle" title="Toggle light/dark theme" aria-label="Dark theme" aria-pressed="false">&#9686;</button>
 </header>
 <div id="errBanner" class="banner" role="alert"></div>
 <div id="truncBanner" class="banner" role="status"></div>
@@ -552,13 +552,24 @@ td.details{max-width:420px;overflow-wrap:anywhere;font-size:var(--t2o-fs-xs);col
     poll();
   });
 
-  qs("themeToggle").addEventListener("click", function(){
-    var current = document.documentElement.getAttribute("data-theme");
-    if (!current) current = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    var next = current === "dark" ? "light" : "dark";
+  function currentTheme(){
+    var t = document.documentElement.getAttribute("data-theme");
+    if (t === "dark" || t === "light") return t;
+    return (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+  }
+  function syncThemeToggle(){
+    var tt = qs("themeToggle");
+    if (tt) tt.setAttribute("aria-pressed", currentTheme() === "dark" ? "true" : "false");
+  }
+  function toggleTheme(){
+    var next = currentTheme() === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", next);
     try { localStorage.setItem("ts2otel-theme", next); } catch(e) {}
-  });
+    syncThemeToggle();
+  }
+
+  syncThemeToggle();
+  qs("themeToggle").addEventListener("click", toggleTheme);
 
   eventsPoller.kick();
   if (refreshMs > 0) { eventsPoller.start(); }
