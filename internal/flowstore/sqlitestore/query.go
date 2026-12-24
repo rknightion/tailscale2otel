@@ -11,17 +11,12 @@ import (
 	"github.com/rknightion/tailscale2otel/v6/internal/flowstore/internal/endpoint"
 )
 
-// This file answers flowstore.Query with SQL GROUP BY over the raw `flows`
-// table instead of mirroring Memory.Query's per-minute bucket walk (see
-// store.go's package doc for why: one row per connection, aggregated at
-// query time, no cap-folding). The backends share query defaults, coverage
-// reporting, ordering and endpoint interpretation. This file owns which SQL
-// rows contribute to each dimension.
-
-// sumExpr is the five-counter aggregate every dimension below sums. NULL
-// (no matching rows) becomes zero rather than a Go-side nil check at every
-// call site.
-const sumExpr = "COALESCE(SUM(tx_bytes),0), COALESCE(SUM(rx_bytes),0), COALESCE(SUM(tx_packets),0), COALESCE(SUM(rx_packets),0), COALESCE(SUM(flows),0)"
+// This file answers flowstore.Query with a single streaming time-window scan
+// over the raw `flows` table instead of mirroring Memory.Query's per-minute
+// bucket walk (see store.go's package doc for why: one row per connection,
+// aggregated at query time, no cap-folding) or running per-dimension GROUP BYs.
+// The backends share query defaults, coverage reporting, ordering and endpoint
+// interpretation.
 
 // window holds the resolved query and its SQL bounds. It is resolved once
 // so every dimension answers against the same inclusive time window.
@@ -31,8 +26,7 @@ type window struct {
 }
 
 // whereClause returns the WHERE fragment and its positional args, in the
-// order they appear in the fragment text — every caller below appends its
-// own extra predicates and args AFTER these, so the two stay aligned.
+// order they appear in the fragment text.
 func (w window) whereClause() (string, []any) {
 	if !w.Start.IsZero() {
 		return "time >= ? AND time <= ?", []any{w.startNS, w.endNS}
@@ -50,18 +44,9 @@ func addCounts(dst *flowstore.Counts, src flowstore.Counts) {
 	dst.Flows += src.Flows
 }
 
-// scanCounts reads the five sumExpr columns from the current row into c,
-// after any caller-supplied leading columns have already been scanned via
-// dest.
-func scanCounts(rows *sql.Rows, c *flowstore.Counts, dest ...any) error {
-	dest = append(dest, &c.TxBytes, &c.RxBytes, &c.TxPkts, &c.RxPkts, &c.Flows)
-	return rows.Scan(dest...)
-}
-
-// Query answers a flowstore.Query with SQL aggregates over the retained
-// rows. Every sub-query runs inside the same bounded context, and a failing
-// sub-query calls s.fail and contributes zero/empty to Result rather than
-// aborting the rest — one bad dimension must not blank the whole page.
+// Query answers a flowstore.Query by streaming the retained rows in the
+// window once and accumulating all dimensions in Go. A failing read calls
+// s.failRead and leaves Result zero/empty rather than propagating an error.
 func (s *Store) Query(q flowstore.Query) flowstore.Result {
 	q = q.WithDefaults(s.opts.Now)
 	w := window{Query: q, endNS: timeToDB(q.End)}
@@ -76,24 +61,7 @@ func (s *Store) Query(q flowstore.Query) flowstore.Result {
 		Step:   q.Step.String(),
 	}
 
-	s.queryTimeline(ctx, w, &res)
-	res.Pairs = s.queryPairs(ctx, w)
-	res.Nodes = s.queryNodes(ctx, w)
-	res.Ports = s.queryPorts(ctx, w)
-	res.Transports = s.queryLabel(ctx, w, "transport", "")
-	res.TrafficTypes = s.queryLabel(ctx, w, "traffic_type", "")
-	res.Users = s.queryDualEndpointLabels(ctx, w, "src_user", "dst_user")
-	res.Tags = s.queryTagLabels(ctx, w)
-	res.OSes = s.queryDualEndpointLabels(ctx, w, "src_os", "dst_os")
-	res.TagMatrix = s.queryTagMatrix(ctx, w)
-	res.UserMatrix = s.querySimpleMatrix(ctx, w, "src_user", "dst_user")
-	res.OSMatrix = s.querySimpleMatrix(ctx, w, "src_os", "dst_os")
-	res.Verdicts = s.queryVerdicts(ctx, w)
-	res.Unexplained = s.queryUnexplained(ctx, w)
-	res.Rules = s.queryRules(ctx, w)
-	res.Paths = s.queryLabel(ctx, w, "path", "")
-	res.DERPRegions = s.queryLabel(ctx, w, "derp_region", " AND path = ?", flowstore.PathDERP)
-	res.PeerPaths = s.queryPeerPaths(ctx, w)
+	s.queryWindow(ctx, w, &res)
 
 	// Truncated stays zero: this backend stores raw rows and aggregates
 	// exactly, so nothing is ever folded into flowstore.Other — see the
@@ -101,623 +69,402 @@ func (s *Store) Query(q flowstore.Query) flowstore.Result {
 	return res
 }
 
-type timelineReader interface {
+type queryReader interface {
 	QueryRowContext(context.Context, string, ...any) *sql.Row
 	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
 }
 
-func (s *Store) queryTimeline(ctx context.Context, w window, res *flowstore.Result) {
-	var reader timelineReader = s.db
+func (s *Store) queryWindow(ctx context.Context, w window, res *flowstore.Result) {
+	var reader queryReader = s.db
+	startNS, endNS := w.startNS, w.endNS
+
 	if w.Start.IsZero() {
 		// Plan and read an unbounded series from the same snapshot. A
 		// backfilled row could otherwise extend the range after MIN(time).
 		tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 		if err != nil {
-			s.failRead(ctx, fmt.Errorf("sqlitestore: begin timeline read: %w", err))
+			s.failRead(ctx, fmt.Errorf("sqlitestore: begin query read: %w", err))
 			return
 		}
 		defer func() { _ = tx.Rollback() }()
 		reader = tx
-	}
 
-	startNS, endNS := w.startNS, w.endNS
-	totals, earliest, latest, ok := s.queryTotals(ctx, reader, w)
-	if ok {
-		res.Totals = totals
-		res.Window = w.CoveredRange(earliest, latest)
-	}
-	if w.Start.IsZero() {
-		if !ok || earliest.IsZero() {
-			return // No retained window to bucket.
+		minNS, maxNS, ok := s.queryBounds(ctx, reader, w.endNS)
+		if !ok {
+			return
 		}
-		startNS, endNS = timeToDB(earliest), timeToDB(latest)
+		if !minNS.Valid {
+			// Empty window: populate empty slices to match Memory.Query.
+			newQueryAccum(max(w.Step, flowstore.Resolution).Nanoseconds()).finish(w, res)
+			return
+		}
+		startNS, endNS = minNS.Int64, maxNS.Int64
 	}
 
 	w.Step = flowstore.TimelineStep(w.Step, func(step time.Duration) int64 {
-		// Same integer division as the SQL GROUP BY below.
+		// Same integer division as the bucket key in addRow.
 		return endNS/step.Nanoseconds() - startNS/step.Nanoseconds()
 	})
 	res.Step = w.Step.String()
-	res.Series = s.querySeries(ctx, reader, w)
-}
 
-// queryTotals sums the whole window and reports the earliest/latest row
-// time seen, which Query uses to report the window actually covered.
-func (s *Store) queryTotals(ctx context.Context, reader timelineReader, w window) (c flowstore.Counts, earliest, latest time.Time, ok bool) {
 	whereSQL, args := w.whereClause()
-	query := "SELECT " + sumExpr + ", MIN(time), MAX(time) FROM flows WHERE " + whereSQL
-	var minNS, maxNS sql.NullInt64
-	err := reader.QueryRowContext(ctx, query, args...).
-		Scan(&c.TxBytes, &c.RxBytes, &c.TxPkts, &c.RxPkts, &c.Flows, &minNS, &maxNS)
-	if err != nil {
-		s.failRead(ctx, fmt.Errorf("sqlitestore: query totals: %w", err))
-		return flowstore.Counts{}, time.Time{}, time.Time{}, false
-	}
-	if minNS.Valid {
-		earliest = dbToTime(minNS.Int64)
-	}
-	if maxNS.Valid {
-		latest = dbToTime(maxNS.Int64)
-	}
-	return c, earliest, latest, true
-}
+	query := "SELECT time, traffic_type, transport, src_addr, dst_addr, src_node, dst_node," + //nolint:gosec // G202: SQL built from fixed internal column literals and window's own WHERE fragment; every value is a bound '?' param
+		" dst_port, dst_service, src_user, dst_user, src_tags, dst_tags, src_os, dst_os," +
+		" verdict, reversed, rule, policy_version, path, derp_region," +
+		" tx_bytes, rx_bytes, tx_packets, rx_packets, flows" +
+		" FROM flows WHERE " + whereSQL
 
-// querySeries buckets the window at w.Step by integer-dividing the
-// nanosecond time column. Keep the cap calculation in queryTimeline on
-// this same Unix-epoch grid.
-func (s *Store) querySeries(ctx context.Context, reader timelineReader, w window) []flowstore.Point {
-	whereSQL, args := w.whereClause()
-	stepNS := w.Step.Nanoseconds()
-	query := "SELECT (time / ?) AS bucket, " + sumExpr + " FROM flows WHERE " + whereSQL + " GROUP BY bucket" //nolint:gosec // G201/G202: SQL built from fixed internal column-name literals and query shapes; every value is a bound '?' param, never interpolated
-	rows, err := reader.QueryContext(ctx, query, append([]any{stepNS}, args...)...)
+	rows, err := reader.QueryContext(ctx, query, args...)
 	if err != nil {
-		s.failRead(ctx, fmt.Errorf("sqlitestore: query series: %w", err))
-		return nil
+		s.failRead(ctx, fmt.Errorf("sqlitestore: query window: %w", err))
+		return
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
-	var out []flowstore.Point
+	acc := newQueryAccum(w.Step.Nanoseconds())
+	var (
+		timeNS                                                     int64
+		trafficType, transport, srcAddr, dstAddr, srcNode, dstNode string
+		dstPort, dstService, srcUser, dstUser, srcTags, dstTags    string
+		srcOS, dstOS, verdict, policyVersion, path, derpRegion     string
+		reversed                                                   int64
+		rule                                                       int
+		c                                                          flowstore.Counts
+	)
 	for rows.Next() {
-		var bucket int64
-		var c flowstore.Counts
-		if err := scanCounts(rows, &c, &bucket); err != nil {
-			s.failRead(ctx, fmt.Errorf("sqlitestore: scan series: %w", err))
-			return nil
+		if err := rows.Scan(
+			&timeNS, &trafficType, &transport, &srcAddr, &dstAddr, &srcNode, &dstNode,
+			&dstPort, &dstService, &srcUser, &dstUser, &srcTags, &dstTags, &srcOS, &dstOS,
+			&verdict, &reversed, &rule, &policyVersion, &path, &derpRegion,
+			&c.TxBytes, &c.RxBytes, &c.TxPkts, &c.RxPkts, &c.Flows,
+		); err != nil {
+			s.failRead(ctx, fmt.Errorf("sqlitestore: scan window: %w", err))
+			return
 		}
-		out = append(out, flowstore.Point{Time: time.Unix(0, bucket*stepNS).UTC(), Counts: c})
+		acc.addRow(
+			timeNS,
+			trafficType, transport, srcAddr, dstAddr, srcNode, dstNode,
+			dstPort, dstService, srcUser, dstUser, srcTags, dstTags, srcOS, dstOS,
+			verdict, reversed, rule, policyVersion, path, derpRegion,
+			c,
+		)
 	}
 	if err := rows.Err(); err != nil {
-		s.failRead(ctx, fmt.Errorf("sqlitestore: series rows: %w", err))
-		return nil
+		s.failRead(ctx, fmt.Errorf("sqlitestore: window rows: %w", err))
+		return
 	}
-	flowstore.SortPoints(out)
-	return out
+
+	acc.finish(w, res)
 }
 
-// queryPairs groups directed node-to-node relationships. A row missing
-// either endpoint still contributes to Totals and every label breakdown but
-// forms no edge — mirrors bucket.record's own `if o.SrcNode != "" &&
-// o.DstNode != ""` gate.
-func (s *Store) queryPairs(ctx context.Context, w window) []flowstore.PairStat {
-	whereSQL, args := w.whereClause()
-	query := `SELECT src_node, dst_node, traffic_type, ` + sumExpr + ` FROM flows WHERE ` + whereSQL + ` AND src_node <> '' AND dst_node <> '' GROUP BY src_node, dst_node, traffic_type` //nolint:gosec // G202: built from fixed internal literals and the window's own WHERE fragment; every value is a bound '?' param
-	rows, err := s.db.QueryContext(ctx, query, args...)
-	if err != nil {
-		s.failRead(ctx, fmt.Errorf("sqlitestore: query pairs: %w", err))
-		return nil
+// queryBounds uses two scalar subqueries so SQLite satisfies both MIN and MAX
+// via O(log N) seeks on idx_flows_time instead of scanning the table.
+func (s *Store) queryBounds(ctx context.Context, reader queryReader, endNS int64) (minNS, maxNS sql.NullInt64, ok bool) {
+	const query = `SELECT (SELECT time FROM flows WHERE time <= ? ORDER BY time ASC LIMIT 1), (SELECT time FROM flows WHERE time <= ? ORDER BY time DESC LIMIT 1)`
+	if err := reader.QueryRowContext(ctx, query, endNS, endNS).Scan(&minNS, &maxNS); err != nil {
+		s.failRead(ctx, fmt.Errorf("sqlitestore: query bounds: %w", err))
+		return sql.NullInt64{}, sql.NullInt64{}, false
 	}
-	defer rows.Close()
+	return minNS, maxNS, true
+}
 
-	var out []flowstore.PairStat
-	for rows.Next() {
-		var p flowstore.PairStat
-		if err := scanCounts(rows, &p.Counts, &p.Src, &p.Dst, &p.TrafficType); err != nil {
-			s.failRead(ctx, fmt.Errorf("sqlitestore: scan pairs: %w", err))
-			return nil
+type tagPairKey struct {
+	src, dst string
+}
+
+type nodeCounts struct {
+	sent     flowstore.Counts
+	received flowstore.Counts
+}
+
+type queryAccum struct {
+	stepNS int64
+
+	hasRows bool
+	minNS   int64
+	maxNS   int64
+	totals  flowstore.Counts
+
+	series       map[int64]*flowstore.Counts
+	pairs        map[flowstore.PairKey]*flowstore.Counts
+	nodes        map[string]*nodeCounts
+	ports        map[flowstore.PortKey]*flowstore.Counts
+	transports   map[string]*flowstore.Counts
+	trafficTypes map[string]*flowstore.Counts
+	users        map[string]*flowstore.Counts
+	oses         map[string]*flowstore.Counts
+	tagPairs     map[tagPairKey]*flowstore.Counts
+	userMatrix   map[flowstore.MatrixKey]*flowstore.Counts
+	osMatrix     map[flowstore.MatrixKey]*flowstore.Counts
+	verdicts     map[string]*flowstore.Counts
+	unexplained  map[flowstore.UnexplainedKey]*flowstore.Counts
+	rules        map[flowstore.RuleKey]*flowstore.Counts
+	paths        map[string]*flowstore.Counts
+	derpRegions  map[string]*flowstore.Counts
+	peerPaths    map[string]*flowstore.PeerPathStat
+}
+
+func newQueryAccum(stepNS int64) *queryAccum {
+	return &queryAccum{
+		stepNS:       stepNS,
+		series:       map[int64]*flowstore.Counts{},
+		pairs:        map[flowstore.PairKey]*flowstore.Counts{},
+		nodes:        map[string]*nodeCounts{},
+		ports:        map[flowstore.PortKey]*flowstore.Counts{},
+		transports:   map[string]*flowstore.Counts{},
+		trafficTypes: map[string]*flowstore.Counts{},
+		users:        map[string]*flowstore.Counts{},
+		oses:         map[string]*flowstore.Counts{},
+		tagPairs:     map[tagPairKey]*flowstore.Counts{},
+		userMatrix:   map[flowstore.MatrixKey]*flowstore.Counts{},
+		osMatrix:     map[flowstore.MatrixKey]*flowstore.Counts{},
+		verdicts:     map[string]*flowstore.Counts{},
+		unexplained:  map[flowstore.UnexplainedKey]*flowstore.Counts{},
+		rules:        map[flowstore.RuleKey]*flowstore.Counts{},
+		paths:        map[string]*flowstore.Counts{},
+		derpRegions:  map[string]*flowstore.Counts{},
+		peerPaths:    map[string]*flowstore.PeerPathStat{},
+	}
+}
+
+func addCountsMap[K comparable](m map[K]*flowstore.Counts, k K, c flowstore.Counts) {
+	e := m[k]
+	if e == nil {
+		e = &flowstore.Counts{}
+		m[k] = e
+	}
+	addCounts(e, c)
+}
+
+func (a *queryAccum) addRow(
+	timeNS int64,
+	trafficType, transport, srcAddr, dstAddr, srcNode, dstNode string,
+	dstPort, dstService, srcUser, dstUser, srcTags, dstTags, srcOS, dstOS string,
+	verdict string, reversed int64, rule int, policyVersion, path, derpRegion string,
+	c flowstore.Counts,
+) {
+	if !a.hasRows {
+		a.hasRows = true
+		a.minNS = timeNS
+		a.maxNS = timeNS
+	} else {
+		if timeNS < a.minNS {
+			a.minNS = timeNS
 		}
-		out = append(out, p)
-	}
-	if err := rows.Err(); err != nil {
-		s.failRead(ctx, fmt.Errorf("sqlitestore: pairs rows: %w", err))
-		return nil
-	}
-	flowstore.SortPairs(out)
-	return truncate(out, w.TopN)
-}
-
-// queryNodes reproduces bucket.addNode's role split: a node's Sent is the
-// direct sum of rows where it is the source, but its Received MIRRORS the
-// row's counters (what it received is what the other end transmitted) —
-// see addNode's own comment in flowstore.go. Two independent GROUP BYs
-// (one per role) are folded together in Go rather than attempted as one
-// query, since the two roles read different columns with swapped meanings.
-func (s *Store) queryNodes(ctx context.Context, w window) []flowstore.NodeStat {
-	whereSQL, args := w.whereClause()
-
-	sent, ok := s.queryNodeCounts(ctx, "src_node", whereSQL, args, false)
-	if !ok {
-		return nil
-	}
-	received, ok := s.queryNodeCounts(ctx, "dst_node", whereSQL, args, true)
-	if !ok {
-		return nil
-	}
-
-	names := make(map[string]struct{}, len(sent)+len(received))
-	for n := range sent {
-		names[n] = struct{}{}
-	}
-	for n := range received {
-		names[n] = struct{}{}
-	}
-	out := make([]flowstore.NodeStat, 0, len(names))
-	for n := range names {
-		out = append(out, flowstore.NodeStat{Node: n, Sent: sent[n], Received: received[n]})
-	}
-	flowstore.SortNodes(out)
-	return truncate(out, w.TopN)
-}
-
-// queryNodeCounts runs "SELECT col, sumExpr FROM flows WHERE <whereSQL> AND
-// col <> ” GROUP BY col" and returns a name->Counts map. mirror is true for
-// the dst_node/"received" side: each row's tx/rx are swapped before storing,
-// reproducing addNode's role-mirroring — see queryNodes' doc comment above.
-// col is always one of the fixed "src_node"/"dst_node" literals this package
-// passes in, never external input, so building the query with fmt.Sprintf is
-// safe despite gosec's blanket G201 rule.
-func (s *Store) queryNodeCounts(ctx context.Context, col, whereSQL string, args []any, mirror bool) (map[string]flowstore.Counts, bool) { //nolint:unparam // ok is always meaningful even though today every call site returns true or bails
-	query := fmt.Sprintf(`SELECT %s, %s FROM flows WHERE %s AND %s <> '' GROUP BY %s`, col, sumExpr, whereSQL, col, col) //nolint:gosec // G201: col is a fixed internal literal ("src_node"/"dst_node"), never external input
-	rows, err := s.db.QueryContext(ctx, query, args...)
-	if err != nil {
-		s.failRead(ctx, fmt.Errorf("sqlitestore: query nodes (%s): %w", col, err))
-		return nil, false
-	}
-	defer rows.Close()
-
-	out := map[string]flowstore.Counts{}
-	for rows.Next() {
-		var node string
-		var c flowstore.Counts
-		if err := scanCounts(rows, &c, &node); err != nil {
-			s.failRead(ctx, fmt.Errorf("sqlitestore: scan nodes (%s): %w", col, err))
-			return nil, false
+		if timeNS > a.maxNS {
+			a.maxNS = timeNS
 		}
-		if mirror {
-			c = flowstore.Counts{TxBytes: c.RxBytes, RxBytes: c.TxBytes, TxPkts: c.RxPkts, RxPkts: c.TxPkts, Flows: c.Flows}
+	}
+
+	addCounts(&a.totals, c)
+	addCountsMap(a.series, timeNS/a.stepNS, c)
+
+	if srcNode != "" && dstNode != "" {
+		addCountsMap(a.pairs, flowstore.PairKey{Src: srcNode, Dst: dstNode, TrafficType: trafficType}, c)
+	}
+	if srcNode != "" {
+		n := a.nodes[srcNode]
+		if n == nil {
+			n = &nodeCounts{}
+			a.nodes[srcNode] = n
 		}
-		out[node] = c
+		addCounts(&n.sent, c)
 	}
-	if err := rows.Err(); err != nil {
-		s.failRead(ctx, fmt.Errorf("sqlitestore: nodes rows (%s): %w", col, err))
-		return nil, false
+	if dstNode != "" {
+		n := a.nodes[dstNode]
+		if n == nil {
+			n = &nodeCounts{}
+			a.nodes[dstNode] = n
+		}
+		// Received mirrors the row's counters: what dst received is what src transmitted.
+		n.received.TxBytes += c.RxBytes
+		n.received.RxBytes += c.TxBytes
+		n.received.TxPkts += c.RxPkts
+		n.received.RxPkts += c.TxPkts
+		n.received.Flows += c.Flows
 	}
-	return out, true
+
+	if dstPort != "" && trafficType != flowstore.TrafficPhysical {
+		addCountsMap(a.ports, flowstore.PortKey{Port: dstPort, Transport: transport, Service: dstService}, c)
+	}
+	if transport != "" {
+		addCountsMap(a.transports, transport, c)
+	}
+	if trafficType != "" {
+		addCountsMap(a.trafficTypes, trafficType, c)
+	}
+	if srcUser != "" {
+		addCountsMap(a.users, srcUser, c)
+	}
+	if dstUser != "" && dstUser != srcUser {
+		addCountsMap(a.users, dstUser, c)
+	}
+	if srcOS != "" {
+		addCountsMap(a.oses, srcOS, c)
+	}
+	if dstOS != "" && dstOS != srcOS {
+		addCountsMap(a.oses, dstOS, c)
+	}
+	if srcTags != "" || dstTags != "" {
+		addCountsMap(a.tagPairs, tagPairKey{src: srcTags, dst: dstTags}, c)
+	}
+	if srcUser != "" && dstUser != "" {
+		addCountsMap(a.userMatrix, flowstore.MatrixKey{Src: srcUser, Dst: dstUser}, c)
+	}
+	if srcOS != "" && dstOS != "" {
+		addCountsMap(a.osMatrix, flowstore.MatrixKey{Src: srcOS, Dst: dstOS}, c)
+	}
+
+	if verdict != "" {
+		v := verdict
+		if v == flowstore.VerdictPermitted && reversed != 0 {
+			v = flowstore.VerdictPermittedReverse
+		}
+		addCountsMap(a.verdicts, v, c)
+		switch {
+		case verdict == flowstore.VerdictPermitted && rule >= 0:
+			addCountsMap(a.rules, flowstore.RuleKey{PolicyVersion: policyVersion, Rule: rule}, c)
+		case verdict == flowstore.VerdictNoRule:
+			k := flowstore.UnexplainedKey{
+				Src:       endpoint.PolicyIdentity(srcTags, srcUser, srcNode, srcAddr),
+				Dst:       endpoint.PolicyIdentity(dstTags, dstUser, dstNode, dstAddr),
+				Transport: transport,
+				Port:      dstPort,
+			}
+			addCountsMap(a.unexplained, k, c)
+		}
+	}
+
+	if path != "" {
+		addCountsMap(a.paths, path, c)
+		if path == flowstore.PathDERP && derpRegion != "" {
+			addCountsMap(a.derpRegions, derpRegion, c)
+		}
+		peer := endpoint.PeerIdentity(srcNode, srcAddr)
+		pp := a.peerPaths[peer]
+		if pp == nil {
+			pp = &flowstore.PeerPathStat{Peer: peer}
+			a.peerPaths[peer] = pp
+		}
+		if path == flowstore.PathDERP {
+			addCounts(&pp.Relayed, c)
+		} else {
+			addCounts(&pp.Direct, c)
+		}
+	}
 }
 
-// queryPorts mirrors recordPorts: destination-service breakdown from
-// OVERLAY traffic only, since a physical row's "port" is either an
-// ephemeral WireGuard port or (on a relayed path) not a port at all.
-func (s *Store) queryPorts(ctx context.Context, w window) []flowstore.PortStat {
-	whereSQL, args := w.whereClause()
-	query := `SELECT dst_port, transport, dst_service, ` + sumExpr + ` FROM flows WHERE ` + whereSQL + ` AND dst_port <> '' AND traffic_type <> ? GROUP BY dst_port, transport, dst_service` //nolint:gosec // G202: built from fixed internal literals and the window's own WHERE fragment; every value is a bound '?' param
-	rows, err := s.db.QueryContext(ctx, query, append(append([]any{}, args...), flowstore.TrafficPhysical)...)
-	if err != nil {
-		s.failRead(ctx, fmt.Errorf("sqlitestore: query ports: %w", err))
-		return nil
+func (a *queryAccum) finish(w window, res *flowstore.Result) {
+	var earliest, latest time.Time
+	if a.hasRows {
+		earliest = dbToTime(a.minNS)
+		latest = dbToTime(a.maxNS)
 	}
-	defer rows.Close()
+	res.Totals = a.totals
+	res.Window = w.CoveredRange(earliest, latest)
 
-	var out []flowstore.PortStat
-	for rows.Next() {
-		var p flowstore.PortStat
-		if err := scanCounts(rows, &p.Counts, &p.Port, &p.Transport, &p.Service); err != nil {
-			s.failRead(ctx, fmt.Errorf("sqlitestore: scan ports: %w", err))
-			return nil
-		}
-		out = append(out, p)
+	series := make([]flowstore.Point, 0, len(a.series))
+	for bucket, c := range a.series {
+		series = append(series, flowstore.Point{Time: time.Unix(0, bucket*a.stepNS).UTC(), Counts: *c})
 	}
-	if err := rows.Err(); err != nil {
-		s.failRead(ctx, fmt.Errorf("sqlitestore: ports rows: %w", err))
-		return nil
-	}
-	flowstore.SortPorts(out)
-	return truncate(out, w.TopN)
-}
+	flowstore.SortPoints(series)
+	res.Series = series
 
-// queryLabel is the generic single-column breakdown: GROUP BY col, skipping
-// the empty value (addLabel's own "not carried is not a label" rule), plus
-// whatever extra WHERE predicate and args a caller needs (e.g. DERPRegions
-// scoping to path = 'derp').
-func (s *Store) queryLabel(ctx context.Context, w window, col, extraWhere string, extraArgs ...any) []flowstore.LabelStat {
-	whereSQL, args := w.whereClause()
-	query := fmt.Sprintf(`SELECT %s, %s FROM flows WHERE %s AND %s <> ''%s GROUP BY %s`, //nolint:gosec // G201/G202: SQL built from fixed internal column-name literals and query shapes; every value is a bound '?' param, never interpolated
-		col, sumExpr, whereSQL, col, extraWhere, col)
-	rows, err := s.db.QueryContext(ctx, query, append(args, extraArgs...)...)
-	if err != nil {
-		s.failRead(ctx, fmt.Errorf("sqlitestore: query %s: %w", col, err))
-		return nil
+	pairs := make([]flowstore.PairStat, 0, len(a.pairs))
+	for k, c := range a.pairs {
+		pairs = append(pairs, flowstore.PairStat{PairKey: k, Counts: *c})
 	}
-	defer rows.Close()
+	flowstore.SortPairs(pairs)
+	res.Pairs = truncate(pairs, w.TopN)
 
-	var out []flowstore.LabelStat
-	for rows.Next() {
-		var ls flowstore.LabelStat
-		if err := scanCounts(rows, &ls.Counts, &ls.Label); err != nil {
-			s.failRead(ctx, fmt.Errorf("sqlitestore: scan %s: %w", col, err))
-			return nil
-		}
-		out = append(out, ls)
+	nodes := make([]flowstore.NodeStat, 0, len(a.nodes))
+	for name, nc := range a.nodes {
+		nodes = append(nodes, flowstore.NodeStat{Node: name, Sent: nc.sent, Received: nc.received})
 	}
-	if err := rows.Err(); err != nil {
-		s.failRead(ctx, fmt.Errorf("sqlitestore: %s rows: %w", col, err))
-		return nil
-	}
-	flowstore.SortLabels(out)
-	return truncate(out, w.TopN)
-}
+	flowstore.SortNodes(nodes)
+	res.Nodes = truncate(nodes, w.TopN)
 
-// queryDualEndpointLabels reproduces bucket.record's
-// `addLabel(m, o.SrcUser, ...); if o.DstUser != o.SrcUser { addLabel(m,
-// o.DstUser, ...) }` pattern (same shape for OS): a row's FULL counts land
-// under its src value, and again under its dst value only when that
-// differs — so a row talking to itself under one identity counts once, not
-// twice.
-func (s *Store) queryDualEndpointLabels(ctx context.Context, w window, srcCol, dstCol string) []flowstore.LabelStat {
-	whereSQL, args := w.whereClause()
-	totals := map[string]flowstore.Counts{}
+	ports := make([]flowstore.PortStat, 0, len(a.ports))
+	for k, c := range a.ports {
+		ports = append(ports, flowstore.PortStat{PortKey: k, Counts: *c})
+	}
+	flowstore.SortPorts(ports)
+	res.Ports = truncate(ports, w.TopN)
 
-	srcQuery := fmt.Sprintf(`SELECT %s, %s FROM flows WHERE %s AND %s <> '' GROUP BY %s`,
-		srcCol, sumExpr, whereSQL, srcCol, srcCol)
-	if !s.accumulateLabelSums(ctx, srcQuery, args, totals) {
-		return nil
-	}
+	res.Transports = rankLabels(a.transports, w.TopN)
+	res.TrafficTypes = rankLabels(a.trafficTypes, w.TopN)
+	res.Users = rankLabels(a.users, w.TopN)
+	res.OSes = rankLabels(a.oses, w.TopN)
 
-	dstQuery := fmt.Sprintf(`SELECT %s, %s FROM flows WHERE %s AND %s <> '' AND %s <> %s GROUP BY %s`,
-		dstCol, sumExpr, whereSQL, dstCol, dstCol, srcCol, dstCol)
-	if !s.accumulateLabelSums(ctx, dstQuery, args, totals) {
-		return nil
-	}
-
-	out := make([]flowstore.LabelStat, 0, len(totals))
-	for k, c := range totals {
-		out = append(out, flowstore.LabelStat{Label: k, Counts: c})
-	}
-	flowstore.SortLabels(out)
-	return truncate(out, w.TopN)
-}
-
-// accumulateLabelSums runs a "label, sumExpr GROUP BY label" query and adds
-// each row's counts into dst, returning false (after calling s.fail) on any
-// error.
-func (s *Store) accumulateLabelSums(ctx context.Context, query string, args []any, dst map[string]flowstore.Counts) bool {
-	rows, err := s.db.QueryContext(ctx, query, args...)
-	if err != nil {
-		s.failRead(ctx, fmt.Errorf("sqlitestore: query label sums: %w", err))
-		return false
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var label string
-		var c flowstore.Counts
-		if err := scanCounts(rows, &c, &label); err != nil {
-			s.failRead(ctx, fmt.Errorf("sqlitestore: scan label sums: %w", err))
-			return false
-		}
-		e := dst[label]
-		addCounts(&e, c)
-		dst[label] = e
-	}
-	if err := rows.Err(); err != nil {
-		s.failRead(ctx, fmt.Errorf("sqlitestore: label sums rows: %w", err))
-		return false
-	}
-	return true
-}
-
-// queryTagLabels reproduces the tag breakdown: unlike the single-valued
-// label dimensions, a device's tags are a SET, so each individual tag gets
-// its own row, and a tag present on both endpoints of one flow counts once
-// (mirrors the `!slices.Contains(srcTags, tag)` skip in bucket.record).
-// Grouping by the raw (src_tags, dst_tags) STRING PAIR first, then applying
-// the split once per distinct pair weighted by that group's summed counts,
-// is equivalent to doing it per-row (the split is a pure function of the
-// two strings, and Counts addition is commutative) but touches far fewer
-// distinct combinations on a real tailnet.
-func (s *Store) queryTagLabels(ctx context.Context, w window) []flowstore.LabelStat {
-	whereSQL, args := w.whereClause()
-	query := fmt.Sprintf(`SELECT src_tags, dst_tags, %s FROM flows WHERE %s AND (src_tags <> '' OR dst_tags <> '') GROUP BY src_tags, dst_tags`, //nolint:gosec // G201/G202: SQL built from fixed internal column-name literals and query shapes; every value is a bound '?' param, never interpolated
-		sumExpr, whereSQL)
-	rows, err := s.db.QueryContext(ctx, query, args...)
-	if err != nil {
-		s.failRead(ctx, fmt.Errorf("sqlitestore: query tags: %w", err))
-		return nil
-	}
-	defer rows.Close()
-
-	totals := map[string]flowstore.Counts{}
-	for rows.Next() {
-		var srcTags, dstTags string
-		var c flowstore.Counts
-		if err := scanCounts(rows, &c, &srcTags, &dstTags); err != nil {
-			s.failRead(ctx, fmt.Errorf("sqlitestore: scan tags: %w", err))
-			return nil
-		}
-		src := endpoint.SplitTags(srcTags)
-		dst := endpoint.SplitTags(dstTags)
+	// Group tag pairs once and feed both Tags and TagMatrix from the same split.
+	tags := map[string]*flowstore.Counts{}
+	tagMatrix := map[flowstore.MatrixKey]*flowstore.Counts{}
+	for pair, c := range a.tagPairs {
+		src := endpoint.SplitTags(pair.src)
+		dst := endpoint.SplitTags(pair.dst)
 		for _, tag := range src {
-			e := totals[tag]
-			addCounts(&e, c)
-			totals[tag] = e
+			addCountsMap(tags, tag, *c)
 		}
 		for _, tag := range dst {
 			if slices.Contains(src, tag) {
 				continue
 			}
-			e := totals[tag]
-			addCounts(&e, c)
-			totals[tag] = e
+			addCountsMap(tags, tag, *c)
 		}
-	}
-	if err := rows.Err(); err != nil {
-		s.failRead(ctx, fmt.Errorf("sqlitestore: tags rows: %w", err))
-		return nil
-	}
-
-	out := make([]flowstore.LabelStat, 0, len(totals))
-	for k, c := range totals {
-		out = append(out, flowstore.LabelStat{Label: k, Counts: c})
-	}
-	flowstore.SortLabels(out)
-	return truncate(out, w.TopN)
-}
-
-// queryTagMatrix is addMatrix's cross product for tags: every (src tag, dst
-// tag) pair from the SAME flow gets the flow's full counts, same
-// group-then-expand reasoning as queryTagLabels above. Filtering on "either
-// side non-empty" rather than "both split non-empty" is deliberately loose
-// — a group whose split is empty on one side simply contributes no cells
-// when the nested loop below runs zero times for it, so it costs nothing to
-// let it through the SQL filter.
-func (s *Store) queryTagMatrix(ctx context.Context, w window) []flowstore.MatrixCell {
-	whereSQL, args := w.whereClause()
-	query := fmt.Sprintf(`SELECT src_tags, dst_tags, %s FROM flows WHERE %s AND (src_tags <> '' OR dst_tags <> '') GROUP BY src_tags, dst_tags`, //nolint:gosec // G201/G202: SQL built from fixed internal column-name literals and query shapes; every value is a bound '?' param, never interpolated
-		sumExpr, whereSQL)
-	rows, err := s.db.QueryContext(ctx, query, args...)
-	if err != nil {
-		s.failRead(ctx, fmt.Errorf("sqlitestore: query tag matrix: %w", err))
-		return nil
-	}
-	defer rows.Close()
-
-	cells := map[flowstore.MatrixKey]flowstore.Counts{}
-	for rows.Next() {
-		var srcTags, dstTags string
-		var c flowstore.Counts
-		if err := scanCounts(rows, &c, &srcTags, &dstTags); err != nil {
-			s.failRead(ctx, fmt.Errorf("sqlitestore: scan tag matrix: %w", err))
-			return nil
-		}
-		for _, sv := range endpoint.SplitTags(srcTags) {
-			for _, dv := range endpoint.SplitTags(dstTags) {
-				k := flowstore.MatrixKey{Src: sv, Dst: dv}
-				e := cells[k]
-				addCounts(&e, c)
-				cells[k] = e
+		for _, sv := range src {
+			for _, dv := range dst {
+				addCountsMap(tagMatrix, flowstore.MatrixKey{Src: sv, Dst: dv}, *c)
 			}
 		}
 	}
-	if err := rows.Err(); err != nil {
-		s.failRead(ctx, fmt.Errorf("sqlitestore: tag matrix rows: %w", err))
-		return nil
+	res.Tags = rankLabels(tags, w.TopN)
+	res.TagMatrix = rankMatrix(tagMatrix)
+	res.UserMatrix = rankMatrix(a.userMatrix)
+	res.OSMatrix = rankMatrix(a.osMatrix)
+
+	res.Verdicts = rankLabels(a.verdicts, w.TopN)
+
+	unexplained := make([]flowstore.UnexplainedStat, 0, len(a.unexplained))
+	for k, c := range a.unexplained {
+		unexplained = append(unexplained, flowstore.UnexplainedStat{UnexplainedKey: k, Counts: *c})
 	}
-	return rankMatrix(cells)
+	flowstore.SortUnexplained(unexplained)
+	res.Unexplained = truncate(unexplained, w.TopN)
+
+	rules := make([]flowstore.RuleStat, 0, len(a.rules))
+	for k, c := range a.rules {
+		rules = append(rules, flowstore.RuleStat{PolicyVersion: k.PolicyVersion, Rule: k.Rule, Counts: *c})
+	}
+	flowstore.SortRules(rules)
+	res.Rules = rules
+
+	res.Paths = rankLabels(a.paths, w.TopN)
+	res.DERPRegions = rankLabels(a.derpRegions, w.TopN)
+
+	peerPaths := make([]flowstore.PeerPathStat, 0, len(a.peerPaths))
+	for _, pp := range a.peerPaths {
+		peerPaths = append(peerPaths, *pp)
+	}
+	flowstore.SortPeerPaths(peerPaths)
+	res.PeerPaths = truncate(peerPaths, w.TopN)
 }
 
-// querySimpleMatrix handles the single-valued matrices (user, OS): unlike
-// tags, addMatrix's oneOrNone cross product of one src value against one dst
-// value is exactly one cell, so a plain GROUP BY on both columns (each
-// required non-empty, matching oneOrNone's "absent means no cells") already
-// IS the matrix — no Go-side expansion needed.
-func (s *Store) querySimpleMatrix(ctx context.Context, w window, srcCol, dstCol string) []flowstore.MatrixCell {
-	whereSQL, args := w.whereClause()
-	query := fmt.Sprintf(`SELECT %s, %s, %s FROM flows WHERE %s AND %s <> '' AND %s <> '' GROUP BY %s, %s`, //nolint:gosec // G201/G202: SQL built from fixed internal column-name literals and query shapes; every value is a bound '?' param, never interpolated
-		srcCol, dstCol, sumExpr, whereSQL, srcCol, dstCol, srcCol, dstCol)
-	rows, err := s.db.QueryContext(ctx, query, args...)
-	if err != nil {
-		s.failRead(ctx, fmt.Errorf("sqlitestore: query %s/%s matrix: %w", srcCol, dstCol, err))
-		return nil
-	}
-	defer rows.Close()
-
-	var out []flowstore.MatrixCell
-	for rows.Next() {
-		var cell flowstore.MatrixCell
-		if err := scanCounts(rows, &cell.Counts, &cell.Src, &cell.Dst); err != nil {
-			s.failRead(ctx, fmt.Errorf("sqlitestore: scan %s/%s matrix: %w", srcCol, dstCol, err))
-			return nil
-		}
-		out = append(out, cell)
-	}
-	if err := rows.Err(); err != nil {
-		s.failRead(ctx, fmt.Errorf("sqlitestore: %s/%s matrix rows: %w", srcCol, dstCol, err))
-		return nil
-	}
-	flowstore.SortMatrixCells(out)
-	return truncate(out, flowstore.MaxMatrixCellsReturned)
-}
-
-// rankMatrix sorts a matrix cell map and caps it at MaxMatrixCellsReturned,
-// shared by queryTagMatrix (the only matrix built from a Go-side map rather
-// than scanned straight into a slice).
-func rankMatrix(cells map[flowstore.MatrixKey]flowstore.Counts) []flowstore.MatrixCell {
-	out := make([]flowstore.MatrixCell, 0, len(cells))
-	for k, c := range cells {
-		out = append(out, flowstore.MatrixCell{MatrixKey: k, Counts: c})
-	}
-	flowstore.SortMatrixCells(out)
-	return truncate(out, flowstore.MaxMatrixCellsReturned)
-}
-
-// queryVerdicts reproduces recordPolicy's presentation-only split: a
-// permitted verdict matched in the REVERSE direction is reported as
-// VerdictPermittedReverse instead of VerdictPermitted. The CASE expression
-// performs that split in SQL so the GROUP BY folds the two families
-// correctly without a Go-side merge step.
-func (s *Store) queryVerdicts(ctx context.Context, w window) []flowstore.LabelStat {
-	whereSQL, args := w.whereClause()
-	query := fmt.Sprintf(`SELECT CASE WHEN verdict = ? AND reversed = 1 THEN ? ELSE verdict END AS v, %s FROM flows WHERE %s AND verdict <> '' GROUP BY v`, sumExpr, whereSQL) //nolint:gosec // G201: built from fixed internal literals and the window's own WHERE fragment; every value is a bound '?' param
-	fullArgs := append([]any{flowstore.VerdictPermitted, flowstore.VerdictPermittedReverse}, args...)
-	rows, err := s.db.QueryContext(ctx, query, fullArgs...)
-	if err != nil {
-		s.failRead(ctx, fmt.Errorf("sqlitestore: query verdicts: %w", err))
-		return nil
-	}
-	defer rows.Close()
-
-	var out []flowstore.LabelStat
-	for rows.Next() {
-		var ls flowstore.LabelStat
-		if err := scanCounts(rows, &ls.Counts, &ls.Label); err != nil {
-			s.failRead(ctx, fmt.Errorf("sqlitestore: scan verdicts: %w", err))
-			return nil
-		}
-		out = append(out, ls)
-	}
-	if err := rows.Err(); err != nil {
-		s.failRead(ctx, fmt.Errorf("sqlitestore: verdicts rows: %w", err))
-		return nil
+func rankLabels(m map[string]*flowstore.Counts, topN int) []flowstore.LabelStat {
+	out := make([]flowstore.LabelStat, 0, len(m))
+	for k, c := range m {
+		out = append(out, flowstore.LabelStat{Label: k, Counts: *c})
 	}
 	flowstore.SortLabels(out)
-	return truncate(out, w.TopN)
+	return truncate(out, topN)
 }
 
-// queryUnexplained groups by the columns endpoint.PolicyIdentity reads, then
-// computes the UnexplainedKey per distinct combination in Go. Grouping first
-// applies the identity policy to distinct tuples rather than every connection.
-func (s *Store) queryUnexplained(ctx context.Context, w window) []flowstore.UnexplainedStat {
-	whereSQL, args := w.whereClause()
-	query := fmt.Sprintf(`SELECT src_tags, src_user, src_node, src_addr, dst_tags, dst_user, dst_node, dst_addr, transport, dst_port, %s FROM flows WHERE %s AND verdict = ? GROUP BY src_tags, src_user, src_node, src_addr, dst_tags, dst_user, dst_node, dst_addr, transport, dst_port`, //nolint:gosec // G201: built from fixed internal literals and the window's own WHERE fragment; every value is a bound '?' param
-		sumExpr, whereSQL)
-	fullArgs := append(append([]any{}, args...), flowstore.VerdictNoRule)
-	rows, err := s.db.QueryContext(ctx, query, fullArgs...)
-	if err != nil {
-		s.failRead(ctx, fmt.Errorf("sqlitestore: query unexplained: %w", err))
-		return nil
-	}
-	defer rows.Close()
-
-	cells := map[flowstore.UnexplainedKey]flowstore.Counts{}
-	for rows.Next() {
-		var srcTags, srcUser, srcNode, srcAddr string
-		var dstTags, dstUser, dstNode, dstAddr string
-		var transport, dstPort string
-		var c flowstore.Counts
-		if err := scanCounts(rows, &c, &srcTags, &srcUser, &srcNode, &srcAddr, &dstTags, &dstUser, &dstNode, &dstAddr, &transport, &dstPort); err != nil {
-			s.failRead(ctx, fmt.Errorf("sqlitestore: scan unexplained: %w", err))
-			return nil
-		}
-		k := flowstore.UnexplainedKey{
-			Src:       endpoint.PolicyIdentity(srcTags, srcUser, srcNode, srcAddr),
-			Dst:       endpoint.PolicyIdentity(dstTags, dstUser, dstNode, dstAddr),
-			Transport: transport,
-			Port:      dstPort,
-		}
-		e := cells[k]
-		addCounts(&e, c)
-		cells[k] = e
-	}
-	if err := rows.Err(); err != nil {
-		s.failRead(ctx, fmt.Errorf("sqlitestore: unexplained rows: %w", err))
-		return nil
-	}
-
-	out := make([]flowstore.UnexplainedStat, 0, len(cells))
+func rankMatrix(cells map[flowstore.MatrixKey]*flowstore.Counts) []flowstore.MatrixCell {
+	out := make([]flowstore.MatrixCell, 0, len(cells))
 	for k, c := range cells {
-		out = append(out, flowstore.UnexplainedStat{UnexplainedKey: k, Counts: c})
+		out = append(out, flowstore.MatrixCell{MatrixKey: k, Counts: *c})
 	}
-	flowstore.SortUnexplained(out)
-	return truncate(out, w.TopN)
-}
-
-// queryRules groups exercised rules by (policy_version, rule). It is
-// deliberately NOT truncated by TopN — allRules in flowstore.go never is
-// either, because a caller subtracts this list from the tailnet's compiled
-// policy to find rules that permitted nothing, and a truncated list would
-// misreport a live rule as dead.
-func (s *Store) queryRules(ctx context.Context, w window) []flowstore.RuleStat {
-	whereSQL, args := w.whereClause()
-	query := fmt.Sprintf(`SELECT policy_version, rule, %s FROM flows WHERE %s AND verdict = ? AND rule >= 0 GROUP BY policy_version, rule`, sumExpr, whereSQL) //nolint:gosec // G201: built from fixed internal literals and the window's own WHERE fragment; every value is a bound '?' param
-	fullArgs := append(append([]any{}, args...), flowstore.VerdictPermitted)
-	rows, err := s.db.QueryContext(ctx, query, fullArgs...)
-	if err != nil {
-		s.failRead(ctx, fmt.Errorf("sqlitestore: query rules: %w", err))
-		return nil
-	}
-	defer rows.Close()
-
-	var out []flowstore.RuleStat
-	for rows.Next() {
-		var rs flowstore.RuleStat
-		if err := scanCounts(rows, &rs.Counts, &rs.PolicyVersion, &rs.Rule); err != nil {
-			s.failRead(ctx, fmt.Errorf("sqlitestore: scan rules: %w", err))
-			return nil
-		}
-		out = append(out, rs)
-	}
-	if err := rows.Err(); err != nil {
-		s.failRead(ctx, fmt.Errorf("sqlitestore: rules rows: %w", err))
-		return nil
-	}
-	flowstore.SortRules(out)
-	return out
-}
-
-// queryPeerPaths groups physical (path <> ”) traffic by (src_node,
-// src_addr, path), computes each row's peer identity in Go, then folds the
-// per-path split into {Direct, Relayed} per peer — same shape as
-// topPeerPaths, ranked relayed-first so a peer being relayed surfaces over
-// one merely moving a lot of traffic directly.
-func (s *Store) queryPeerPaths(ctx context.Context, w window) []flowstore.PeerPathStat {
-	whereSQL, args := w.whereClause()
-	query := `SELECT src_node, src_addr, path, ` + sumExpr + ` FROM flows WHERE ` + whereSQL + ` AND path <> '' GROUP BY src_node, src_addr, path` //nolint:gosec // G202: built from fixed internal literals and the window's own WHERE fragment; every value is a bound '?' param
-	rows, err := s.db.QueryContext(ctx, query, args...)
-	if err != nil {
-		s.failRead(ctx, fmt.Errorf("sqlitestore: query peer paths: %w", err))
-		return nil
-	}
-	defer rows.Close()
-
-	byPeer := map[string]*flowstore.PeerPathStat{}
-	for rows.Next() {
-		var srcNode, srcAddr, path string
-		var c flowstore.Counts
-		if err := scanCounts(rows, &c, &srcNode, &srcAddr, &path); err != nil {
-			s.failRead(ctx, fmt.Errorf("sqlitestore: scan peer paths: %w", err))
-			return nil
-		}
-		peer := endpoint.PeerIdentity(srcNode, srcAddr)
-		e, ok := byPeer[peer]
-		if !ok {
-			e = &flowstore.PeerPathStat{Peer: peer}
-			byPeer[peer] = e
-		}
-		if path == flowstore.PathDERP {
-			addCounts(&e.Relayed, c)
-		} else {
-			addCounts(&e.Direct, c)
-		}
-	}
-	if err := rows.Err(); err != nil {
-		s.failRead(ctx, fmt.Errorf("sqlitestore: peer paths rows: %w", err))
-		return nil
-	}
-
-	out := make([]flowstore.PeerPathStat, 0, len(byPeer))
-	for _, e := range byPeer {
-		out = append(out, *e)
-	}
-	flowstore.SortPeerPaths(out)
-	return truncate(out, w.TopN)
+	flowstore.SortMatrixCells(out)
+	return truncate(out, flowstore.MaxMatrixCellsReturned)
 }
 
 // truncate is flowstore.truncate, duplicated because it is unexported (and
