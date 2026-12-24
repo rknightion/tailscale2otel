@@ -514,6 +514,365 @@ func TestRunTick_NonShutdownCancellationStillCountsAsFailure(t *testing.T) {
 	}
 }
 
+func TestRunTick_ShutdownErrorClassification(t *testing.T) {
+	now := time.Unix(1_700_000_000, 0).UTC()
+
+	t.Run("AC1_mixed_joined_error_records_failure", func(t *testing.T) {
+		realErr := errors.New("upstream 500")
+		cases := []struct {
+			name    string
+			err     error
+			window  bool
+			wantLog string
+		}{
+			{
+				name:    "joined_with_canceled",
+				err:     errors.Join(realErr, context.Canceled),
+				wantLog: "collector failed",
+			},
+			{
+				name:    "wrapped_joined_with_canceled",
+				err:     fmt.Errorf("wrap: %w", errors.Join(realErr, context.Canceled)),
+				wantLog: "collector failed",
+			},
+			{
+				name: "nested_multi_leaf_joined",
+				err: errors.Join(
+					fmt.Errorf("inner: %w", realErr),
+					fmt.Errorf("wrap: %w", errors.Join(context.Canceled, context.DeadlineExceeded)),
+				),
+				wantLog: "collector failed",
+			},
+			{
+				name:    "multi_w_format",
+				err:     fmt.Errorf("a: %w; b: %w", realErr, context.Canceled),
+				wantLog: "collector failed",
+			},
+			{
+				name:    "joined_with_deadline_exceeded",
+				err:     errors.Join(realErr, context.DeadlineExceeded),
+				wantLog: "collector failed",
+			},
+			{
+				name:    "window_joined_with_canceled",
+				err:     errors.Join(realErr, context.Canceled),
+				window:  true,
+				wantLog: "window collector failed",
+			},
+		}
+
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				rec := telemetrytest.New()
+				tracker := collector.NewStatusTracker()
+				store := collector.NewMemoryStore()
+				var logBuf bytes.Buffer
+				logger := slog.New(slog.NewTextHandler(&logBuf, nil))
+
+				var ctx context.Context
+				var cancel context.CancelFunc
+				var entry collector.Entry
+				if tc.window {
+					// runWindow returns ctx.Err() before calling CollectWindow if ctx is
+					// already canceled, so cancel mid-CollectWindow instead.
+					ctx, cancel = context.WithCancel(context.Background())
+					defer cancel()
+					entry = collector.Entry{
+						Collector: winFunc{
+							name: "mixedwin",
+							def:  time.Minute,
+							lag:  time.Minute,
+							fn: func(context.Context, time.Time, time.Time, telemetry.Emitter) (time.Time, error) {
+								cancel()
+								return time.Time{}, tc.err
+							},
+						},
+						Interval:        time.Minute,
+						InitialLookback: 5 * time.Minute,
+						MaxWindow:       time.Hour,
+					}
+				} else {
+					ctx, cancel = context.WithCancel(context.Background())
+					cancel()
+					entry = collector.Entry{
+						Collector: snapFunc{
+							name: "mixedsnap",
+							def:  time.Minute,
+							fn: func(context.Context, telemetry.Emitter) error {
+								return tc.err
+							},
+						},
+						Interval: time.Minute,
+					}
+				}
+
+				s := collector.NewScheduler(rec.Emitter(), store,
+					collector.WithStaggerWindow(0),
+					collector.WithClock(func() time.Time { return now }),
+					collector.WithStatusTracker(tracker),
+					collector.WithLogger(logger),
+				)
+
+				last := now
+				s.RunTick(ctx, entry, &last)
+
+				collName := entry.Collector.Name()
+				success, ok := findPoint(rec, collector.MetricScrapeSuccess, collName)
+				if !ok || success.Value != 0 {
+					t.Fatalf("success = %+v (ok=%v), want gauge value 0", success, ok)
+				}
+
+				byType := map[string]float64{}
+				var totalErrs float64
+				for _, p := range rec.MetricPoints(collector.MetricCollectorErrors) {
+					if p.Attrs["io.m7kni.exporter.collector.name"] == collName {
+						byType[p.Attrs["error.type"]] += p.Value
+						totalErrs += p.Value
+					}
+				}
+				if totalErrs != 1 || byType["error"] != 1 {
+					t.Fatalf("%s byType=%v total=%v, want error=1 and total=1 (cancellation leaves must add nothing)",
+						collector.MetricCollectorErrors, byType, totalErrs)
+				}
+
+				run, ok := tracker.Snapshot()[collName]
+				if !ok || run.Runs != 1 || run.LastSuccess || !strings.Contains(run.LastError, realErr.Error()) {
+					t.Fatalf("StatusTracker = %+v (ok=%v), want 1 failed run containing %q", run, ok, realErr.Error())
+				}
+
+				if !strings.Contains(logBuf.String(), tc.wantLog) {
+					t.Errorf("expected log containing %q, got: %s", tc.wantLog, logBuf.String())
+				}
+
+				if tc.window {
+					if _, ok := store.Get(collName); ok {
+						t.Errorf("checkpoint advanced despite failed window collect")
+					}
+				}
+			})
+		}
+	})
+
+	t.Run("AC2_pure_cancellation_skipped", func(t *testing.T) {
+		cases := []struct {
+			name     string
+			err      error
+			deadline bool
+			window   bool
+		}{
+			{
+				name: "bare_canceled",
+				err:  context.Canceled,
+			},
+			{
+				name:     "bare_deadline_exceeded",
+				err:      context.DeadlineExceeded,
+				deadline: true,
+			},
+			{
+				name: "wrapped_canceled",
+				err:  fmt.Errorf("collect: %w", context.Canceled),
+			},
+			{
+				name:     "wrapped_deadline_exceeded",
+				err:      fmt.Errorf("collect: %w", context.DeadlineExceeded),
+				deadline: true,
+			},
+			{
+				name: "joined_canceled_and_deadline",
+				err:  errors.Join(context.Canceled, context.DeadlineExceeded),
+			},
+			{
+				name: "wrapped_nested_joined_cancellations",
+				err:  fmt.Errorf("wrap: %w", errors.Join(context.Canceled, fmt.Errorf("inner: %w", context.DeadlineExceeded))),
+			},
+			{
+				name: "multi_w_cancellations",
+				err:  fmt.Errorf("a: %w; b: %w", context.Canceled, context.DeadlineExceeded),
+			},
+			{
+				name:   "window_wrapped_joined_cancellations",
+				err:    fmt.Errorf("wrap: %w", errors.Join(context.Canceled, context.DeadlineExceeded)),
+				window: true,
+			},
+		}
+
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				rec := telemetrytest.New()
+				tracker := collector.NewStatusTracker()
+				var logBuf bytes.Buffer
+				logger := slog.New(slog.NewTextHandler(&logBuf, nil))
+
+				var ctx context.Context
+				var cancel context.CancelFunc
+				if tc.deadline {
+					ctx, cancel = context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
+					defer cancel()
+				} else {
+					ctx, cancel = context.WithCancel(context.Background())
+					defer cancel()
+				}
+
+				var entry collector.Entry
+				if tc.window {
+					entry = collector.Entry{
+						Collector: winFunc{
+							name: "purewin",
+							def:  time.Minute,
+							lag:  time.Minute,
+							fn: func(context.Context, time.Time, time.Time, telemetry.Emitter) (time.Time, error) {
+								cancel()
+								return time.Time{}, tc.err
+							},
+						},
+						Interval:        time.Minute,
+						InitialLookback: 5 * time.Minute,
+						MaxWindow:       time.Hour,
+					}
+				} else {
+					if !tc.deadline {
+						cancel()
+					}
+					entry = collector.Entry{
+						Collector: snapFunc{
+							name: "puresnap",
+							def:  time.Minute,
+							fn: func(context.Context, telemetry.Emitter) error {
+								return tc.err
+							},
+						},
+						Interval: time.Minute,
+					}
+				}
+
+				s := collector.NewScheduler(rec.Emitter(), collector.NewMemoryStore(),
+					collector.WithStaggerWindow(0),
+					collector.WithClock(func() time.Time { return now }),
+					collector.WithStatusTracker(tracker),
+					collector.WithLogger(logger),
+				)
+
+				last := now
+				s.RunTick(ctx, entry, &last)
+
+				for _, name := range append(append([]string(nil), allScrapeMetricNames...),
+					collector.MetricCollectorDuration, collector.MetricCollectorLastSuccess) {
+					if pts := rec.MetricPoints(name); len(pts) != 0 {
+						t.Errorf("pure cancellation emitted %s: %+v, want none", name, pts)
+					}
+				}
+				if run, ok := tracker.Snapshot()[entry.Collector.Name()]; ok || run.Runs != 0 {
+					t.Errorf("StatusTracker recorded pure cancellation: ok=%v run=%+v", ok, run)
+				}
+				if strings.Contains(logBuf.String(), "failed") {
+					t.Errorf("unexpected failure log for pure cancellation: %s", logBuf.String())
+				}
+			})
+		}
+	})
+
+	t.Run("AC3_report_error_counted_on_pure_cancellation", func(t *testing.T) {
+		cases := []struct {
+			name        string
+			reported    error
+			returned    error
+			wantErrs    float64
+			wantErrType string
+		}{
+			{
+				name:        "real_report_error_with_canceled_return",
+				reported:    errors.New("subrequest failed"),
+				returned:    context.Canceled,
+				wantErrs:    1,
+				wantErrType: "error",
+			},
+			{
+				name:        "joined_report_error_with_wrapped_canceled_return",
+				reported:    errors.Join(errors.New("subrequest failed"), context.Canceled),
+				returned:    fmt.Errorf("wrap: %w", errors.Join(context.Canceled, context.DeadlineExceeded)),
+				wantErrs:    1,
+				wantErrType: "error",
+			},
+			{
+				name:     "pure_cancellation_report_error_skipped",
+				reported: context.Canceled,
+				returned: context.Canceled,
+				wantErrs: 0,
+			},
+		}
+
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				rec := telemetrytest.New()
+				tracker := collector.NewStatusTracker()
+				var logBuf bytes.Buffer
+				logger := slog.New(slog.NewTextHandler(&logBuf, nil))
+
+				ctx, cancel := context.WithCancel(context.Background())
+				defer cancel()
+				entry := collector.Entry{
+					Collector: snapFunc{
+						name: "reportcancel",
+						def:  time.Minute,
+						fn: func(ctx context.Context, _ telemetry.Emitter) error {
+							collector.ReportError(ctx, tc.reported)
+							cancel()
+							return tc.returned
+						},
+					},
+					Interval: time.Minute,
+				}
+
+				s := collector.NewScheduler(rec.Emitter(), collector.NewMemoryStore(),
+					collector.WithStaggerWindow(0),
+					collector.WithClock(func() time.Time { return now }),
+					collector.WithStatusTracker(tracker),
+					collector.WithLogger(logger),
+				)
+
+				last := now
+				s.RunTick(ctx, entry, &last)
+
+				var totalErrs float64
+				byType := map[string]float64{}
+				for _, p := range rec.MetricPoints(collector.MetricCollectorErrors) {
+					if p.Attrs["io.m7kni.exporter.collector.name"] == "reportcancel" {
+						byType[p.Attrs["error.type"]] += p.Value
+						totalErrs += p.Value
+					}
+				}
+				if totalErrs != tc.wantErrs {
+					t.Fatalf("%s total=%v (byType=%v), want %v", collector.MetricCollectorErrors, totalErrs, byType, tc.wantErrs)
+				}
+				if tc.wantErrs > 0 && byType[tc.wantErrType] != tc.wantErrs {
+					t.Fatalf("%s byType=%v, want %s=%v", collector.MetricCollectorErrors, byType, tc.wantErrType, tc.wantErrs)
+				}
+
+				for _, name := range []string{
+					collector.MetricScrapeDuration,
+					collector.MetricScrapeSuccess,
+					collector.MetricScrapeLastTimestamp,
+					collector.MetricScrapeStaleness,
+					collector.MetricScrapeBudget,
+					collector.MetricCollectorDuration,
+					collector.MetricCollectorLastSuccess,
+				} {
+					if pts := rec.MetricPoints(name); len(pts) != 0 {
+						t.Errorf("pure cancellation emitted %s: %+v, want none", name, pts)
+					}
+				}
+				if run, ok := tracker.Snapshot()["reportcancel"]; ok || run.Runs != 0 {
+					t.Errorf("StatusTracker recorded run on pure cancellation: ok=%v run=%+v", ok, run)
+				}
+				if strings.Contains(logBuf.String(), "collector failed") {
+					t.Errorf("unexpected collector failed log: %s", logBuf.String())
+				}
+			})
+		}
+	})
+}
+
 // --- #376: bounded collector labels on continuous profiles ---
 
 // profileLabelProbe is a collector that, from inside its own Collect, reports
