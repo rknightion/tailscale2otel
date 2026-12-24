@@ -109,3 +109,17 @@ func TestStatusHTML_CollectorsA11y(t *testing.T) {
 		t.Fatalf("running collectors a11y script: %v\n%s", err, out)
 	}
 }
+
+func TestStatusLiveRebuildHealthLinksAndDeliveryLosses(t *testing.T) {
+	var buf bytes.Buffer
+	if err := statushtml.Render(&buf, statusdata.Status{RefreshMs: 5000}); err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "node", "testdata/status_dom.cjs")
+	cmd.Stdin = &buf
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("running status DOM checks: %v\n%s", err, out)
+	}
+}

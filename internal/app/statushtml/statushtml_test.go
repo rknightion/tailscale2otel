@@ -1427,3 +1427,123 @@ func TestRender_ConfigHeadings(t *testing.T) {
 		t.Error("#panel-config still contains h3 headings")
 	}
 }
+
+// TestRender_HealthReasonLinks asserts every deriveHealth reason format maps to
+// an anchor linking to the tab holding its diagnostic detail (#1634).
+func TestRender_HealthReasonLinks(t *testing.T) {
+	s := statusdata.Status{
+		Health: "degraded",
+		HealthReasons: []string{
+			`collector "devices": 3 consecutive failures`,
+			`collector "auditlogs": last run failed`,
+			`collector "users": overdue (no run in over 2 intervals)`,
+			`collector "flowlogs": checkpoint stuck (lag 26m40s)`,
+			`waiting for first run: keys`,
+			`component admin: listen tcp :9091: bind: address already in use`,
+			`component OTLP metrics export failing: 4 consecutive failures (timeout)`,
+			`component flow store "acme.example": configured but not open, so flow history is unavailable: disk full`,
+		},
+	}
+	var buf bytes.Buffer
+	if err := statushtml.Render(&buf, s); err != nil {
+		t.Fatalf("Render error: %v", err)
+	}
+	out := buf.String()
+	start := strings.Index(out, `<div class="reasons" id="healthReasons"`)
+	if start < 0 {
+		t.Fatal("missing #healthReasons block")
+	}
+	end := strings.Index(out[start:], "</div>")
+	if end < 0 {
+		t.Fatal("unterminated #healthReasons block")
+	}
+	reasonsHTML := out[start : start+end]
+
+	for _, want := range []string{
+		`<a href="#collectors">collector &#34;devices&#34;: 3 consecutive failures</a>`,
+		`<a href="#collectors">collector &#34;auditlogs&#34;: last run failed</a>`,
+		`<a href="#collectors">collector &#34;users&#34;: overdue (no run in over 2 intervals)</a>`,
+		`<a href="#collectors">collector &#34;flowlogs&#34;: checkpoint stuck (lag 26m40s)</a>`,
+		`<a href="#collectors">waiting for first run: keys</a>`,
+		`<a href="#config">component admin: listen tcp :9091: bind: address already in use</a>`,
+		`<a href="#config">component OTLP metrics export failing: 4 consecutive failures (timeout)</a>`,
+		`<a href="#inventory">component flow store &#34;acme.example&#34;: configured but not open, so flow history is unavailable: disk full</a>`,
+	} {
+		if !strings.Contains(reasonsHTML, want) {
+			t.Errorf("#healthReasons missing expected link %q\ngot: %s", want, reasonsHTML)
+		}
+	}
+	if strings.Contains(reasonsHTML, `<a href="#config">component flow store`) {
+		t.Errorf("flow store reason was misrouted to #config instead of #inventory: %s", reasonsHTML)
+	}
+}
+
+// TestRender_DeliveryPermanentLossColumns asserts permanent metric and log
+// batch losses render in separate labeled columns with a non-color marker on
+// non-zero counts while keeping the remaining collection counters (#1634).
+func TestRender_DeliveryPermanentLossColumns(t *testing.T) {
+	s := statusdata.Status{
+		Delivery: []statusdata.DeliverySignal{
+			{
+				Signal: "metrics", Exports: 10,
+				Collection: &statusdata.CollectionStats{
+					PermanentMetricsDropped:       4,
+					PermanentLogBatchesDropped:    0,
+					ScheduledAttempts:             20,
+					CollectFailures:               1,
+					BestEffortDiscardedFull:       2,
+					BestEffortEvicted:             3,
+					RequiredSnapshotsAcknowledged: 11,
+					RetainedCredits:               5,
+					ReservedCredits:               6,
+					TerminalAttempts:              7,
+					TerminalSkippedFull:           8,
+				},
+			},
+			{
+				Signal: "logs", Exports: 5,
+				Collection: &statusdata.CollectionStats{
+					PermanentMetricsDropped:    0,
+					PermanentLogBatchesDropped: 2,
+					ScheduledAttempts:          9,
+				},
+			},
+			{Signal: "traces"},
+		},
+	}
+	var buf bytes.Buffer
+	if err := statushtml.Render(&buf, s); err != nil {
+		t.Fatalf("Render error: %v", err)
+	}
+	out := buf.String()
+	bodyIdx := strings.Index(out, `<tbody id="deliveryBody">`)
+	if bodyIdx < 0 {
+		t.Fatal("missing #deliveryBody")
+	}
+	tableStart := strings.LastIndex(out[:bodyIdx], "<table")
+	tableEnd := strings.Index(out[bodyIdx:], "</table>")
+	if tableStart < 0 || tableEnd < 0 {
+		t.Fatal("unbounded delivery table")
+	}
+	tableHTML := out[tableStart : bodyIdx+tableEnd]
+
+	for _, want := range []string{
+		`<th class="num">Permanent metric losses</th>`,
+		`<th class="num">Permanent log batch losses</th>`,
+		`<td class="num">4 <span class="badge err">loss</span></td>`,
+		`<td class="num">0</td>`,
+		`<td class="num">2 <span class="badge err">loss</span></td>`,
+		"scheduled 20; failures 1; discarded 2; evicted 3; required ACKs 11; retained 5; reserved 6; terminal 7 / skipped-full 8",
+	} {
+		if !strings.Contains(tableHTML, want) {
+			t.Errorf("delivery table missing %q\ngot: %s", want, tableHTML)
+		}
+	}
+	if strings.Contains(tableHTML, "permanent losses metrics") {
+		t.Errorf("collection summary still duplicates inline permanent losses: %s", tableHTML)
+	}
+	// Non-zero loss badge count must be exactly 2 (metrics metric-loss + logs log-loss).
+	if got := strings.Count(tableHTML, `<span class="badge err">loss</span>`); got != 2 {
+		t.Errorf("expected 2 non-zero loss badges, got %d", got)
+	}
+}
