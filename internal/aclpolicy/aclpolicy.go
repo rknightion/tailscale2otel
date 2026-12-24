@@ -30,6 +30,7 @@
 package aclpolicy
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -224,9 +225,6 @@ var defaultACL = legacyACL{Action: "accept", Src: []string{"*"}, Dst: []string{"
 // It fails when std is not an object or gives a rule section as null. Tailscale
 // documents neither, and reading them as "left out" would allow everything.
 func (d *document) applyDefault(std []byte) error {
-	if d.ACLs != nil || d.Grants != nil {
-		return nil
-	}
 	var sections map[string]json.RawMessage
 	if err := json.Unmarshal(std, &sections); err != nil {
 		return err
@@ -234,10 +232,14 @@ func (d *document) applyDefault(std []byte) error {
 	if sections == nil {
 		return errors.New("the policy is null")
 	}
-	for name := range sections {
-		if strings.EqualFold(name, "acls") || strings.EqualFold(name, "grants") {
+	for name, raw := range sections {
+		if (strings.EqualFold(name, "acls") || strings.EqualFold(name, "grants")) &&
+			bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
 			return fmt.Errorf("the %s section is null", name)
 		}
+	}
+	if d.ACLs != nil || d.Grants != nil {
+		return nil
 	}
 	d.ACLs = []legacyACL{defaultACL}
 	return nil
