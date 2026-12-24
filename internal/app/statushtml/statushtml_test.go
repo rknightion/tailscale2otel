@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -1215,5 +1216,159 @@ func TestRender_CapabilityNoteExplainsUnknown(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("capability note missing %q; an unexplained unknown reads as the State column lying", want)
 		}
+	}
+}
+
+// extractLastExportTile returns the rendered `<div class="rc">...</div>` tile
+// for `#ruExport` from the `#rollup` strip (before any `<script>` block).
+func extractLastExportTile(t *testing.T, html string) string {
+	t.Helper()
+	rollupStart := strings.Index(html, `<div class="rollup" id="rollup">`)
+	if rollupStart < 0 {
+		t.Fatal("rendered HTML missing #rollup")
+	}
+	cardsStart := strings.Index(html[rollupStart:], `<div class="cards">`)
+	if cardsStart < 0 {
+		t.Fatal("rendered HTML missing .cards after #rollup")
+	}
+	rollup := html[rollupStart : rollupStart+cardsStart]
+	exportIdx := strings.Index(rollup, `id="ruExport"`)
+	if exportIdx < 0 {
+		t.Fatal("rendered #rollup missing #ruExport")
+	}
+	tileStart := strings.LastIndex(rollup[:exportIdx], `<div class="rc">`)
+	if tileStart < 0 {
+		t.Fatal("rendered #rollup missing .rc wrapper for #ruExport")
+	}
+	tileEnd := strings.Index(rollup[exportIdx:], `</div>`)
+	if tileEnd < 0 {
+		t.Fatal("rendered #rollup missing closing </div> for #ruExport tile")
+	}
+	return rollup[tileStart : exportIdx+tileEnd+len(`</div>`)]
+}
+
+var (
+	reStyleBlock  = regexp.MustCompile(`(?s)<style>.*?</style>`)
+	reScriptBlock = regexp.MustCompile(`(?s)<script>.*?</script>`)
+	reHiddenSpan  = regexp.MustCompile(`<span[^>]*display:\s*none[^>]*>[^<]*</span>`)
+	reHTMLTag     = regexp.MustCompile(`<[^>]+>`)
+	reHeadingTag  = regexp.MustCompile(`<h([1-6])\b[^>]*>`)
+)
+
+// TestRender_LastExportFailingBadge asserts AC1 and AC2 on server-rendered
+// HTML: when any delivery signal is failing (both with a prior success and
+// with no prior success), the "last export" rollup tile renders visible
+// "failing" text; when no signal is failing, that text is absent/hidden.
+func TestRender_LastExportFailingBadge(t *testing.T) {
+	cases := []struct {
+		name        string
+		delivery    []statusdata.DeliverySignal
+		wantFailing bool
+	}{
+		{
+			name: "failing with prior success",
+			delivery: []statusdata.DeliverySignal{
+				{Signal: "metrics", Exports: 12, LastSuccessAt: "2026-07-28T12:00:00Z"},
+				{Signal: "logs", Failures: 3, ConsecutiveFailures: 3, Failing: true, LastErrorClass: "timeout"},
+			},
+			wantFailing: true,
+		},
+		{
+			name: "failing with no prior success",
+			delivery: []statusdata.DeliverySignal{
+				{Signal: "metrics", Failures: 3, ConsecutiveFailures: 3, Failing: true, LastErrorClass: "timeout"},
+			},
+			wantFailing: true,
+		},
+		{
+			name: "healthy with prior success",
+			delivery: []statusdata.DeliverySignal{
+				{Signal: "metrics", Exports: 12, LastSuccessAt: "2026-07-28T12:00:00Z"},
+				{Signal: "logs", Exports: 8, LastSuccessAt: "2026-07-28T12:01:00Z"},
+			},
+			wantFailing: false,
+		},
+		{
+			name: "retrying but not yet failing",
+			delivery: []statusdata.DeliverySignal{
+				{Signal: "metrics", Exports: 5, Failures: 1, ConsecutiveFailures: 1, Failing: false, LastSuccessAt: "2026-07-28T12:00:00Z"},
+			},
+			wantFailing: false,
+		},
+		{
+			name:        "empty delivery",
+			delivery:    nil,
+			wantFailing: false,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			if err := statushtml.Render(&buf, statusdata.Status{Delivery: tc.delivery}); err != nil {
+				t.Fatalf("Render error: %v", err)
+			}
+			tile := extractLastExportTile(t, buf.String())
+			visible := reHTMLTag.ReplaceAllString(reHiddenSpan.ReplaceAllString(tile, ""), " ")
+			hasFailingText := strings.Contains(visible, "failing")
+			if tc.wantFailing {
+				if !hasFailingText {
+					t.Errorf("last export tile missing visible failing text; tile=%s", tile)
+				}
+			} else {
+				if hasFailingText {
+					t.Errorf("healthy last export tile unexpectedly shows failing text; tile=%s", tile)
+				}
+			}
+		})
+	}
+}
+
+// TestRender_ConfigHeadings asserts AC3: the four Config section headings in
+// #panel-config are h2, id="durableState" is preserved on the Durable state
+// heading, and the rendered document has no h1-to-h3 heading level jump.
+func TestRender_ConfigHeadings(t *testing.T) {
+	s := statusdata.Status{
+		Tailnets: []statusdata.TailnetStatus{
+			{Name: "acme.example.com"},
+			{Name: "beta.example.com"},
+		},
+	}
+	var buf bytes.Buffer
+	if err := statushtml.Render(&buf, s); err != nil {
+		t.Fatalf("Render error: %v", err)
+	}
+	stripped := reScriptBlock.ReplaceAllString(reStyleBlock.ReplaceAllString(buf.String(), ""), "")
+	matches := reHeadingTag.FindAllStringSubmatch(stripped, -1)
+	if len(matches) == 0 || matches[0][1] != "1" {
+		t.Fatalf("expected document to start with h1, got headings %v", matches)
+	}
+	for _, m := range matches {
+		if m[1] != "1" && m[1] != "2" {
+			t.Errorf("unexpected heading level h%s (must not jump from h1 to h3+): %q", m[1], m[0])
+		}
+	}
+
+	cfgStart := strings.Index(stripped, `id="panel-config"`)
+	if cfgStart < 0 {
+		t.Fatal("rendered HTML missing #panel-config")
+	}
+	cfgEnd := strings.Index(stripped[cfgStart:], `</section>`)
+	if cfgEnd < 0 {
+		t.Fatal("rendered HTML missing closing </section> for #panel-config")
+	}
+	panelCfg := stripped[cfgStart : cfgStart+cfgEnd]
+	for _, want := range []string{
+		`<h2 id="durableState">Durable state</h2>`,
+		`<h2>Configuration advisories</h2>`,
+		`<h2>OTLP delivery <span class="muted"`,
+		`<h2>Components <span class="muted"`,
+	} {
+		if !strings.Contains(panelCfg, want) {
+			t.Errorf("#panel-config missing %q", want)
+		}
+	}
+	if strings.Contains(panelCfg, "<h3") {
+		t.Error("#panel-config still contains h3 headings")
 	}
 }

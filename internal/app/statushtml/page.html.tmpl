@@ -342,6 +342,7 @@ details[open]>summary{border-bottom:1px solid var(--line)}
 .rollup .rc:first-child{border-left:0}
 .rollup .rc .rv{font-size:clamp(19px,1.75vw,28px);font-weight:650;letter-spacing:-.035em;color:var(--t2o-fg);overflow-wrap:anywhere;line-height:1.2}
 .rollup .rc .rk{order:-1;color:var(--t2o-fg-muted);font-size:var(--t2o-fs-sm);font-weight:500}
+.rollup .rc .badge{align-self:flex-start}
 .reasons{padding:6px 24px;color:var(--warn);font-size:12px;font-family:var(--mono);
   border-bottom:1px solid var(--line)}
 #staleBanner{display:none;padding:8px 24px;background:var(--t2o-warn-bg);
@@ -477,7 +478,8 @@ svg.spark.card{width:100%;height:36px;display:block;margin-top:8px}
       <div class="rc"><span class="rv" id="ruCollectors">—</span><span class="rk">collectors ok</span></div>
       <div class="rc"><span class="rv" id="ruFailing">—</span><span class="rk">failing</span></div>
       <div class="rc"><span class="rv" id="ruStale">—</span><span class="rk">stale</span></div>
-      <div class="rc"><span class="rv" id="ruExport">—</span><span class="rk">last export</span></div>
+      {{$exportFailing := deliveryFailing .Delivery}}
+      <div class="rc"><span class="rv" id="ruExport"{{if $exportFailing}} style="color:var(--err)"{{end}}>—</span><span class="badge{{if $exportFailing}} err{{end}}" id="ruExportFail"{{if not $exportFailing}} style="display:none"{{end}}>{{if $exportFailing}}failing{{end}}</span><span class="rk">last export</span></div>
       <div class="rc"><span class="rv" id="ruSeries">{{if .Cardinality.Available}}{{.Cardinality.Total}}{{else}}—{{end}}</span><span class="rk">active series</span></div>
     </div>
     <div class="cards">
@@ -892,7 +894,7 @@ svg.spark.card{width:100%;height:36px;display:block;margin-top:8px}
       <div class="card"><div class="k">Profiling</div><div class="v" style="font-size:16px">{{if .Profiling.PprofEnabled}}<span class="badge ok">pprof</span> {{end}}{{if .Profiling.PyroscopeEnabled}}<span class="badge ok">pyroscope</span>{{end}}{{if and (not .Profiling.PprofEnabled) (not .Profiling.PyroscopeEnabled)}}<span class="muted">off</span>{{end}}</div>{{if .Profiling.PyroscopeServer}}<div class="sub">{{.Profiling.PyroscopeServer}}</div>{{end}}</div>
       <div class="card"><div class="k">Coordination</div><div class="v" style="font-size:16px">{{if eq .Coordination.Mode "kubernetes"}}<span class="badge {{if eq .Coordination.State "leader"}}ok{{else if eq .Coordination.State "stepped_down"}}err{{else}}pending{{end}}">{{.Coordination.State}}</span>{{else}}<span class="muted">singleton</span>{{end}}</div>{{if eq .Coordination.Mode "kubernetes"}}<div class="sub">{{.Coordination.Namespace}}/{{.Coordination.LeaseName}} · leader: {{if .Coordination.Leader}}{{.Coordination.Leader}}{{else}}—{{end}}</div>{{end}}</div>
     </div>
-    <h3 id="durableState" style="margin-top:18px">Durable state</h3>
+    <h2 id="durableState">Durable state</h2>
     <div class="sub">The effective stores for poll cursors and restart-stable semantic evidence. A
       configured file store running in memory is degraded and will lose that class of state on restart.</div>
     <div class="table-scroll" tabindex="0">
@@ -914,7 +916,7 @@ svg.spark.card{width:100%;height:36px;display:block;margin-top:8px}
       </tbody>
     </table>
     </div>
-    <h3 style="margin-top:18px">Configuration advisories</h3>
+    <h2>Configuration advisories</h2>
     <div class="sub">Non-fatal warnings from <code>Config.Warnings()</code> — the same set
       <code>tailscale2otel_config_warnings_ratio</code> counts. They never block startup.
       An empty list is the healthy state.</div>
@@ -934,7 +936,7 @@ svg.spark.card{width:100%;height:36px;display:block;margin-top:8px}
     </table>
     </div>
 
-    <h3 style="margin-top:18px">OTLP delivery{{if gt (len .Tailnets) 1}} <span class="muted" style="font-size:12px;font-weight:400">(global)</span>{{end}}</h3>
+    <h2>OTLP delivery{{if gt (len .Tailnets) 1}} <span class="muted" style="font-size:12px;font-weight:400">(global)</span>{{end}}</h2>
     <div class="sub">What the exporters actually <em>shipped</em>, per signal — as opposed to what was
       handed to them (see throughput). Sustained failure here drags overall health to
       <em>degraded</em> but deliberately does not affect <code>/readyz</code>: a backend outage is
@@ -961,7 +963,7 @@ svg.spark.card{width:100%;height:36px;display:block;margin-top:8px}
     </table>
     </div>
 
-    <h3 style="margin-top:18px">Components{{if gt (len .Tailnets) 1}} <span class="muted" style="font-size:12px;font-weight:400">(global)</span>{{end}}</h3>
+    <h2>Components{{if gt (len .Tailnets) 1}} <span class="muted" style="font-size:12px;font-weight:400">(global)</span>{{end}}</h2>
     <div class="sub">The long-running subsystems behind <code>/readyz</code>. A failure here is what
       makes the health badge above say <em>degraded</em> and the readiness probe answer 503.{{if gt (len .Tailnets) 1}} These
       are process-wide (admin/metrics listeners, receivers, the ingress WAL) and are never scoped to
@@ -1621,15 +1623,21 @@ function updateRollup(d){
   // Last export = the freshest OTLP exporter SUCCESS, not a collector's. The
   // collector proxy this replaced reported recent data flow while every OTLP
   // request was failing (#317).
-  var newest=0, failing=false;
+  var newest=0, exportFailing=false;
   (d.delivery||[]).forEach(function(sig){
     if(sig.last_success_at){ var t=Date.parse(sig.last_success_at); if(!isNaN(t)&&t>newest) newest=t; }
-    if(sig.failing) failing=true;
+    if(sig.failing) exportFailing=true;
   });
   var ex=document.getElementById('ruExport');
   if(ex){
     ex.textContent = newest ? relMs(newest) : '—';
-    ex.style.color = failing ? 'var(--err)' : '';
+    ex.style.color = exportFailing ? 'var(--err)' : '';
+  }
+  var exFail=document.getElementById('ruExportFail');
+  if(exFail){
+    exFail.className = exportFailing ? 'badge err' : 'badge';
+    exFail.textContent = exportFailing ? 'failing' : '';
+    exFail.style.display = exportFailing ? '' : 'none';
   }
 }
 

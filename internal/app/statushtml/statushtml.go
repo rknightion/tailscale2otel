@@ -136,6 +136,17 @@ var funcs = template.FuncMap{
 			return ""
 		}
 	},
+	// deliveryFailing reports whether any OTLP delivery signal is in sustained
+	// failure so the Overview rollup tile surfaces the fault on initial server
+	// render as well as after live JSON refresh.
+	"deliveryFailing": func(rows []statusdata.DeliverySignal) bool {
+		for _, r := range rows {
+			if r.Failing {
+				return true
+			}
+		}
+		return false
+	},
 }
 
 // Render writes the HTML status page for s to w.
