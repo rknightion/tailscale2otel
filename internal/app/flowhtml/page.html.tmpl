@@ -294,7 +294,7 @@ header a,header a:hover{color:var(--t2o-nav-selected)}
 header :focus-visible{outline-color:var(--t2o-nav-selected)}
 .controls{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px;padding:14px;border:1px solid var(--line);border-radius:var(--t2o-radius-container)}
 .top-control{display:flex;align-items:center;gap:8px}
-.controls label,#winLabel,.controls .ver{font-size:var(--t2o-fs-sm);font-weight:500;color:var(--muted)}
+.controls label,#winLabel,#matrixLabel,.controls .ver{font-size:var(--t2o-fs-sm);font-weight:500;color:var(--muted)}
 .controls input.ctl{width:150px}
 .spacer{flex:1}
 .banner{display:none;padding:8px var(--gutter);font-size:var(--t2o-fs-sm);border-bottom:1px solid var(--line)}
@@ -307,8 +307,8 @@ header :focus-visible{outline-color:var(--t2o-nav-selected)}
 section>h2{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 section>h2 .hint{font-size:var(--t2o-fs-sm);color:var(--muted);font-weight:400;letter-spacing:0}
 .panel{min-width:0;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:var(--t2o-radius-container)}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--t2o-radius-control);overflow:hidden;max-width:100%}
-.seg button{font:500 var(--t2o-fs-sm)/1.2 var(--t2o-sans);background:var(--panel);color:var(--fg);border:0;border-right:1px solid var(--line);min-height:var(--t2o-row);padding:4px 12px;cursor:pointer}
+.seg{display:inline-flex;border:1px solid var(--t2o-line-strong);border-radius:var(--t2o-radius-control);overflow:hidden;max-width:100%}
+.seg button{font:500 var(--t2o-fs-sm)/1.2 var(--t2o-sans);background:var(--panel);color:var(--fg);border:0;border-right:1px solid var(--t2o-line-strong);min-height:var(--t2o-row);padding:4px 12px;cursor:pointer}
 .seg button:hover{background:var(--t2o-hover)}
 .seg button:focus-visible{outline-offset:-3px}
 .seg button:last-child{border-right:0}
@@ -320,13 +320,16 @@ section>h2 .hint{font-size:var(--t2o-fs-sm);color:var(--muted);font-weight:400;l
 td.mono{font-family:var(--mono);font-size:12px;overflow-wrap:anywhere}
 tbody tr.pick{cursor:pointer}
 tbody tr.pick:hover{background:var(--panel2)}
-tbody tr.pick:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+button.row-pick{appearance:none;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere;border-radius:2px}
+button.row-pick:focus-visible{outline:2px solid var(--t2o-accent);outline-offset:2px}
 tbody tr.sel{background:rgba(68,147,248,.12)}
 /* Charts */
 svg{display:block}
 .chart{width:100%;height:150px}
 .chart-wrap{position:relative;background:var(--panel);border:1px solid var(--line);
   border-radius:var(--t2o-radius-container);padding:10px 12px}
+.tl-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.tl-controls button:disabled{opacity:.45;cursor:default}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:5px}
 .legend .lg{display:inline-flex;align-items:center;gap:5px}
 .legend .sw{width:10px;height:3px;border-radius:2px;display:inline-block}
@@ -361,6 +364,7 @@ svg{display:block}
 .bar .bv{color:var(--muted);font-family:var(--mono);font-variant-numeric:tabular-nums}
 /* Identity matrix */
 .matrix{overflow:auto;padding:12px}
+.matrix:focus-visible{outline-offset:-2px}
 .matrix table{border:0;background:transparent;width:auto;border-radius:0}
 .matrix th,.matrix td{border:0;padding:2px;background:transparent}
 .matrix th{font-family:var(--mono);font-weight:400;font-size:11px;color:var(--muted);
@@ -485,6 +489,11 @@ tbody tr.pick:hover{background:var(--t2o-hover)}tbody tr.sel{background:var(--t2
 <section>
   <h2>Traffic over time <span class="hint">drag on the chart to zoom into a span &middot; double-click to reset</span></h2>
   <div class="chart-wrap">
+    <div class="tl-controls" role="group" aria-label="Timeline navigation">
+      <button type="button" class="ctl" id="tlEarlier" title="Move window earlier">earlier</button>
+      <button type="button" class="ctl" id="tlZoomIn" title="Zoom into a shorter window">zoom in</button>
+      <button type="button" class="ctl" id="tlLater" title="Move window later" disabled>later</button>
+    </div>
     <svg class="chart" id="timeline" preserveAspectRatio="none" role="img" aria-label="Traffic over time"></svg>
     <div class="legend">
       <span class="lg"><i class="sw" style="background:var(--tx)"></i>tx transmitted</span>
@@ -547,18 +556,18 @@ tbody tr.pick:hover{background:var(--t2o-hover)}tbody tr.sel{background:var(--t2
     <span class="hint">a cell is one direction &middot; click to filter the connection list</span>
   </h2>
   <div class="controls" style="margin-bottom:10px">
-    <label>By</label>
+    <span id="matrixLabel">By</span>
     <!-- No operating-system matrix: flow records carry `os` on the destination
          endpoint only (0 of 18,702 source nodes in a live capture), so an OS
          matrix could only ever be empty. -->
-    <div class="seg" id="matrixSeg">
+    <div class="seg" id="matrixSeg" role="group" aria-labelledby="matrixLabel">
       <button data-kind="tag" aria-pressed="true">Tag</button>
       <button data-kind="user">User</button>
     </div>
     <span class="spacer"></span>
     <button class="ctl" id="matrixClear" style="display:none">clear cell filter</button>
   </div>
-  <div tabindex="0" class="panel">
+  <div class="panel">
     <div tabindex="0" class="matrix" id="matrix"></div>
     <div class="coverage" id="matrixCoverage"></div>
   </div>
@@ -1224,13 +1233,53 @@ function wireBrush(svg, sel, pts, y0, y1){
     var span = Math.round((hi - lo) / 1000);
     // A click, not a drag: ignore rather than pinning a zero-width window.
     if (span < 60) return;
-    state.end = new Date(hi).toISOString();
-    state.window = span + "s";
-    setLive(false);
-    syncURL(true);
-    poll();
+    pinSpan(hi, span + "s");
   });
   svg.addEventListener("dblclick", function(){ resetWindow(); });
+}
+
+function parseDurationSec(s){
+  if (typeof s !== "string" || !/^(([0-9]+(\.[0-9]*)?|\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+$/.test(s)) return 3600;
+  var total = 0, re = /([0-9]+(?:\.[0-9]*)?|\.[0-9]+)(ns|us|µs|μs|ms|s|m|h)/g, m;
+  var mult = {ns:1e-9, us:1e-6, "µs":1e-6, "μs":1e-6, ms:1e-3, s:1, m:60, h:3600};
+  while ((m = re.exec(s)) !== null){
+    total += parseFloat(m[1]) * mult[m[2]];
+  }
+  if (!isFinite(total)) return 3600;
+  return Math.max(60, Math.round(total));
+}
+
+function activeWindowSec(){
+  return parseDurationSec((state.data && state.data.window) || state.window);
+}
+
+function currentEndMs(){
+  if (state.end){
+    var t = new Date(state.end).getTime();
+    if (!isNaN(t)) return t;
+  }
+  if (state.data && state.data.generated_at){
+    var g = new Date(state.data.generated_at).getTime();
+    if (!isNaN(g)) return g;
+  }
+  return Date.now();
+}
+
+function pinSpan(endMs, windowStr){
+  var maxEnd = Date.now();
+  if (endMs > maxEnd) endMs = maxEnd;
+  if (state.data && state.data.retention){
+    var retMs = parseDurationSec(state.data.retention) * 1000;
+    var spanMs = parseDurationSec(windowStr) * 1000;
+    var minEnd = maxEnd - retMs + spanMs;
+    if (minEnd > maxEnd) minEnd = maxEnd;
+    if (endMs < minEnd) endMs = minEnd;
+  }
+  state.end = new Date(endMs).toISOString();
+  state.window = windowStr;
+  setLive(false);
+  syncURL(true);
+  poll();
 }
 
 function resetWindow(){
@@ -1250,6 +1299,7 @@ function setLive(live){
   el("liveBtn").setAttribute("aria-pressed", live ? "true" : "false");
   el("liveBtn").textContent = live ? "● live" : "⏸ pinned";
   el("nowBtn").style.display = live ? "none" : "";
+  if (el("tlLater")) el("tlLater").disabled = live;
   schedule();
 }
 
@@ -1597,24 +1647,29 @@ function buildTable(host, headers, rows, emptyMsg){
     var tr = document.createElement("tr");
     if (r.pick){
       tr.className = "pick" + (r.selected ? " sel" : "");
-      // A pickable row acts like a toggle button with no other way to reach
-      // it, so it needs its own stop in the Tab order, a name to announce
-      // (a bare "button" reading out every cell is not that), a pressed
-      // state, and an Enter/Space activation matching the click handler.
-      tr.tabIndex = 0;
-      tr.setAttribute("role", "button");
-      tr.setAttribute("aria-pressed", r.selected ? "true" : "false");
-      if (r.label) tr.setAttribute("aria-label", r.label);
-      tr.addEventListener("click", r.pick);
-      tr.addEventListener("keydown", function(ev){
-        if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); r.pick(); }
+      // Clicking anywhere else on the row still filters; clicks on the
+      // first-cell button are handled directly by that button so they do
+      // not fire r.pick() twice.
+      tr.addEventListener("click", function(ev){
+        if (ev.target && ev.target.closest && ev.target.closest("button")) return;
+        r.pick();
       });
     }
-    r.cells.forEach(function(c){
+    r.cells.forEach(function(c, i){
       var td = document.createElement("td");
       if (c.cls) td.className = c.cls;
-      if (c.node) td.appendChild(c.node); else td.textContent = c.text;
-      if (r.pick) tr.append(" ");
+      if (r.pick && i === 0){
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "row-pick";
+        btn.setAttribute("aria-pressed", r.selected ? "true" : "false");
+        if (r.label) btn.setAttribute("aria-label", r.label);
+        if (c.node) btn.appendChild(c.node); else btn.textContent = c.text;
+        btn.addEventListener("click", r.pick);
+        td.appendChild(btn);
+      } else {
+        if (c.node) td.appendChild(c.node); else td.textContent = c.text;
+      }
       tr.appendChild(td);
     });
     tbody.appendChild(tr);
@@ -2327,6 +2382,21 @@ function init(){
     if (state.end) resetWindow();
   });
   el("nowBtn").addEventListener("click", resetWindow);
+  el("tlEarlier").addEventListener("click", function(){
+    var span = activeWindowSec();
+    var stepMs = Math.max(60, Math.round(span / 2)) * 1000;
+    pinSpan(currentEndMs() - stepMs, state.window);
+  });
+  el("tlZoomIn").addEventListener("click", function(){
+    var span = activeWindowSec();
+    pinSpan(currentEndMs(), Math.max(60, Math.round(span / 2)) + "s");
+  });
+  el("tlLater").addEventListener("click", function(){
+    if (!state.end) return;
+    var span = activeWindowSec();
+    var stepMs = Math.max(60, Math.round(span / 2)) * 1000;
+    pinSpan(currentEndMs() + stepMs, state.window);
+  });
 
   Array.prototype.forEach.call(document.querySelectorAll("#winSeg button"), function(b){
     b.addEventListener("click", function(){
