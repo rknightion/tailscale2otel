@@ -3,10 +3,12 @@ package flowhtml_test
 import (
 	"bytes"
 	"context"
+	"math"
 	"os"
 	"os/exec"
 	"reflect"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -803,6 +805,241 @@ func TestPageDTOCannotCarryACredential(t *testing.T) {
 		}
 		if f.Type.String() == "config.Secret" {
 			t.Errorf("flowsdata.Page.%s is a config.Secret; no credential may reach the flow page", f.Name)
+		}
+	}
+}
+
+// TestRender_WideTablesHaveNamedFocusableScrollContainers asserts every wide
+// table container is keyboard-focusable, named via role="region" + an existing
+// heading ID, and uses .table-scroll alongside min-width:0 grid children so
+// wide tables scroll internally rather than overflowing a 320px viewport.
+func TestRender_WideTablesHaveNamedFocusableScrollContainers(t *testing.T) {
+	out := render(t, samplePage())
+
+	for _, wantCSS := range []string{
+		`.grid2>*,.grid3>*{min-width:0;max-width:100%}`,
+		`.table-scroll{overflow:auto;max-width:100%;min-width:0;`,
+	} {
+		if !strings.Contains(out, wantCSS) {
+			t.Errorf("rendered CSS missing %q", wantCSS)
+		}
+	}
+
+	cases := []struct {
+		id      string
+		labelID string
+	}{
+		{"tblNodes", "hdrNodes"},
+		{"tblPairs", "hdrPairs"},
+		{"tblPorts", "hdrPorts"},
+		{"tblUnexplained", "hdrUnexplained"},
+		{"tblUnexercised", "hdrUnexercised"},
+		{"tblPeerPaths", "hdrPeerPaths"},
+		{"flowList", "hdrFlows"},
+	}
+	for _, tc := range cases {
+		re := regexp.MustCompile(`<div\b[^>]*\bid="` + tc.id + `"[^>]*>`)
+		tag := re.FindString(out)
+		if tag == "" {
+			t.Fatalf("missing container #%s", tc.id)
+		}
+		if !regexp.MustCompile(`class="[^"]*\btable-scroll\b[^"]*"`).MatchString(tag) {
+			t.Errorf("#%s does not carry table-scroll class: %s", tc.id, tag)
+		}
+		if !strings.Contains(tag, `tabindex="0"`) {
+			t.Errorf("#%s is not keyboard-focusable (missing tabindex=\"0\"): %s", tc.id, tag)
+		}
+		if !strings.Contains(tag, `role="region"`) {
+			t.Errorf("#%s is missing role=\"region\": %s", tc.id, tag)
+		}
+		wantLabelAttr := `aria-labelledby="` + tc.labelID + `"`
+		if !strings.Contains(tag, wantLabelAttr) {
+			t.Errorf("#%s is missing %s: %s", tc.id, wantLabelAttr, tag)
+		}
+		if !strings.Contains(out, `id="`+tc.labelID+`"`) {
+			t.Errorf("#%s references missing heading id=%q", tc.id, tc.labelID)
+		}
+	}
+}
+
+// TestRender_TopologyEdgesMeetNonTextContrast computes the actual WCAG 2.1
+// contrast ratio of default, highlighted, and dimmed topology edges against
+// --t2o-surface in both light and dark themes from the rendered CSS tokens.
+func TestRender_TopologyEdgesMeetNonTextContrast(t *testing.T) {
+	out := render(t, samplePage())
+
+	extractRule := func(selector string) string {
+		re := regexp.MustCompile(regexp.QuoteMeta(selector) + `\{([^}]*)\}`)
+		m := re.FindStringSubmatch(out)
+		if len(m) != 2 {
+			t.Fatalf("missing CSS rule %q", selector)
+		}
+		return m[1]
+	}
+	extractVars := func(block string) map[string]string {
+		vars := map[string]string{}
+		for _, m := range regexp.MustCompile(`(--[a-z0-9-]+)\s*:\s*([^;}\n]+)`).FindAllStringSubmatch(block, -1) {
+			vars[m[1]] = strings.TrimSpace(m[2])
+		}
+		return vars
+	}
+	resolveColor := func(val string, vars map[string]string) string {
+		for range 4 {
+			if !strings.HasPrefix(val, "var(") || !strings.HasSuffix(val, ")") {
+				break
+			}
+			key := strings.TrimSpace(val[4 : len(val)-1])
+			next, ok := vars[key]
+			if !ok {
+				t.Fatalf("unresolved CSS variable %q", val)
+			}
+			val = next
+		}
+		return val
+	}
+	parseHex := func(hex string) [3]float64 {
+		hex = strings.TrimPrefix(hex, "#")
+		if len(hex) != 6 {
+			t.Fatalf("expected 6-digit hex color, got %q", hex)
+		}
+		var outRGB [3]float64
+		for i := range 3 {
+			v, err := strconv.ParseUint(hex[i*2:i*2+2], 16, 8)
+			if err != nil {
+				t.Fatalf("parse hex %q: %v", hex, err)
+			}
+			outRGB[i] = float64(v)
+		}
+		return outRGB
+	}
+	relLum := func(rgb [3]float64) float64 {
+		lin := func(c float64) float64 {
+			s := c / 255.0
+			if s <= 0.04045 {
+				return s / 12.92
+			}
+			return math.Pow((s+0.055)/1.055, 2.4)
+		}
+		return 0.2126*lin(rgb[0]) + 0.7152*lin(rgb[1]) + 0.0722*lin(rgb[2])
+	}
+	contrast := func(fgHex, bgHex string, alpha float64) float64 {
+		fg := parseHex(fgHex)
+		bg := parseHex(bgHex)
+		var eff [3]float64
+		for i := range 3 {
+			eff[i] = alpha*fg[i] + (1-alpha)*bg[i]
+		}
+		l1, l2 := relLum(eff), relLum(bg)
+		if l1 < l2 {
+			l1, l2 = l2, l1
+		}
+		return (l1 + 0.05) / (l2 + 0.05)
+	}
+	parseProp := func(rule, prop string) (string, bool) {
+		m := regexp.MustCompile(`(?:^|;)\s*` + regexp.QuoteMeta(prop) + `\s*:\s*([^;]+)`).FindStringSubmatch(rule)
+		if len(m) != 2 {
+			return "", false
+		}
+		return strings.TrimSpace(m[1]), true
+	}
+	parseOpacity := func(rule string, fallback float64) float64 {
+		raw, ok := parseProp(rule, "stroke-opacity")
+		if !ok {
+			return fallback
+		}
+		v, err := strconv.ParseFloat(raw, 64)
+		if err != nil {
+			t.Fatalf("parse stroke-opacity %q: %v", raw, err)
+		}
+		return v
+	}
+
+	aliasMatch := regexp.MustCompile(`:root\{(\s*--bg:var\(--t2o-bg\)[^}]*)\}`).FindStringSubmatch(out)
+	if len(aliasMatch) != 2 {
+		t.Fatal("missing compatibility aliases :root block")
+	}
+	aliasVars := extractVars(aliasMatch[1])
+	defRule := extractRule("#topo .edge")
+	hiRule := extractRule("#topo .edge.hi")
+	dimRule := extractRule("#topo .edge.dim")
+
+	defStroke, ok := parseProp(defRule, "stroke")
+	if !ok {
+		t.Fatal("#topo .edge missing stroke")
+	}
+	defOpacity := parseOpacity(defRule, 1.0)
+	hiStroke, ok := parseProp(hiRule, "stroke")
+	if !ok {
+		t.Fatal("#topo .edge.hi missing stroke")
+	}
+	hiOpacity := parseOpacity(hiRule, 1.0)
+	dimStroke, ok := parseProp(dimRule, "stroke")
+	if !ok {
+		dimStroke = defStroke
+	}
+	dimOpacity := parseOpacity(dimRule, defOpacity)
+
+	for _, theme := range []string{"light", "dark"} {
+		vars := extractVars(extractRule(`:root[data-theme="` + theme + `"]`))
+		for k, v := range aliasVars {
+			if _, exists := vars[k]; !exists {
+				vars[k] = v
+			}
+		}
+		surface := resolveColor("var(--panel)", vars)
+		defCR := contrast(resolveColor(defStroke, vars), surface, defOpacity)
+		hiCR := contrast(resolveColor(hiStroke, vars), surface, hiOpacity)
+		dimCR := contrast(resolveColor(dimStroke, vars), surface, dimOpacity)
+
+		if defCR < 3.0 {
+			t.Errorf("%s theme default .edge contrast = %.2f:1, want >= 3.0:1", theme, defCR)
+		}
+		if hiCR <= defCR {
+			t.Errorf("%s theme .edge.hi contrast (%.2f:1) must exceed default .edge (%.2f:1)", theme, hiCR, defCR)
+		}
+		if dimCR >= defCR || dimCR >= 1.5 {
+			t.Errorf("%s theme .edge.dim contrast (%.2f:1) must stay visibly dimmed below default .edge (%.2f:1)", theme, dimCR, defCR)
+		}
+	}
+}
+
+// TestRender_LegendNotesAndDERPBytesReadableWithoutHover asserts verdict and
+// path legend notes live in keyboard-operable <details> disclosures outside the
+// DOM containers replaced on refresh, DERP byte figures render as visible text,
+// and none of them rely on hover-only title tooltips.
+func TestRender_LegendNotesAndDERPBytesReadableWithoutHover(t *testing.T) {
+	out := render(t, samplePage())
+
+	for _, want := range []string{
+		`<details class="legend-details" id="policyMeanings">`,
+		`<dl class="legend-notes" id="policyNotesList"></dl>`,
+		`<details class="legend-details" id="pathMeanings">`,
+		`<dl class="legend-notes" id="pathNotesList"></dl>`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("rendered page missing %q", want)
+		}
+	}
+
+	for _, fnName := range []string{"renderVerdictStrip", "renderPathStrip", "renderDERPRegions"} {
+		fn := extractJSFunction(t, out, fnName)
+		if strings.Contains(fn, "item.title") {
+			t.Errorf("%s() still puts notes/bytes into hover-only item.title", fnName)
+		}
+	}
+
+	derpFn := extractJSFunction(t, out, "renderDERPRegions")
+	if !strings.Contains(derpFn, "fmtBytes(bytes(r.counts))") {
+		t.Error("renderDERPRegions() does not render DERP byte counts visibly")
+	}
+
+	initFn := extractJSFunction(t, out, "init")
+	for _, want := range []string{
+		`renderLegendNotes("policyNotesList", VERDICTS);`,
+		`renderLegendNotes("pathNotesList", PATHS);`,
+	} {
+		if !strings.Contains(initFn, want) {
+			t.Errorf("init() missing %q", want)
 		}
 	}
 }

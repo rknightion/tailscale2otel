@@ -133,6 +133,7 @@ function createHarness() {
   }
 
   function matchesSimple(node, sel) {
+    if (!node || typeof node.getAttribute !== 'function') return false;
     if (sel === '[data-focus-key]') return node.getAttribute('data-focus-key') !== null;
     if (sel === 'button') return node.tagName === 'BUTTON';
     if (sel === 'button.row-pick') {
@@ -235,6 +236,17 @@ function createHarness() {
     a.setAttribute('id', id);
     body.appendChild(a);
   }
+  for (const [detId, listId] of [['policyMeanings', 'policyNotesList'], ['pathMeanings', 'pathNotesList']]) {
+    const det = makeElement('details');
+    det.setAttribute('id', detId);
+    det.open = false;
+    const sum = makeElement('summary');
+    const dl = makeElement('dl');
+    dl.setAttribute('id', listId);
+    det.appendChild(sum);
+    det.appendChild(dl);
+    body.appendChild(det);
+  }
 
   const browser = {
     document,
@@ -271,7 +283,7 @@ function createHarness() {
   return {browser, document, timers, requests, get: id => document.getElementById(id)};
 }
 
-function makePayload({nodes, matrixTags, recent, nextCursor}) {
+function makePayload({nodes, matrixTags, recent, nextCursor, verdicts, paths, derpRegions, policy}) {
   return {
     generated_at: '2026-12-24T12:00:00Z',
     retention: '6h0m0s',
@@ -279,6 +291,7 @@ function makePayload({nodes, matrixTags, recent, nextCursor}) {
     recent_matched: (recent || []).length + (nextCursor ? 2 : 0),
     recent_retained: 100,
     stats: {retained: 100, drops: 0},
+    policy: policy || {available: false, rules: []},
     result: {
       window: {start: '2026-12-24T11:00:00Z', end: '2026-12-24T12:00:00Z'},
       totals: {tx_bytes: 1000, rx_bytes: 500, tx_packets: 10, rx_packets: 5},
@@ -293,6 +306,9 @@ function makePayload({nodes, matrixTags, recent, nextCursor}) {
       tags: [],
       tag_matrix: matrixTags || [],
       user_matrix: [],
+      verdicts: verdicts || [],
+      paths: paths || [],
+      derp_regions: derpRegions || [],
     },
     recent: recent || [],
   };
@@ -593,7 +609,86 @@ async function testFocusPreservation() {
   assert.equal(document.activeElement, document.body);
 }
 
-Promise.all([testPauseResumeAndPinned(), testFocusPreservation()]).catch(err => {
+function textOf(node) {
+  if (!node) return '';
+  if (typeof node.textContent === 'string' && (!node.children || node.children.length === 0)) {
+    return node.textContent;
+  }
+  return (node.children || []).map(textOf).join('');
+}
+
+async function testLegendAccessibilityAndDetailsPersistence() {
+  const {requests, get} = createHarness();
+  const payload1 = makePayload({
+    policy: {available: true, rules: [{index: 1, kind: 'allow', source: 'tag:a -> tag:b:*'}]},
+    verdicts: [
+      {label: 'permitted', counts: {flows: 8}},
+      {label: 'permitted_reverse', counts: {flows: 2}},
+    ],
+    paths: [
+      {label: 'direct_ipv4', counts: {flows: 10}},
+      {label: 'derp', counts: {flows: 3}},
+    ],
+    derpRegions: [
+      {label: '8', counts: {flows: 3, tx_bytes: 2048, rx_bytes: 1024}},
+    ],
+  });
+  const payload2 = makePayload({
+    policy: {available: true, rules: [{index: 1, kind: 'allow', source: 'tag:a -> tag:b:*'}]},
+    verdicts: [
+      {label: 'permitted', counts: {flows: 12}},
+      {label: 'no_rule', counts: {flows: 1}},
+    ],
+    paths: [
+      {label: 'direct_ipv6', counts: {flows: 7}},
+      {label: 'derp', counts: {flows: 5}},
+    ],
+    derpRegions: [
+      {label: '12', counts: {flows: 5, tx_bytes: 4096, rx_bytes: 1024}},
+    ],
+  });
+
+  // 1. Legend notes are populated on init inside <details>, outside replaced DOM.
+  const policyTextBefore = textOf(get('policyNotesList'));
+  assert.match(policyTextBefore, /A rule covers this in the direction it was observed\./);
+  assert.match(policyTextBefore, /Never a finding\./);
+  const pathTextBefore = textOf(get('pathNotesList'));
+  assert.match(pathTextBefore, /reached each other directly over IPv4/);
+  assert.match(pathTextBefore, /went through a DERP relay/);
+
+  requests[0].reply(payload1);
+  await flush();
+
+  // 2. Legend items and DERP regions expose no hover-only title tooltips; DERP bytes are visible.
+  for (const item of get('policyLegend').children) {
+    assert.equal(item.getAttribute('title'), null, 'policy legend item must not rely on title tooltip');
+  }
+  for (const item of get('pathLegend').children) {
+    assert.equal(item.getAttribute('title'), null, 'path legend item must not rely on title tooltip');
+  }
+  assert.equal(get('derpRegions').children.length, 1);
+  assert.equal(get('derpRegions').children[0].getAttribute('title'), null, 'DERP region must not hide bytes in title tooltip');
+  assert.equal(textOf(get('derpRegions').children[0]), '3 via region 8 (3.00 KiB)');
+
+  // 3. Opening <details> survives a live poll/refresh render().
+  get('policyMeanings').open = true;
+  get('pathMeanings').open = true;
+  get('refreshBtn').click();
+  requests[1].reply(payload2);
+  await flush();
+
+  assert.equal(get('policyMeanings').open, true, 'policy <details> must remain open after render()');
+  assert.equal(get('pathMeanings').open, true, 'path <details> must remain open after render()');
+  assert.equal(textOf(get('policyNotesList')), policyTextBefore);
+  assert.equal(textOf(get('pathNotesList')), pathTextBefore);
+  assert.equal(textOf(get('derpRegions').children[0]), '5 via region 12 (5.00 KiB)');
+}
+
+Promise.all([
+  testPauseResumeAndPinned(),
+  testFocusPreservation(),
+  testLegendAccessibilityAndDetailsPersistence(),
+]).catch(err => {
   console.error(err);
   process.exit(1);
 });
