@@ -406,7 +406,7 @@ svg{display:block}
 .pill.exit{color:var(--warn)} .pill.physical{color:var(--muted)}
 .filtered{color:var(--accent);font-size:12px}
 .foot{color:var(--muted);font-size:12px;margin-top:26px;text-align:center}
-#liveBtn{color:var(--t2o-accent);border-color:var(--t2o-accent)}#timeline{height:var(--t2o-chart-h-tall,150px)}.legend .sw{border-radius:0}.legend .lg:last-child .sw{height:0;background:transparent!important;border:0;border-top:1.5px dashed var(--t2o-rx)}
+#liveBtn{color:var(--t2o-accent);border-color:var(--t2o-accent)}#liveBtn[aria-pressed="false"]{color:var(--t2o-fg-muted);border-color:var(--t2o-line-strong)}#timeline{height:var(--t2o-chart-h-tall,150px)}.legend .sw{border-radius:0}.legend .lg:last-child .sw{height:0;background:transparent!important;border:0;border-top:1.5px dashed var(--t2o-rx)}
 tbody tr.pick:hover{background:var(--t2o-hover)}tbody tr.sel{background:var(--t2o-selected)}.pill{border-radius:var(--t2o-radius-control);background:transparent;color:var(--t2o-fg-soft)}.bar .bt{background:var(--t2o-track);border-radius:0}.bar .bf{background:var(--t2o-accent);border-radius:0}.chart-wrap,#topoWrap{border-radius:var(--t2o-radius-container)}
 @media(max-width:959px){
   body{--gutter:16px}
@@ -475,7 +475,7 @@ tbody tr.pick:hover{background:var(--t2o-hover)}tbody tr.sel{background:var(--t2
     <option>10</option><option selected>20</option><option>50</option><option>100</option>
   </select>
   </span>
-  <button class="ctl" id="liveBtn" aria-pressed="true" title="Follow the newest data">&#9679; live</button>
+  <button class="ctl" id="liveBtn" aria-pressed="true" title="Pause live auto-refresh">&#9679; live</button>
   <button class="ctl" id="nowBtn" style="display:none" title="Return to the newest data">jump to now</button>
   <span class="spacer"></span>
   <span class="ver" id="covered"></span>
@@ -770,6 +770,7 @@ var state = {
   top: 20,
   tailnet: TAILNET,
   end: null,          // null == follow the newest data
+  paused: false,      // true == user paused live auto-refresh (not in URL)
   selected: null,     // a device name, or null
   matrixKind: "tag",  // which identity matrix is on screen
   cell: null,         // {src, dst} from a clicked matrix cell, or null
@@ -1053,42 +1054,75 @@ function banner(id, msg){
 // poll() (== flowsPoller.kick()) itself, so schedule() staying fetch-free
 // here means going live vs. re-pinning never double-fires a request.
 function schedule(){
-  // Paused (a span is pinned) means no periodic polling: the answer cannot
-  // change until the pin is lifted.
-  if (state.end) flowsPoller.stop(); else flowsPoller.start();
+  // Paused (a span is pinned or live auto-refresh is paused) means no periodic polling.
+  if (state.end || state.paused) flowsPoller.stop(); else flowsPoller.start();
 }
 
 // ------------------------------------------------------------------ rendering
 
+function currentFocusTarget(){
+  var a = document.activeElement;
+  if (!a) return null;
+  if (typeof a.getAttribute === "function" && a.getAttribute("data-focus-key")) return a;
+  if (typeof a.closest === "function"){
+    var parent = a.closest("[data-focus-key]");
+    if (parent && typeof parent.getAttribute === "function" && parent.getAttribute("data-focus-key")) return parent;
+  }
+  return null;
+}
+
+function restoreFocusKey(key){
+  if (!key || typeof document.querySelectorAll !== "function") return;
+  var candidates = document.querySelectorAll("[data-focus-key]");
+  for (var i = 0; i < candidates.length; i++){
+    var node = candidates[i];
+    if (typeof node.getAttribute === "function" && node.getAttribute("data-focus-key") === key){
+      if (typeof node.focus === "function") node.focus({preventScroll: true});
+      return;
+    }
+  }
+}
+
+function withPreservedFocus(fn){
+  var prev = currentFocusTarget();
+  var key = prev ? prev.getAttribute("data-focus-key") : null;
+  fn();
+  if (!key) return;
+  if (prev.isConnected && document.activeElement === prev) return;
+  restoreFocusKey(key);
+}
+
 function render(d){
   dropStaleSelection(d);
-  renderCards(d);
-  renderTimeline(d);
-  renderTopology(d);
-  renderBars("barsTrafficTypes", d.result.traffic_types);
-  renderBars("barsTransports", d.result.transports);
-  renderBars("barsOSes", d.result.oses);
-  renderBars("barsUsers", d.result.users);
-  renderBars("barsTags", d.result.tags);
-  renderNodes(d);
-  renderPairs(d);
-  renderPorts(d);
-  renderMatrix(d);
-  renderPolicy(d);
-  renderPathQuality(d);
-  renderFlows(d);
+  withPreservedFocus(function(){
+    renderCards(d);
+    renderTimeline(d);
+    renderTopology(d);
+    renderBars("barsTrafficTypes", d.result.traffic_types);
+    renderBars("barsTransports", d.result.transports);
+    renderBars("barsOSes", d.result.oses);
+    renderBars("barsUsers", d.result.users);
+    renderBars("barsTags", d.result.tags);
+    renderNodes(d);
+    renderPairs(d);
+    renderPorts(d);
+    renderMatrix(d);
+    renderPolicy(d);
+    renderPathQuality(d);
+    renderFlows(d);
 
-  // Nothing retained yet: say so rather than claiming to cover a zero window.
-  var w = d.result.window || {};
-  el("covered").textContent = isZeroTime(w.start)
-    ? "nothing retained yet"
-    : "covering " + fmtClock(w.start) + " → " + fmtClock(w.end);
+    // Nothing retained yet: say so rather than claiming to cover a zero window.
+    var w = d.result.window || {};
+    el("covered").textContent = isZeroTime(w.start)
+      ? "nothing retained yet"
+      : "covering " + fmtClock(w.start) + " → " + fmtClock(w.end);
 
-  var t = d.result.truncated || 0;
-  banner("truncBanner", t
-    ? "Coverage is partial: " + fmtNum(t) + " observations exceeded a per-minute cap and were folded into “other”. "
-      + "Totals remain exact; the ranked lists and the graph do not show every distinct key."
-    : "");
+    var t = d.result.truncated || 0;
+    banner("truncBanner", t
+      ? "Coverage is partial: " + fmtNum(t) + " observations exceeded a per-minute cap and were folded into “other”. "
+        + "Totals remain exact; the ranked lists and the graph do not show every distinct key."
+      : "");
+  });
 }
 
 function renderCards(d){
@@ -1284,6 +1318,7 @@ function pinSpan(endMs, windowStr){
 
 function resetWindow(){
   state.end = null;
+  state.paused = false;
   state.window = currentPreset();
   setLive(true);
   syncURL(true);
@@ -1296,8 +1331,11 @@ function currentPreset(){
 }
 
 function setLive(live){
-  el("liveBtn").setAttribute("aria-pressed", live ? "true" : "false");
-  el("liveBtn").textContent = live ? "● live" : "⏸ pinned";
+  var active = live && !state.paused;
+  var btn = el("liveBtn");
+  btn.setAttribute("aria-pressed", active ? "true" : "false");
+  btn.textContent = !live ? "⏸ pinned" : (state.paused ? "⏸ paused" : "● live");
+  btn.title = !live ? "Return to live data" : (state.paused ? "Resume live auto-refresh" : "Pause live auto-refresh");
   el("nowBtn").style.display = live ? "none" : "";
   if (el("tlLater")) el("tlLater").disabled = live;
   schedule();
@@ -1406,6 +1444,7 @@ function renderTopology(d){
     // announce, and an Enter/Space activation matching the click handler.
     n.el.setAttribute("tabindex", "0");
     n.el.setAttribute("role", "button");
+    n.el.setAttribute("data-focus-key", "topo:" + encodeURIComponent(n.id));
     n.el.setAttribute("aria-label", n.id + ", sent " + fmtBytes(bytes(n.stat.sent)) + ", received " + fmtBytes(bytes(n.stat.received)));
     n.el.addEventListener("keydown", function(ev){
       if (ev.key === "Enter" || ev.key === " "){
@@ -1543,14 +1582,16 @@ function rememberPositions(){
 // select filters the whole page to one device: the graph dims everything not
 // adjacent to it, and the tables drop rows it is not part of.
 function select(name){
-  state.selected = name;
-  syncURL(true);
-  applySelection();
-  if (state.data) {
-    renderNodes(state.data);
-    renderPairs(state.data);
-    renderFlows(state.data);
-  }
+  withPreservedFocus(function(){
+    state.selected = name;
+    syncURL(true);
+    applySelection();
+    if (state.data) {
+      renderNodes(state.data);
+      renderPairs(state.data);
+      renderFlows(state.data);
+    }
+  });
 }
 
 function applySelection(){
@@ -1662,6 +1703,7 @@ function buildTable(host, headers, rows, emptyMsg){
         var btn = document.createElement("button");
         btn.type = "button";
         btn.className = "row-pick";
+        if (r.focusKey) btn.setAttribute("data-focus-key", r.focusKey);
         btn.setAttribute("aria-pressed", r.selected ? "true" : "false");
         if (r.label) btn.setAttribute("aria-label", r.label);
         if (c.node) btn.appendChild(c.node); else btn.textContent = c.text;
@@ -1683,6 +1725,7 @@ function renderNodes(d){
     return !state.selected || n.node === state.selected;
   }).map(function(n){
     var row = {
+      focusKey: "node:" + encodeURIComponent(n.node),
       pick: function(){ select(state.selected === n.node ? null : n.node); },
       selected: state.selected === n.node,
       label: "Filter the page to device " + n.node,
@@ -1856,6 +1899,7 @@ function renderMatrix(d){
         // state, and an Enter/Space activation matching the click handler.
         div.tabIndex = 0;
         div.setAttribute("role", "button");
+        div.setAttribute("data-focus-key", "cell:" + encodeURIComponent(state.matrixKind) + ":" + encodeURIComponent(r) + ":" + encodeURIComponent(c));
         div.setAttribute("aria-label", div.textContent + ", " + label(r) + " to " + label(c) + ", " + fmtBytes(v)
           + ", " + fmtNum(cell.counts.flows) + " connections");
         div.setAttribute("aria-pressed", picked ? "true" : "false");
@@ -1897,11 +1941,13 @@ function renderCoverage(d, shown, kind, moreRows, moreCols){
 }
 
 function pickCell(src, dst){
-  var same = state.cell && state.cell.src === src && state.cell.dst === dst;
-  state.cell = same ? null : {src: src, dst: dst};
-  el("matrixClear").style.display = state.cell ? "" : "none";
-  syncURL(true);
-  if (state.data){ renderMatrix(state.data); renderFlows(state.data); }
+  withPreservedFocus(function(){
+    var same = state.cell && state.cell.src === src && state.cell.dst === dst;
+    state.cell = same ? null : {src: src, dst: dst};
+    el("matrixClear").style.display = state.cell ? "" : "none";
+    syncURL(true);
+    if (state.data){ renderMatrix(state.data); renderFlows(state.data); }
+  });
 }
 
 // matchesCell tests one retained connection against the selected matrix cell,
@@ -2379,7 +2425,10 @@ function init(){
   el("themeToggle").addEventListener("click", toggleTheme);
   el("refreshBtn").addEventListener("click", poll);
   el("liveBtn").addEventListener("click", function(){
-    if (state.end) resetWindow();
+    if (state.end) { resetWindow(); return; }
+    state.paused = !state.paused;
+    setLive(true);
+    if (!state.paused) poll();
   });
   el("nowBtn").addEventListener("click", resetWindow);
   el("tlEarlier").addEventListener("click", function(){
@@ -2497,7 +2546,12 @@ function init(){
   window.addEventListener("resize", function(){
     if (resizeTimer) clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function(){
-      if (state.data){ renderTimeline(state.data); renderTopology(state.data); }
+      if (state.data){
+        withPreservedFocus(function(){
+          renderTimeline(state.data);
+          renderTopology(state.data);
+        });
+      }
     }, 200);
   });
 
