@@ -409,7 +409,7 @@ groups:
           summary: "tailscale2otel OTLP export failures ({{ $labels.error_type }})"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#otlp-export-health"
       - alert: "ScrapeStalenessHigh"
-        expr: "(max by (io_m7kni_exporter_collector_name) (tailscale2otel_scrape_staleness_seconds)) > 1800"
+        expr: "(max by (io_m7kni_exporter_collector_name) ((time() - io_m7kni_exporter_collector_last_success_timestamp_seconds{tailscale2otel_provider!=\"\"}) or tailscale2otel_scrape_staleness_seconds)) > 1800"
         for: "10m"
         labels:
           severity: "warning"
@@ -1441,7 +1441,7 @@ groups:
           service: "tailscale2otel"
           domain: "observability"
       - record: "tailscale2otel:scrape_freshness:seconds"
-        expr: "max by (io_m7kni_exporter_collector_name) (tailscale2otel_scrape_staleness_seconds)"
+        expr: "max by (io_m7kni_exporter_collector_name) ((time() - io_m7kni_exporter_collector_last_success_timestamp_seconds{tailscale2otel_provider!=\"\"}) or tailscale2otel_scrape_staleness_seconds)"
         labels:
           service: "tailscale2otel"
           domain: "observability"
