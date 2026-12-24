@@ -366,8 +366,9 @@ func tableRow(t *testing.T, body, cell string) string {
 
 // The advisory-versus-gating split is the load-bearing claim in that section: a
 // scheduled lane that became a required check would block every PR on upstream's
-// behavior, and the fuzz job becoming required would let an unrelated PR trip a
-// latent crasher and block Renovate. Neither may appear in ci-success's needs.
+// behavior, and an exploratory fuzz job added to ci-success's needs would let an
+// unrelated PR trip a latent crasher and block Renovate. Neither may appear in
+// ci-success's needs.
 func TestScheduledAndFuzzLanesAreNotRequiredChecks(t *testing.T) {
 	doc := readWorkflow(t, "ci.yml")
 	jobs, ok := doc["jobs"].(map[string]any)
@@ -982,36 +983,29 @@ func TestPythonGeneratorDirectoriesContainTests(t *testing.T) {
 	}
 }
 
-// Every fuzz target in the tree must run in BOTH lanes: the bounded post-merge matrix
-// in ci.yml, so a shallow crasher surfaces within a push of landing, and the weekly
-// scheduled matrix, so the deeper search reaches it at all. A target added to neither
-// is dead code that only runs its seed corpus, and nothing else would say so (#434).
-func TestEveryFuzzTargetRunsInBothMatrices(t *testing.T) {
+// Every fuzz target in the tree must run in the weekly scheduled matrix so the deep
+// exploratory search reaches it; each target's seed corpus already gates merges inside
+// build-test (`go test -race ./...`). A target absent from fuzz-scheduled.yml runs only
+// its seed corpus, and nothing else would say so (#434).
+func TestEveryFuzzTargetRunsInScheduledMatrix(t *testing.T) {
 	declared := fuzzTargetsInTree(t)
-	if len(declared) < 9 {
-		t.Fatalf("found %d (package, target) fuzz pairs in the tree, expected at least 9: %v",
+	if len(declared) < 11 {
+		t.Fatalf("found %d (package, target) fuzz pairs in the tree, expected at least 11: %v",
 			len(declared), sortedPairs(declared))
 	}
 
-	for _, lane := range []struct{ workflow, job string }{
-		{"ci.yml", "fuzz"},
-		{"fuzz-scheduled.yml", "fuzz"},
-	} {
-		t.Run(lane.workflow, func(t *testing.T) {
-			listed := fuzzMatrixTargets(t, lane.workflow, lane.job)
-			for pair := range declared {
-				if !listed[pair] {
-					t.Errorf("%s does not fuzz %s. A target absent from a lane runs only its "+
-						"seed corpus there.", lane.workflow, pair)
-				}
-			}
-			for pair := range listed {
-				if !declared[pair] {
-					t.Errorf("%s fuzzes %s, which does not exist in the tree — `go test -fuzz` would "+
-						"match no target and the step would pass while testing nothing", lane.workflow, pair)
-				}
-			}
-		})
+	listed := fuzzMatrixTargets(t, "fuzz-scheduled.yml", "fuzz")
+	for pair := range declared {
+		if !listed[pair] {
+			t.Errorf("fuzz-scheduled.yml does not fuzz %s. A target absent from the scheduled "+
+				"matrix runs only its seed corpus.", pair)
+		}
+	}
+	for pair := range listed {
+		if !declared[pair] {
+			t.Errorf("fuzz-scheduled.yml fuzzes %s, which does not exist in the tree — `go test -fuzz` "+
+				"would match no target and the step would pass while testing nothing", pair)
+		}
 	}
 }
 
@@ -1819,12 +1813,11 @@ func TestIngressWALSpecCheckIsGated(t *testing.T) {
 }
 
 // nonGatingCILanes lists the jobs deliberately absent from ci-success's `needs`.
-// The fuzz matrix explores for new crashes on push to main. Its seed corpora
-// still gate merges through go test -race. Running the exploratory matrix on
-// pull requests would spend nine shared runner slots per PR without gating it.
-var nonGatingCILanes = map[string]bool{
-	"fuzz": true,
-}
+// Currently empty: every job in ci.yml gates through ci-success (exploratory fuzzing
+// runs weekly in fuzz-scheduled.yml while each target's seed corpus gates merges in
+// build-test). Any future advisory job added to ci.yml must be listed here and carry
+// pushOnlyGuard so it cannot spend shared PR runner slots without gating merges.
+var nonGatingCILanes = map[string]bool{}
 
 // pushOnlyGuard is the exact expression a non-gating lane must carry, and it is
 // compared for EQUALITY, not containment. A substring check is worthless here:

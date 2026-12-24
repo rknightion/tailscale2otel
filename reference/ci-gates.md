@@ -17,10 +17,10 @@ refreshing the vendored OpenAPI spec.
   in scope where the panel actually sits. In CI it lives in the dashboards-drift job, not
   `module-verify`, and it has landed dozens of real failures with every local gate green.
 - The schema-driven decode tests and the `oas` classifier tests run inside `go test -race ./...` and
-  do gate PRs. The `fuzz` job in `ci.yml` is deliberately NOT in `ci-success.needs`: a new crasher is
-  nondeterministic, so gating it would let an unrelated PR randomly block merges. Each target's seed
-  corpus rides the gated leg, so a known crasher still blocks. "Decode fuzz gates" is true of the
-  tests and false of the job.
+  do gate PRs. `ci.yml` has no exploratory `fuzz` job: a new crasher is nondeterministic, so
+  exploratory fuzzing runs weekly in `fuzz-scheduled.yml` instead of on every push or PR. Each
+  target's seed corpus still rides `build-test` (`go test -race ./...`), so a known crasher still
+  blocks merges.
 - The scheduled lanes - `api-drift.yml` daily, `live-contract.yml` daily, `clientlib-main.yml`
   weekly, `fuzz-scheduled.yml` weekly - are advisory: on detection they open a deduped tracking
   issue and fail the scheduled run, but never block PRs. `internal/ci/workflowcontract_test.go`

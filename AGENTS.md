@@ -79,7 +79,7 @@ tests.
 Go floor is 1.27.5 across all five modules: root `github.com/rknightion/tailscale2otel/v6` plus four
 CI-only tool modules (`tools/{configcheck,metricscatalog,apidrift,promqlcheck}`). **No `go.work`**
 deliberately, so tool modules never affect root builds. `internal/ci/workflowcontract_test.go`
-guards module coverage, workflow contracts, fuzz matrices and `semconv-check`.
+guards module coverage, workflow contracts, the scheduled fuzz matrix and `semconv-check`.
 
 - The Go Alpine builder Dockerfile must upgrade both `ca-certificates` and `ca-certificates-bundle`
   before downloads; distroless Debian 13 runtime must carry `ca-certificates` 20250419+deb13u1+
