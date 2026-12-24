@@ -44,3 +44,41 @@ func TestManualRefreshDuringFetch(t *testing.T) {
 		})
 	}
 }
+
+// TestRollupLastExportFailingRefresh runs the rendered status page scripts in
+// Node VM to verify the live /api/status.json refresh transitions for AC1/AC2:
+// failing with prior success, failing with no prior success, and recovery.
+func TestRollupLastExportFailingRefresh(t *testing.T) {
+	for _, tc := range []struct {
+		mode   string
+		status statusdata.Status
+	}{
+		{
+			mode:   "initial-healthy",
+			status: statusdata.Status{RefreshMs: 5000},
+		},
+		{
+			mode: "initial-failing",
+			status: statusdata.Status{
+				RefreshMs: 5000,
+				Delivery: []statusdata.DeliverySignal{
+					{Signal: "metrics", Failures: 3, ConsecutiveFailures: 3, Failing: true, LastErrorClass: "timeout"},
+				},
+			},
+		},
+	} {
+		t.Run(tc.mode, func(t *testing.T) {
+			var buf bytes.Buffer
+			if err := statushtml.Render(&buf, tc.status); err != nil {
+				t.Fatal(err)
+			}
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			cmd := exec.CommandContext(ctx, "node", "testdata/rollup_export.cjs", tc.mode)
+			cmd.Stdin = &buf
+			if out, err := cmd.CombinedOutput(); err != nil {
+				t.Fatalf("running page: %v\n%s", err, out)
+			}
+		})
+	}
+}
