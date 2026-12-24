@@ -14,10 +14,35 @@ var Metrics = []Metric{
 	{Name: "io.m7kni.exporter.collector.duration", Unit: "s", Instrument: "histogram", Attributes: []string{"error.type", "io.m7kni.exporter.collector.name"}},
 	{Name: "io.m7kni.exporter.collector.errors", Unit: "{error}", Instrument: "counter", Attributes: []string{"error.type", "io.m7kni.exporter.collector.name"}},
 	{Name: "io.m7kni.exporter.collector.last_success.timestamp", Unit: "s", Instrument: "gauge", Attributes: []string{"io.m7kni.exporter.collector.name"}},
+	{Name: "process.cpu.time", Unit: "s", Instrument: "counter", Attributes: []string{"cpu.mode"}},
+	{Name: "process.uptime", Unit: "s", Instrument: "gauge"},
+	{Name: "tailscale.acl.autoapprovers", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.acl.autoapprover_kind"}},
+	{Name: "tailscale.acl.last_audit_change", Unit: "s", Instrument: "gauge"},
+	{Name: "tailscale.acl.last_changed", Unit: "s", Instrument: "gauge"},
+	{Name: "tailscale.acl.posture_gated_rules", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.acl.section"}},
+	{Name: "tailscale.acl.rules", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.acl.section"}},
+	{Name: "tailscale.acl.sharing", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.acl.sharing_kind"}},
+	{Name: "tailscale.acl.size", Unit: "By", Instrument: "gauge"},
+	{Name: "tailscale.acl.ssh_wildcard", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.acl.unrestricted_rules", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.acl.section"}},
+	{Name: "tailscale.acl.validation.errors", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.acl.validation.ok", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.acl.validation.test_failures", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.acl.validation.warnings", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.acl.wildcard_rules", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.acl.position", "tailscale.acl.section"}},
 	{Name: "tailscale.aperture.duplicates", Unit: "{request}", Instrument: "counter"},
 	{Name: "tailscale.aperture.estimated_cost", Unit: "{USD}", Instrument: "counter"},
+	{Name: "tailscale.aperture.gateway.duration.lifetime_count", Unit: "1", Instrument: "gauge", Attributes: []string{"source"}},
+	{Name: "tailscale.aperture.gateway.duration.lifetime_sum", Unit: "s", Instrument: "gauge", Attributes: []string{"source"}},
+	{Name: "tailscale.aperture.gateway.failures.lifetime", Unit: "1", Instrument: "gauge", Attributes: []string{"failure_kind"}},
 	{Name: "tailscale.aperture.gateway.families", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.aperture.gateway.hook_calls.lifetime", Unit: "1", Instrument: "gauge", Attributes: []string{"status_class"}},
+	{Name: "tailscale.aperture.gateway.inflight", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.aperture.gateway.responses.lifetime", Unit: "1", Instrument: "gauge", Attributes: []string{"status_class"}},
 	{Name: "tailscale.aperture.gateway.samples", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.aperture.gateway.storage", Unit: "By", Instrument: "gauge", Attributes: []string{"storage"}},
+	{Name: "tailscale.aperture.gateway.unknown_models", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.aperture.gateway.users", Unit: "1", Instrument: "gauge"},
 	{Name: "tailscale.aperture.inflight", Unit: "{request}", Instrument: "updowncounter"},
 	{Name: "tailscale.aperture.last_received_timestamp", Unit: "s", Instrument: "gauge"},
 	{Name: "tailscale.aperture.model.requests", Unit: "{request}", Instrument: "counter"},
@@ -28,41 +53,346 @@ var Metrics = []Metric{
 	{Name: "tailscale.aperture.requests", Unit: "{request}", Instrument: "counter"},
 	{Name: "tailscale.aperture.tokens", Unit: "{token}", Instrument: "counter", Attributes: []string{"token_type"}},
 	{Name: "tailscale.app_connector.apps", Unit: "1", Instrument: "gauge", Attributes: []string{"online_candidates"}},
+	{Name: "tailscale.config.audit.changes", Unit: "{event}", Instrument: "counter", Attributes: []string{"tailscale.actor.type", "tailscale.audit.action", "tailscale.audit.change"}},
+	{Name: "tailscale.config.audit.deferred.delay", Unit: "s", Instrument: "histogram"},
+	{Name: "tailscale.config.audit.events", Unit: "{event}", Instrument: "counter", Attributes: []string{"tailscale.audit.action", "tailscale.audit.origin"}},
+	{Name: "tailscale.config.audit.processing.delay", Unit: "s", Instrument: "histogram"},
+	{Name: "tailscale.config.audit.schema_drift", Unit: "{observation}", Instrument: "counter", Attributes: []string{"field", "status"}},
+	{Name: "tailscale.contact.needs_verification", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.contact.type"}},
+	{Name: "tailscale.derp.region.devices", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.derp.match", "tailscale.derp.region", "tailscale.derp.region_id"}},
+	{Name: "tailscale.derp.region.latency_min", Unit: "s", Instrument: "gauge", Attributes: []string{"tailscale.derp.match", "tailscale.derp.region", "tailscale.derp.region_id"}},
+	{Name: "tailscale.derp.region.preferred", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.derp.match", "tailscale.derp.region", "tailscale.derp.region_id"}},
+	{Name: "tailscale.device.attribute", Unit: "1", Instrument: "gauge", Attributes: []string{"attribute", "host.id", "host.name"}},
+	{Name: "tailscale.device.attribute.expiry", Unit: "s", Instrument: "gauge", Attributes: []string{"attribute", "host.id", "host.name"}},
+	{Name: "tailscale.device.attribute.info", Unit: "1", Instrument: "gauge", Attributes: []string{"attribute", "host.id", "host.name", "value"}},
+	{Name: "tailscale.device.attributes.dropped", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.device.blocks_incoming_connections", Unit: "1", Instrument: "gauge", Attributes: []string{"host.id", "host.name", "os.type", "os.version", "tailscale.tags", "tailscale.user"}},
+	{Name: "tailscale.device.connectivity.direct_capable", Unit: "1", Instrument: "gauge", Attributes: []string{"host.id", "host.name"}},
+	{Name: "tailscale.device.connectivity.endpoints", Unit: "1", Instrument: "gauge", Attributes: []string{"host.id", "host.name"}},
+	{Name: "tailscale.device.connectivity.hard_nat", Unit: "1", Instrument: "gauge", Attributes: []string{"host.id", "host.name"}},
+	{Name: "tailscale.device.connectivity.ipv6", Unit: "1", Instrument: "gauge", Attributes: []string{"host.id", "host.name"}},
+	{Name: "tailscale.device.connectivity.udp", Unit: "1", Instrument: "gauge", Attributes: []string{"host.id", "host.name"}},
+	{Name: "tailscale.device.derp.latency", Unit: "s", Instrument: "gauge", Attributes: []string{"host.id", "host.name", "tailscale.derp.preferred", "tailscale.derp.region"}},
+	{Name: "tailscale.device.distro", Unit: "1", Instrument: "gauge", Attributes: []string{"host.id", "host.name", "tailscale.distro.codename", "tailscale.distro.name"}},
+	{Name: "tailscale.device.exit_node", Unit: "1", Instrument: "gauge", Attributes: []string{"host.id", "host.name", "tailscale.exit_node.enabled"}},
+	{Name: "tailscale.device.key.expiry", Unit: "s", Instrument: "gauge", Attributes: []string{"host.id", "host.name", "os.type", "os.version", "tailscale.tags", "tailscale.user"}},
+	{Name: "tailscale.device.key_expiry_disabled", Unit: "1", Instrument: "gauge", Attributes: []string{"host.id", "host.name", "os.type", "os.version", "tailscale.tags", "tailscale.user"}},
+	{Name: "tailscale.device.last_seen", Unit: "s", Instrument: "gauge", Attributes: []string{"host.id", "host.name", "os.type", "os.version", "tailscale.tags", "tailscale.user"}},
+	{Name: "tailscale.device.multiple_connections", Unit: "1", Instrument: "gauge", Attributes: []string{"host.id", "host.name", "os.type", "os.version", "tailscale.tags", "tailscale.user"}},
+	{Name: "tailscale.device.online", Unit: "1", Instrument: "gauge", Attributes: []string{"host.id", "host.name", "os.type", "os.version", "tailscale.tags", "tailscale.user"}},
+	{Name: "tailscale.device.posture", Unit: "1", Instrument: "gauge", Attributes: []string{"auto_update", "encrypted", "host.id", "host.name", "os", "os_version", "track", "ts_version"}},
+	{Name: "tailscale.device.posture.impacting", Unit: "1", Instrument: "gauge", Attributes: []string{"host.id", "host.name", "tailscale.posture.name"}},
+	{Name: "tailscale.device.posture.passing", Unit: "1", Instrument: "gauge", Attributes: []string{"host.id", "host.name", "tailscale.posture.name"}},
+	{Name: "tailscale.device.posture_identity.disabled", Unit: "1", Instrument: "gauge", Attributes: []string{"host.id", "host.name", "os.type", "os.version", "tailscale.tags", "tailscale.user"}},
+	{Name: "tailscale.device.routes.advertised", Unit: "{route}", Instrument: "gauge", Attributes: []string{"host.id", "host.name"}},
+	{Name: "tailscale.device.routes.enabled", Unit: "{route}", Instrument: "gauge", Attributes: []string{"host.id", "host.name"}},
+	{Name: "tailscale.device.ssh_enabled", Unit: "1", Instrument: "gauge", Attributes: []string{"host.id", "host.name", "os.type", "os.version", "tailscale.tags", "tailscale.user"}},
+	{Name: "tailscale.device.update_available", Unit: "1", Instrument: "gauge", Attributes: []string{"host.id", "host.name", "os.type", "os.version", "tailscale.tags", "tailscale.user"}},
+	{Name: "tailscale.device.version_skew", Unit: "1", Instrument: "gauge", Attributes: []string{"host.id", "host.name", "os.type", "os.version", "tailscale.tags", "tailscale.user"}},
+	{Name: "tailscale.device_invites.count", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.device_invite.accepted", "tailscale.device_invite.allow_exit_node", "tailscale.device_invite.delivery", "tailscale.device_invite.multi_use"}},
+	{Name: "tailscale.device_invites.pending_age", Unit: "s", Instrument: "histogram"},
+	{Name: "tailscale.devices.age", Unit: "s", Instrument: "histogram"},
+	{Name: "tailscale.devices.by_country", Unit: "1", Instrument: "gauge", Attributes: []string{"geo.continent.code", "geo.country.iso_code"}},
+	{Name: "tailscale.devices.by_distro", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.distro.codename", "tailscale.distro.name"}},
+	{Name: "tailscale.devices.by_tag", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.tag"}},
+	{Name: "tailscale.devices.by_version", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.client_version"}},
+	{Name: "tailscale.devices.client_supports", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.connectivity.capability"}},
+	{Name: "tailscale.devices.count", Unit: "1", Instrument: "gauge", Attributes: []string{"os.type", "tailscale.authorized", "tailscale.external"}},
+	{Name: "tailscale.devices.direct_capable", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.devices.ephemeral", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.devices.hard_nat", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.devices.key_expiry", Unit: "d", Instrument: "histogram"},
+	{Name: "tailscale.devices.key_expiry_disabled", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.devices.outdated", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.devices.posture.failed", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.posture.impacting", "tailscale.posture.name"}},
+	{Name: "tailscale.devices.posture.names_dropped", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.devices.posture_compliance.failed", Unit: "1", Instrument: "gauge", Attributes: []string{"check"}},
+	{Name: "tailscale.devices.public_address.changes", Unit: "1", Instrument: "counter"},
+	{Name: "tailscale.devices.public_address.comparable", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.devices.ssh_enabled", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.devices.untagged", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.dns.magic_dns", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.dns.nameservers.count", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.dns.override_local", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.dns.resolver", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.dns.resolver.address", "tailscale.dns.resolver.domain", "tailscale.dns.resolver.kind", "tailscale.dns.resolver.use_with_exit_node"}},
+	{Name: "tailscale.dns.resolvers.use_with_exit_node", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.dns.search_path", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.dns.search_path.domain"}},
+	{Name: "tailscale.dns.search_paths.count", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.dns.split_zones.count", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.exit_node.io", Unit: "By", Instrument: "counter", Attributes: []string{"network.io.direction", "tailscale.exit_node"}},
+	{Name: "tailscale.exit_node.packets", Unit: "{packet}", Instrument: "counter", Attributes: []string{"network.io.direction", "tailscale.exit_node"}},
+	{Name: "tailscale.exit_nodes.count", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.exit_node.state"}},
+	{Name: "tailscale.feature.enabled", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.feature"}},
+	{Name: "tailscale.fleet.latest_version", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.client_version"}},
+	{Name: "tailscale.geoip.database.build_time", Unit: "s", Instrument: "gauge", Attributes: []string{"geoip.database"}},
+	{Name: "tailscale.geoip.downloads", Unit: "1", Instrument: "counter", Attributes: []string{"geoip.edition", "result"}},
+	{Name: "tailscale.geoip.lookups", Unit: "1", Instrument: "counter", Attributes: []string{"geoip.database", "result"}},
+	{Name: "tailscale.geoip.reloads", Unit: "1", Instrument: "counter", Attributes: []string{"geoip.database", "result"}},
+	{Name: "tailscale.k8s.api.exec_sessions", Unit: "1", Instrument: "counter", Attributes: []string{"tailscale.k8s.command_class", "tailscale.k8s.namespace", "tailscale.k8s.session_type", "tailscale.k8s.user"}},
+	{Name: "tailscale.k8s.api.mutations", Unit: "1", Instrument: "counter", Attributes: []string{"tailscale.k8s.namespace", "tailscale.k8s.resource", "tailscale.k8s.user", "tailscale.k8s.verb"}},
+	{Name: "tailscale.k8s.api.rbac_probes", Unit: "1", Instrument: "counter", Attributes: []string{"tailscale.k8s.namespace", "tailscale.k8s.resource", "tailscale.k8s.user"}},
+	{Name: "tailscale.k8s.api.requests", Unit: "1", Instrument: "counter", Attributes: []string{"tailscale.k8s.api_group", "tailscale.k8s.namespace", "tailscale.k8s.recorder", "tailscale.k8s.resource", "tailscale.k8s.subresource", "tailscale.k8s.user", "tailscale.k8s.user_agent", "tailscale.k8s.verb"}},
+	{Name: "tailscale.k8s.api.sensitive_reads", Unit: "1", Instrument: "counter", Attributes: []string{"tailscale.k8s.namespace", "tailscale.k8s.resource", "tailscale.k8s.user", "tailscale.k8s.user_agent"}},
+	{Name: "tailscale.k8s.schema_drift", Unit: "1", Instrument: "counter", Attributes: []string{"field", "status"}},
+	{Name: "tailscale.k8s.session.started", Unit: "1", Instrument: "counter", Attributes: []string{"tailscale.k8s.command_class", "tailscale.k8s.namespace", "tailscale.k8s.session_type", "tailscale.k8s.user"}},
+	{Name: "tailscale.key.allowed_tags", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.key.description", "tailscale.key.id", "tailscale.key.owner", "tailscale.key.type"}},
+	{Name: "tailscale.key.expiry", Unit: "s", Instrument: "gauge", Attributes: []string{"tailscale.key.auth_kind", "tailscale.key.description", "tailscale.key.id", "tailscale.key.owner", "tailscale.key.tags", "tailscale.key.type"}},
+	{Name: "tailscale.key.preauthorized", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.key.description", "tailscale.key.id", "tailscale.key.owner", "tailscale.key.tags", "tailscale.key.type"}},
+	{Name: "tailscale.key.scope_class", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.key.description", "tailscale.key.id", "tailscale.key.owner", "tailscale.key.scope_class", "tailscale.key.type"}},
+	{Name: "tailscale.key.scopes", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.key.description", "tailscale.key.id", "tailscale.key.owner", "tailscale.key.type"}},
+	{Name: "tailscale.key.tag_scope", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.key.description", "tailscale.key.id", "tailscale.key.owner", "tailscale.key.tag_scope", "tailscale.key.type"}},
+	{Name: "tailscale.keys.age", Unit: "s", Instrument: "histogram"},
+	{Name: "tailscale.keys.assignments.assigned", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.keys.assignments.reported", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.keys.assignments.returned", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.keys.by_owner", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.key.owner", "tailscale.key.type"}},
+	{Name: "tailscale.keys.count", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.key.auth_kind", "tailscale.key.invalid", "tailscale.key.revoked", "tailscale.key.type"}},
+	{Name: "tailscale.keys.federated.age", Unit: "s", Instrument: "histogram"},
+	{Name: "tailscale.keys.federated.by_class", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.key.scope_class"}},
+	{Name: "tailscale.keys.federated.observed", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.logstream.bytes_sent", Unit: "By", Instrument: "counter", Attributes: []string{"tailscale.logstream.type"}},
+	{Name: "tailscale.logstream.configured", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.logstream.type"}},
+	{Name: "tailscale.logstream.destination.configured", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.logstream.destination_type", "tailscale.logstream.log_type"}},
+	{Name: "tailscale.logstream.entries_sent", Unit: "{event}", Instrument: "counter", Attributes: []string{"tailscale.logstream.type"}},
+	{Name: "tailscale.logstream.error", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.logstream.type"}},
+	{Name: "tailscale.logstream.last_activity", Unit: "s", Instrument: "gauge", Attributes: []string{"tailscale.logstream.type"}},
+	{Name: "tailscale.logstream.max_body_requests", Unit: "{request}", Instrument: "counter", Attributes: []string{"tailscale.logstream.type"}},
+	{Name: "tailscale.logstream.requests", Unit: "{request}", Instrument: "counter", Attributes: []string{"tailscale.logstream.type"}},
+	{Name: "tailscale.logstream.requests_failed", Unit: "{request}", Instrument: "counter", Attributes: []string{"tailscale.logstream.type"}},
+	{Name: "tailscale.logstream.spoofed_entries", Unit: "{event}", Instrument: "counter", Attributes: []string{"tailscale.logstream.type"}},
+	{Name: "tailscale.network.data_quality", Unit: "{violation}", Instrument: "counter", Attributes: []string{"reason", "source"}},
+	{Name: "tailscale.network.dedup.conflicts", Unit: "{conflict}", Instrument: "counter", Attributes: []string{"scope", "tailscale.traffic_type"}},
+	{Name: "tailscale.network.field.observations", Unit: "{observation}", Instrument: "counter", Attributes: []string{"field_class", "state", "tailscale.traffic_type"}},
+	{Name: "tailscale.network.flow.logs_dropped", Unit: "{record}", Instrument: "counter"},
+	{Name: "tailscale.network.flows", Unit: "{flow}", Instrument: "counter", Attributes: []string{"network.transport", "tailscale.traffic_type"}},
+	{Name: "tailscale.network.io", Unit: "By", Instrument: "counter", Attributes: []string{"destination.geo.continent.code", "destination.geo.country.iso_code", "destination.port", "network.io.direction", "network.transport", "source.geo.continent.code", "source.geo.country.iso_code", "source.port", "tailscale.derp.region_id", "tailscale.dst.node", "tailscale.dst.os", "tailscale.dst.service", "tailscale.dst.tags", "tailscale.dst.user", "tailscale.path", "tailscale.src.node", "tailscale.src.os", "tailscale.src.tags", "tailscale.src.user", "tailscale.traffic_type"}},
+	{Name: "tailscale.network.io.rollup", Unit: "By", Instrument: "counter", Attributes: []string{"destination.geo.continent.code", "destination.geo.country.iso_code", "network.io.direction", "network.transport", "source.geo.continent.code", "source.geo.country.iso_code", "tailscale.derp.region_id", "tailscale.dst.node", "tailscale.dst.os", "tailscale.dst.service", "tailscale.dst.tags", "tailscale.dst.user", "tailscale.path", "tailscale.src.node", "tailscale.src.os", "tailscale.src.tags", "tailscale.src.user", "tailscale.traffic_type"}},
+	{Name: "tailscale.network.packets", Unit: "{packet}", Instrument: "counter", Attributes: []string{"destination.geo.continent.code", "destination.geo.country.iso_code", "destination.port", "network.io.direction", "network.transport", "source.geo.continent.code", "source.geo.country.iso_code", "source.port", "tailscale.derp.region_id", "tailscale.dst.node", "tailscale.dst.os", "tailscale.dst.service", "tailscale.dst.tags", "tailscale.dst.user", "tailscale.path", "tailscale.src.node", "tailscale.src.os", "tailscale.src.tags", "tailscale.src.user", "tailscale.traffic_type"}},
+	{Name: "tailscale.network.packets.rollup", Unit: "{packet}", Instrument: "counter", Attributes: []string{"destination.geo.continent.code", "destination.geo.country.iso_code", "network.io.direction", "network.transport", "source.geo.continent.code", "source.geo.country.iso_code", "tailscale.derp.region_id", "tailscale.dst.node", "tailscale.dst.os", "tailscale.dst.service", "tailscale.dst.tags", "tailscale.dst.user", "tailscale.path", "tailscale.src.node", "tailscale.src.os", "tailscale.src.tags", "tailscale.src.user", "tailscale.traffic_type"}},
+	{Name: "tailscale.network.reporter.observations", Unit: "{observation}", Instrument: "counter", Attributes: []string{"consistency", "trust"}},
+	{Name: "tailscale.network.store.dropped", Unit: "{record}", Instrument: "counter", Attributes: []string{"reason"}},
+	{Name: "tailscale.network.unique.dst_peers", Unit: "{peer}", Instrument: "gauge", Attributes: []string{"tailscale.src.node"}},
+	{Name: "tailscale.network.unique.dst_ports", Unit: "{port}", Instrument: "gauge", Attributes: []string{"tailscale.src.node"}},
+	{Name: "tailscale.node.derp.home_region", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.node"}},
+	{Name: "tailscale.node.health_messages", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.health.type", "tailscale.node"}},
+	{Name: "tailscale.node.io", Unit: "By", Instrument: "counter", Attributes: []string{"network.io.direction", "tailscale.node", "tailscale.path"}},
+	{Name: "tailscale.node.packets", Unit: "{packet}", Instrument: "counter", Attributes: []string{"network.io.direction", "tailscale.node", "tailscale.path"}},
+	{Name: "tailscale.node.packets.dropped", Unit: "{packet}", Instrument: "counter", Attributes: []string{"network.io.direction", "tailscale.drop.reason", "tailscale.node"}},
+	{Name: "tailscale.node.peer_relay.endpoints", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.node", "tailscale.peer_relay.state"}},
+	{Name: "tailscale.node.peer_relay.io", Unit: "By", Instrument: "counter", Attributes: []string{"tailscale.node", "tailscale.peer_relay.transport_in", "tailscale.peer_relay.transport_out"}},
+	{Name: "tailscale.node.peer_relay.packets", Unit: "{packet}", Instrument: "counter", Attributes: []string{"tailscale.node", "tailscale.peer_relay.transport_in", "tailscale.peer_relay.transport_out"}},
+	{Name: "tailscale.node.service.io", Unit: "By", Instrument: "counter", Attributes: []string{"network.io.direction", "tailscale.node", "tailscale.service.name"}},
+	{Name: "tailscale.node.up", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.node"}},
+	{Name: "tailscale.oauth_app.node_attributes", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.oauth_app.id", "tailscale.oauth_app.name"}},
+	{Name: "tailscale.oauth_app.redirect_uris", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.oauth_app.id", "tailscale.oauth_app.name"}},
+	{Name: "tailscale.oauth_app.scope_class", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.oauth_app.id", "tailscale.oauth_app.name", "tailscale.oauth_app.scope_class"}},
+	{Name: "tailscale.oauth_app.scopes", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.oauth_app.id", "tailscale.oauth_app.name"}},
+	{Name: "tailscale.oauth_apps.age", Unit: "s", Instrument: "histogram"},
+	{Name: "tailscale.oauth_apps.count", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.organization.tailnets.count", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.pam.connector.connected", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.pam.connector.name"}},
+	{Name: "tailscale.pam.connector.info", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.pam.built_date", "tailscale.pam.connector.name", "tailscale.pam.version"}},
+	{Name: "tailscale.pam.connector.last_seen_age", Unit: "s", Instrument: "gauge", Attributes: []string{"tailscale.pam.connector.name"}},
+	{Name: "tailscale.pam.connector.plugins", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.pam.connector.name"}},
+	{Name: "tailscale.pam.connector.sockets", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.pam.connector.name"}},
+	{Name: "tailscale.pam.connector.tokens", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.pam.connector.name"}},
+	{Name: "tailscale.pam.connectors", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.pam.identities", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.pam.identity.kind", "tailscale.pam.identity.role"}},
+	{Name: "tailscale.pam.org.plan.info", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.pam.plan"}},
+	{Name: "tailscale.pam.org.setting.enabled", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.pam.setting.name"}},
+	{Name: "tailscale.pam.policies", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.pam.policy.setting.enabled", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.pam.policy.name", "tailscale.pam.setting.name", "tailscale.pam.version"}},
+	{Name: "tailscale.pam.service.alive", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.pam.service.name", "tailscale.pam.service.type"}},
+	{Name: "tailscale.pam.service.setting.enabled", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.pam.service.name", "tailscale.pam.service.type", "tailscale.pam.setting.name"}},
+	{Name: "tailscale.pam.services", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.pam.service.type"}},
+	{Name: "tailscale.pam.session.duration", Unit: "s", Instrument: "histogram", Attributes: []string{"tailscale.pam.session.type"}},
+	{Name: "tailscale.pam.session.events", Unit: "{event}", Instrument: "counter", Attributes: []string{"tailscale.pam.session.event.status", "tailscale.pam.session.event.type"}},
+	{Name: "tailscale.pam.sessions", Unit: "{session}", Instrument: "counter", Attributes: []string{"tailscale.pam.service.name", "tailscale.pam.session.authorization_result", "tailscale.pam.session.type"}},
+	{Name: "tailscale.pam.sessions.active", Unit: "{session}", Instrument: "gauge", Attributes: []string{"tailscale.pam.service.name", "tailscale.pam.session.type"}},
+	{Name: "tailscale.pam.sessions.killed", Unit: "{session}", Instrument: "counter", Attributes: []string{"tailscale.pam.service.name", "tailscale.pam.session.type"}},
+	{Name: "tailscale.pam.subscription.limit", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.pam.limit.name"}},
 	{Name: "tailscale.peer.last_protocol.count", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.peer.protocol_class"}},
+	{Name: "tailscale.posture_integration.error", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.posture.integration", "tailscale.posture.provider"}},
+	{Name: "tailscale.posture_integration.last_sync", Unit: "s", Instrument: "gauge", Attributes: []string{"tailscale.posture.integration", "tailscale.posture.provider"}},
+	{Name: "tailscale.posture_integration.matched", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.posture.integration", "tailscale.posture.provider"}},
+	{Name: "tailscale.posture_integration.possible_matched", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.posture.integration", "tailscale.posture.provider"}},
+	{Name: "tailscale.posture_integration.provider_hosts", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.posture.integration", "tailscale.posture.provider"}},
+	{Name: "tailscale.posture_integrations.count", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.rdns.cache.capacity", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.rdns.cache.entries", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.rdns.cache.evictions", Unit: "1", Instrument: "counter", Attributes: []string{"reason"}},
+	{Name: "tailscale.rdns.cache.lookups", Unit: "1", Instrument: "counter", Attributes: []string{"result"}},
+	{Name: "tailscale.rdns.cache.overflows", Unit: "1", Instrument: "counter"},
+	{Name: "tailscale.rdns.queries", Unit: "1", Instrument: "counter", Attributes: []string{"result"}},
+	{Name: "tailscale.rdns.refreshes", Unit: "1", Instrument: "counter", Attributes: []string{"result"}},
+	{Name: "tailscale.service.eligible_hosts", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.service.name"}},
+	{Name: "tailscale.service.host.info", Unit: "1", Instrument: "gauge", Attributes: []string{"host.id", "host.name", "os.type", "os.version", "tailscale.node.id", "tailscale.service.approval", "tailscale.service.configured", "tailscale.service.display_name", "tailscale.service.name", "tailscale.tags", "tailscale.user"}},
+	{Name: "tailscale.service.host_count", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.service.name"}},
+	{Name: "tailscale.service.host_valid_until", Unit: "s", Instrument: "gauge", Attributes: []string{"tailscale.service.name"}},
+	{Name: "tailscale.service.hosts", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.service.approval", "tailscale.service.configured", "tailscale.service.display_name", "tailscale.service.name"}},
+	{Name: "tailscale.service.ports", Unit: "{port}", Instrument: "gauge", Attributes: []string{"tailscale.service.display_name", "tailscale.service.name"}},
+	{Name: "tailscale.services.by_tag", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.tag"}},
+	{Name: "tailscale.services.count", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.setting.admin_console_session_timeout", Unit: "s", Instrument: "gauge"},
+	{Name: "tailscale.setting.devices_key_duration", Unit: "d", Instrument: "gauge"},
+	{Name: "tailscale.setting.enabled", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.setting.name"}},
+	{Name: "tailscale.setting.route_selection", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.setting.route_selection"}},
+	{Name: "tailscale.setting.users_external_tailnets_role", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.setting.role"}},
+	{Name: "tailscale.stream.decode_errors", Unit: "{record}", Instrument: "counter", Attributes: []string{"type"}},
+	{Name: "tailscale.stream.inflight", Unit: "{request}", Instrument: "updowncounter"},
+	{Name: "tailscale.stream.records", Unit: "{record}", Instrument: "counter", Attributes: []string{"type"}},
+	{Name: "tailscale.stream.rejected", Unit: "{rejection}", Instrument: "counter", Attributes: []string{"reason"}},
+	{Name: "tailscale.stream.request.duration", Unit: "s", Instrument: "histogram"},
+	{Name: "tailscale.stream.skipped", Unit: "{record}", Instrument: "counter", Attributes: []string{"reason"}},
+	{Name: "tailscale.subnet_routes.advertised", Unit: "{route}", Instrument: "gauge"},
+	{Name: "tailscale.subnet_routes.effective_routers", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.route.cidr"}},
+	{Name: "tailscale.subnet_routes.enabled", Unit: "{route}", Instrument: "gauge"},
+	{Name: "tailscale.subnet_routes.routers", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.route.cidr"}},
+	{Name: "tailscale.subnet_routes.unapproved", Unit: "{route}", Instrument: "gauge"},
+	{Name: "tailscale.tailnet_lock.errors", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.user.connected", Unit: "1", Instrument: "gauge", Attributes: []string{"user.id", "user.name"}},
+	{Name: "tailscale.user.devices", Unit: "1", Instrument: "gauge", Attributes: []string{"user.id", "user.name"}},
+	{Name: "tailscale.user.last_seen", Unit: "s", Instrument: "gauge", Attributes: []string{"user.id", "user.name"}},
+	{Name: "tailscale.user_invites.count", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.user_invite.delivery", "tailscale.user_invite.role"}},
+	{Name: "tailscale.user_invites.pending_age", Unit: "s", Instrument: "histogram", Attributes: []string{"tailscale.user_invite.role"}},
+	{Name: "tailscale.users.age", Unit: "s", Instrument: "histogram"},
+	{Name: "tailscale.users.count", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.user.role", "tailscale.user.status", "tailscale.user.type"}},
+	{Name: "tailscale.webhook.duplicates", Unit: "{event}", Instrument: "counter"},
+	{Name: "tailscale.webhook.events", Unit: "{event}", Instrument: "counter", Attributes: []string{"tailscale.webhook.type"}},
+	{Name: "tailscale.webhook.inflight", Unit: "{request}", Instrument: "updowncounter"},
+	{Name: "tailscale.webhook.rejected", Unit: "1", Instrument: "counter", Attributes: []string{"reason"}},
+	{Name: "tailscale.webhook.request.duration", Unit: "s", Instrument: "histogram"},
+	{Name: "tailscale.webhook.schema_drift", Unit: "{event}", Instrument: "counter", Attributes: []string{"field", "status"}},
+	{Name: "tailscale.webhook_endpoint.age", Unit: "s", Instrument: "histogram"},
+	{Name: "tailscale.webhook_endpoint.subscriptions", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.webhook_endpoint.id", "tailscale.webhook_endpoint.provider"}},
+	{Name: "tailscale.webhook_endpoints.count", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.webhook_endpoints.desired_unrecognized", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.webhook_endpoints.event_desired_covered", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.webhook.event"}},
+	{Name: "tailscale.webhook_endpoints.event_subscriptions", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.webhook.event"}},
+	{Name: "tailscale2otel.admin.auth.rejected", Unit: "1", Instrument: "counter", Attributes: []string{"reason"}},
+	{Name: "tailscale2otel.annotation.degraded", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale2otel.annotation.dropped", Unit: "{annotation}", Instrument: "counter", Attributes: []string{"reason"}},
+	{Name: "tailscale2otel.annotation.published", Unit: "{annotation}", Instrument: "counter", Attributes: []string{"category"}},
+	{Name: "tailscale2otel.api.availability", Unit: "1", Instrument: "gauge", Attributes: []string{"io.m7kni.exporter.collector.name", "tailscale.api.operation", "tailscale.api.state"}},
 	{Name: "tailscale2otel.api.duration", Unit: "s", Instrument: "histogram", Attributes: []string{"endpoint", "http.response.status_code"}},
+	{Name: "tailscale2otel.api.last_probe", Unit: "s", Instrument: "gauge", Attributes: []string{"io.m7kni.exporter.collector.name", "tailscale.api.operation"}},
+	{Name: "tailscale2otel.api.rate_limit.utilization", Unit: "1", Instrument: "gauge"},
 	{Name: "tailscale2otel.api.rate_limit.wait", Unit: "s", Instrument: "histogram", Attributes: []string{"endpoint"}},
 	{Name: "tailscale2otel.api.requests", Unit: "1", Instrument: "counter", Attributes: []string{"endpoint", "http.response.status_code"}},
 	{Name: "tailscale2otel.api.retries", Unit: "1", Instrument: "counter", Attributes: []string{"endpoint"}},
 	{Name: "tailscale2otel.build_info", Unit: "1", Instrument: "gauge", Attributes: []string{"go.version", "version"}},
+	{Name: "tailscale2otel.capability.scope_satisfied", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.capability"}},
+	{Name: "tailscale2otel.capability.status", Unit: "1", Instrument: "gauge", Attributes: []string{"io.m7kni.exporter.collector.name", "tailscale.api.state"}},
 	{Name: "tailscale2otel.checkpoint.disk.size", Unit: "By", Instrument: "gauge"},
 	{Name: "tailscale2otel.checkpoint.persist.age", Unit: "s", Instrument: "gauge"},
 	{Name: "tailscale2otel.checkpoint.persist.errors", Unit: "1", Instrument: "counter", Attributes: []string{"io.m7kni.exporter.collector.name"}},
 	{Name: "tailscale2otel.component.errors", Unit: "1", Instrument: "counter", Attributes: []string{"component"}},
+	{Name: "tailscale2otel.config.valid", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale2otel.config.warnings", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale2otel.coordination.handovers", Unit: "{handover}", Instrument: "counter", Attributes: []string{"coordination.identity", "coordination.lease_name", "coordination.mode", "coordination.namespace"}},
+	{Name: "tailscale2otel.coordination.leader", Unit: "1", Instrument: "gauge", Attributes: []string{"coordination.identity", "coordination.lease_name", "coordination.mode", "coordination.namespace", "coordination.state"}},
+	{Name: "tailscale2otel.dedup.evictions", Unit: "1", Instrument: "counter", Attributes: []string{"dedup.set"}},
+	{Name: "tailscale2otel.dedup.hits", Unit: "1", Instrument: "counter", Attributes: []string{"dedup.set"}},
+	{Name: "tailscale2otel.dedup.overlap_horizon", Unit: "s", Instrument: "gauge", Attributes: []string{"dedup.set"}},
+	{Name: "tailscale2otel.dedup.size", Unit: "1", Instrument: "gauge", Attributes: []string{"dedup.set"}},
+	{Name: "tailscale2otel.dedup.youngest_eviction_age", Unit: "s", Instrument: "gauge", Attributes: []string{"dedup.set"}},
+	{Name: "tailscale2otel.derp.inventory.last_success_timestamp", Unit: "s", Instrument: "gauge"},
+	{Name: "tailscale2otel.derp.inventory.refresh_success", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale2otel.enrich.cache_age", Unit: "s", Instrument: "gauge"},
+	{Name: "tailscale2otel.enrich.cache_size", Unit: "1", Instrument: "gauge"},
 	{Name: "tailscale2otel.export.datapoints", Unit: "{datapoint}", Instrument: "counter"},
 	{Name: "tailscale2otel.export.diagnostics.suppressed", Unit: "1", Instrument: "counter", Attributes: []string{"error.type", "signal"}},
 	{Name: "tailscale2otel.export.duration", Unit: "s", Instrument: "histogram", Attributes: []string{"outcome", "signal"}},
 	{Name: "tailscale2otel.export.failures", Unit: "1", Instrument: "counter", Attributes: []string{"error.type", "signal"}},
 	{Name: "tailscale2otel.export.log_records", Unit: "{record}", Instrument: "counter"},
 	{Name: "tailscale2otel.export.spans", Unit: "{span}", Instrument: "counter"},
+	{Name: "tailscale2otel.flow_store.journal.size", Unit: "By", Instrument: "gauge"},
+	{Name: "tailscale2otel.flow_store.last_checkpoint_timestamp", Unit: "s", Instrument: "gauge"},
+	{Name: "tailscale2otel.ingest.capture.delay", Unit: "s", Instrument: "histogram", Attributes: []string{"signal", "source"}},
+	{Name: "tailscale2otel.ingest.event.age", Unit: "s", Instrument: "histogram", Attributes: []string{"signal", "source"}},
+	{Name: "tailscale2otel.ingest.last_event_timestamp", Unit: "s", Instrument: "gauge", Attributes: []string{"signal", "source"}},
+	{Name: "tailscale2otel.ingest.records", Unit: "{record}", Instrument: "counter", Attributes: []string{"signal", "source"}},
+	{Name: "tailscale2otel.ingest.size", Unit: "By", Instrument: "counter", Attributes: []string{"source"}},
+	{Name: "tailscale2otel.ingest.timestamp_skew", Unit: "{event}", Instrument: "counter", Attributes: []string{"signal", "source"}},
+	{Name: "tailscale2otel.ingress_wal.completion.markers", Unit: "1", Instrument: "gauge"},
 	{Name: "tailscale2otel.ingress_wal.expired.entries", Unit: "1", Instrument: "counter", Attributes: []string{"signal", "source"}},
+	{Name: "tailscale2otel.ingress_wal.orphan.size", Unit: "By", Instrument: "gauge"},
+	{Name: "tailscale2otel.ingress_wal.orphan.stages", Unit: "1", Instrument: "gauge"},
 	{Name: "tailscale2otel.ingress_wal.pending.entries", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale2otel.ingress_wal.pending.entries.fill", Unit: "1", Instrument: "gauge"},
 	{Name: "tailscale2otel.ingress_wal.pending.size", Unit: "By", Instrument: "gauge"},
+	{Name: "tailscale2otel.ingress_wal.pending.size.fill", Unit: "1", Instrument: "gauge"},
 	{Name: "tailscale2otel.ingress_wal.permanent.drops", Unit: "1", Instrument: "counter", Attributes: []string{"signal"}},
 	{Name: "tailscale2otel.log.catchup.skipped", Unit: "s", Instrument: "counter", Attributes: []string{"io.m7kni.exporter.collector.name"}},
 	{Name: "tailscale2otel.log.record.truncated", Unit: "1", Instrument: "counter", Attributes: []string{"field"}},
 	{Name: "tailscale2otel.log.truncated.bytes", Unit: "By", Instrument: "counter", Attributes: []string{"field"}},
+	{Name: "tailscale2otel.metrics.auth.rejected", Unit: "1", Instrument: "counter", Attributes: []string{"reason"}},
+	{Name: "tailscale2otel.metrics.scrape.duration", Unit: "s", Instrument: "histogram", Attributes: []string{"outcome"}},
+	{Name: "tailscale2otel.metrics.scrape.gather_errors", Unit: "1", Instrument: "counter"},
+	{Name: "tailscale2otel.metrics.scrape.in_flight", Unit: "{request}", Instrument: "updowncounter"},
+	{Name: "tailscale2otel.metrics.scrape.requests", Unit: "{request}", Instrument: "counter", Attributes: []string{"outcome"}},
+	{Name: "tailscale2otel.nodemetrics.discovery.success", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale2otel.nodemetrics.discovery.targets", Unit: "{target}", Instrument: "gauge"},
+	{Name: "tailscale2otel.nodemetrics.metric_names.dropped", Unit: "1", Instrument: "counter", Attributes: []string{"reason"}},
+	{Name: "tailscale2otel.nodemetrics.scrape.failures", Unit: "1", Instrument: "counter", Attributes: []string{"reason"}},
+	{Name: "tailscale2otel.objectstore.backlog", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale2otel.objectstore.bytes", Unit: "By", Instrument: "counter"},
+	{Name: "tailscale2otel.objectstore.cursor.age", Unit: "s", Instrument: "gauge"},
+	{Name: "tailscale2otel.objectstore.decompressed.bytes", Unit: "By", Instrument: "counter"},
+	{Name: "tailscale2otel.objectstore.discovered.newest.age", Unit: "s", Instrument: "gauge"},
+	{Name: "tailscale2otel.objectstore.expansion.limit_failures", Unit: "1", Instrument: "counter", Attributes: []string{"limit"}},
+	{Name: "tailscale2otel.objectstore.gap.healthy", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale2otel.objectstore.gap.oldest.age", Unit: "s", Instrument: "gauge"},
+	{Name: "tailscale2otel.objectstore.gaps", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale2otel.objectstore.objects", Unit: "1", Instrument: "counter"},
+	{Name: "tailscale2otel.objectstore.pending.oldest.age", Unit: "s", Instrument: "gauge"},
+	{Name: "tailscale2otel.objectstore.records", Unit: "1", Instrument: "counter"},
+	{Name: "tailscale2otel.objectstore.request.duration", Unit: "s", Instrument: "histogram", Attributes: []string{"operation", "outcome"}},
+	{Name: "tailscale2otel.objectstore.requests", Unit: "1", Instrument: "counter", Attributes: []string{"operation", "outcome"}},
+	{Name: "tailscale2otel.objectstore.retries", Unit: "1", Instrument: "counter"},
+	{Name: "tailscale2otel.objectstore.scan.truncated", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale2otel.objectstore.skipped", Unit: "1", Instrument: "counter", Attributes: []string{"reason"}},
+	{Name: "tailscale2otel.pii_filter.category", Unit: "1", Instrument: "gauge", Attributes: []string{"category"}},
 	{Name: "tailscale2otel.processor.dropped", Unit: "1", Instrument: "counter", Attributes: []string{"reason", "signal"}},
 	{Name: "tailscale2otel.processor.queue.capacity", Unit: "1", Instrument: "gauge", Attributes: []string{"signal"}},
 	{Name: "tailscale2otel.processor.queue.size", Unit: "1", Instrument: "gauge", Attributes: []string{"signal"}},
+	{Name: "tailscale2otel.profiling.upload.attempts", Unit: "1", Instrument: "counter"},
+	{Name: "tailscale2otel.profiling.upload.consecutive_failures", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale2otel.profiling.upload.duration", Unit: "s", Instrument: "histogram"},
+	{Name: "tailscale2otel.profiling.upload.failures", Unit: "1", Instrument: "counter", Attributes: []string{"error.type"}},
+	{Name: "tailscale2otel.profiling.upload.last_success", Unit: "s", Instrument: "gauge"},
+	{Name: "tailscale2otel.runtime.gc.count", Unit: "1", Instrument: "counter"},
+	{Name: "tailscale2otel.runtime.gc.cpu_fraction", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale2otel.runtime.gc.next_target", Unit: "By", Instrument: "gauge"},
+	{Name: "tailscale2otel.runtime.gc.pause_time", Unit: "s", Instrument: "counter"},
+	{Name: "tailscale2otel.runtime.gomaxprocs", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale2otel.runtime.goroutines", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale2otel.runtime.memory.alloc", Unit: "By", Instrument: "counter"},
+	{Name: "tailscale2otel.runtime.memory.heap_alloc", Unit: "By", Instrument: "gauge"},
+	{Name: "tailscale2otel.runtime.memory.heap_inuse", Unit: "By", Instrument: "gauge"},
+	{Name: "tailscale2otel.runtime.memory.heap_objects", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale2otel.runtime.memory.heap_sys", Unit: "By", Instrument: "gauge"},
+	{Name: "tailscale2otel.runtime.memory.limit", Unit: "By", Instrument: "gauge"},
+	{Name: "tailscale2otel.runtime.memory.stack_inuse", Unit: "By", Instrument: "gauge"},
+	{Name: "tailscale2otel.runtime.memory.sys", Unit: "By", Instrument: "gauge"},
 	{Name: "tailscale2otel.scrape.budget", Unit: "1", Instrument: "gauge", Attributes: []string{"io.m7kni.exporter.collector.name"}},
 	{Name: "tailscale2otel.scrape.duration", Unit: "s", Instrument: "gauge", Attributes: []string{"io.m7kni.exporter.collector.name"}},
 	{Name: "tailscale2otel.scrape.last_timestamp", Unit: "s", Instrument: "gauge", Attributes: []string{"io.m7kni.exporter.collector.name"}},
 	{Name: "tailscale2otel.scrape.staleness", Unit: "s", Instrument: "gauge", Attributes: []string{"io.m7kni.exporter.collector.name"}},
 	{Name: "tailscale2otel.scrape.success", Unit: "1", Instrument: "gauge", Attributes: []string{"io.m7kni.exporter.collector.name"}},
 	{Name: "tailscale2otel.series.active", Unit: "{series}", Instrument: "gauge", Attributes: []string{"metric.name"}},
+	{Name: "tailscale2otel.series.by_group", Unit: "{series}", Instrument: "gauge", Attributes: []string{"metric.group"}},
 	{Name: "tailscale2otel.series.limit", Unit: "{series}", Instrument: "gauge"},
 	{Name: "tailscale2otel.series.overflowing", Unit: "1", Instrument: "gauge", Attributes: []string{"metric.name"}},
+	{Name: "tailscale2otel.subrequest.attempts", Unit: "{request}", Instrument: "counter", Attributes: []string{"io.m7kni.exporter.collector.name", "tailscale.subrequest"}},
+	{Name: "tailscale2otel.subrequest.coverage", Unit: "1", Instrument: "gauge", Attributes: []string{"io.m7kni.exporter.collector.name", "tailscale.subrequest"}},
+	{Name: "tailscale2otel.subrequest.failures", Unit: "{request}", Instrument: "counter", Attributes: []string{"io.m7kni.exporter.collector.name", "tailscale.api.state", "tailscale.subrequest"}},
+	{Name: "tailscale2otel.tls.cert.not_after", Unit: "s", Instrument: "gauge", Attributes: []string{"component"}},
+	{Name: "tailscale2otel.tls.cert.not_before", Unit: "s", Instrument: "gauge", Attributes: []string{"component"}},
+	{Name: "tailscale2otel.tls.cert.reload.failures", Unit: "1", Instrument: "counter", Attributes: []string{"component"}},
+	{Name: "tailscale2otel.tls.cert.reload.last_success", Unit: "s", Instrument: "gauge", Attributes: []string{"component"}},
 	{Name: "tailscale2otel.up", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale2otel.update_available", Unit: "1", Instrument: "gauge"},
 }
 
 // IoM7kniExporterCollectorDuration is the histogram io.m7kni.exporter.collector.duration: Time one collection took, whether it succeeded or failed.
@@ -89,6 +419,125 @@ const (
 	IoM7kniExporterCollectorLastSuccessTimestampDescription = "Unix time at which the collector last finished a collection without failing."
 )
 
+// ProcessCpuTime is the counter process.cpu.time: Total CPU seconds broken down by different CPU modes.
+// Attributes: cpu.mode.
+const (
+	ProcessCpuTimeName        = "process.cpu.time"
+	ProcessCpuTimeUnit        = "s"
+	ProcessCpuTimeDescription = "Total CPU seconds broken down by different CPU modes."
+)
+
+// ProcessUptime is the gauge process.uptime: The time the process has been running.
+const (
+	ProcessUptimeName        = "process.uptime"
+	ProcessUptimeUnit        = "s"
+	ProcessUptimeDescription = "The time the process has been running."
+)
+
+// TailscaleAclAutoapprovers is the gauge tailscale.acl.autoapprovers: Number of auto-approver entries by kind (routes, exit_node, services).
+// Attributes: tailscale.acl.autoapprover_kind.
+const (
+	TailscaleAclAutoapproversName        = "tailscale.acl.autoapprovers"
+	TailscaleAclAutoapproversUnit        = "1"
+	TailscaleAclAutoapproversDescription = "Number of auto-approver entries by kind (routes, exit_node, services)."
+)
+
+// TailscaleAclLastAuditChange is the gauge tailscale.acl.last_audit_change: Unix timestamp of the newest classified ACL configuration-audit event, taken from the event's upstream source timestamp and persisted through the checkpoint store.
+const (
+	TailscaleAclLastAuditChangeName        = "tailscale.acl.last_audit_change"
+	TailscaleAclLastAuditChangeUnit        = "s"
+	TailscaleAclLastAuditChangeDescription = "Unix timestamp of the newest classified ACL configuration-audit event, taken from the event\u0027s upstream source timestamp and persisted through the checkpoint store."
+)
+
+// TailscaleAclLastChanged is the gauge tailscale.acl.last_changed: Unix timestamp when this exporter first observed the current ACL policy ETag.
+const (
+	TailscaleAclLastChangedName        = "tailscale.acl.last_changed"
+	TailscaleAclLastChangedUnit        = "s"
+	TailscaleAclLastChangedDescription = "Unix timestamp when this exporter first observed the current ACL policy ETag."
+)
+
+// TailscaleAclPostureGatedRules is the gauge tailscale.acl.posture_gated_rules: Number of rules gated by a device-posture condition (`srcPosture`), per section.
+// Attributes: tailscale.acl.section.
+const (
+	TailscaleAclPostureGatedRulesName        = "tailscale.acl.posture_gated_rules"
+	TailscaleAclPostureGatedRulesUnit        = "1"
+	TailscaleAclPostureGatedRulesDescription = "Number of rules gated by a device-posture condition (`srcPosture`), per section."
+)
+
+// TailscaleAclRules is the gauge tailscale.acl.rules: Number of rules per ACL section.
+// Attributes: tailscale.acl.section.
+const (
+	TailscaleAclRulesName        = "tailscale.acl.rules"
+	TailscaleAclRulesUnit        = "1"
+	TailscaleAclRulesDescription = "Number of rules per ACL section."
+)
+
+// TailscaleAclSharing is the gauge tailscale.acl.sharing: Counts of grants referencing configured external tailnets and distinct peers added or removed since the previous successful policy read.
+// Attributes: tailscale.acl.sharing_kind.
+const (
+	TailscaleAclSharingName        = "tailscale.acl.sharing"
+	TailscaleAclSharingUnit        = "1"
+	TailscaleAclSharingDescription = "Counts of grants referencing configured external tailnets and distinct peers added or removed since the previous successful policy read."
+)
+
+// TailscaleAclSize is the gauge tailscale.acl.size: Size of the current ACL policy document, in bytes.
+const (
+	TailscaleAclSizeName        = "tailscale.acl.size"
+	TailscaleAclSizeUnit        = "By"
+	TailscaleAclSizeDescription = "Size of the current ACL policy document, in bytes."
+)
+
+// TailscaleAclSshWildcard is the gauge tailscale.acl.ssh_wildcard: Number of Tailscale SSH rules with a wildcard (`*`) source or destination.
+const (
+	TailscaleAclSshWildcardName        = "tailscale.acl.ssh_wildcard"
+	TailscaleAclSshWildcardUnit        = "1"
+	TailscaleAclSshWildcardDescription = "Number of Tailscale SSH rules with a wildcard (`*`) source or destination."
+)
+
+// TailscaleAclUnrestrictedRules is the gauge tailscale.acl.unrestricted_rules: Number of non-deny rules matching any source to any destination (wildcard `src` and `dst`), per section.
+// Attributes: tailscale.acl.section.
+const (
+	TailscaleAclUnrestrictedRulesName        = "tailscale.acl.unrestricted_rules"
+	TailscaleAclUnrestrictedRulesUnit        = "1"
+	TailscaleAclUnrestrictedRulesDescription = "Number of non-deny rules matching any source to any destination (wildcard `src` and `dst`), per section."
+)
+
+// TailscaleAclValidationErrors is the gauge tailscale.acl.validation.errors: Count of generic validation errors on the last policy check.
+const (
+	TailscaleAclValidationErrorsName        = "tailscale.acl.validation.errors"
+	TailscaleAclValidationErrorsUnit        = "1"
+	TailscaleAclValidationErrorsDescription = "Count of generic validation errors on the last policy check."
+)
+
+// TailscaleAclValidationOk is the gauge tailscale.acl.validation.ok: `1` if the tailnet's currently active ACL policy (including any tests embedded in its own `tests` section) validated cleanly on the last check, else `0`.
+const (
+	TailscaleAclValidationOkName        = "tailscale.acl.validation.ok"
+	TailscaleAclValidationOkUnit        = "1"
+	TailscaleAclValidationOkDescription = "`1` if the tailnet\u0027s currently active ACL policy (including any tests embedded in its own `tests` section) validated cleanly on the last check, else `0`."
+)
+
+// TailscaleAclValidationTestFailures is the gauge tailscale.acl.validation.test_failures: Count of failed tests embedded in the policy's own `tests` section, evaluated against the policy's own rules on the last check.
+const (
+	TailscaleAclValidationTestFailuresName        = "tailscale.acl.validation.test_failures"
+	TailscaleAclValidationTestFailuresUnit        = "1"
+	TailscaleAclValidationTestFailuresDescription = "Count of failed tests embedded in the policy\u0027s own `tests` section, evaluated against the policy\u0027s own rules on the last check."
+)
+
+// TailscaleAclValidationWarnings is the gauge tailscale.acl.validation.warnings: Count of validation warnings on the last policy check (e.g. a group not syncing from SCIM).
+const (
+	TailscaleAclValidationWarningsName        = "tailscale.acl.validation.warnings"
+	TailscaleAclValidationWarningsUnit        = "1"
+	TailscaleAclValidationWarningsDescription = "Count of validation warnings on the last policy check (e.g. a group not syncing from SCIM)."
+)
+
+// TailscaleAclWildcardRules is the gauge tailscale.acl.wildcard_rules: Number of non-deny ACL/grant rules with a wildcard (`*`) source or destination, per section and position.
+// Attributes: tailscale.acl.position, tailscale.acl.section.
+const (
+	TailscaleAclWildcardRulesName        = "tailscale.acl.wildcard_rules"
+	TailscaleAclWildcardRulesUnit        = "1"
+	TailscaleAclWildcardRulesDescription = "Number of non-deny ACL/grant rules with a wildcard (`*`) source or destination, per section and position."
+)
+
 // TailscaleApertureDuplicates is the counter tailscale.aperture.duplicates: Aperture replays acknowledged without counting another completion.
 const (
 	TailscaleApertureDuplicatesName        = "tailscale.aperture.duplicates"
@@ -103,6 +552,30 @@ const (
 	TailscaleApertureEstimatedCostDescription = "Estimated Aperture cost in US dollars when reported."
 )
 
+// TailscaleApertureGatewayDurationLifetimeCount is the gauge tailscale.aperture.gateway.duration.lifetime_count: Cumulative number of duration observations reported by the Aperture gateway at scrape time.
+// Attributes: source.
+const (
+	TailscaleApertureGatewayDurationLifetimeCountName        = "tailscale.aperture.gateway.duration.lifetime_count"
+	TailscaleApertureGatewayDurationLifetimeCountUnit        = "1"
+	TailscaleApertureGatewayDurationLifetimeCountDescription = "Cumulative number of duration observations reported by the Aperture gateway at scrape time."
+)
+
+// TailscaleApertureGatewayDurationLifetimeSum is the gauge tailscale.aperture.gateway.duration.lifetime_sum: Cumulative request or hook response duration reported by the Aperture gateway at scrape time.
+// Attributes: source.
+const (
+	TailscaleApertureGatewayDurationLifetimeSumName        = "tailscale.aperture.gateway.duration.lifetime_sum"
+	TailscaleApertureGatewayDurationLifetimeSumUnit        = "s"
+	TailscaleApertureGatewayDurationLifetimeSumDescription = "Cumulative request or hook response duration reported by the Aperture gateway at scrape time."
+)
+
+// TailscaleApertureGatewayFailuresLifetime is the gauge tailscale.aperture.gateway.failures.lifetime: Cumulative failures reported by the Aperture gateway at scrape time, grouped by failure kind.
+// Attributes: failure_kind.
+const (
+	TailscaleApertureGatewayFailuresLifetimeName        = "tailscale.aperture.gateway.failures.lifetime"
+	TailscaleApertureGatewayFailuresLifetimeUnit        = "1"
+	TailscaleApertureGatewayFailuresLifetimeDescription = "Cumulative failures reported by the Aperture gateway at scrape time, grouped by failure kind."
+)
+
 // TailscaleApertureGatewayFamilies is the gauge tailscale.aperture.gateway.families: Metric families parsed from the latest Aperture gateway metrics scrape.
 const (
 	TailscaleApertureGatewayFamiliesName        = "tailscale.aperture.gateway.families"
@@ -110,11 +583,56 @@ const (
 	TailscaleApertureGatewayFamiliesDescription = "Metric families parsed from the latest Aperture gateway metrics scrape."
 )
 
+// TailscaleApertureGatewayHookCallsLifetime is the gauge tailscale.aperture.gateway.hook_calls.lifetime: Cumulative hook call totals reported by the Aperture gateway at scrape time, grouped by status class.
+// Attributes: status_class.
+const (
+	TailscaleApertureGatewayHookCallsLifetimeName        = "tailscale.aperture.gateway.hook_calls.lifetime"
+	TailscaleApertureGatewayHookCallsLifetimeUnit        = "1"
+	TailscaleApertureGatewayHookCallsLifetimeDescription = "Cumulative hook call totals reported by the Aperture gateway at scrape time, grouped by status class."
+)
+
+// TailscaleApertureGatewayInflight is the gauge tailscale.aperture.gateway.inflight: Requests currently in flight on the Aperture gateway.
+const (
+	TailscaleApertureGatewayInflightName        = "tailscale.aperture.gateway.inflight"
+	TailscaleApertureGatewayInflightUnit        = "1"
+	TailscaleApertureGatewayInflightDescription = "Requests currently in flight on the Aperture gateway."
+)
+
+// TailscaleApertureGatewayResponsesLifetime is the gauge tailscale.aperture.gateway.responses.lifetime: Cumulative response totals reported by the Aperture gateway at scrape time, grouped by status class.
+// Attributes: status_class.
+const (
+	TailscaleApertureGatewayResponsesLifetimeName        = "tailscale.aperture.gateway.responses.lifetime"
+	TailscaleApertureGatewayResponsesLifetimeUnit        = "1"
+	TailscaleApertureGatewayResponsesLifetimeDescription = "Cumulative response totals reported by the Aperture gateway at scrape time, grouped by status class."
+)
+
 // TailscaleApertureGatewaySamples is the gauge tailscale.aperture.gateway.samples: Data points parsed from the latest Aperture gateway metrics scrape.
 const (
 	TailscaleApertureGatewaySamplesName        = "tailscale.aperture.gateway.samples"
 	TailscaleApertureGatewaySamplesUnit        = "1"
 	TailscaleApertureGatewaySamplesDescription = "Data points parsed from the latest Aperture gateway metrics scrape."
+)
+
+// TailscaleApertureGatewayStorage is the gauge tailscale.aperture.gateway.storage: Aperture database and write-ahead log size.
+// Attributes: storage.
+const (
+	TailscaleApertureGatewayStorageName        = "tailscale.aperture.gateway.storage"
+	TailscaleApertureGatewayStorageUnit        = "By"
+	TailscaleApertureGatewayStorageDescription = "Aperture database and write-ahead log size."
+)
+
+// TailscaleApertureGatewayUnknownModels is the gauge tailscale.aperture.gateway.unknown_models: Models with unknown pricing on the Aperture gateway.
+const (
+	TailscaleApertureGatewayUnknownModelsName        = "tailscale.aperture.gateway.unknown_models"
+	TailscaleApertureGatewayUnknownModelsUnit        = "1"
+	TailscaleApertureGatewayUnknownModelsDescription = "Models with unknown pricing on the Aperture gateway."
+)
+
+// TailscaleApertureGatewayUsers is the gauge tailscale.aperture.gateway.users: Active users reported by the Aperture gateway.
+const (
+	TailscaleApertureGatewayUsersName        = "tailscale.aperture.gateway.users"
+	TailscaleApertureGatewayUsersUnit        = "1"
+	TailscaleApertureGatewayUsersDescription = "Active users reported by the Aperture gateway."
 )
 
 // TailscaleApertureInflight is the updowncounter tailscale.aperture.inflight: HTTP requests currently being handled at the Aperture endpoint.
@@ -191,6 +709,1236 @@ const (
 	TailscaleAppConnectorAppsDescription = "Configured app connector entries by number of distinct online local devices carrying a connector tag."
 )
 
+// TailscaleConfigAuditChanges is the counter tailscale.config.audit.changes: Curated security- and lifecycle-relevant configuration-audit changes, by change category, action, and actor type.
+// Attributes: tailscale.actor.type, tailscale.audit.action, tailscale.audit.change.
+const (
+	TailscaleConfigAuditChangesName        = "tailscale.config.audit.changes"
+	TailscaleConfigAuditChangesUnit        = "{event}"
+	TailscaleConfigAuditChangesDescription = "Curated security- and lifecycle-relevant configuration-audit changes, by change category, action, and actor type."
+)
+
+// TailscaleConfigAuditDeferredDelay is the histogram tailscale.config.audit.deferred.delay: Distribution of time Tailscale deferred configuration-audit records before logging them, in seconds. Emitted only when both eventTime and deferredAt are present and ordered.
+const (
+	TailscaleConfigAuditDeferredDelayName        = "tailscale.config.audit.deferred.delay"
+	TailscaleConfigAuditDeferredDelayUnit        = "s"
+	TailscaleConfigAuditDeferredDelayDescription = "Distribution of time Tailscale deferred configuration-audit records before logging them, in seconds. Emitted only when both eventTime and deferredAt are present and ordered."
+)
+
+// TailscaleConfigAuditEvents is the counter tailscale.config.audit.events: Configuration-audit events, by action and origin.
+// Attributes: tailscale.audit.action, tailscale.audit.origin.
+const (
+	TailscaleConfigAuditEventsName        = "tailscale.config.audit.events"
+	TailscaleConfigAuditEventsUnit        = "{event}"
+	TailscaleConfigAuditEventsDescription = "Configuration-audit events, by action and origin."
+)
+
+// TailscaleConfigAuditProcessingDelay is the histogram tailscale.config.audit.processing.delay: Distribution of time from a configuration-audit record's deferredAt (or eventTime when not deferred) to local processor acceptance, in seconds. Emitted only for a present, non-future source timestamp.
+const (
+	TailscaleConfigAuditProcessingDelayName        = "tailscale.config.audit.processing.delay"
+	TailscaleConfigAuditProcessingDelayUnit        = "s"
+	TailscaleConfigAuditProcessingDelayDescription = "Distribution of time from a configuration-audit record\u0027s deferredAt (or eventTime when not deferred) to local processor acceptance, in seconds. Emitted only for a present, non-future source timestamp."
+)
+
+// TailscaleConfigAuditSchemaDrift is the counter tailscale.config.audit.schema_drift: Configuration-audit schema vocabulary observations, by enum field and whether its value is known to this collector version.
+// Attributes: field, status.
+const (
+	TailscaleConfigAuditSchemaDriftName        = "tailscale.config.audit.schema_drift"
+	TailscaleConfigAuditSchemaDriftUnit        = "{observation}"
+	TailscaleConfigAuditSchemaDriftDescription = "Configuration-audit schema vocabulary observations, by enum field and whether its value is known to this collector version."
+)
+
+// TailscaleContactNeedsVerification is the gauge tailscale.contact.needs_verification: `1` if the tailnet contact email still needs verification, else `0`; one series per contact type (`account`/`support`/`security`). The email address is never emitted.
+// Attributes: tailscale.contact.type.
+const (
+	TailscaleContactNeedsVerificationName        = "tailscale.contact.needs_verification"
+	TailscaleContactNeedsVerificationUnit        = "1"
+	TailscaleContactNeedsVerificationDescription = "`1` if the tailnet contact email still needs verification, else `0`; one series per contact type (`account`/`support`/`security`). The email address is never emitted."
+)
+
+// TailscaleDerpRegionDevices is the gauge tailscale.derp.region.devices: Number of devices reporting latency to a DERP region. Gated by `cardinality.derp_region_rollup`.
+// Attributes: tailscale.derp.match, tailscale.derp.region, tailscale.derp.region_id.
+const (
+	TailscaleDerpRegionDevicesName        = "tailscale.derp.region.devices"
+	TailscaleDerpRegionDevicesUnit        = "1"
+	TailscaleDerpRegionDevicesDescription = "Number of devices reporting latency to a DERP region. Gated by `cardinality.derp_region_rollup`."
+)
+
+// TailscaleDerpRegionLatencyMin is the gauge tailscale.derp.region.latency_min: Best (minimum) device to DERP-region latency across the tailnet; one series per region. Gated by `cardinality.derp_region_rollup`.
+// Attributes: tailscale.derp.match, tailscale.derp.region, tailscale.derp.region_id.
+const (
+	TailscaleDerpRegionLatencyMinName        = "tailscale.derp.region.latency_min"
+	TailscaleDerpRegionLatencyMinUnit        = "s"
+	TailscaleDerpRegionLatencyMinDescription = "Best (minimum) device to DERP-region latency across the tailnet; one series per region. Gated by `cardinality.derp_region_rollup`."
+)
+
+// TailscaleDerpRegionPreferred is the gauge tailscale.derp.region.preferred: Number of devices that prefer a DERP region. Gated by `cardinality.derp_region_rollup`.
+// Attributes: tailscale.derp.match, tailscale.derp.region, tailscale.derp.region_id.
+const (
+	TailscaleDerpRegionPreferredName        = "tailscale.derp.region.preferred"
+	TailscaleDerpRegionPreferredUnit        = "1"
+	TailscaleDerpRegionPreferredDescription = "Number of devices that prefer a DERP region. Gated by `cardinality.derp_region_rollup`."
+)
+
+// TailscaleDeviceAttribute is the gauge tailscale.device.attribute: Numeric device posture attribute: boolean attributes as `0`/`1`, numeric attributes as their value (e.g.
+// Attributes: attribute, host.id, host.name.
+const (
+	TailscaleDeviceAttributeName        = "tailscale.device.attribute"
+	TailscaleDeviceAttributeUnit        = "1"
+	TailscaleDeviceAttributeDescription = "Numeric device posture attribute: boolean attributes as `0`/`1`, numeric attributes as their value (e.g."
+)
+
+// TailscaleDeviceAttributeExpiry is the gauge tailscale.device.attribute.expiry: Unix epoch seconds of a device posture attribute's expiry; only attributes explicitly set with an expiry (e.g. a `custom:` namespace attribute set via the API with an expiry) appear: most posture attributes never carry one.
+// Attributes: attribute, host.id, host.name.
+const (
+	TailscaleDeviceAttributeExpiryName        = "tailscale.device.attribute.expiry"
+	TailscaleDeviceAttributeExpiryUnit        = "s"
+	TailscaleDeviceAttributeExpiryDescription = "Unix epoch seconds of a device posture attribute\u0027s expiry; only attributes explicitly set with an expiry (e.g. a `custom:` namespace attribute set via the API with an expiry) appear: most posture attributes never carry one."
+)
+
+// TailscaleDeviceAttributeInfo is the gauge tailscale.device.attribute.info: String/enum device posture attribute info gauge (constant `1`); the namespaced posture key is the `attribute` label and its string value the `value` label (e.g.
+// Attributes: attribute, host.id, host.name, value.
+const (
+	TailscaleDeviceAttributeInfoName        = "tailscale.device.attribute.info"
+	TailscaleDeviceAttributeInfoUnit        = "1"
+	TailscaleDeviceAttributeInfoDescription = "String/enum device posture attribute info gauge (constant `1`); the namespaced posture key is the `attribute` label and its string value the `value` label (e.g."
+)
+
+// TailscaleDeviceAttributesDropped is the gauge tailscale.device.attributes.dropped: Number of distinct posture attribute keys suppressed by `attribute_key_limit` on this collection tick.
+const (
+	TailscaleDeviceAttributesDroppedName        = "tailscale.device.attributes.dropped"
+	TailscaleDeviceAttributesDroppedUnit        = "1"
+	TailscaleDeviceAttributesDroppedDescription = "Number of distinct posture attribute keys suppressed by `attribute_key_limit` on this collection tick."
+)
+
+// TailscaleDeviceBlocksIncomingConnections is the gauge tailscale.device.blocks_incoming_connections: `1` if the device blocks incoming connections (`blocksIncomingConnections`). Gated by `cardinality.per_entity.device`.
+// Attributes: host.id, host.name, os.type, os.version, tailscale.tags, tailscale.user.
+const (
+	TailscaleDeviceBlocksIncomingConnectionsName        = "tailscale.device.blocks_incoming_connections"
+	TailscaleDeviceBlocksIncomingConnectionsUnit        = "1"
+	TailscaleDeviceBlocksIncomingConnectionsDescription = "`1` if the device blocks incoming connections (`blocksIncomingConnections`). Gated by `cardinality.per_entity.device`."
+)
+
+// TailscaleDeviceConnectivityDirectCapable is the gauge tailscale.device.connectivity.direct_capable: `1` if the device looks able to make direct (non-DERP) connections: UDP supported and not behind a hard NAT (`clientSupports.udp && !mappingVariesByDestIP`).
+// Attributes: host.id, host.name.
+const (
+	TailscaleDeviceConnectivityDirectCapableName        = "tailscale.device.connectivity.direct_capable"
+	TailscaleDeviceConnectivityDirectCapableUnit        = "1"
+	TailscaleDeviceConnectivityDirectCapableDescription = "`1` if the device looks able to make direct (non-DERP) connections: UDP supported and not behind a hard NAT (`clientSupports.udp \u0026\u0026 !mappingVariesByDestIP`)."
+)
+
+// TailscaleDeviceConnectivityEndpoints is the gauge tailscale.device.connectivity.endpoints: Number of magicsock UDP endpoint candidates the device advertises (`clientConnectivity.endpoints` length; a count, despite `_ratio`).
+// Attributes: host.id, host.name.
+const (
+	TailscaleDeviceConnectivityEndpointsName        = "tailscale.device.connectivity.endpoints"
+	TailscaleDeviceConnectivityEndpointsUnit        = "1"
+	TailscaleDeviceConnectivityEndpointsDescription = "Number of magicsock UDP endpoint candidates the device advertises (`clientConnectivity.endpoints` length; a count, despite `_ratio`)."
+)
+
+// TailscaleDeviceConnectivityHardNat is the gauge tailscale.device.connectivity.hard_nat: `1` if the device is behind a hard/symmetric NAT (`clientConnectivity.mappingVariesByDestIP`), which inhibits direct connections.
+// Attributes: host.id, host.name.
+const (
+	TailscaleDeviceConnectivityHardNatName        = "tailscale.device.connectivity.hard_nat"
+	TailscaleDeviceConnectivityHardNatUnit        = "1"
+	TailscaleDeviceConnectivityHardNatDescription = "`1` if the device is behind a hard/symmetric NAT (`clientConnectivity.mappingVariesByDestIP`), which inhibits direct connections."
+)
+
+// TailscaleDeviceConnectivityIpv6 is the gauge tailscale.device.connectivity.ipv6: `1` if the device OS supports IPv6 (`clientSupports.ipv6`), regardless of IPv6 internet availability. Emitted only when reported. Gated by `collect_connectivity` + `cardinality.per_entity.device`.
+// Attributes: host.id, host.name.
+const (
+	TailscaleDeviceConnectivityIpv6Name        = "tailscale.device.connectivity.ipv6"
+	TailscaleDeviceConnectivityIpv6Unit        = "1"
+	TailscaleDeviceConnectivityIpv6Description = "`1` if the device OS supports IPv6 (`clientSupports.ipv6`), regardless of IPv6 internet availability. Emitted only when reported. Gated by `collect_connectivity` + `cardinality.per_entity.device`."
+)
+
+// TailscaleDeviceConnectivityUdp is the gauge tailscale.device.connectivity.udp: `1` if UDP traffic is usable on the device's current network (`clientSupports.udp`); `0` forces DERP relaying. Emitted only when reported. Gated by `collect_connectivity` + `cardinality.per_entity.device`.
+// Attributes: host.id, host.name.
+const (
+	TailscaleDeviceConnectivityUdpName        = "tailscale.device.connectivity.udp"
+	TailscaleDeviceConnectivityUdpUnit        = "1"
+	TailscaleDeviceConnectivityUdpDescription = "`1` if UDP traffic is usable on the device\u0027s current network (`clientSupports.udp`); `0` forces DERP relaying. Emitted only when reported. Gated by `collect_connectivity` + `cardinality.per_entity.device`."
+)
+
+// TailscaleDeviceDerpLatency is the gauge tailscale.device.derp.latency: Latency from the device to a DERP region; one series per region, gated by cardinality.per_entity.device_derp_latency.
+// Attributes: host.id, host.name, tailscale.derp.preferred, tailscale.derp.region.
+const (
+	TailscaleDeviceDerpLatencyName        = "tailscale.device.derp.latency"
+	TailscaleDeviceDerpLatencyUnit        = "s"
+	TailscaleDeviceDerpLatencyDescription = "Latency from the device to a DERP region; one series per region, gated by cardinality.per_entity.device_derp_latency."
+)
+
+// TailscaleDeviceDistro is the gauge tailscale.device.distro: Per-device distribution info gauge (constant `1`), carrying the device identity plus its normalized `distro.name`/`distro.codename`.
+// Attributes: host.id, host.name, tailscale.distro.codename, tailscale.distro.name.
+const (
+	TailscaleDeviceDistroName        = "tailscale.device.distro"
+	TailscaleDeviceDistroUnit        = "1"
+	TailscaleDeviceDistroDescription = "Per-device distribution info gauge (constant `1`), carrying the device identity plus its normalized `distro.name`/`distro.codename`."
+)
+
+// TailscaleDeviceExitNode is the gauge tailscale.device.exit_node: Info gauge (constant `1`) emitted once per device that advertises an exit route; `tailscale.exit_node.enabled` is `true` when the device's default route is approved. Gated by `cardinality.per_entity.device`.
+// Attributes: host.id, host.name, tailscale.exit_node.enabled.
+const (
+	TailscaleDeviceExitNodeName        = "tailscale.device.exit_node"
+	TailscaleDeviceExitNodeUnit        = "1"
+	TailscaleDeviceExitNodeDescription = "Info gauge (constant `1`) emitted once per device that advertises an exit route; `tailscale.exit_node.enabled` is `true` when the device\u0027s default route is approved. Gated by `cardinality.per_entity.device`."
+)
+
+// TailscaleDeviceKeyExpiry is the gauge tailscale.device.key.expiry: Unix timestamp the device node key expires.
+// Attributes: host.id, host.name, os.type, os.version, tailscale.tags, tailscale.user.
+const (
+	TailscaleDeviceKeyExpiryName        = "tailscale.device.key.expiry"
+	TailscaleDeviceKeyExpiryUnit        = "s"
+	TailscaleDeviceKeyExpiryDescription = "Unix timestamp the device node key expires."
+)
+
+// TailscaleDeviceKeyExpiryDisabled is the gauge tailscale.device.key_expiry_disabled: `1` if the device's node key is set never to expire (`keyExpiryDisabled`), else `0`.
+// Attributes: host.id, host.name, os.type, os.version, tailscale.tags, tailscale.user.
+const (
+	TailscaleDeviceKeyExpiryDisabledName        = "tailscale.device.key_expiry_disabled"
+	TailscaleDeviceKeyExpiryDisabledUnit        = "1"
+	TailscaleDeviceKeyExpiryDisabledDescription = "`1` if the device\u0027s node key is set never to expire (`keyExpiryDisabled`), else `0`."
+)
+
+// TailscaleDeviceLastSeen is the gauge tailscale.device.last_seen: Unix timestamp the device was last seen.
+// Attributes: host.id, host.name, os.type, os.version, tailscale.tags, tailscale.user.
+const (
+	TailscaleDeviceLastSeenName        = "tailscale.device.last_seen"
+	TailscaleDeviceLastSeenUnit        = "s"
+	TailscaleDeviceLastSeenDescription = "Unix timestamp the device was last seen."
+)
+
+// TailscaleDeviceMultipleConnections is the gauge tailscale.device.multiple_connections: `1` if more than one client has simultaneously connected using this device's identity (`multipleConnections`): an anomaly/security signal. Gated by `cardinality.per_entity.device`.
+// Attributes: host.id, host.name, os.type, os.version, tailscale.tags, tailscale.user.
+const (
+	TailscaleDeviceMultipleConnectionsName        = "tailscale.device.multiple_connections"
+	TailscaleDeviceMultipleConnectionsUnit        = "1"
+	TailscaleDeviceMultipleConnectionsDescription = "`1` if more than one client has simultaneously connected using this device\u0027s identity (`multipleConnections`): an anomaly/security signal. Gated by `cardinality.per_entity.device`."
+)
+
+// TailscaleDeviceOnline is the gauge tailscale.device.online: `1` if the device is currently online, else `0`.
+// Attributes: host.id, host.name, os.type, os.version, tailscale.tags, tailscale.user.
+const (
+	TailscaleDeviceOnlineName        = "tailscale.device.online"
+	TailscaleDeviceOnlineUnit        = "1"
+	TailscaleDeviceOnlineDescription = "`1` if the device is currently online, else `0`."
+)
+
+// TailscaleDevicePosture is the gauge tailscale.device.posture: Per-device posture info gauge (constant `1`); device security posture: OS, Tailscale client version, auto-update, state-encrypted, release track: carried as labels. Gated by `collect_posture`.
+// Attributes: auto_update, encrypted, host.id, host.name, os, os_version, track, ts_version.
+const (
+	TailscaleDevicePostureName        = "tailscale.device.posture"
+	TailscaleDevicePostureUnit        = "1"
+	TailscaleDevicePostureDescription = "Per-device posture info gauge (constant `1`); device security posture: OS, Tailscale client version, auto-update, state-encrypted, release track: carried as labels. Gated by `collect_posture`."
+)
+
+// TailscaleDevicePostureImpacting is the gauge tailscale.device.posture.impacting: Server-reported posture impacting flag (`1` impacting, `0` non-impacting). Uses the same capped posture set as passing; gated by `cardinality.per_entity.device`.
+// Attributes: host.id, host.name, tailscale.posture.name.
+const (
+	TailscaleDevicePostureImpactingName        = "tailscale.device.posture.impacting"
+	TailscaleDevicePostureImpactingUnit        = "1"
+	TailscaleDevicePostureImpactingDescription = "Server-reported posture impacting flag (`1` impacting, `0` non-impacting). Uses the same capped posture set as passing; gated by `cardinality.per_entity.device`."
+)
+
+// TailscaleDevicePosturePassing is the gauge tailscale.device.posture.passing: Server-evaluated posture passing flag (`1` passing, `0` failing). Up to 50 lexical posture names per poll; gated by `cardinality.per_entity.device`, with no extra API calls.
+// Attributes: host.id, host.name, tailscale.posture.name.
+const (
+	TailscaleDevicePosturePassingName        = "tailscale.device.posture.passing"
+	TailscaleDevicePosturePassingUnit        = "1"
+	TailscaleDevicePosturePassingDescription = "Server-evaluated posture passing flag (`1` passing, `0` failing). Up to 50 lexical posture names per poll; gated by `cardinality.per_entity.device`, with no extra API calls."
+)
+
+// TailscaleDevicePostureIdentityDisabled is the gauge tailscale.device.posture_identity.disabled: `1` if the device's posture-identity checks are disabled (`postureIdentity.disabled`).
+// Attributes: host.id, host.name, os.type, os.version, tailscale.tags, tailscale.user.
+const (
+	TailscaleDevicePostureIdentityDisabledName        = "tailscale.device.posture_identity.disabled"
+	TailscaleDevicePostureIdentityDisabledUnit        = "1"
+	TailscaleDevicePostureIdentityDisabledDescription = "`1` if the device\u0027s posture-identity checks are disabled (`postureIdentity.disabled`)."
+)
+
+// TailscaleDeviceRoutesAdvertised is the gauge tailscale.device.routes.advertised: Number of subnet routes the device advertises. Gated by `collect_routes`.
+// Attributes: host.id, host.name.
+const (
+	TailscaleDeviceRoutesAdvertisedName        = "tailscale.device.routes.advertised"
+	TailscaleDeviceRoutesAdvertisedUnit        = "{route}"
+	TailscaleDeviceRoutesAdvertisedDescription = "Number of subnet routes the device advertises. Gated by `collect_routes`."
+)
+
+// TailscaleDeviceRoutesEnabled is the gauge tailscale.device.routes.enabled: Number of advertised routes that are enabled/approved. Gated by `collect_routes`.
+// Attributes: host.id, host.name.
+const (
+	TailscaleDeviceRoutesEnabledName        = "tailscale.device.routes.enabled"
+	TailscaleDeviceRoutesEnabledUnit        = "{route}"
+	TailscaleDeviceRoutesEnabledDescription = "Number of advertised routes that are enabled/approved. Gated by `collect_routes`."
+)
+
+// TailscaleDeviceSshEnabled is the gauge tailscale.device.ssh_enabled: `1` if Tailscale SSH is enabled on the device (`sshEnabled`), else `0`: the device accepts SSH sessions authenticated by the tailnet's ACL policy.
+// Attributes: host.id, host.name, os.type, os.version, tailscale.tags, tailscale.user.
+const (
+	TailscaleDeviceSshEnabledName        = "tailscale.device.ssh_enabled"
+	TailscaleDeviceSshEnabledUnit        = "1"
+	TailscaleDeviceSshEnabledDescription = "`1` if Tailscale SSH is enabled on the device (`sshEnabled`), else `0`: the device accepts SSH sessions authenticated by the tailnet\u0027s ACL policy."
+)
+
+// TailscaleDeviceUpdateAvailable is the gauge tailscale.device.update_available: `1` if a Tailscale client update is available for the device.
+// Attributes: host.id, host.name, os.type, os.version, tailscale.tags, tailscale.user.
+const (
+	TailscaleDeviceUpdateAvailableName        = "tailscale.device.update_available"
+	TailscaleDeviceUpdateAvailableUnit        = "1"
+	TailscaleDeviceUpdateAvailableDescription = "`1` if a Tailscale client update is available for the device."
+)
+
+// TailscaleDeviceVersionSkew is the gauge tailscale.device.version_skew: Minor releases this device's Tailscale client is behind the latest stable (`latest.minor − device.minor`, same major, clamped ≥0; patch-only drift is 0: see `tailscale.device.update_available` for that).
+// Attributes: host.id, host.name, os.type, os.version, tailscale.tags, tailscale.user.
+const (
+	TailscaleDeviceVersionSkewName        = "tailscale.device.version_skew"
+	TailscaleDeviceVersionSkewUnit        = "1"
+	TailscaleDeviceVersionSkewDescription = "Minor releases this device\u0027s Tailscale client is behind the latest stable (`latest.minor − device.minor`, same major, clamped ≥0; patch-only drift is 0: see `tailscale.device.update_available` for that)."
+)
+
+// TailscaleDeviceInvitesCount is the gauge tailscale.device_invites.count: Device-share invites (accepted and pending), bucketed by accepted state, exposure flags, and delivery method.
+// Attributes: tailscale.device_invite.accepted, tailscale.device_invite.allow_exit_node, tailscale.device_invite.delivery, tailscale.device_invite.multi_use.
+const (
+	TailscaleDeviceInvitesCountName        = "tailscale.device_invites.count"
+	TailscaleDeviceInvitesCountUnit        = "1"
+	TailscaleDeviceInvitesCountDescription = "Device-share invites (accepted and pending), bucketed by accepted state, exposure flags, and delivery method."
+)
+
+// TailscaleDeviceInvitesPendingAge is the histogram tailscale.device_invites.pending_age: Distribution of how long outstanding (not yet accepted) device-share invites have existed, in seconds.
+const (
+	TailscaleDeviceInvitesPendingAgeName        = "tailscale.device_invites.pending_age"
+	TailscaleDeviceInvitesPendingAgeUnit        = "s"
+	TailscaleDeviceInvitesPendingAgeDescription = "Distribution of how long outstanding (not yet accepted) device-share invites have existed, in seconds."
+)
+
+// TailscaleDevicesAge is the histogram tailscale.devices.age: Distribution of device age (time since the device joined the tailnet), in seconds.
+const (
+	TailscaleDevicesAgeName        = "tailscale.devices.age"
+	TailscaleDevicesAgeUnit        = "s"
+	TailscaleDevicesAgeDescription = "Distribution of device age (time since the device joined the tailnet), in seconds."
+)
+
+// TailscaleDevicesByCountry is the gauge tailscale.devices.by_country: Number of devices located in each country, derived from the first globally-routable magicsock endpoint each device advertises (`clientConnectivity.endpoints`) and the local GeoIP database.
+// Attributes: geo.continent.code, geo.country.iso_code.
+const (
+	TailscaleDevicesByCountryName        = "tailscale.devices.by_country"
+	TailscaleDevicesByCountryUnit        = "1"
+	TailscaleDevicesByCountryDescription = "Number of devices located in each country, derived from the first globally-routable magicsock endpoint each device advertises (`clientConnectivity.endpoints`) and the local GeoIP database."
+)
+
+// TailscaleDevicesByDistro is the gauge tailscale.devices.by_distro: Device count per operating-system distribution; one series per `distro.name`/`distro.codename` pair, both lowercased and trimmed.
+// Attributes: tailscale.distro.codename, tailscale.distro.name.
+const (
+	TailscaleDevicesByDistroName        = "tailscale.devices.by_distro"
+	TailscaleDevicesByDistroUnit        = "1"
+	TailscaleDevicesByDistroDescription = "Device count per operating-system distribution; one series per `distro.name`/`distro.codename` pair, both lowercased and trimmed."
+)
+
+// TailscaleDevicesByTag is the gauge tailscale.devices.by_tag: Device count per ACL tag (a device with N tags counts in N series). Gated by `collect_tag_rollup`; capped by `tag_rollup_limit` with overflow tags folded into `tailscale.tag="__other__"`.
+// Attributes: tailscale.tag.
+const (
+	TailscaleDevicesByTagName        = "tailscale.devices.by_tag"
+	TailscaleDevicesByTagUnit        = "1"
+	TailscaleDevicesByTagDescription = "Device count per ACL tag (a device with N tags counts in N series). Gated by `collect_tag_rollup`; capped by `tag_rollup_limit` with overflow tags folded into `tailscale.tag=\"__other__\"`."
+)
+
+// TailscaleDevicesByVersion is the gauge tailscale.devices.by_version: Device count per normalized Tailscale client version (`major.minor.patch`; unparseable to `unknown`); one series per version. Devices with no reported version (external) are excluded.
+// Attributes: tailscale.client_version.
+const (
+	TailscaleDevicesByVersionName        = "tailscale.devices.by_version"
+	TailscaleDevicesByVersionUnit        = "1"
+	TailscaleDevicesByVersionDescription = "Device count per normalized Tailscale client version (`major.minor.patch`; unparseable to `unknown`); one series per version. Devices with no reported version (external) are excluded."
+)
+
+// TailscaleDevicesClientSupports is the gauge tailscale.devices.client_supports: Number of devices reporting each direct-connectivity capability as supported; one series per capability (`udp`/`ipv6`/`pcp`/`pmp`/`upnp`).
+// Attributes: tailscale.connectivity.capability.
+const (
+	TailscaleDevicesClientSupportsName        = "tailscale.devices.client_supports"
+	TailscaleDevicesClientSupportsUnit        = "1"
+	TailscaleDevicesClientSupportsDescription = "Number of devices reporting each direct-connectivity capability as supported; one series per capability (`udp`/`ipv6`/`pcp`/`pmp`/`upnp`)."
+)
+
+// TailscaleDevicesCount is the gauge tailscale.devices.count: Fleet device count, bucketed by OS/authorized/external.
+// Attributes: os.type, tailscale.authorized, tailscale.external.
+const (
+	TailscaleDevicesCountName        = "tailscale.devices.count"
+	TailscaleDevicesCountUnit        = "1"
+	TailscaleDevicesCountDescription = "Fleet device count, bucketed by OS/authorized/external."
+)
+
+// TailscaleDevicesDirectCapable is the gauge tailscale.devices.direct_capable: Number of devices that look direct-capable (`udp && !hard_nat`), counted only among devices reporting UDP support. Fleet-wide, no labels. Gated by `collect_connectivity`.
+const (
+	TailscaleDevicesDirectCapableName        = "tailscale.devices.direct_capable"
+	TailscaleDevicesDirectCapableUnit        = "1"
+	TailscaleDevicesDirectCapableDescription = "Number of devices that look direct-capable (`udp \u0026\u0026 !hard_nat`), counted only among devices reporting UDP support. Fleet-wide, no labels. Gated by `collect_connectivity`."
+)
+
+// TailscaleDevicesEphemeral is the gauge tailscale.devices.ephemeral: Number of ephemeral devices in the tailnet.
+const (
+	TailscaleDevicesEphemeralName        = "tailscale.devices.ephemeral"
+	TailscaleDevicesEphemeralUnit        = "1"
+	TailscaleDevicesEphemeralDescription = "Number of ephemeral devices in the tailnet."
+)
+
+// TailscaleDevicesHardNat is the gauge tailscale.devices.hard_nat: Number of devices behind a hard/symmetric NAT. Fleet-wide, no labels. Gated by `collect_connectivity`.
+const (
+	TailscaleDevicesHardNatName        = "tailscale.devices.hard_nat"
+	TailscaleDevicesHardNatUnit        = "1"
+	TailscaleDevicesHardNatDescription = "Number of devices behind a hard/symmetric NAT. Fleet-wide, no labels. Gated by `collect_connectivity`."
+)
+
+// TailscaleDevicesKeyExpiry is the histogram tailscale.devices.key_expiry: Distribution of days until each device's node key expires (negative = already expired; the `(-inf,0]` bucket). Excludes devices with key expiry disabled. Buckets (days): 0, 7, 30, 90, 180, 365.
+const (
+	TailscaleDevicesKeyExpiryName        = "tailscale.devices.key_expiry"
+	TailscaleDevicesKeyExpiryUnit        = "d"
+	TailscaleDevicesKeyExpiryDescription = "Distribution of days until each device\u0027s node key expires (negative = already expired; the `(-inf,0]` bucket). Excludes devices with key expiry disabled. Buckets (days): 0, 7, 30, 90, 180, 365."
+)
+
+// TailscaleDevicesKeyExpiryDisabled is the gauge tailscale.devices.key_expiry_disabled: Number of devices with node-key expiry disabled (`keyExpiryDisabled`; a count, despite `_ratio`): these keys never expire and are therefore invisible to `tailscale.devices.key_expiry`.
+const (
+	TailscaleDevicesKeyExpiryDisabledName        = "tailscale.devices.key_expiry_disabled"
+	TailscaleDevicesKeyExpiryDisabledUnit        = "1"
+	TailscaleDevicesKeyExpiryDisabledDescription = "Number of devices with node-key expiry disabled (`keyExpiryDisabled`; a count, despite `_ratio`): these keys never expire and are therefore invisible to `tailscale.devices.key_expiry`."
+)
+
+// TailscaleDevicesOutdated is the gauge tailscale.devices.outdated: Number of devices at least `version_checks.devices.outdated_minor_threshold` minor releases behind the latest Tailscale stable.
+const (
+	TailscaleDevicesOutdatedName        = "tailscale.devices.outdated"
+	TailscaleDevicesOutdatedUnit        = "1"
+	TailscaleDevicesOutdatedDescription = "Number of devices at least `version_checks.devices.outdated_minor_threshold` minor releases behind the latest Tailscale stable."
+)
+
+// TailscaleDevicesPostureFailed is the gauge tailscale.devices.posture.failed: Number of failing devices per server-evaluated posture and impacting state (a count despite `_ratio`).
+// Attributes: tailscale.posture.impacting, tailscale.posture.name.
+const (
+	TailscaleDevicesPostureFailedName        = "tailscale.devices.posture.failed"
+	TailscaleDevicesPostureFailedUnit        = "1"
+	TailscaleDevicesPostureFailedDescription = "Number of failing devices per server-evaluated posture and impacting state (a count despite `_ratio`)."
+)
+
+// TailscaleDevicesPostureNamesDropped is the gauge tailscale.devices.posture.names_dropped: Distinct server-evaluated posture names omitted beyond the fleet-wide 50-name cap on this poll.
+const (
+	TailscaleDevicesPostureNamesDroppedName        = "tailscale.devices.posture.names_dropped"
+	TailscaleDevicesPostureNamesDroppedUnit        = "1"
+	TailscaleDevicesPostureNamesDroppedDescription = "Distinct server-evaluated posture names omitted beyond the fleet-wide 50-name cap on this poll."
+)
+
+// TailscaleDevicesPostureComplianceFailed is the gauge tailscale.devices.posture_compliance.failed: Number of devices that fail each configured exact-match posture compliance check.
+// Attributes: check.
+const (
+	TailscaleDevicesPostureComplianceFailedName        = "tailscale.devices.posture_compliance.failed"
+	TailscaleDevicesPostureComplianceFailedUnit        = "1"
+	TailscaleDevicesPostureComplianceFailedDescription = "Number of devices that fail each configured exact-match posture compliance check."
+)
+
+// TailscaleDevicesPublicAddressChanges is the counter tailscale.devices.public_address.changes: Devices whose public address changed between consecutive polls, counted once per transition. Requires collect_posture and public_address_changes.
+const (
+	TailscaleDevicesPublicAddressChangesName        = "tailscale.devices.public_address.changes"
+	TailscaleDevicesPublicAddressChangesUnit        = "1"
+	TailscaleDevicesPublicAddressChangesDescription = "Devices whose public address changed between consecutive polls, counted once per transition. Requires collect_posture and public_address_changes."
+)
+
+// TailscaleDevicesPublicAddressComparable is the gauge tailscale.devices.public_address.comparable: Devices with valid public addresses on both this and the preceding poll. Requires collect_posture and public_address_changes.
+const (
+	TailscaleDevicesPublicAddressComparableName        = "tailscale.devices.public_address.comparable"
+	TailscaleDevicesPublicAddressComparableUnit        = "1"
+	TailscaleDevicesPublicAddressComparableDescription = "Devices with valid public addresses on both this and the preceding poll. Requires collect_posture and public_address_changes."
+)
+
+// TailscaleDevicesSshEnabled is the gauge tailscale.devices.ssh_enabled: Number of devices with Tailscale SSH enabled (`sshEnabled`; a count, despite `_ratio`).
+const (
+	TailscaleDevicesSshEnabledName        = "tailscale.devices.ssh_enabled"
+	TailscaleDevicesSshEnabledUnit        = "1"
+	TailscaleDevicesSshEnabledDescription = "Number of devices with Tailscale SSH enabled (`sshEnabled`; a count, despite `_ratio`)."
+)
+
+// TailscaleDevicesUntagged is the gauge tailscale.devices.untagged: Number of non-external devices with no ACL tags; a tagging-hygiene signal. External (shared-in) devices are excluded: they can't be tagged by this tailnet.
+const (
+	TailscaleDevicesUntaggedName        = "tailscale.devices.untagged"
+	TailscaleDevicesUntaggedUnit        = "1"
+	TailscaleDevicesUntaggedDescription = "Number of non-external devices with no ACL tags; a tagging-hygiene signal. External (shared-in) devices are excluded: they can\u0027t be tagged by this tailnet."
+)
+
+// TailscaleDnsMagicDns is the gauge tailscale.dns.magic_dns: `1` if MagicDNS is enabled, else `0`.
+const (
+	TailscaleDnsMagicDnsName        = "tailscale.dns.magic_dns"
+	TailscaleDnsMagicDnsUnit        = "1"
+	TailscaleDnsMagicDnsDescription = "`1` if MagicDNS is enabled, else `0`."
+)
+
+// TailscaleDnsNameserversCount is the gauge tailscale.dns.nameservers.count: Number of configured nameservers.
+const (
+	TailscaleDnsNameserversCountName        = "tailscale.dns.nameservers.count"
+	TailscaleDnsNameserversCountUnit        = "1"
+	TailscaleDnsNameserversCountDescription = "Number of configured nameservers."
+)
+
+// TailscaleDnsOverrideLocal is the gauge tailscale.dns.override_local: `1` if Tailscale DNS resolvers override the local OS DNS configuration (`preferences.overrideLocalDNS`), else `0`.
+const (
+	TailscaleDnsOverrideLocalName        = "tailscale.dns.override_local"
+	TailscaleDnsOverrideLocalUnit        = "1"
+	TailscaleDnsOverrideLocalDescription = "`1` if Tailscale DNS resolvers override the local OS DNS configuration (`preferences.overrideLocalDNS`), else `0`."
+)
+
+// TailscaleDnsResolver is the gauge tailscale.dns.resolver: Info gauge (always 1) for each configured DNS resolver, labeled by address, kind, domain, and exit-node usage.
+// Attributes: tailscale.dns.resolver.address, tailscale.dns.resolver.domain, tailscale.dns.resolver.kind, tailscale.dns.resolver.use_with_exit_node.
+const (
+	TailscaleDnsResolverName        = "tailscale.dns.resolver"
+	TailscaleDnsResolverUnit        = "1"
+	TailscaleDnsResolverDescription = "Info gauge (always 1) for each configured DNS resolver, labeled by address, kind, domain, and exit-node usage."
+)
+
+// TailscaleDnsResolversUseWithExitNode is the gauge tailscale.dns.resolvers.use_with_exit_node: Number of DNS resolvers (global + split-DNS) set to remain in use under an exit node (`useWithExitNode`, Tailscale v1.88.1+; a count).
+const (
+	TailscaleDnsResolversUseWithExitNodeName        = "tailscale.dns.resolvers.use_with_exit_node"
+	TailscaleDnsResolversUseWithExitNodeUnit        = "1"
+	TailscaleDnsResolversUseWithExitNodeDescription = "Number of DNS resolvers (global + split-DNS) set to remain in use under an exit node (`useWithExitNode`, Tailscale v1.88.1+; a count)."
+)
+
+// TailscaleDnsSearchPath is the gauge tailscale.dns.search_path: Info gauge (always `1`) for each configured DNS search path, labeled by `domain`.
+// Attributes: tailscale.dns.search_path.domain.
+const (
+	TailscaleDnsSearchPathName        = "tailscale.dns.search_path"
+	TailscaleDnsSearchPathUnit        = "1"
+	TailscaleDnsSearchPathDescription = "Info gauge (always `1`) for each configured DNS search path, labeled by `domain`."
+)
+
+// TailscaleDnsSearchPathsCount is the gauge tailscale.dns.search_paths.count: Number of DNS search paths.
+const (
+	TailscaleDnsSearchPathsCountName        = "tailscale.dns.search_paths.count"
+	TailscaleDnsSearchPathsCountUnit        = "1"
+	TailscaleDnsSearchPathsCountDescription = "Number of DNS search paths."
+)
+
+// TailscaleDnsSplitZonesCount is the gauge tailscale.dns.split_zones.count: Number of split-DNS zones configured.
+const (
+	TailscaleDnsSplitZonesCountName        = "tailscale.dns.split_zones.count"
+	TailscaleDnsSplitZonesCountUnit        = "1"
+	TailscaleDnsSplitZonesCountDescription = "Number of split-DNS zones configured."
+)
+
+// TailscaleExitNodeIo is the counter tailscale.exit_node.io: Bytes relayed through each exit node, by direction.
+// Attributes: network.io.direction, tailscale.exit_node.
+const (
+	TailscaleExitNodeIoName        = "tailscale.exit_node.io"
+	TailscaleExitNodeIoUnit        = "By"
+	TailscaleExitNodeIoDescription = "Bytes relayed through each exit node, by direction."
+)
+
+// TailscaleExitNodePackets is the counter tailscale.exit_node.packets: Packets relayed through each exit node, with the same dimensions as tailscale.exit_node.io.
+// Attributes: network.io.direction, tailscale.exit_node.
+const (
+	TailscaleExitNodePacketsName        = "tailscale.exit_node.packets"
+	TailscaleExitNodePacketsUnit        = "{packet}"
+	TailscaleExitNodePacketsDescription = "Packets relayed through each exit node, with the same dimensions as tailscale.exit_node.io."
+)
+
+// TailscaleExitNodesCount is the gauge tailscale.exit_nodes.count: Number of exit nodes in the tailnet; `tailscale.exit_node.state=advertised` counts devices advertising a default route (`0.0.0.0/0` or `::/0`), `=enabled` counts those whose default route is approved/enabled.
+// Attributes: tailscale.exit_node.state.
+const (
+	TailscaleExitNodesCountName        = "tailscale.exit_nodes.count"
+	TailscaleExitNodesCountUnit        = "1"
+	TailscaleExitNodesCountDescription = "Number of exit nodes in the tailnet; `tailscale.exit_node.state=advertised` counts devices advertising a default route (`0.0.0.0/0` or `::/0`), `=enabled` counts those whose default route is approved/enabled."
+)
+
+// TailscaleFeatureEnabled is the gauge tailscale.feature.enabled: `1` if the named tailnet feature is enabled, else `0`; one series per feature.
+// Attributes: tailscale.feature.
+const (
+	TailscaleFeatureEnabledName        = "tailscale.feature.enabled"
+	TailscaleFeatureEnabledUnit        = "1"
+	TailscaleFeatureEnabledDescription = "`1` if the named tailnet feature is enabled, else `0`; one series per feature."
+)
+
+// TailscaleFleetLatestVersion is the gauge tailscale.fleet.latest_version: Always `1`; an info gauge whose `tailscale.client_version` label carries the latest Tailscale stable client version (`major.minor.patch`) as fetched from pkgs.tailscale.com.
+// Attributes: tailscale.client_version.
+const (
+	TailscaleFleetLatestVersionName        = "tailscale.fleet.latest_version"
+	TailscaleFleetLatestVersionUnit        = "1"
+	TailscaleFleetLatestVersionDescription = "Always `1`; an info gauge whose `tailscale.client_version` label carries the latest Tailscale stable client version (`major.minor.patch`) as fetched from pkgs.tailscale.com."
+)
+
+// TailscaleGeoipDatabaseBuildTime is the gauge tailscale.geoip.database.build_time: Unix timestamp of the loaded GeoIP database's build, per database.
+// Attributes: geoip.database.
+const (
+	TailscaleGeoipDatabaseBuildTimeName        = "tailscale.geoip.database.build_time"
+	TailscaleGeoipDatabaseBuildTimeUnit        = "s"
+	TailscaleGeoipDatabaseBuildTimeDescription = "Unix timestamp of the loaded GeoIP database\u0027s build, per database."
+)
+
+// TailscaleGeoipDownloads is the counter tailscale.geoip.downloads: MaxMind GeoIP database downloads by edition and result (updated, unmodified, or failure).
+// Attributes: geoip.edition, result.
+const (
+	TailscaleGeoipDownloadsName        = "tailscale.geoip.downloads"
+	TailscaleGeoipDownloadsUnit        = "1"
+	TailscaleGeoipDownloadsDescription = "MaxMind GeoIP database downloads by edition and result (updated, unmodified, or failure)."
+)
+
+// TailscaleGeoipLookups is the counter tailscale.geoip.lookups: GeoIP enrichment lookups, by database (`country`, `asn`, or `skipped`) and result.
+// Attributes: geoip.database, result.
+const (
+	TailscaleGeoipLookupsName        = "tailscale.geoip.lookups"
+	TailscaleGeoipLookupsUnit        = "1"
+	TailscaleGeoipLookupsDescription = "GeoIP enrichment lookups, by database (`country`, `asn`, or `skipped`) and result."
+)
+
+// TailscaleGeoipReloads is the counter tailscale.geoip.reloads: GeoIP database hot-swaps, by database and result.
+// Attributes: geoip.database, result.
+const (
+	TailscaleGeoipReloadsName        = "tailscale.geoip.reloads"
+	TailscaleGeoipReloadsUnit        = "1"
+	TailscaleGeoipReloadsDescription = "GeoIP database hot-swaps, by database and result."
+)
+
+// TailscaleK8sAPIExecSessions is the counter tailscale.k8s.api.exec_sessions: Interactive exec/attach/portforward requests against a pod, by namespace, bounded command class, session type, and user. command_class summarizes what the command does (interactive_shell, recon, package_mgmt, ...); the raw command text is a log attribute only.
+// Attributes: tailscale.k8s.command_class, tailscale.k8s.namespace, tailscale.k8s.session_type, tailscale.k8s.user.
+const (
+	TailscaleK8sAPIExecSessionsName        = "tailscale.k8s.api.exec_sessions"
+	TailscaleK8sAPIExecSessionsUnit        = "1"
+	TailscaleK8sAPIExecSessionsDescription = "Interactive exec/attach/portforward requests against a pod, by namespace, bounded command class, session type, and user. command_class summarizes what the command does (interactive_shell, recon, package_mgmt, ...); the raw command text is a log attribute only."
+)
+
+// TailscaleK8sAPIMutations is the counter tailscale.k8s.api.mutations: Mutating Kubernetes API requests (create/update/patch/delete/deletecollection) proxied through Tailscale, by verb, resource, namespace, and user.
+// Attributes: tailscale.k8s.namespace, tailscale.k8s.resource, tailscale.k8s.user, tailscale.k8s.verb.
+const (
+	TailscaleK8sAPIMutationsName        = "tailscale.k8s.api.mutations"
+	TailscaleK8sAPIMutationsUnit        = "1"
+	TailscaleK8sAPIMutationsDescription = "Mutating Kubernetes API requests (create/update/patch/delete/deletecollection) proxied through Tailscale, by verb, resource, namespace, and user."
+)
+
+// TailscaleK8sAPIRbacProbes is the counter tailscale.k8s.api.rbac_probes: SelfSubjectAccessReview/SelfSubjectRulesReview/SubjectAccessReview/TokenReview requests: a client asking what it or another identity is allowed to do: by resource, namespace, and user. A probe being made, not its answer.
+// Attributes: tailscale.k8s.namespace, tailscale.k8s.resource, tailscale.k8s.user.
+const (
+	TailscaleK8sAPIRbacProbesName        = "tailscale.k8s.api.rbac_probes"
+	TailscaleK8sAPIRbacProbesUnit        = "1"
+	TailscaleK8sAPIRbacProbesDescription = "SelfSubjectAccessReview/SelfSubjectRulesReview/SubjectAccessReview/TokenReview requests: a client asking what it or another identity is allowed to do: by resource, namespace, and user. A probe being made, not its answer."
+)
+
+// TailscaleK8sAPIRequests is the counter tailscale.k8s.api.requests: Kubernetes API requests proxied through the Tailscale API-server proxy, by verb, resource, subresource, API group, namespace, user agent, user, and recorder node.
+// Attributes: tailscale.k8s.api_group, tailscale.k8s.namespace, tailscale.k8s.recorder, tailscale.k8s.resource, tailscale.k8s.subresource, tailscale.k8s.user, tailscale.k8s.user_agent, tailscale.k8s.verb.
+const (
+	TailscaleK8sAPIRequestsName        = "tailscale.k8s.api.requests"
+	TailscaleK8sAPIRequestsUnit        = "1"
+	TailscaleK8sAPIRequestsDescription = "Kubernetes API requests proxied through the Tailscale API-server proxy, by verb, resource, subresource, API group, namespace, user agent, user, and recorder node."
+)
+
+// TailscaleK8sAPISensitiveReads is the counter tailscale.k8s.api.sensitive_reads: Read (get/list/watch) requests against sensitive resources: secrets, service accounts, RBAC objects, token/CSR reviews: by resource, namespace, user, and user agent.
+// Attributes: tailscale.k8s.namespace, tailscale.k8s.resource, tailscale.k8s.user, tailscale.k8s.user_agent.
+const (
+	TailscaleK8sAPISensitiveReadsName        = "tailscale.k8s.api.sensitive_reads"
+	TailscaleK8sAPISensitiveReadsUnit        = "1"
+	TailscaleK8sAPISensitiveReadsDescription = "Read (get/list/watch) requests against sensitive resources: secrets, service accounts, RBAC objects, token/CSR reviews: by resource, namespace, user, and user agent."
+)
+
+// TailscaleK8sSchemaDrift is the counter tailscale.k8s.schema_drift: Kubernetes-audit schema vocabulary observations, by field and whether its value is known to this collector version.
+// Attributes: field, status.
+const (
+	TailscaleK8sSchemaDriftName        = "tailscale.k8s.schema_drift"
+	TailscaleK8sSchemaDriftUnit        = "1"
+	TailscaleK8sSchemaDriftDescription = "Kubernetes-audit schema vocabulary observations, by field and whether its value is known to this collector version."
+)
+
+// TailscaleK8sSessionStarted is the counter tailscale.k8s.session.started: Recorded terminal sessions started against a Kubernetes pod (from the tsrecorder .cast header), by session type, namespace, bounded command class, and user.
+// Attributes: tailscale.k8s.command_class, tailscale.k8s.namespace, tailscale.k8s.session_type, tailscale.k8s.user.
+const (
+	TailscaleK8sSessionStartedName        = "tailscale.k8s.session.started"
+	TailscaleK8sSessionStartedUnit        = "1"
+	TailscaleK8sSessionStartedDescription = "Recorded terminal sessions started against a Kubernetes pod (from the tsrecorder .cast header), by session type, namespace, bounded command class, and user."
+)
+
+// TailscaleKeyAllowedTags is the gauge tailscale.key.allowed_tags: Number of tags an OAuth client's trust credential is restricted to (a count; 0 means unrestricted: see `tailscale.key.tag_scope`, #416).
+// Attributes: tailscale.key.description, tailscale.key.id, tailscale.key.owner, tailscale.key.type.
+const (
+	TailscaleKeyAllowedTagsName        = "tailscale.key.allowed_tags"
+	TailscaleKeyAllowedTagsUnit        = "1"
+	TailscaleKeyAllowedTagsDescription = "Number of tags an OAuth client\u0027s trust credential is restricted to (a count; 0 means unrestricted: see `tailscale.key.tag_scope`, #416)."
+)
+
+// TailscaleKeyExpiry is the gauge tailscale.key.expiry: Unix timestamp a Tailscale key expires; one series per key.
+// Attributes: tailscale.key.auth_kind, tailscale.key.description, tailscale.key.id, tailscale.key.owner, tailscale.key.tags, tailscale.key.type.
+const (
+	TailscaleKeyExpiryName        = "tailscale.key.expiry"
+	TailscaleKeyExpiryUnit        = "s"
+	TailscaleKeyExpiryDescription = "Unix timestamp a Tailscale key expires; one series per key."
+)
+
+// TailscaleKeyPreauthorized is the gauge tailscale.key.preauthorized: Whether an auth key is preauthorized (1) or not (0); one series per auth key. Gated by `cardinality.per_entity.key`.
+// Attributes: tailscale.key.description, tailscale.key.id, tailscale.key.owner, tailscale.key.tags, tailscale.key.type.
+const (
+	TailscaleKeyPreauthorizedName        = "tailscale.key.preauthorized"
+	TailscaleKeyPreauthorizedUnit        = "1"
+	TailscaleKeyPreauthorizedDescription = "Whether an auth key is preauthorized (1) or not (0); one series per auth key. Gated by `cardinality.per_entity.key`."
+)
+
+// TailscaleKeyScopeClass is the gauge tailscale.key.scope_class: Credential privilege class (info gauge, 1 for the active class and 0 for the rest): none, read, all_read, write, or all.
+// Attributes: tailscale.key.description, tailscale.key.id, tailscale.key.owner, tailscale.key.scope_class, tailscale.key.type.
+const (
+	TailscaleKeyScopeClassName        = "tailscale.key.scope_class"
+	TailscaleKeyScopeClassUnit        = "1"
+	TailscaleKeyScopeClassDescription = "Credential privilege class (info gauge, 1 for the active class and 0 for the rest): none, read, all_read, write, or all."
+)
+
+// TailscaleKeyScopes is the gauge tailscale.key.scopes: Number of OAuth scopes granted to a credential (scope-sprawl signal); one series per OAuth-client/API credential. Gated by `cardinality.per_entity.key`.
+// Attributes: tailscale.key.description, tailscale.key.id, tailscale.key.owner, tailscale.key.type.
+const (
+	TailscaleKeyScopesName        = "tailscale.key.scopes"
+	TailscaleKeyScopesUnit        = "1"
+	TailscaleKeyScopesDescription = "Number of OAuth scopes granted to a credential (scope-sprawl signal); one series per OAuth-client/API credential. Gated by `cardinality.per_entity.key`."
+)
+
+// TailscaleKeyTagScope is the gauge tailscale.key.tag_scope: Top-level trust-credential tag-authority class (info gauge, 1 for the active class and 0 for the rest): none or restricted.
+// Attributes: tailscale.key.description, tailscale.key.id, tailscale.key.owner, tailscale.key.tag_scope, tailscale.key.type.
+const (
+	TailscaleKeyTagScopeName        = "tailscale.key.tag_scope"
+	TailscaleKeyTagScopeUnit        = "1"
+	TailscaleKeyTagScopeDescription = "Top-level trust-credential tag-authority class (info gauge, 1 for the active class and 0 for the rest): none or restricted."
+)
+
+// TailscaleKeysAge is the histogram tailscale.keys.age: Fleet age distribution of tailnet keys, in seconds since `created` (#426).
+const (
+	TailscaleKeysAgeName        = "tailscale.keys.age"
+	TailscaleKeysAgeUnit        = "s"
+	TailscaleKeysAgeDescription = "Fleet age distribution of tailnet keys, in seconds since `created` (#426)."
+)
+
+// TailscaleKeysAssignmentsAssigned is the gauge tailscale.keys.assignments.assigned: Returned auth keys with a non-empty registration posture map.
+const (
+	TailscaleKeysAssignmentsAssignedName        = "tailscale.keys.assignments.assigned"
+	TailscaleKeysAssignmentsAssignedUnit        = "1"
+	TailscaleKeysAssignmentsAssignedDescription = "Returned auth keys with a non-empty registration posture map."
+)
+
+// TailscaleKeysAssignmentsReported is the gauge tailscale.keys.assignments.reported: Returned auth keys with a reported registration posture map, including empty maps.
+const (
+	TailscaleKeysAssignmentsReportedName        = "tailscale.keys.assignments.reported"
+	TailscaleKeysAssignmentsReportedUnit        = "1"
+	TailscaleKeysAssignmentsReportedDescription = "Returned auth keys with a reported registration posture map, including empty maps."
+)
+
+// TailscaleKeysAssignmentsReturned is the gauge tailscale.keys.assignments.returned: Returned Tailscale keys with explicit auth type.
+const (
+	TailscaleKeysAssignmentsReturnedName        = "tailscale.keys.assignments.returned"
+	TailscaleKeysAssignmentsReturnedUnit        = "1"
+	TailscaleKeysAssignmentsReturnedDescription = "Returned Tailscale keys with explicit auth type."
+)
+
+// TailscaleKeysByOwner is the gauge tailscale.keys.by_owner: Key count bucketed by owning user and type: the "who holds the keys" breakdown. Emitted only for keys with a non-empty owner (userId); stays available when `cardinality.per_entity.key` is off.
+// Attributes: tailscale.key.owner, tailscale.key.type.
+const (
+	TailscaleKeysByOwnerName        = "tailscale.keys.by_owner"
+	TailscaleKeysByOwnerUnit        = "1"
+	TailscaleKeysByOwnerDescription = "Key count bucketed by owning user and type: the \"who holds the keys\" breakdown. Emitted only for keys with a non-empty owner (userId); stays available when `cardinality.per_entity.key` is off."
+)
+
+// TailscaleKeysCount is the gauge tailscale.keys.count: Key count, bucketed by type/auth_kind/revoked/invalid.
+// Attributes: tailscale.key.auth_kind, tailscale.key.invalid, tailscale.key.revoked, tailscale.key.type.
+const (
+	TailscaleKeysCountName        = "tailscale.keys.count"
+	TailscaleKeysCountUnit        = "1"
+	TailscaleKeysCountDescription = "Key count, bucketed by type/auth_kind/revoked/invalid."
+)
+
+// TailscaleKeysFederatedAge is the histogram tailscale.keys.federated.age: Creation age in seconds at each poll for observed federated identities with a known creation time. Uses the fleet age buckets.
+const (
+	TailscaleKeysFederatedAgeName        = "tailscale.keys.federated.age"
+	TailscaleKeysFederatedAgeUnit        = "s"
+	TailscaleKeysFederatedAgeDescription = "Creation age in seconds at each poll for observed federated identities with a known creation time. Uses the fleet age buckets."
+)
+
+// TailscaleKeysFederatedByClass is the gauge tailscale.keys.federated.by_class: Observed federated identities by reported scope class (read, all_read, write, all or unknown). Only populated classes appear.
+// Attributes: tailscale.key.scope_class.
+const (
+	TailscaleKeysFederatedByClassName        = "tailscale.keys.federated.by_class"
+	TailscaleKeysFederatedByClassUnit        = "1"
+	TailscaleKeysFederatedByClassDescription = "Observed federated identities by reported scope class (read, all_read, write, all or unknown). Only populated classes appear."
+)
+
+// TailscaleKeysFederatedObserved is the gauge tailscale.keys.federated.observed: Federated identities observed in the last successful keys response. Zero means none returned. Caller visibility may be limited.
+const (
+	TailscaleKeysFederatedObservedName        = "tailscale.keys.federated.observed"
+	TailscaleKeysFederatedObservedUnit        = "1"
+	TailscaleKeysFederatedObservedDescription = "Federated identities observed in the last successful keys response. Zero means none returned. Caller visibility may be limited."
+)
+
+// TailscaleLogstreamBytesSent is the counter tailscale.logstream.bytes_sent: Bytes delivered to the log-stream sink (emitted as the delta of Tailscale's cumulative counter).
+// Attributes: tailscale.logstream.type.
+const (
+	TailscaleLogstreamBytesSentName        = "tailscale.logstream.bytes_sent"
+	TailscaleLogstreamBytesSentUnit        = "By"
+	TailscaleLogstreamBytesSentDescription = "Bytes delivered to the log-stream sink (emitted as the delta of Tailscale\u0027s cumulative counter)."
+)
+
+// TailscaleLogstreamConfigured is the gauge tailscale.logstream.configured: `1` if a log stream is configured for this log type, else `0`.
+// Attributes: tailscale.logstream.type.
+const (
+	TailscaleLogstreamConfiguredName        = "tailscale.logstream.configured"
+	TailscaleLogstreamConfiguredUnit        = "1"
+	TailscaleLogstreamConfiguredDescription = "`1` if a log stream is configured for this log type, else `0`."
+)
+
+// TailscaleLogstreamDestinationConfigured is the gauge tailscale.logstream.destination.configured: `1` when Tailscale reports a configured log-stream destination for the log type, keyed by the bounded destination type. No point is emitted when the configuration lookup is ambiguous or denied.
+// Attributes: tailscale.logstream.destination_type, tailscale.logstream.log_type.
+const (
+	TailscaleLogstreamDestinationConfiguredName        = "tailscale.logstream.destination.configured"
+	TailscaleLogstreamDestinationConfiguredUnit        = "1"
+	TailscaleLogstreamDestinationConfiguredDescription = "`1` when Tailscale reports a configured log-stream destination for the log type, keyed by the bounded destination type. No point is emitted when the configuration lookup is ambiguous or denied."
+)
+
+// TailscaleLogstreamEntriesSent is the counter tailscale.logstream.entries_sent: Log entries delivered to the sink.
+// Attributes: tailscale.logstream.type.
+const (
+	TailscaleLogstreamEntriesSentName        = "tailscale.logstream.entries_sent"
+	TailscaleLogstreamEntriesSentUnit        = "{event}"
+	TailscaleLogstreamEntriesSentDescription = "Log entries delivered to the sink."
+)
+
+// TailscaleLogstreamError is the gauge tailscale.logstream.error: `1` if the last delivery reported an error, else `0`. The error text is on the `tailscale.logstream.error` LOG event, never a label.
+// Attributes: tailscale.logstream.type.
+const (
+	TailscaleLogstreamErrorName        = "tailscale.logstream.error"
+	TailscaleLogstreamErrorUnit        = "1"
+	TailscaleLogstreamErrorDescription = "`1` if the last delivery reported an error, else `0`. The error text is on the `tailscale.logstream.error` LOG event, never a label."
+)
+
+// TailscaleLogstreamLastActivity is the gauge tailscale.logstream.last_activity: Unix timestamp of the most recent delivery activity (alert on staleness).
+// Attributes: tailscale.logstream.type.
+const (
+	TailscaleLogstreamLastActivityName        = "tailscale.logstream.last_activity"
+	TailscaleLogstreamLastActivityUnit        = "s"
+	TailscaleLogstreamLastActivityDescription = "Unix timestamp of the most recent delivery activity (alert on staleness)."
+)
+
+// TailscaleLogstreamMaxBodyRequests is the counter tailscale.logstream.max_body_requests: Delivery requests that hit the maximum body size (a SIEM backpressure signal).
+// Attributes: tailscale.logstream.type.
+const (
+	TailscaleLogstreamMaxBodyRequestsName        = "tailscale.logstream.max_body_requests"
+	TailscaleLogstreamMaxBodyRequestsUnit        = "{request}"
+	TailscaleLogstreamMaxBodyRequestsDescription = "Delivery requests that hit the maximum body size (a SIEM backpressure signal)."
+)
+
+// TailscaleLogstreamRequests is the counter tailscale.logstream.requests: Total delivery requests to the sink.
+// Attributes: tailscale.logstream.type.
+const (
+	TailscaleLogstreamRequestsName        = "tailscale.logstream.requests"
+	TailscaleLogstreamRequestsUnit        = "{request}"
+	TailscaleLogstreamRequestsDescription = "Total delivery requests to the sink."
+)
+
+// TailscaleLogstreamRequestsFailed is the counter tailscale.logstream.requests_failed: Failed delivery requests to the sink (alert on a sustained rate).
+// Attributes: tailscale.logstream.type.
+const (
+	TailscaleLogstreamRequestsFailedName        = "tailscale.logstream.requests_failed"
+	TailscaleLogstreamRequestsFailedUnit        = "{request}"
+	TailscaleLogstreamRequestsFailedDescription = "Failed delivery requests to the sink (alert on a sustained rate)."
+)
+
+// TailscaleLogstreamSpoofedEntries is the counter tailscale.logstream.spoofed_entries: Log entries rejected as spoofed.
+// Attributes: tailscale.logstream.type.
+const (
+	TailscaleLogstreamSpoofedEntriesName        = "tailscale.logstream.spoofed_entries"
+	TailscaleLogstreamSpoofedEntriesUnit        = "{event}"
+	TailscaleLogstreamSpoofedEntriesDescription = "Log entries rejected as spoofed."
+)
+
+// TailscaleNetworkDataQuality is the counter tailscale.network.data_quality: Semantically invalid flow records rejected before processor side effects, classified by a closed ingestion source and validation reason.
+// Attributes: reason, source.
+const (
+	TailscaleNetworkDataQualityName        = "tailscale.network.data_quality"
+	TailscaleNetworkDataQualityUnit        = "{violation}"
+	TailscaleNetworkDataQualityDescription = "Semantically invalid flow records rejected before processor side effects, classified by a closed ingestion source and validation reason."
+)
+
+// TailscaleNetworkDedupConflicts is the counter tailscale.network.dedup.conflicts: Duplicate flow connections whose counters conflict with the first observation; first observed counters remain authoritative.
+// Attributes: scope, tailscale.traffic_type.
+const (
+	TailscaleNetworkDedupConflictsName        = "tailscale.network.dedup.conflicts"
+	TailscaleNetworkDedupConflictsUnit        = "{conflict}"
+	TailscaleNetworkDedupConflictsDescription = "Duplicate flow connections whose counters conflict with the first observation; first observed counters remain authoritative."
+)
+
+// TailscaleNetworkFieldObservations is the counter tailscale.network.field.observations: Observed flow connection field completeness by traffic type, field class, and present or missing state. Missing fields are source evidence, not an inferred Destination Logging configuration setting.
+// Attributes: field_class, state, tailscale.traffic_type.
+const (
+	TailscaleNetworkFieldObservationsName        = "tailscale.network.field.observations"
+	TailscaleNetworkFieldObservationsUnit        = "{observation}"
+	TailscaleNetworkFieldObservationsDescription = "Observed flow connection field completeness by traffic type, field class, and present or missing state. Missing fields are source evidence, not an inferred Destination Logging configuration setting."
+)
+
+// TailscaleNetworkFlowLogsDropped is the counter tailscale.network.flow.logs_dropped: Flow LOG records suppressed by the per-window volume guard (collectors.flowlogs.max_log_records_per_window); 0 unless truncating. Metrics are never dropped, only logs.
+const (
+	TailscaleNetworkFlowLogsDroppedName        = "tailscale.network.flow.logs_dropped"
+	TailscaleNetworkFlowLogsDroppedUnit        = "{record}"
+	TailscaleNetworkFlowLogsDroppedDescription = "Flow LOG records suppressed by the per-window volume guard (collectors.flowlogs.max_log_records_per_window); 0 unless truncating. Metrics are never dropped, only logs."
+)
+
+// TailscaleNetworkFlows is the counter tailscale.network.flows: Count of distinct flows observed (lower cardinality than network.io/packets).
+// Attributes: network.transport, tailscale.traffic_type.
+const (
+	TailscaleNetworkFlowsName        = "tailscale.network.flows"
+	TailscaleNetworkFlowsUnit        = "{flow}"
+	TailscaleNetworkFlowsDescription = "Count of distinct flows observed (lower cardinality than network.io/packets)."
+)
+
+// TailscaleNetworkIo is the counter tailscale.network.io: Bytes transferred on the tailnet, by direction, transport, traffic type, and source/destination node.
+// Attributes: destination.geo.continent.code, destination.geo.country.iso_code, destination.port, network.io.direction, network.transport, source.geo.continent.code, source.geo.country.iso_code, source.port, tailscale.derp.region_id, tailscale.dst.node, tailscale.dst.os, tailscale.dst.service, tailscale.dst.tags, tailscale.dst.user, tailscale.path, tailscale.src.node, tailscale.src.os, tailscale.src.tags, tailscale.src.user, tailscale.traffic_type.
+const (
+	TailscaleNetworkIoName        = "tailscale.network.io"
+	TailscaleNetworkIoUnit        = "By"
+	TailscaleNetworkIoDescription = "Bytes transferred on the tailnet, by direction, transport, traffic type, and source/destination node."
+)
+
+// TailscaleNetworkIoRollup is the counter tailscale.network.io.rollup: Bytes transferred on the tailnet in a bounded top-N node-pair rollup with remainder folded into __other__.
+// Attributes: destination.geo.continent.code, destination.geo.country.iso_code, network.io.direction, network.transport, source.geo.continent.code, source.geo.country.iso_code, tailscale.derp.region_id, tailscale.dst.node, tailscale.dst.os, tailscale.dst.service, tailscale.dst.tags, tailscale.dst.user, tailscale.path, tailscale.src.node, tailscale.src.os, tailscale.src.tags, tailscale.src.user, tailscale.traffic_type.
+const (
+	TailscaleNetworkIoRollupName        = "tailscale.network.io.rollup"
+	TailscaleNetworkIoRollupUnit        = "By"
+	TailscaleNetworkIoRollupDescription = "Bytes transferred on the tailnet in a bounded top-N node-pair rollup with remainder folded into __other__."
+)
+
+// TailscaleNetworkPackets is the counter tailscale.network.packets: Packets transferred on the tailnet, with the same dimensions as network.io.
+// Attributes: destination.geo.continent.code, destination.geo.country.iso_code, destination.port, network.io.direction, network.transport, source.geo.continent.code, source.geo.country.iso_code, source.port, tailscale.derp.region_id, tailscale.dst.node, tailscale.dst.os, tailscale.dst.service, tailscale.dst.tags, tailscale.dst.user, tailscale.path, tailscale.src.node, tailscale.src.os, tailscale.src.tags, tailscale.src.user, tailscale.traffic_type.
+const (
+	TailscaleNetworkPacketsName        = "tailscale.network.packets"
+	TailscaleNetworkPacketsUnit        = "{packet}"
+	TailscaleNetworkPacketsDescription = "Packets transferred on the tailnet, with the same dimensions as network.io."
+)
+
+// TailscaleNetworkPacketsRollup is the counter tailscale.network.packets.rollup: Packets transferred on the tailnet, with the same bounded top-N rollup dimensions as network.io.rollup.
+// Attributes: destination.geo.continent.code, destination.geo.country.iso_code, network.io.direction, network.transport, source.geo.continent.code, source.geo.country.iso_code, tailscale.derp.region_id, tailscale.dst.node, tailscale.dst.os, tailscale.dst.service, tailscale.dst.tags, tailscale.dst.user, tailscale.path, tailscale.src.node, tailscale.src.os, tailscale.src.tags, tailscale.src.user, tailscale.traffic_type.
+const (
+	TailscaleNetworkPacketsRollupName        = "tailscale.network.packets.rollup"
+	TailscaleNetworkPacketsRollupUnit        = "{packet}"
+	TailscaleNetworkPacketsRollupDescription = "Packets transferred on the tailnet, with the same bounded top-N rollup dimensions as network.io.rollup."
+)
+
+// TailscaleNetworkReporterObservations is the counter tailscale.network.reporter.observations: Flow-record reporter observations, classified by the configured trust policy and whether the verified reporter node ID agrees with the unverified embedded source reference. Carries no node ID.
+// Attributes: consistency, trust.
+const (
+	TailscaleNetworkReporterObservationsName        = "tailscale.network.reporter.observations"
+	TailscaleNetworkReporterObservationsUnit        = "{observation}"
+	TailscaleNetworkReporterObservationsDescription = "Flow-record reporter observations, classified by the configured trust policy and whether the verified reporter node ID agrees with the unverified embedded source reference. Carries no node ID."
+)
+
+// TailscaleNetworkStoreDropped is the counter tailscale.network.store.dropped: Flow observations rejected from the local flow view (the in-memory ring, or the persistent store when flows.store.directory is set) because their timestamps are outside its retention or future-skew bounds.
+// Attributes: reason.
+const (
+	TailscaleNetworkStoreDroppedName        = "tailscale.network.store.dropped"
+	TailscaleNetworkStoreDroppedUnit        = "{record}"
+	TailscaleNetworkStoreDroppedDescription = "Flow observations rejected from the local flow view (the in-memory ring, or the persistent store when flows.store.directory is set) because their timestamps are outside its retention or future-skew bounds."
+)
+
+// TailscaleNetworkUniqueDstPeers is the gauge tailscale.network.unique.dst_peers: Distinct destination nodes (peers) observed per source node in the last rollup flush interval (exact count, reset each flush).
+// Attributes: tailscale.src.node.
+const (
+	TailscaleNetworkUniqueDstPeersName        = "tailscale.network.unique.dst_peers"
+	TailscaleNetworkUniqueDstPeersUnit        = "{peer}"
+	TailscaleNetworkUniqueDstPeersDescription = "Distinct destination nodes (peers) observed per source node in the last rollup flush interval (exact count, reset each flush)."
+)
+
+// TailscaleNetworkUniqueDstPorts is the gauge tailscale.network.unique.dst_ports: Distinct destination ports observed per source node in the last rollup flush interval (exact count, reset each flush): port-level visibility without per-port series.
+// Attributes: tailscale.src.node.
+const (
+	TailscaleNetworkUniqueDstPortsName        = "tailscale.network.unique.dst_ports"
+	TailscaleNetworkUniqueDstPortsUnit        = "{port}"
+	TailscaleNetworkUniqueDstPortsDescription = "Distinct destination ports observed per source node in the last rollup flush interval (exact count, reset each flush): port-level visibility without per-port series."
+)
+
+// TailscaleNodeDerpHomeRegion is the gauge tailscale.node.derp.home_region: The node's current home DERP region ID (as the gauge value). Curated from tailscaled_home_derp_region_id (raw series still forwarded verbatim).
+// Attributes: tailscale.node.
+const (
+	TailscaleNodeDerpHomeRegionName        = "tailscale.node.derp.home_region"
+	TailscaleNodeDerpHomeRegionUnit        = "1"
+	TailscaleNodeDerpHomeRegionDescription = "The node\u0027s current home DERP region ID (as the gauge value). Curated from tailscaled_home_derp_region_id (raw series still forwarded verbatim)."
+)
+
+// TailscaleNodeHealthMessages is the gauge tailscale.node.health_messages: Active tailscaled client health-warning messages, by health type. Curated from tailscaled_health_messages (raw series still forwarded verbatim).
+// Attributes: tailscale.health.type, tailscale.node.
+const (
+	TailscaleNodeHealthMessagesName        = "tailscale.node.health_messages"
+	TailscaleNodeHealthMessagesUnit        = "1"
+	TailscaleNodeHealthMessagesDescription = "Active tailscaled client health-warning messages, by health type. Curated from tailscaled_health_messages (raw series still forwarded verbatim)."
+)
+
+// TailscaleNodeIo is the counter tailscale.node.io: Bytes carried over the tailnet data plane, by direction and folded path. Curated from tailscaled_{inbound,outbound}_bytes_total (raw series still forwarded verbatim).
+// Attributes: network.io.direction, tailscale.node, tailscale.path.
+const (
+	TailscaleNodeIoName        = "tailscale.node.io"
+	TailscaleNodeIoUnit        = "By"
+	TailscaleNodeIoDescription = "Bytes carried over the tailnet data plane, by direction and folded path. Curated from tailscaled_{inbound,outbound}_bytes_total (raw series still forwarded verbatim)."
+)
+
+// TailscaleNodePackets is the counter tailscale.node.packets: Packets carried over the tailnet data plane, by direction and folded path. Curated from tailscaled_{inbound,outbound}_packets_total (raw series still forwarded verbatim).
+// Attributes: network.io.direction, tailscale.node, tailscale.path.
+const (
+	TailscaleNodePacketsName        = "tailscale.node.packets"
+	TailscaleNodePacketsUnit        = "{packet}"
+	TailscaleNodePacketsDescription = "Packets carried over the tailnet data plane, by direction and folded path. Curated from tailscaled_{inbound,outbound}_packets_total (raw series still forwarded verbatim)."
+)
+
+// TailscaleNodePacketsDropped is the counter tailscale.node.packets.dropped: Packets dropped on the tailnet data plane, by direction and bounded reason. Curated from tailscaled_{inbound,outbound}_dropped_packets_total (raw series still forwarded verbatim).
+// Attributes: network.io.direction, tailscale.drop.reason, tailscale.node.
+const (
+	TailscaleNodePacketsDroppedName        = "tailscale.node.packets.dropped"
+	TailscaleNodePacketsDroppedUnit        = "{packet}"
+	TailscaleNodePacketsDroppedDescription = "Packets dropped on the tailnet data plane, by direction and bounded reason. Curated from tailscaled_{inbound,outbound}_dropped_packets_total (raw series still forwarded verbatim)."
+)
+
+// TailscaleNodePeerRelayEndpoints is the gauge tailscale.node.peer_relay.endpoints: Peer-relay endpoints currently configured on this node. Curated from tailscaled_peer_relay_endpoints (raw series still forwarded verbatim).
+// Attributes: tailscale.node, tailscale.peer_relay.state.
+const (
+	TailscaleNodePeerRelayEndpointsName        = "tailscale.node.peer_relay.endpoints"
+	TailscaleNodePeerRelayEndpointsUnit        = "1"
+	TailscaleNodePeerRelayEndpointsDescription = "Peer-relay endpoints currently configured on this node. Curated from tailscaled_peer_relay_endpoints (raw series still forwarded verbatim)."
+)
+
+// TailscaleNodePeerRelayIo is the counter tailscale.node.peer_relay.io: Bytes this node forwarded while acting as a peer relay. Curated from tailscaled_peer_relay_forwarded_bytes_total (raw series still forwarded verbatim).
+// Attributes: tailscale.node, tailscale.peer_relay.transport_in, tailscale.peer_relay.transport_out.
+const (
+	TailscaleNodePeerRelayIoName        = "tailscale.node.peer_relay.io"
+	TailscaleNodePeerRelayIoUnit        = "By"
+	TailscaleNodePeerRelayIoDescription = "Bytes this node forwarded while acting as a peer relay. Curated from tailscaled_peer_relay_forwarded_bytes_total (raw series still forwarded verbatim)."
+)
+
+// TailscaleNodePeerRelayPackets is the counter tailscale.node.peer_relay.packets: Packets this node forwarded while acting as a peer relay. Curated from tailscaled_peer_relay_forwarded_packets_total (raw series still forwarded verbatim).
+// Attributes: tailscale.node, tailscale.peer_relay.transport_in, tailscale.peer_relay.transport_out.
+const (
+	TailscaleNodePeerRelayPacketsName        = "tailscale.node.peer_relay.packets"
+	TailscaleNodePeerRelayPacketsUnit        = "{packet}"
+	TailscaleNodePeerRelayPacketsDescription = "Packets this node forwarded while acting as a peer relay. Curated from tailscaled_peer_relay_forwarded_packets_total (raw series still forwarded verbatim)."
+)
+
+// TailscaleNodeServiceIo is the counter tailscale.node.service.io: Bytes carried by Tailscale Serve, by receive/transmit direction, node and Service identity.
+// Attributes: network.io.direction, tailscale.node, tailscale.service.name.
+const (
+	TailscaleNodeServiceIoName        = "tailscale.node.service.io"
+	TailscaleNodeServiceIoUnit        = "By"
+	TailscaleNodeServiceIoDescription = "Bytes carried by Tailscale Serve, by receive/transmit direction, node and Service identity."
+)
+
+// TailscaleNodeUp is the gauge tailscale.node.up: Per-target scrape health: `1` if the last scrape of that node succeeded, else `0`.
+// Attributes: tailscale.node.
+const (
+	TailscaleNodeUpName        = "tailscale.node.up"
+	TailscaleNodeUpUnit        = "1"
+	TailscaleNodeUpDescription = "Per-target scrape health: `1` if the last scrape of that node succeeded, else `0`."
+)
+
+// TailscaleOauthAppNodeAttributes is the gauge tailscale.oauth_app.node_attributes: Number of custom node attributes an OAuth application is allowed to set; one series per app.
+// Attributes: tailscale.oauth_app.id, tailscale.oauth_app.name.
+const (
+	TailscaleOauthAppNodeAttributesName        = "tailscale.oauth_app.node_attributes"
+	TailscaleOauthAppNodeAttributesUnit        = "1"
+	TailscaleOauthAppNodeAttributesDescription = "Number of custom node attributes an OAuth application is allowed to set; one series per app."
+)
+
+// TailscaleOauthAppRedirectUris is the gauge tailscale.oauth_app.redirect_uris: Number of redirect URIs configured for an OAuth application (a count: the URI values are never emitted); one series per app with at least one configured. #419.
+// Attributes: tailscale.oauth_app.id, tailscale.oauth_app.name.
+const (
+	TailscaleOauthAppRedirectUrisName        = "tailscale.oauth_app.redirect_uris"
+	TailscaleOauthAppRedirectUrisUnit        = "1"
+	TailscaleOauthAppRedirectUrisDescription = "Number of redirect URIs configured for an OAuth application (a count: the URI values are never emitted); one series per app with at least one configured. #419."
+)
+
+// TailscaleOauthAppScopeClass is the gauge tailscale.oauth_app.scope_class: OAuth application privilege class (info gauge, 1 for the active class and 0 for the rest): none, read, all_read, write, or all.
+// Attributes: tailscale.oauth_app.id, tailscale.oauth_app.name, tailscale.oauth_app.scope_class.
+const (
+	TailscaleOauthAppScopeClassName        = "tailscale.oauth_app.scope_class"
+	TailscaleOauthAppScopeClassUnit        = "1"
+	TailscaleOauthAppScopeClassDescription = "OAuth application privilege class (info gauge, 1 for the active class and 0 for the rest): none, read, all_read, write, or all."
+)
+
+// TailscaleOauthAppScopes is the gauge tailscale.oauth_app.scopes: Number of OAuth scopes granted to an OAuth application (scope-sprawl signal); one series per app.
+// Attributes: tailscale.oauth_app.id, tailscale.oauth_app.name.
+const (
+	TailscaleOauthAppScopesName        = "tailscale.oauth_app.scopes"
+	TailscaleOauthAppScopesUnit        = "1"
+	TailscaleOauthAppScopesDescription = "Number of OAuth scopes granted to an OAuth application (scope-sprawl signal); one series per app."
+)
+
+// TailscaleOauthAppsAge is the histogram tailscale.oauth_apps.age: Fleet age distribution of OAuth applications, in seconds since `created` (#426).
+const (
+	TailscaleOauthAppsAgeName        = "tailscale.oauth_apps.age"
+	TailscaleOauthAppsAgeUnit        = "s"
+	TailscaleOauthAppsAgeDescription = "Fleet age distribution of OAuth applications, in seconds since `created` (#426)."
+)
+
+// TailscaleOauthAppsCount is the gauge tailscale.oauth_apps.count: Number of OAuth applications registered on the tailnet.
+const (
+	TailscaleOauthAppsCountName        = "tailscale.oauth_apps.count"
+	TailscaleOauthAppsCountUnit        = "1"
+	TailscaleOauthAppsCountDescription = "Number of OAuth applications registered on the tailnet."
+)
+
+// TailscaleOrganizationTailnetsCount is the gauge tailscale.organization.tailnets.count: Number of tailnet IDs returned by the configured alpha Organizations API roster. Discovery inventories the organization; collector runtimes still require explicit per-tailnet credentials.
+const (
+	TailscaleOrganizationTailnetsCountName        = "tailscale.organization.tailnets.count"
+	TailscaleOrganizationTailnetsCountUnit        = "1"
+	TailscaleOrganizationTailnetsCountDescription = "Number of tailnet IDs returned by the configured alpha Organizations API roster. Discovery inventories the organization; collector runtimes still require explicit per-tailnet credentials."
+)
+
+// TailscalePamConnectorConnected is the gauge tailscale.pam.connector.connected: `1` when the named PAM connector currently reports connected, else `0`. Connector names are operator-supplied and subject to the configured metric-cardinality limit.
+// Attributes: tailscale.pam.connector.name.
+const (
+	TailscalePamConnectorConnectedName        = "tailscale.pam.connector.connected"
+	TailscalePamConnectorConnectedUnit        = "1"
+	TailscalePamConnectorConnectedDescription = "`1` when the named PAM connector currently reports connected, else `0`. Connector names are operator-supplied and subject to the configured metric-cardinality limit."
+)
+
+// TailscalePamConnectorInfo is the gauge tailscale.pam.connector.info: Info gauge (constant `1`) carrying the named PAM connector's software version and build date.
+// Attributes: tailscale.pam.built_date, tailscale.pam.connector.name, tailscale.pam.version.
+const (
+	TailscalePamConnectorInfoName        = "tailscale.pam.connector.info"
+	TailscalePamConnectorInfoUnit        = "1"
+	TailscalePamConnectorInfoDescription = "Info gauge (constant `1`) carrying the named PAM connector\u0027s software version and build date."
+)
+
+// TailscalePamConnectorLastSeenAge is the gauge tailscale.pam.connector.last_seen_age: Seconds since the named PAM connector was last seen. Connector names are operator-supplied and subject to the configured metric-cardinality limit.
+// Attributes: tailscale.pam.connector.name.
+const (
+	TailscalePamConnectorLastSeenAgeName        = "tailscale.pam.connector.last_seen_age"
+	TailscalePamConnectorLastSeenAgeUnit        = "s"
+	TailscalePamConnectorLastSeenAgeDescription = "Seconds since the named PAM connector was last seen. Connector names are operator-supplied and subject to the configured metric-cardinality limit."
+)
+
+// TailscalePamConnectorPlugins is the gauge tailscale.pam.connector.plugins: Active plugin count reported by the named PAM connector.
+// Attributes: tailscale.pam.connector.name.
+const (
+	TailscalePamConnectorPluginsName        = "tailscale.pam.connector.plugins"
+	TailscalePamConnectorPluginsUnit        = "1"
+	TailscalePamConnectorPluginsDescription = "Active plugin count reported by the named PAM connector."
+)
+
+// TailscalePamConnectorSockets is the gauge tailscale.pam.connector.sockets: PAM service count reported by the named connector. This is connector-local Border0 state, not Tailscale Service port inventory.
+// Attributes: tailscale.pam.connector.name.
+const (
+	TailscalePamConnectorSocketsName        = "tailscale.pam.connector.sockets"
+	TailscalePamConnectorSocketsUnit        = "1"
+	TailscalePamConnectorSocketsDescription = "PAM service count reported by the named connector. This is connector-local Border0 state, not Tailscale Service port inventory."
+)
+
+// TailscalePamConnectorTokens is the gauge tailscale.pam.connector.tokens: Active token metadata count reported by the named PAM connector.
+// Attributes: tailscale.pam.connector.name.
+const (
+	TailscalePamConnectorTokensName        = "tailscale.pam.connector.tokens"
+	TailscalePamConnectorTokensUnit        = "1"
+	TailscalePamConnectorTokensDescription = "Active token metadata count reported by the named PAM connector."
+)
+
+// TailscalePamConnectors is the gauge tailscale.pam.connectors: Configured Border0 PAM connector count.
+const (
+	TailscalePamConnectorsName        = "tailscale.pam.connectors"
+	TailscalePamConnectorsUnit        = "1"
+	TailscalePamConnectorsDescription = "Configured Border0 PAM connector count."
+)
+
+// TailscalePamIdentities is the gauge tailscale.pam.identities: PAM identity count by kind and role; service accounts are split by role so tag-mirrored client accounts remain distinguishable.
+// Attributes: tailscale.pam.identity.kind, tailscale.pam.identity.role.
+const (
+	TailscalePamIdentitiesName        = "tailscale.pam.identities"
+	TailscalePamIdentitiesUnit        = "1"
+	TailscalePamIdentitiesDescription = "PAM identity count by kind and role; service accounts are split by role so tag-mirrored client accounts remain distinguishable."
+)
+
+// TailscalePamOrgPlanInfo is the gauge tailscale.pam.org.plan.info: Info gauge (constant `1`) carrying the PAM organization's bounded plan slug.
+// Attributes: tailscale.pam.plan.
+const (
+	TailscalePamOrgPlanInfoName        = "tailscale.pam.org.plan.info"
+	TailscalePamOrgPlanInfoUnit        = "1"
+	TailscalePamOrgPlanInfoDescription = "Info gauge (constant `1`) carrying the PAM organization\u0027s bounded plan slug."
+)
+
+// TailscalePamOrgSettingEnabled is the gauge tailscale.pam.org.setting.enabled: `1` when the stable named PAM organization setting is enabled, else `0`.
+// Attributes: tailscale.pam.setting.name.
+const (
+	TailscalePamOrgSettingEnabledName        = "tailscale.pam.org.setting.enabled"
+	TailscalePamOrgSettingEnabledUnit        = "1"
+	TailscalePamOrgSettingEnabledDescription = "`1` when the stable named PAM organization setting is enabled, else `0`."
+)
+
+// TailscalePamPolicies is the gauge tailscale.pam.policies: Configured Border0 PAM policy count.
+const (
+	TailscalePamPoliciesName        = "tailscale.pam.policies"
+	TailscalePamPoliciesUnit        = "1"
+	TailscalePamPoliciesDescription = "Configured Border0 PAM policy count."
+)
+
+// TailscalePamPolicySettingEnabled is the gauge tailscale.pam.policy.setting.enabled: `1` when the stable named boolean is enabled for the PAM policy, else `0`.
+// Attributes: tailscale.pam.policy.name, tailscale.pam.setting.name, tailscale.pam.version.
+const (
+	TailscalePamPolicySettingEnabledName        = "tailscale.pam.policy.setting.enabled"
+	TailscalePamPolicySettingEnabledUnit        = "1"
+	TailscalePamPolicySettingEnabledDescription = "`1` when the stable named boolean is enabled for the PAM policy, else `0`."
+)
+
+// TailscalePamServiceAlive is the gauge tailscale.pam.service.alive: `1` when the named PAM service reports alive, else `0`; a Border0 health dimension, not Tailscale Service inventory. Service names are operator-supplied and subject to the configured metric-cardinality limit.
+// Attributes: tailscale.pam.service.name, tailscale.pam.service.type.
+const (
+	TailscalePamServiceAliveName        = "tailscale.pam.service.alive"
+	TailscalePamServiceAliveUnit        = "1"
+	TailscalePamServiceAliveDescription = "`1` when the named PAM service reports alive, else `0`; a Border0 health dimension, not Tailscale Service inventory. Service names are operator-supplied and subject to the configured metric-cardinality limit."
+)
+
+// TailscalePamServiceSettingEnabled is the gauge tailscale.pam.service.setting.enabled: `1` when the stable named setting is enabled for the named PAM service, else `0`. Service names are operator-supplied and subject to the configured metric-cardinality limit.
+// Attributes: tailscale.pam.service.name, tailscale.pam.service.type, tailscale.pam.setting.name.
+const (
+	TailscalePamServiceSettingEnabledName        = "tailscale.pam.service.setting.enabled"
+	TailscalePamServiceSettingEnabledUnit        = "1"
+	TailscalePamServiceSettingEnabledDescription = "`1` when the stable named setting is enabled for the named PAM service, else `0`. Service names are operator-supplied and subject to the configured metric-cardinality limit."
+)
+
+// TailscalePamServices is the gauge tailscale.pam.services: Configured PAM service count by Border0 socket type; does not restate `tailscale.service.ports`.
+// Attributes: tailscale.pam.service.type.
+const (
+	TailscalePamServicesName        = "tailscale.pam.services"
+	TailscalePamServicesUnit        = "1"
+	TailscalePamServicesDescription = "Configured PAM service count by Border0 socket type; does not restate `tailscale.service.ports`."
+)
+
+// TailscalePamSessionDuration is the histogram tailscale.pam.session.duration: Duration of completed PAM sessions, in seconds.
+// Attributes: tailscale.pam.session.type.
+const (
+	TailscalePamSessionDurationName        = "tailscale.pam.session.duration"
+	TailscalePamSessionDurationUnit        = "s"
+	TailscalePamSessionDurationDescription = "Duration of completed PAM sessions, in seconds."
+)
+
+// TailscalePamSessionEvents is the counter tailscale.pam.session.events: Bounded PAM session events observed on newly accepted session records, by event type and status; event metadata is never emitted.
+// Attributes: tailscale.pam.session.event.status, tailscale.pam.session.event.type.
+const (
+	TailscalePamSessionEventsName        = "tailscale.pam.session.events"
+	TailscalePamSessionEventsUnit        = "{event}"
+	TailscalePamSessionEventsDescription = "Bounded PAM session events observed on newly accepted session records, by event type and status; event metadata is never emitted."
+)
+
+// TailscalePamSessions is the counter tailscale.pam.sessions: PAM sessions authorized to reach a connector; this is authorization outcome telemetry, not connection-health or access-attempt telemetry.
+// Attributes: tailscale.pam.service.name, tailscale.pam.session.authorization_result, tailscale.pam.session.type.
+const (
+	TailscalePamSessionsName        = "tailscale.pam.sessions"
+	TailscalePamSessionsUnit        = "{session}"
+	TailscalePamSessionsDescription = "PAM sessions authorized to reach a connector; this is authorization outcome telemetry, not connection-health or access-attempt telemetry."
+)
+
+// TailscalePamSessionsActive is the gauge tailscale.pam.sessions.active: Active PAM sessions visible in the newest-first polling prefix, identified by an absent end time.
+// Attributes: tailscale.pam.service.name, tailscale.pam.session.type.
+const (
+	TailscalePamSessionsActiveName        = "tailscale.pam.sessions.active"
+	TailscalePamSessionsActiveUnit        = "{session}"
+	TailscalePamSessionsActiveDescription = "Active PAM sessions visible in the newest-first polling prefix, identified by an absent end time."
+)
+
+// TailscalePamSessionsKilled is the counter tailscale.pam.sessions.killed: PAM sessions reported as killed by Border0.
+// Attributes: tailscale.pam.service.name, tailscale.pam.session.type.
+const (
+	TailscalePamSessionsKilledName        = "tailscale.pam.sessions.killed"
+	TailscalePamSessionsKilledUnit        = "{session}"
+	TailscalePamSessionsKilledDescription = "PAM sessions reported as killed by Border0."
+)
+
+// TailscalePamSubscriptionLimit is the gauge tailscale.pam.subscription.limit: Configured PAM subscription limit keyed by its stable limit name.
+// Attributes: tailscale.pam.limit.name.
+const (
+	TailscalePamSubscriptionLimitName        = "tailscale.pam.subscription.limit"
+	TailscalePamSubscriptionLimitUnit        = "1"
+	TailscalePamSubscriptionLimitDescription = "Configured PAM subscription limit keyed by its stable limit name."
+)
+
 // TailscalePeerLastProtocolCount is the gauge tailscale.peer.last_protocol.count: Peers by last observed protocol on this observer, including offline peers.
 // Attributes: tailscale.peer.protocol_class.
 const (
@@ -199,12 +1947,502 @@ const (
 	TailscalePeerLastProtocolCountDescription = "Peers by last observed protocol on this observer, including offline peers."
 )
 
+// TailscalePostureIntegrationError is the gauge tailscale.posture_integration.error: `1` if the integration's last sync reported an error, else `0`; one series per provider/integration.
+// Attributes: tailscale.posture.integration, tailscale.posture.provider.
+const (
+	TailscalePostureIntegrationErrorName        = "tailscale.posture_integration.error"
+	TailscalePostureIntegrationErrorUnit        = "1"
+	TailscalePostureIntegrationErrorDescription = "`1` if the integration\u0027s last sync reported an error, else `0`; one series per provider/integration."
+)
+
+// TailscalePostureIntegrationLastSync is the gauge tailscale.posture_integration.last_sync: Unix timestamp of the integration's last synchronization ATTEMPT (not necessarily successful: the API's `lastSync` advances on every attempt, so pair staleness with `tailscale.posture_integration.error` to detect a failing sync).
+// Attributes: tailscale.posture.integration, tailscale.posture.provider.
+const (
+	TailscalePostureIntegrationLastSyncName        = "tailscale.posture_integration.last_sync"
+	TailscalePostureIntegrationLastSyncUnit        = "s"
+	TailscalePostureIntegrationLastSyncDescription = "Unix timestamp of the integration\u0027s last synchronization ATTEMPT (not necessarily successful: the API\u0027s `lastSync` advances on every attempt, so pair staleness with `tailscale.posture_integration.error` to detect a failing sync)."
+)
+
+// TailscalePostureIntegrationMatched is the gauge tailscale.posture_integration.matched: Devices matched to a provider host by the posture integration; one series per provider/integration.
+// Attributes: tailscale.posture.integration, tailscale.posture.provider.
+const (
+	TailscalePostureIntegrationMatchedName        = "tailscale.posture_integration.matched"
+	TailscalePostureIntegrationMatchedUnit        = "1"
+	TailscalePostureIntegrationMatchedDescription = "Devices matched to a provider host by the posture integration; one series per provider/integration."
+)
+
+// TailscalePostureIntegrationPossibleMatched is the gauge tailscale.posture_integration.possible_matched: Devices that could potentially be matched by the posture integration.
+// Attributes: tailscale.posture.integration, tailscale.posture.provider.
+const (
+	TailscalePostureIntegrationPossibleMatchedName        = "tailscale.posture_integration.possible_matched"
+	TailscalePostureIntegrationPossibleMatchedUnit        = "1"
+	TailscalePostureIntegrationPossibleMatchedDescription = "Devices that could potentially be matched by the posture integration."
+)
+
+// TailscalePostureIntegrationProviderHosts is the gauge tailscale.posture_integration.provider_hosts: Hosts known to the posture provider.
+// Attributes: tailscale.posture.integration, tailscale.posture.provider.
+const (
+	TailscalePostureIntegrationProviderHostsName        = "tailscale.posture_integration.provider_hosts"
+	TailscalePostureIntegrationProviderHostsUnit        = "1"
+	TailscalePostureIntegrationProviderHostsDescription = "Hosts known to the posture provider."
+)
+
+// TailscalePostureIntegrationsCount is the gauge tailscale.posture_integrations.count: Number of configured device-posture integrations.
+const (
+	TailscalePostureIntegrationsCountName        = "tailscale.posture_integrations.count"
+	TailscalePostureIntegrationsCountUnit        = "1"
+	TailscalePostureIntegrationsCountDescription = "Number of configured device-posture integrations."
+)
+
+// TailscaleRdnsCacheCapacity is the gauge tailscale.rdns.cache.capacity: Configured maximum number of entries (enrichment.reverse_dns.max_entries).
+const (
+	TailscaleRdnsCacheCapacityName        = "tailscale.rdns.cache.capacity"
+	TailscaleRdnsCacheCapacityUnit        = "1"
+	TailscaleRdnsCacheCapacityDescription = "Configured maximum number of entries (enrichment.reverse_dns.max_entries)."
+)
+
+// TailscaleRdnsCacheEntries is the gauge tailscale.rdns.cache.entries: Current number of entries in the reverse-DNS cache (positive and negative).
+const (
+	TailscaleRdnsCacheEntriesName        = "tailscale.rdns.cache.entries"
+	TailscaleRdnsCacheEntriesUnit        = "1"
+	TailscaleRdnsCacheEntriesDescription = "Current number of entries in the reverse-DNS cache (positive and negative)."
+)
+
+// TailscaleRdnsCacheEvictions is the counter tailscale.rdns.cache.evictions: Cache entries removed, by reason: expired (swept after their TTL), stale_expired (a positive entry swept after outliving its TTL plus enrichment.reverse_dns.stale_ttl, #297), or purge (manual purge via the admin endpoint).
+// Attributes: reason.
+const (
+	TailscaleRdnsCacheEvictionsName        = "tailscale.rdns.cache.evictions"
+	TailscaleRdnsCacheEvictionsUnit        = "1"
+	TailscaleRdnsCacheEvictionsDescription = "Cache entries removed, by reason: expired (swept after their TTL), stale_expired (a positive entry swept after outliving its TTL plus enrichment.reverse_dns.stale_ttl, #297), or purge (manual purge via the admin endpoint)."
+)
+
+// TailscaleRdnsCacheLookups is the counter tailscale.rdns.cache.lookups: Reverse-DNS cache hot-path lookups by result (hit, stale, negative, or miss).
+// Attributes: result.
+const (
+	TailscaleRdnsCacheLookupsName        = "tailscale.rdns.cache.lookups"
+	TailscaleRdnsCacheLookupsUnit        = "1"
+	TailscaleRdnsCacheLookupsDescription = "Reverse-DNS cache hot-path lookups by result (hit, stale, negative, or miss)."
+)
+
+// TailscaleRdnsCacheOverflows is the counter tailscale.rdns.cache.overflows: Hot-path misses for new addresses that could not be scheduled because the cache was at enrichment.reverse_dns.max_entries. A non-zero rate means the cache is too small.
+const (
+	TailscaleRdnsCacheOverflowsName        = "tailscale.rdns.cache.overflows"
+	TailscaleRdnsCacheOverflowsUnit        = "1"
+	TailscaleRdnsCacheOverflowsDescription = "Hot-path misses for new addresses that could not be scheduled because the cache was at enrichment.reverse_dns.max_entries. A non-zero rate means the cache is too small."
+)
+
+// TailscaleRdnsQueries is the counter tailscale.rdns.queries: Background PTR resolutions sent to the upstream resolver, by result (success or failure). This is the load the cache places on the resolver: it should stay low relative to lookups.
+// Attributes: result.
+const (
+	TailscaleRdnsQueriesName        = "tailscale.rdns.queries"
+	TailscaleRdnsQueriesUnit        = "1"
+	TailscaleRdnsQueriesDescription = "Background PTR resolutions sent to the upstream resolver, by result (success or failure). This is the load the cache places on the resolver: it should stay low relative to lookups."
+)
+
+// TailscaleRdnsRefreshes is the counter tailscale.rdns.refreshes: Background PTR resolutions triggered by serving a stale name (#297), by result (success or failure).
+// Attributes: result.
+const (
+	TailscaleRdnsRefreshesName        = "tailscale.rdns.refreshes"
+	TailscaleRdnsRefreshesUnit        = "1"
+	TailscaleRdnsRefreshesDescription = "Background PTR resolutions triggered by serving a stale name (#297), by result (success or failure)."
+)
+
+// TailscaleServiceEligibleHosts is the gauge tailscale.service.eligible_hosts: Distinct approved, ready hosts online in fresh device inventory. A count of zero includes an explicitly empty host list. A value of -1 means unknown. Use only before host_valid_until.
+// Attributes: tailscale.service.name.
+const (
+	TailscaleServiceEligibleHostsName        = "tailscale.service.eligible_hosts"
+	TailscaleServiceEligibleHostsUnit        = "1"
+	TailscaleServiceEligibleHostsDescription = "Distinct approved, ready hosts online in fresh device inventory. A count of zero includes an explicitly empty host list. A value of -1 means unknown. Use only before host_valid_until."
+)
+
+// TailscaleServiceHostInfo is the gauge tailscale.service.host.info: Info gauge (constant `1`) for each device backing a Tailscale Service, carrying the service name/display name, approval/configured state, the host's `tailscale.node.id`, and joined device identity when the devices cache contains that node.
+// Attributes: host.id, host.name, os.type, os.version, tailscale.node.id, tailscale.service.approval, tailscale.service.configured, tailscale.service.display_name, tailscale.service.name, tailscale.tags, tailscale.user.
+const (
+	TailscaleServiceHostInfoName        = "tailscale.service.host.info"
+	TailscaleServiceHostInfoUnit        = "1"
+	TailscaleServiceHostInfoDescription = "Info gauge (constant `1`) for each device backing a Tailscale Service, carrying the service name/display name, approval/configured state, the host\u0027s `tailscale.node.id`, and joined device identity when the devices cache contains that node."
+)
+
+// TailscaleServiceHostCount is the gauge tailscale.service.host_count: Distinct backing nodes per Service, including offline and unapproved hosts. Requires host collection and per-service metrics. Use only before host_valid_until.
+// Attributes: tailscale.service.name.
+const (
+	TailscaleServiceHostCountName        = "tailscale.service.host_count"
+	TailscaleServiceHostCountUnit        = "1"
+	TailscaleServiceHostCountDescription = "Distinct backing nodes per Service, including offline and unapproved hosts. Requires host collection and per-service metrics. Use only before host_valid_until."
+)
+
+// TailscaleServiceHostValidUntil is the gauge tailscale.service.host_valid_until: Unix time when this Service host snapshot expires (two service intervals). Zero invalidates a failed lookup.
+// Attributes: tailscale.service.name.
+const (
+	TailscaleServiceHostValidUntilName        = "tailscale.service.host_valid_until"
+	TailscaleServiceHostValidUntilUnit        = "s"
+	TailscaleServiceHostValidUntilDescription = "Unix time when this Service host snapshot expires (two service intervals). Zero invalidates a failed lookup."
+)
+
+// TailscaleServiceHosts is the gauge tailscale.service.hosts: Backing-host count for a Tailscale Service, bucketed by approval + configured state and carrying its optional display name; one series per service/approval/configured.
+// Attributes: tailscale.service.approval, tailscale.service.configured, tailscale.service.display_name, tailscale.service.name.
+const (
+	TailscaleServiceHostsName        = "tailscale.service.hosts"
+	TailscaleServiceHostsUnit        = "1"
+	TailscaleServiceHostsDescription = "Backing-host count for a Tailscale Service, bucketed by approval + configured state and carrying its optional display name; one series per service/approval/configured."
+)
+
+// TailscaleServicePorts is the gauge tailscale.service.ports: Number of port rules exposed by a Tailscale Service; one series per service, carrying its optional display name. Gated by `cardinality.per_entity.service`.
+// Attributes: tailscale.service.display_name, tailscale.service.name.
+const (
+	TailscaleServicePortsName        = "tailscale.service.ports"
+	TailscaleServicePortsUnit        = "{port}"
+	TailscaleServicePortsDescription = "Number of port rules exposed by a Tailscale Service; one series per service, carrying its optional display name. Gated by `cardinality.per_entity.service`."
+)
+
+// TailscaleServicesByTag is the gauge tailscale.services.by_tag: Number of Tailscale Services carrying each ACL tag (a service with N tags counts in N series). Gated by `collect_tag_rollup`; capped by `tag_rollup_limit` with overflow tags folded into `tailscale.tag="__other__"`.
+// Attributes: tailscale.tag.
+const (
+	TailscaleServicesByTagName        = "tailscale.services.by_tag"
+	TailscaleServicesByTagUnit        = "1"
+	TailscaleServicesByTagDescription = "Number of Tailscale Services carrying each ACL tag (a service with N tags counts in N series). Gated by `collect_tag_rollup`; capped by `tag_rollup_limit` with overflow tags folded into `tailscale.tag=\"__other__\"`."
+)
+
+// TailscaleServicesCount is the gauge tailscale.services.count: Number of Tailscale Services (VIP services) in the tailnet.
+const (
+	TailscaleServicesCountName        = "tailscale.services.count"
+	TailscaleServicesCountUnit        = "1"
+	TailscaleServicesCountDescription = "Number of Tailscale Services (VIP services) in the tailnet."
+)
+
+// TailscaleSettingAdminConsoleSessionTimeout is the gauge tailscale.setting.admin_console_session_timeout: Admin console inactivity timeout in seconds. Zero disables the timeout. An absent or null setting emits no point.
+const (
+	TailscaleSettingAdminConsoleSessionTimeoutName        = "tailscale.setting.admin_console_session_timeout"
+	TailscaleSettingAdminConsoleSessionTimeoutUnit        = "s"
+	TailscaleSettingAdminConsoleSessionTimeoutDescription = "Admin console inactivity timeout in seconds. Zero disables the timeout. An absent or null setting emits no point."
+)
+
+// TailscaleSettingDevicesKeyDuration is the gauge tailscale.setting.devices_key_duration: Configured device key expiry duration, in days.
+const (
+	TailscaleSettingDevicesKeyDurationName        = "tailscale.setting.devices_key_duration"
+	TailscaleSettingDevicesKeyDurationUnit        = "d"
+	TailscaleSettingDevicesKeyDurationDescription = "Configured device key expiry duration, in days."
+)
+
+// TailscaleSettingEnabled is the gauge tailscale.setting.enabled: `1` if the named tailnet setting is enabled, else `0`.
+// Attributes: tailscale.setting.name.
+const (
+	TailscaleSettingEnabledName        = "tailscale.setting.enabled"
+	TailscaleSettingEnabledUnit        = "1"
+	TailscaleSettingEnabledDescription = "`1` if the named tailnet setting is enabled, else `0`."
+)
+
+// TailscaleSettingRouteSelection is the gauge tailscale.setting.route_selection: Info gauge (constant `1`); tailnet route-selection mode carried as `tailscale.setting.route_selection`: active-passive-failover, regional-routing, regional-routing-failover, magicroute, or unknown.
+// Attributes: tailscale.setting.route_selection.
+const (
+	TailscaleSettingRouteSelectionName        = "tailscale.setting.route_selection"
+	TailscaleSettingRouteSelectionUnit        = "1"
+	TailscaleSettingRouteSelectionDescription = "Info gauge (constant `1`); tailnet route-selection mode carried as `tailscale.setting.route_selection`: active-passive-failover, regional-routing, regional-routing-failover, magicroute, or unknown."
+)
+
+// TailscaleSettingUsersExternalTailnetsRole is the gauge tailscale.setting.users_external_tailnets_role: Info gauge (constant `1`); the user role allowed to join external tailnets, carried as the `tailscale.setting.role` label.
+// Attributes: tailscale.setting.role.
+const (
+	TailscaleSettingUsersExternalTailnetsRoleName        = "tailscale.setting.users_external_tailnets_role"
+	TailscaleSettingUsersExternalTailnetsRoleUnit        = "1"
+	TailscaleSettingUsersExternalTailnetsRoleDescription = "Info gauge (constant `1`); the user role allowed to join external tailnets, carried as the `tailscale.setting.role` label."
+)
+
+// TailscaleStreamDecodeErrors is the counter tailscale.stream.decode_errors: Records that classified as a known type but failed to decode, by stream type (`flow`/`audit`).
+// Attributes: type.
+const (
+	TailscaleStreamDecodeErrorsName        = "tailscale.stream.decode_errors"
+	TailscaleStreamDecodeErrorsUnit        = "{record}"
+	TailscaleStreamDecodeErrorsDescription = "Records that classified as a known type but failed to decode, by stream type (`flow`/`audit`)."
+)
+
+// TailscaleStreamInflight is the updowncounter tailscale.stream.inflight: In-flight HTTP requests currently being processed by the HEC receiver.
+const (
+	TailscaleStreamInflightName        = "tailscale.stream.inflight"
+	TailscaleStreamInflightUnit        = "{request}"
+	TailscaleStreamInflightDescription = "In-flight HTTP requests currently being processed by the HEC receiver."
+)
+
+// TailscaleStreamRecords is the counter tailscale.stream.records: Records accepted by the HEC stream receiver, by stream type (`flow`/`audit`).
+// Attributes: type.
+const (
+	TailscaleStreamRecordsName        = "tailscale.stream.records"
+	TailscaleStreamRecordsUnit        = "{record}"
+	TailscaleStreamRecordsDescription = "Records accepted by the HEC stream receiver, by stream type (`flow`/`audit`)."
+)
+
+// TailscaleStreamRejected is the counter tailscale.stream.rejected: Whole HTTP requests rejected by the stream receiver, by bounded rejection reason.
+// Attributes: reason.
+const (
+	TailscaleStreamRejectedName        = "tailscale.stream.rejected"
+	TailscaleStreamRejectedUnit        = "{rejection}"
+	TailscaleStreamRejectedDescription = "Whole HTTP requests rejected by the stream receiver, by bounded rejection reason."
+)
+
+// TailscaleStreamRequestDuration is the histogram tailscale.stream.request.duration: Wall-clock duration of HEC receiver HTTP request handling, in seconds.
+const (
+	TailscaleStreamRequestDurationName        = "tailscale.stream.request.duration"
+	TailscaleStreamRequestDurationUnit        = "s"
+	TailscaleStreamRequestDurationDescription = "Wall-clock duration of HEC receiver HTTP request handling, in seconds."
+)
+
+// TailscaleStreamSkipped is the counter tailscale.stream.skipped: Records extracted from a valid stream request body but never routed to a processor, by bounded reason.
+// Attributes: reason.
+const (
+	TailscaleStreamSkippedName        = "tailscale.stream.skipped"
+	TailscaleStreamSkippedUnit        = "{record}"
+	TailscaleStreamSkippedDescription = "Records extracted from a valid stream request body but never routed to a processor, by bounded reason."
+)
+
+// TailscaleSubnetRoutesAdvertised is the gauge tailscale.subnet_routes.advertised: Number of distinct subnet CIDRs advertised by at least one device (exit-node default routes excluded).
+const (
+	TailscaleSubnetRoutesAdvertisedName        = "tailscale.subnet_routes.advertised"
+	TailscaleSubnetRoutesAdvertisedUnit        = "{route}"
+	TailscaleSubnetRoutesAdvertisedDescription = "Number of distinct subnet CIDRs advertised by at least one device (exit-node default routes excluded)."
+)
+
+// TailscaleSubnetRoutesEffectiveRouters is the gauge tailscale.subnet_routes.effective_routers: Distinct advertisers online and enabled for this exact subnet CIDR. Zero means none qualify, -1 means incomplete observations. Exit defaults excluded. Gated by `cardinality.subnet_route_rollup`.
+// Attributes: tailscale.route.cidr.
+const (
+	TailscaleSubnetRoutesEffectiveRoutersName        = "tailscale.subnet_routes.effective_routers"
+	TailscaleSubnetRoutesEffectiveRoutersUnit        = "1"
+	TailscaleSubnetRoutesEffectiveRoutersDescription = "Distinct advertisers online and enabled for this exact subnet CIDR. Zero means none qualify, -1 means incomplete observations. Exit defaults excluded. Gated by `cardinality.subnet_route_rollup`."
+)
+
+// TailscaleSubnetRoutesEnabled is the gauge tailscale.subnet_routes.enabled: Number of distinct subnet CIDRs approved/enabled on at least one device (exit-node default routes excluded).
+const (
+	TailscaleSubnetRoutesEnabledName        = "tailscale.subnet_routes.enabled"
+	TailscaleSubnetRoutesEnabledUnit        = "{route}"
+	TailscaleSubnetRoutesEnabledDescription = "Number of distinct subnet CIDRs approved/enabled on at least one device (exit-node default routes excluded)."
+)
+
+// TailscaleSubnetRoutesRouters is the gauge tailscale.subnet_routes.routers: Number of devices advertising each subnet CIDR: route redundancy; one series per CIDR. Gated by `cardinality.subnet_route_rollup`. Exit-node default routes excluded.
+// Attributes: tailscale.route.cidr.
+const (
+	TailscaleSubnetRoutesRoutersName        = "tailscale.subnet_routes.routers"
+	TailscaleSubnetRoutesRoutersUnit        = "1"
+	TailscaleSubnetRoutesRoutersDescription = "Number of devices advertising each subnet CIDR: route redundancy; one series per CIDR. Gated by `cardinality.subnet_route_rollup`. Exit-node default routes excluded."
+)
+
+// TailscaleSubnetRoutesUnapproved is the gauge tailscale.subnet_routes.unapproved: Number of distinct subnet CIDRs advertised by some device but enabled on none: pending approval (exit-node default routes excluded).
+const (
+	TailscaleSubnetRoutesUnapprovedName        = "tailscale.subnet_routes.unapproved"
+	TailscaleSubnetRoutesUnapprovedUnit        = "{route}"
+	TailscaleSubnetRoutesUnapprovedDescription = "Number of distinct subnet CIDRs advertised by some device but enabled on none: pending approval (exit-node default routes excluded)."
+)
+
+// TailscaleTailnetLockErrors is the gauge tailscale.tailnet_lock.errors: Number of devices with a non-empty tailnet-lock error; the only actionable tailnet-lock signal the API exposes (every node carries a lock key regardless of whether tailnet lock is enabled).
+const (
+	TailscaleTailnetLockErrorsName        = "tailscale.tailnet_lock.errors"
+	TailscaleTailnetLockErrorsUnit        = "1"
+	TailscaleTailnetLockErrorsDescription = "Number of devices with a non-empty tailnet-lock error; the only actionable tailnet-lock signal the API exposes (every node carries a lock key regardless of whether tailnet lock is enabled)."
+)
+
+// TailscaleUserConnected is the gauge tailscale.user.connected: `1` if the user is currently connected, else `0`.
+// Attributes: user.id, user.name.
+const (
+	TailscaleUserConnectedName        = "tailscale.user.connected"
+	TailscaleUserConnectedUnit        = "1"
+	TailscaleUserConnectedDescription = "`1` if the user is currently connected, else `0`."
+)
+
+// TailscaleUserDevices is the gauge tailscale.user.devices: Number of devices owned by the user.
+// Attributes: user.id, user.name.
+const (
+	TailscaleUserDevicesName        = "tailscale.user.devices"
+	TailscaleUserDevicesUnit        = "1"
+	TailscaleUserDevicesDescription = "Number of devices owned by the user."
+)
+
+// TailscaleUserLastSeen is the gauge tailscale.user.last_seen: Unix timestamp the user was last seen.
+// Attributes: user.id, user.name.
+const (
+	TailscaleUserLastSeenName        = "tailscale.user.last_seen"
+	TailscaleUserLastSeenUnit        = "s"
+	TailscaleUserLastSeenDescription = "Unix timestamp the user was last seen."
+)
+
+// TailscaleUserInvitesCount is the gauge tailscale.user_invites.count: Outstanding open user invites, by role and delivery method.
+// Attributes: tailscale.user_invite.delivery, tailscale.user_invite.role.
+const (
+	TailscaleUserInvitesCountName        = "tailscale.user_invites.count"
+	TailscaleUserInvitesCountUnit        = "1"
+	TailscaleUserInvitesCountDescription = "Outstanding open user invites, by role and delivery method."
+)
+
+// TailscaleUserInvitesPendingAge is the histogram tailscale.user_invites.pending_age: Distribution of time since Tailscale last emailed each pending invite (a distribution).
+// Attributes: tailscale.user_invite.role.
+const (
+	TailscaleUserInvitesPendingAgeName        = "tailscale.user_invites.pending_age"
+	TailscaleUserInvitesPendingAgeUnit        = "s"
+	TailscaleUserInvitesPendingAgeDescription = "Distribution of time since Tailscale last emailed each pending invite (a distribution)."
+)
+
+// TailscaleUsersAge is the histogram tailscale.users.age: Distribution of user account age (a distribution), i.e. time since each user was created. Users with no reported creation time are omitted rather than reported as age zero.
+const (
+	TailscaleUsersAgeName        = "tailscale.users.age"
+	TailscaleUsersAgeUnit        = "s"
+	TailscaleUsersAgeDescription = "Distribution of user account age (a distribution), i.e. time since each user was created. Users with no reported creation time are omitted rather than reported as age zero."
+)
+
+// TailscaleUsersCount is the gauge tailscale.users.count: User count, bucketed by role/status/type.
+// Attributes: tailscale.user.role, tailscale.user.status, tailscale.user.type.
+const (
+	TailscaleUsersCountName        = "tailscale.users.count"
+	TailscaleUsersCountUnit        = "1"
+	TailscaleUsersCountDescription = "User count, bucketed by role/status/type."
+)
+
+// TailscaleWebhookDuplicates is the counter tailscale.webhook.duplicates: Webhook events suppressed as duplicate deliveries.
+const (
+	TailscaleWebhookDuplicatesName        = "tailscale.webhook.duplicates"
+	TailscaleWebhookDuplicatesUnit        = "{event}"
+	TailscaleWebhookDuplicatesDescription = "Webhook events suppressed as duplicate deliveries."
+)
+
+// TailscaleWebhookEvents is the counter tailscale.webhook.events: Webhook events accepted, by Tailscale event type.
+// Attributes: tailscale.webhook.type.
+const (
+	TailscaleWebhookEventsName        = "tailscale.webhook.events"
+	TailscaleWebhookEventsUnit        = "{event}"
+	TailscaleWebhookEventsDescription = "Webhook events accepted, by Tailscale event type."
+)
+
+// TailscaleWebhookInflight is the updowncounter tailscale.webhook.inflight: In-flight HTTP requests currently being processed by the webhook receiver.
+const (
+	TailscaleWebhookInflightName        = "tailscale.webhook.inflight"
+	TailscaleWebhookInflightUnit        = "{request}"
+	TailscaleWebhookInflightDescription = "In-flight HTTP requests currently being processed by the webhook receiver."
+)
+
+// TailscaleWebhookRejected is the counter tailscale.webhook.rejected: Webhook deliveries rejected (e.g. bad HMAC), by reason.
+// Attributes: reason.
+const (
+	TailscaleWebhookRejectedName        = "tailscale.webhook.rejected"
+	TailscaleWebhookRejectedUnit        = "1"
+	TailscaleWebhookRejectedDescription = "Webhook deliveries rejected (e.g. bad HMAC), by reason."
+)
+
+// TailscaleWebhookRequestDuration is the histogram tailscale.webhook.request.duration: Wall-clock duration of webhook receiver HTTP request handling, in seconds.
+const (
+	TailscaleWebhookRequestDurationName        = "tailscale.webhook.request.duration"
+	TailscaleWebhookRequestDurationUnit        = "s"
+	TailscaleWebhookRequestDurationDescription = "Wall-clock duration of webhook receiver HTTP request handling, in seconds."
+)
+
+// TailscaleWebhookSchemaDrift is the counter tailscale.webhook.schema_drift: Webhook event schema version observations, by known status.
+// Attributes: field, status.
+const (
+	TailscaleWebhookSchemaDriftName        = "tailscale.webhook.schema_drift"
+	TailscaleWebhookSchemaDriftUnit        = "{event}"
+	TailscaleWebhookSchemaDriftDescription = "Webhook event schema version observations, by known status."
+)
+
+// TailscaleWebhookEndpointAge is the histogram tailscale.webhook_endpoint.age: Age distribution of configured webhook endpoints, in seconds since creation.
+const (
+	TailscaleWebhookEndpointAgeName        = "tailscale.webhook_endpoint.age"
+	TailscaleWebhookEndpointAgeUnit        = "s"
+	TailscaleWebhookEndpointAgeDescription = "Age distribution of configured webhook endpoints, in seconds since creation."
+)
+
+// TailscaleWebhookEndpointSubscriptions is the gauge tailscale.webhook_endpoint.subscriptions: Number of event categories a webhook endpoint is subscribed to; one series per endpoint. Gated by `cardinality.per_entity.webhook`. The endpoint URL/secret/creator are never emitted.
+// Attributes: tailscale.webhook_endpoint.id, tailscale.webhook_endpoint.provider.
+const (
+	TailscaleWebhookEndpointSubscriptionsName        = "tailscale.webhook_endpoint.subscriptions"
+	TailscaleWebhookEndpointSubscriptionsUnit        = "1"
+	TailscaleWebhookEndpointSubscriptionsDescription = "Number of event categories a webhook endpoint is subscribed to; one series per endpoint. Gated by `cardinality.per_entity.webhook`. The endpoint URL/secret/creator are never emitted."
+)
+
+// TailscaleWebhookEndpointsCount is the gauge tailscale.webhook_endpoints.count: Number of configured webhook endpoints. Emitted as `0` when the tailnet exposes no webhook surface at all (HTTP 404); a rejected or under-scoped credential emits nothing here: see `tailscale2otel.api.availability`.
+const (
+	TailscaleWebhookEndpointsCountName        = "tailscale.webhook_endpoints.count"
+	TailscaleWebhookEndpointsCountUnit        = "1"
+	TailscaleWebhookEndpointsCountDescription = "Number of configured webhook endpoints. Emitted as `0` when the tailnet exposes no webhook surface at all (HTTP 404); a rejected or under-scoped credential emits nothing here: see `tailscale2otel.api.availability`."
+)
+
+// TailscaleWebhookEndpointsDesiredUnrecognized is the gauge tailscale.webhook_endpoints.desired_unrecognized: Number of `collectors.webhooks.desired_events` entries that are not documented subscription categories: almost always a typo.
+const (
+	TailscaleWebhookEndpointsDesiredUnrecognizedName        = "tailscale.webhook_endpoints.desired_unrecognized"
+	TailscaleWebhookEndpointsDesiredUnrecognizedUnit        = "1"
+	TailscaleWebhookEndpointsDesiredUnrecognizedDescription = "Number of `collectors.webhooks.desired_events` entries that are not documented subscription categories: almost always a typo."
+)
+
+// TailscaleWebhookEndpointsEventDesiredCovered is the gauge tailscale.webhook_endpoints.event_desired_covered: `1` if an event category listed in `collectors.webhooks.desired_events` has at least one subscribed endpoint, else `0`.
+// Attributes: tailscale.webhook.event.
+const (
+	TailscaleWebhookEndpointsEventDesiredCoveredName        = "tailscale.webhook_endpoints.event_desired_covered"
+	TailscaleWebhookEndpointsEventDesiredCoveredUnit        = "1"
+	TailscaleWebhookEndpointsEventDesiredCoveredDescription = "`1` if an event category listed in `collectors.webhooks.desired_events` has at least one subscribed endpoint, else `0`."
+)
+
+// TailscaleWebhookEndpointsEventSubscriptions is the gauge tailscale.webhook_endpoints.event_subscriptions: Number of webhook endpoints subscribed to each documented event category.
+// Attributes: tailscale.webhook.event.
+const (
+	TailscaleWebhookEndpointsEventSubscriptionsName        = "tailscale.webhook_endpoints.event_subscriptions"
+	TailscaleWebhookEndpointsEventSubscriptionsUnit        = "1"
+	TailscaleWebhookEndpointsEventSubscriptionsDescription = "Number of webhook endpoints subscribed to each documented event category."
+)
+
+// AdminAuthRejected is the counter tailscale2otel.admin.auth.rejected: Admin HTTP requests rejected by the auth gate (status page + pprof), by reason.
+// Attributes: reason.
+const (
+	AdminAuthRejectedName        = "tailscale2otel.admin.auth.rejected"
+	AdminAuthRejectedUnit        = "1"
+	AdminAuthRejectedDescription = "Admin HTTP requests rejected by the auth gate (status page + pprof), by reason."
+)
+
+// AnnotationDegraded is the gauge tailscale2otel.annotation.degraded: Whether the most recent Grafana annotation write failed and has not been recovered by a later success (`1` degraded, `0` healthy).
+const (
+	AnnotationDegradedName        = "tailscale2otel.annotation.degraded"
+	AnnotationDegradedUnit        = "1"
+	AnnotationDegradedDescription = "Whether the most recent Grafana annotation write failed and has not been recovered by a later success (`1` degraded, `0` healthy)."
+)
+
+// AnnotationDropped is the counter tailscale2otel.annotation.dropped: Annotations that did not reach Grafana since process start, by bounded `reason`.
+// Attributes: reason.
+const (
+	AnnotationDroppedName        = "tailscale2otel.annotation.dropped"
+	AnnotationDroppedUnit        = "{annotation}"
+	AnnotationDroppedDescription = "Annotations that did not reach Grafana since process start, by bounded `reason`."
+)
+
+// AnnotationPublished is the counter tailscale2otel.annotation.published: Annotations accepted by the Grafana annotations API since process start, by `category`. Only emitted when `grafana_annotations.url` is set; a deployment with annotations off has no such series at all.
+// Attributes: category.
+const (
+	AnnotationPublishedName        = "tailscale2otel.annotation.published"
+	AnnotationPublishedUnit        = "{annotation}"
+	AnnotationPublishedDescription = "Annotations accepted by the Grafana annotations API since process start, by `category`. Only emitted when `grafana_annotations.url` is set; a deployment with annotations off has no such series at all."
+)
+
+// APIAvailability is the gauge tailscale2otel.api.availability: `1` for the API operation's current availability state, `0` for every other state.
+// Attributes: io.m7kni.exporter.collector.name, tailscale.api.operation, tailscale.api.state.
+const (
+	APIAvailabilityName        = "tailscale2otel.api.availability"
+	APIAvailabilityUnit        = "1"
+	APIAvailabilityDescription = "`1` for the API operation\u0027s current availability state, `0` for every other state."
+)
+
 // APIDuration is the histogram tailscale2otel.api.duration: Tailscale API request wall-clock latency in seconds, by endpoint and HTTP status code.
 // Attributes: endpoint, http.response.status_code.
 const (
 	APIDurationName        = "tailscale2otel.api.duration"
 	APIDurationUnit        = "s"
 	APIDurationDescription = "Tailscale API request wall-clock latency in seconds, by endpoint and HTTP status code."
+)
+
+// APILastProbe is the gauge tailscale2otel.api.last_probe: Unix timestamp the API operation was last probed (dashboards subtract `time()`).
+// Attributes: io.m7kni.exporter.collector.name, tailscale.api.operation.
+const (
+	APILastProbeName        = "tailscale2otel.api.last_probe"
+	APILastProbeUnit        = "s"
+	APILastProbeDescription = "Unix timestamp the API operation was last probed (dashboards subtract `time()`)."
+)
+
+// APIRateLimitUtilization is the gauge tailscale2otel.api.rate_limit.utilization: `1` when any attempt in the latest logical Tailscale API request encountered provider-side HTTP 429 rate limiting, else `0`, scoped by the runtime's tailnet resource.
+const (
+	APIRateLimitUtilizationName        = "tailscale2otel.api.rate_limit.utilization"
+	APIRateLimitUtilizationUnit        = "1"
+	APIRateLimitUtilizationDescription = "`1` when any attempt in the latest logical Tailscale API request encountered provider-side HTTP 429 rate limiting, else `0`, scoped by the runtime\u0027s tailnet resource."
 )
 
 // APIRateLimitWait is the histogram tailscale2otel.api.rate_limit.wait: Time a Tailscale API request spent blocked on the client-side rate limiter, by endpoint.
@@ -239,6 +2477,22 @@ const (
 	BuildInfoDescription = "Constant 1 build-info gauge carrying build version and Go runtime version off the metrics Resource."
 )
 
+// CapabilityScopeSatisfied is the gauge tailscale2otel.capability.scope_satisfied: `1` when the OAuth scopes requested in configuration cover the capability's documented requirement, `0` when they demonstrably do not.
+// Attributes: tailscale.capability.
+const (
+	CapabilityScopeSatisfiedName        = "tailscale2otel.capability.scope_satisfied"
+	CapabilityScopeSatisfiedUnit        = "1"
+	CapabilityScopeSatisfiedDescription = "`1` when the OAuth scopes requested in configuration cover the capability\u0027s documented requirement, `0` when they demonstrably do not."
+)
+
+// CapabilityStatus is the gauge tailscale2otel.capability.status: `1` for the enabled collector's current capability state, `0` for every other state.
+// Attributes: io.m7kni.exporter.collector.name, tailscale.api.state.
+const (
+	CapabilityStatusName        = "tailscale2otel.capability.status"
+	CapabilityStatusUnit        = "1"
+	CapabilityStatusDescription = "`1` for the enabled collector\u0027s current capability state, `0` for every other state."
+)
+
 // CheckpointDiskSize is the gauge tailscale2otel.checkpoint.disk.size: On-disk size of the checkpoint file in bytes.
 const (
 	CheckpointDiskSizeName        = "tailscale2otel.checkpoint.disk.size"
@@ -267,6 +2521,104 @@ const (
 	ComponentErrorsName        = "tailscale2otel.component.errors"
 	ComponentErrorsUnit        = "1"
 	ComponentErrorsDescription = "Failures of non-collector subsystems, by component."
+)
+
+// ConfigValid is the gauge tailscale2otel.config.valid: `1` when the running configuration passes Validate(), else `0`. Normally `1` at runtime since invalid config fails startup; exposed as an alertable invariant.
+const (
+	ConfigValidName        = "tailscale2otel.config.valid"
+	ConfigValidUnit        = "1"
+	ConfigValidDescription = "`1` when the running configuration passes Validate(), else `0`. Normally `1` at runtime since invalid config fails startup; exposed as an alertable invariant."
+)
+
+// ConfigWarnings is the gauge tailscale2otel.config.warnings: Number of active configuration advisories from config.Warnings(). Non-zero means startup logged WARN-level advisories worth reviewing.
+const (
+	ConfigWarningsName        = "tailscale2otel.config.warnings"
+	ConfigWarningsUnit        = "1"
+	ConfigWarningsDescription = "Number of active configuration advisories from config.Warnings(). Non-zero means startup logged WARN-level advisories worth reviewing."
+)
+
+// CoordinationHandovers is the counter tailscale2otel.coordination.handovers: Completed Kubernetes Lease leadership handovers into this process, derived from the same process-lifetime Lease observation used for self-fencing.
+// Attributes: coordination.identity, coordination.lease_name, coordination.mode, coordination.namespace.
+const (
+	CoordinationHandoversName        = "tailscale2otel.coordination.handovers"
+	CoordinationHandoversUnit        = "{handover}"
+	CoordinationHandoversDescription = "Completed Kubernetes Lease leadership handovers into this process, derived from the same process-lifetime Lease observation used for self-fencing."
+)
+
+// CoordinationLeader is the gauge tailscale2otel.coordination.leader: Lease leadership flag: `1` while this pod holds the active-passive Kubernetes Lease, otherwise `0`.
+// Attributes: coordination.identity, coordination.lease_name, coordination.mode, coordination.namespace, coordination.state.
+const (
+	CoordinationLeaderName        = "tailscale2otel.coordination.leader"
+	CoordinationLeaderUnit        = "1"
+	CoordinationLeaderDescription = "Lease leadership flag: `1` while this pod holds the active-passive Kubernetes Lease, otherwise `0`."
+)
+
+// DedupEvictions is the counter tailscale2otel.dedup.evictions: Keys evicted from a de-duplication set because it was at capacity, by set.
+// Attributes: dedup.set.
+const (
+	DedupEvictionsName        = "tailscale2otel.dedup.evictions"
+	DedupEvictionsUnit        = "1"
+	DedupEvictionsDescription = "Keys evicted from a de-duplication set because it was at capacity, by set."
+)
+
+// DedupHits is the counter tailscale2otel.dedup.hits: Duplicate keys suppressed by a de-duplication set, by set (a hit is a record dropped because its key was already seen: proves the set is actually de-duplicating; a count, despite the `_total` suffix).
+// Attributes: dedup.set.
+const (
+	DedupHitsName        = "tailscale2otel.dedup.hits"
+	DedupHitsUnit        = "1"
+	DedupHitsDescription = "Duplicate keys suppressed by a de-duplication set, by set (a hit is a record dropped because its key was already seen: proves the set is actually de-duplicating; a count, despite the `_total` suffix)."
+)
+
+// DedupOverlapHorizon is the gauge tailscale2otel.dedup.overlap_horizon: Configured poll-overlap horizon in seconds for a de-duplication set, by set. The flow value is the larger of its poll interval and explicit replay overlap; audit and webhook-cross values use the audit poll interval.
+// Attributes: dedup.set.
+const (
+	DedupOverlapHorizonName        = "tailscale2otel.dedup.overlap_horizon"
+	DedupOverlapHorizonUnit        = "s"
+	DedupOverlapHorizonDescription = "Configured poll-overlap horizon in seconds for a de-duplication set, by set. The flow value is the larger of its poll interval and explicit replay overlap; audit and webhook-cross values use the audit poll interval."
+)
+
+// DedupSize is the gauge tailscale2otel.dedup.size: Keys currently held in a cross-source de-duplication set, by set.
+// Attributes: dedup.set.
+const (
+	DedupSizeName        = "tailscale2otel.dedup.size"
+	DedupSizeUnit        = "1"
+	DedupSizeDescription = "Keys currently held in a cross-source de-duplication set, by set."
+)
+
+// DedupYoungestEvictionAge is the gauge tailscale2otel.dedup.youngest_eviction_age: Smallest residency age in seconds observed at capacity eviction since the previous self-observability reporting interval, by de-duplication set.
+// Attributes: dedup.set.
+const (
+	DedupYoungestEvictionAgeName        = "tailscale2otel.dedup.youngest_eviction_age"
+	DedupYoungestEvictionAgeUnit        = "s"
+	DedupYoungestEvictionAgeDescription = "Smallest residency age in seconds observed at capacity eviction since the previous self-observability reporting interval, by de-duplication set."
+)
+
+// DerpInventoryLastSuccessTimestamp is the gauge tailscale2otel.derp.inventory.last_success_timestamp: Unix seconds of the last accepted public DERP map, or zero before the first success.
+const (
+	DerpInventoryLastSuccessTimestampName        = "tailscale2otel.derp.inventory.last_success_timestamp"
+	DerpInventoryLastSuccessTimestampUnit        = "s"
+	DerpInventoryLastSuccessTimestampDescription = "Unix seconds of the last accepted public DERP map, or zero before the first success."
+)
+
+// DerpInventoryRefreshSuccess is the gauge tailscale2otel.derp.inventory.refresh_success: One if the latest daily public DERP refresh succeeded, zero on failure.
+const (
+	DerpInventoryRefreshSuccessName        = "tailscale2otel.derp.inventory.refresh_success"
+	DerpInventoryRefreshSuccessUnit        = "1"
+	DerpInventoryRefreshSuccessDescription = "One if the latest daily public DERP refresh succeeded, zero on failure."
+)
+
+// EnrichCacheAge is the gauge tailscale2otel.enrich.cache_age: Age of the device-enrichment cache (time since its last successful refresh). Emitted at export time so it grows while stale; alert on it to detect a devices collector that has stopped refreshing.
+const (
+	EnrichCacheAgeName        = "tailscale2otel.enrich.cache_age"
+	EnrichCacheAgeUnit        = "s"
+	EnrichCacheAgeDescription = "Age of the device-enrichment cache (time since its last successful refresh). Emitted at export time so it grows while stale; alert on it to detect a devices collector that has stopped refreshing."
+)
+
+// EnrichCacheSize is the gauge tailscale2otel.enrich.cache_size: Number of devices in the enrichment cache.
+const (
+	EnrichCacheSizeName        = "tailscale2otel.enrich.cache_size"
+	EnrichCacheSizeUnit        = "1"
+	EnrichCacheSizeDescription = "Number of devices in the enrichment cache."
 )
 
 // ExportDatapoints is the counter tailscale2otel.export.datapoints: Metric data points handed to the OTLP metric exporter per export cycle.
@@ -314,12 +2666,95 @@ const (
 	ExportSpansDescription = "Spans handed to the OTLP trace exporter per export batch."
 )
 
+// FlowStoreJournalSize is the gauge tailscale2otel.flow_store.journal.size: Current SQLite write-ahead journal sidecar size in bytes for the persistent flow store, scoped by the runtime's tailnet resource. Absent for the in-memory backend.
+const (
+	FlowStoreJournalSizeName        = "tailscale2otel.flow_store.journal.size"
+	FlowStoreJournalSizeUnit        = "By"
+	FlowStoreJournalSizeDescription = "Current SQLite write-ahead journal sidecar size in bytes for the persistent flow store, scoped by the runtime\u0027s tailnet resource. Absent for the in-memory backend."
+)
+
+// FlowStoreLastCheckpointTimestamp is the gauge tailscale2otel.flow_store.last_checkpoint_timestamp: Unix timestamp in seconds of the most recent successful SQLite WAL checkpoint for the persistent flow store, scoped by the runtime's tailnet resource. Absent until the first checkpoint and for the in-memory backend.
+const (
+	FlowStoreLastCheckpointTimestampName        = "tailscale2otel.flow_store.last_checkpoint_timestamp"
+	FlowStoreLastCheckpointTimestampUnit        = "s"
+	FlowStoreLastCheckpointTimestampDescription = "Unix timestamp in seconds of the most recent successful SQLite WAL checkpoint for the persistent flow store, scoped by the runtime\u0027s tailnet resource. Absent until the first checkpoint and for the in-memory backend."
+)
+
+// IngestCaptureDelay is the histogram tailscale2otel.ingest.capture.delay: Delay in seconds between an event and its upstream capture/observation timestamp, when the wire format supplies both. Inverted timestamps are counted by ingest.timestamp_skew and clamped to zero.
+// Attributes: signal, source.
+const (
+	IngestCaptureDelayName        = "tailscale2otel.ingest.capture.delay"
+	IngestCaptureDelayUnit        = "s"
+	IngestCaptureDelayDescription = "Delay in seconds between an event and its upstream capture/observation timestamp, when the wire format supplies both. Inverted timestamps are counted by ingest.timestamp_skew and clamped to zero."
+)
+
+// IngestEventAge is the histogram tailscale2otel.ingest.event.age: Age in seconds of each accepted event at ingestion time, by bounded source and signal. Future event timestamps are counted by ingest.timestamp_skew and clamped to zero.
+// Attributes: signal, source.
+const (
+	IngestEventAgeName        = "tailscale2otel.ingest.event.age"
+	IngestEventAgeUnit        = "s"
+	IngestEventAgeDescription = "Age in seconds of each accepted event at ingestion time, by bounded source and signal. Future event timestamps are counted by ingest.timestamp_skew and clamped to zero."
+)
+
+// IngestLastEventTimestamp is the gauge tailscale2otel.ingest.last_event_timestamp: Greatest accepted event timestamp as Unix seconds, by bounded source and signal. Delayed retries and backfills do not move this gauge backwards.
+// Attributes: signal, source.
+const (
+	IngestLastEventTimestampName        = "tailscale2otel.ingest.last_event_timestamp"
+	IngestLastEventTimestampUnit        = "s"
+	IngestLastEventTimestampDescription = "Greatest accepted event timestamp as Unix seconds, by bounded source and signal. Delayed retries and backfills do not move this gauge backwards."
+)
+
+// IngestRecords is the counter tailscale2otel.ingest.records: Records accepted per ingestion path and signal type.
+// Attributes: signal, source.
+const (
+	IngestRecordsName        = "tailscale2otel.ingest.records"
+	IngestRecordsUnit        = "{record}"
+	IngestRecordsDescription = "Records accepted per ingestion path and signal type."
+)
+
+// IngestSize is the counter tailscale2otel.ingest.size: Decompressed or decoded payload bytes received per ingestion path, by source.
+// Attributes: source.
+const (
+	IngestSizeName        = "tailscale2otel.ingest.size"
+	IngestSizeUnit        = "By"
+	IngestSizeDescription = "Decompressed or decoded payload bytes received per ingestion path, by source."
+)
+
+// IngestTimestampSkew is the counter tailscale2otel.ingest.timestamp_skew: Accepted events with an inverted timestamp relationship (event after local acceptance, or capture before event), by bounded source and signal.
+// Attributes: signal, source.
+const (
+	IngestTimestampSkewName        = "tailscale2otel.ingest.timestamp_skew"
+	IngestTimestampSkewUnit        = "{event}"
+	IngestTimestampSkewDescription = "Accepted events with an inverted timestamp relationship (event after local acceptance, or capture before event), by bounded source and signal."
+)
+
+// IngressWalCompletionMarkers is the gauge tailscale2otel.ingress_wal.completion.markers: Transient ingress-WAL completion markers awaiting durable cleanup.
+const (
+	IngressWalCompletionMarkersName        = "tailscale2otel.ingress_wal.completion.markers"
+	IngressWalCompletionMarkersUnit        = "1"
+	IngressWalCompletionMarkersDescription = "Transient ingress-WAL completion markers awaiting durable cleanup."
+)
+
 // IngressWalExpiredEntries is the counter tailscale2otel.ingress_wal.expired.entries: Ingress WAL entries retired without replay because they exceeded ingress_wal.max_replay_age.
 // Attributes: signal, source.
 const (
 	IngressWalExpiredEntriesName        = "tailscale2otel.ingress_wal.expired.entries"
 	IngressWalExpiredEntriesUnit        = "1"
 	IngressWalExpiredEntriesDescription = "Ingress WAL entries retired without replay because they exceeded ingress_wal.max_replay_age."
+)
+
+// IngressWalOrphanSize is the gauge tailscale2otel.ingress_wal.orphan.size: Encoded on-disk bytes consumed by retained ingress-WAL staging files.
+const (
+	IngressWalOrphanSizeName        = "tailscale2otel.ingress_wal.orphan.size"
+	IngressWalOrphanSizeUnit        = "By"
+	IngressWalOrphanSizeDescription = "Encoded on-disk bytes consumed by retained ingress-WAL staging files."
+)
+
+// IngressWalOrphanStages is the gauge tailscale2otel.ingress_wal.orphan.stages: Ingress-WAL staging files retained for bounded recovery cleanup.
+const (
+	IngressWalOrphanStagesName        = "tailscale2otel.ingress_wal.orphan.stages"
+	IngressWalOrphanStagesUnit        = "1"
+	IngressWalOrphanStagesDescription = "Ingress-WAL staging files retained for bounded recovery cleanup."
 )
 
 // IngressWalPendingEntries is the gauge tailscale2otel.ingress_wal.pending.entries: Durable ingress-WAL entries awaiting successful processor application and flush.
@@ -329,11 +2764,25 @@ const (
 	IngressWalPendingEntriesDescription = "Durable ingress-WAL entries awaiting successful processor application and flush."
 )
 
+// IngressWalPendingEntriesFill is the gauge tailscale2otel.ingress_wal.pending.entries.fill: Fraction of the configured ingress-WAL entry capacity occupied by durable entries (0..1).
+const (
+	IngressWalPendingEntriesFillName        = "tailscale2otel.ingress_wal.pending.entries.fill"
+	IngressWalPendingEntriesFillUnit        = "1"
+	IngressWalPendingEntriesFillDescription = "Fraction of the configured ingress-WAL entry capacity occupied by durable entries (0..1)."
+)
+
 // IngressWalPendingSize is the gauge tailscale2otel.ingress_wal.pending.size: Encoded on-disk bytes consumed by durable ingress-WAL entries.
 const (
 	IngressWalPendingSizeName        = "tailscale2otel.ingress_wal.pending.size"
 	IngressWalPendingSizeUnit        = "By"
 	IngressWalPendingSizeDescription = "Encoded on-disk bytes consumed by durable ingress-WAL entries."
+)
+
+// IngressWalPendingSizeFill is the gauge tailscale2otel.ingress_wal.pending.size.fill: Fraction of the configured ingress-WAL byte capacity occupied by durable entries (0..1).
+const (
+	IngressWalPendingSizeFillName        = "tailscale2otel.ingress_wal.pending.size.fill"
+	IngressWalPendingSizeFillUnit        = "1"
+	IngressWalPendingSizeFillDescription = "Fraction of the configured ingress-WAL byte capacity occupied by durable entries (0..1)."
 )
 
 // IngressWalPermanentDrops is the counter tailscale2otel.ingress_wal.permanent.drops: Pinned metrics collections or durable log batches dropped after consecutive permanent 4xx rejections.
@@ -368,6 +2817,205 @@ const (
 	LogTruncatedBytesDescription = "Bytes dropped from log record bodies or attribute values by truncation, by field."
 )
 
+// MetricsAuthRejected is the counter tailscale2otel.metrics.auth.rejected: Prometheus `/metrics` requests refused by the auth gate, by `reason`: `missing_credentials`, `bad_credentials`, or `auth_required` (no `prometheus.auth.token` on a network-reachable bind: misconfiguration rather than a bad caller).
+// Attributes: reason.
+const (
+	MetricsAuthRejectedName        = "tailscale2otel.metrics.auth.rejected"
+	MetricsAuthRejectedUnit        = "1"
+	MetricsAuthRejectedDescription = "Prometheus `/metrics` requests refused by the auth gate, by `reason`: `missing_credentials`, `bad_credentials`, or `auth_required` (no `prometheus.auth.token` on a network-reachable bind: misconfiguration rather than a bad caller)."
+)
+
+// MetricsScrapeDuration is the histogram tailscale2otel.metrics.scrape.duration: Wall-clock seconds spent serving one Prometheus `/metrics` request, by the same classified `outcome` as tailscale2otel.metrics.scrape.requests.
+// Attributes: outcome.
+const (
+	MetricsScrapeDurationName        = "tailscale2otel.metrics.scrape.duration"
+	MetricsScrapeDurationUnit        = "s"
+	MetricsScrapeDurationDescription = "Wall-clock seconds spent serving one Prometheus `/metrics` request, by the same classified `outcome` as tailscale2otel.metrics.scrape.requests."
+)
+
+// MetricsScrapeGatherErrors is the counter tailscale2otel.metrics.scrape.gather_errors: Prometheus registry Gather errors hit while serving `/metrics`.
+const (
+	MetricsScrapeGatherErrorsName        = "tailscale2otel.metrics.scrape.gather_errors"
+	MetricsScrapeGatherErrorsUnit        = "1"
+	MetricsScrapeGatherErrorsDescription = "Prometheus registry Gather errors hit while serving `/metrics`."
+)
+
+// MetricsScrapeInFlight is the updowncounter tailscale2otel.metrics.scrape.in_flight: Prometheus `/metrics` requests currently being served.
+const (
+	MetricsScrapeInFlightName        = "tailscale2otel.metrics.scrape.in_flight"
+	MetricsScrapeInFlightUnit        = "{request}"
+	MetricsScrapeInFlightDescription = "Prometheus `/metrics` requests currently being served."
+)
+
+// MetricsScrapeRequests is the counter tailscale2otel.metrics.scrape.requests: Prometheus `/metrics` scrapes served after passing the auth gate, by classified `outcome`: `success` (2xx), `unavailable` (503: the request was shed by `prometheus.max_requests_in_flight` or exceeded `prometheus.timeout`), or `error` (any other status).
+// Attributes: outcome.
+const (
+	MetricsScrapeRequestsName        = "tailscale2otel.metrics.scrape.requests"
+	MetricsScrapeRequestsUnit        = "{request}"
+	MetricsScrapeRequestsDescription = "Prometheus `/metrics` scrapes served after passing the auth gate, by classified `outcome`: `success` (2xx), `unavailable` (503: the request was shed by `prometheus.max_requests_in_flight` or exceeded `prometheus.timeout`), or `error` (any other status)."
+)
+
+// NodemetricsDiscoverySuccess is the gauge tailscale2otel.nodemetrics.discovery.success: 1 if the last dynamic target-discovery refresh succeeded, else 0. Emitted only when discovery is enabled.
+const (
+	NodemetricsDiscoverySuccessName        = "tailscale2otel.nodemetrics.discovery.success"
+	NodemetricsDiscoverySuccessUnit        = "1"
+	NodemetricsDiscoverySuccessDescription = "1 if the last dynamic target-discovery refresh succeeded, else 0. Emitted only when discovery is enabled."
+)
+
+// NodemetricsDiscoveryTargets is the gauge tailscale2otel.nodemetrics.discovery.targets: Active node-metrics scrape targets after the last refresh (static plus discovered). Emitted only when discovery is enabled.
+const (
+	NodemetricsDiscoveryTargetsName        = "tailscale2otel.nodemetrics.discovery.targets"
+	NodemetricsDiscoveryTargetsUnit        = "{target}"
+	NodemetricsDiscoveryTargetsDescription = "Active node-metrics scrape targets after the last refresh (static plus discovered). Emitted only when discovery is enabled."
+)
+
+// NodemetricsMetricNamesDropped is the counter tailscale2otel.nodemetrics.metric_names.dropped: Forwarded samples dropped, by reason, because their metric name was not yet seen and the distinct forwarded metric-name budget (node_metrics.max_distinct_metrics) was already exhausted.
+// Attributes: reason.
+const (
+	NodemetricsMetricNamesDroppedName        = "tailscale2otel.nodemetrics.metric_names.dropped"
+	NodemetricsMetricNamesDroppedUnit        = "1"
+	NodemetricsMetricNamesDroppedDescription = "Forwarded samples dropped, by reason, because their metric name was not yet seen and the distinct forwarded metric-name budget (node_metrics.max_distinct_metrics) was already exhausted."
+)
+
+// NodemetricsScrapeFailures is the counter tailscale2otel.nodemetrics.scrape.failures: Failed node-metrics scrape attempts, by bounded failure reason.
+// Attributes: reason.
+const (
+	NodemetricsScrapeFailuresName        = "tailscale2otel.nodemetrics.scrape.failures"
+	NodemetricsScrapeFailuresUnit        = "1"
+	NodemetricsScrapeFailuresDescription = "Failed node-metrics scrape attempts, by bounded failure reason."
+)
+
+// ObjectstoreBacklog is the gauge tailscale2otel.objectstore.backlog: Objects listed but not yet ingested at the end of the last cycle.
+const (
+	ObjectstoreBacklogName        = "tailscale2otel.objectstore.backlog"
+	ObjectstoreBacklogUnit        = "1"
+	ObjectstoreBacklogDescription = "Objects listed but not yet ingested at the end of the last cycle."
+)
+
+// ObjectstoreBytes is the counter tailscale2otel.objectstore.bytes: Compressed object bytes actually read from the export bucket, including unsuccessful ingestion attempts.
+const (
+	ObjectstoreBytesName        = "tailscale2otel.objectstore.bytes"
+	ObjectstoreBytesUnit        = "By"
+	ObjectstoreBytesDescription = "Compressed object bytes actually read from the export bucket, including unsuccessful ingestion attempts."
+)
+
+// ObjectstoreCursorAge is the gauge tailscale2otel.objectstore.cursor.age: Age in seconds of the ingestion cursor: the wall clock minus the timestamp this cycle leaves persisted, which is the lower bound of the next cycle's listing window.
+const (
+	ObjectstoreCursorAgeName        = "tailscale2otel.objectstore.cursor.age"
+	ObjectstoreCursorAgeUnit        = "s"
+	ObjectstoreCursorAgeDescription = "Age in seconds of the ingestion cursor: the wall clock minus the timestamp this cycle leaves persisted, which is the lower bound of the next cycle\u0027s listing window."
+)
+
+// ObjectstoreDecompressedBytes is the counter tailscale2otel.objectstore.decompressed.bytes: Decompressed object bytes consumed by ingestion attempts, including attempts stopped by a configured expansion limit.
+const (
+	ObjectstoreDecompressedBytesName        = "tailscale2otel.objectstore.decompressed.bytes"
+	ObjectstoreDecompressedBytesUnit        = "By"
+	ObjectstoreDecompressedBytesDescription = "Decompressed object bytes consumed by ingestion attempts, including attempts stopped by a configured expansion limit."
+)
+
+// ObjectstoreDiscoveredNewestAge is the gauge tailscale2otel.objectstore.discovered.newest.age: Age in seconds of the newest object the last cycle listed, measured from its key timestamp.
+const (
+	ObjectstoreDiscoveredNewestAgeName        = "tailscale2otel.objectstore.discovered.newest.age"
+	ObjectstoreDiscoveredNewestAgeUnit        = "s"
+	ObjectstoreDiscoveredNewestAgeDescription = "Age in seconds of the newest object the last cycle listed, measured from its key timestamp."
+)
+
+// ObjectstoreExpansionLimitFailures is the counter tailscale2otel.objectstore.expansion.limit_failures: Object-store ingestion attempts stopped by a configured wire-byte, decompressed-byte, or record-count limit. The bounded limit attribute identifies the object or cycle limit that was breached.
+// Attributes: limit.
+const (
+	ObjectstoreExpansionLimitFailuresName        = "tailscale2otel.objectstore.expansion.limit_failures"
+	ObjectstoreExpansionLimitFailuresUnit        = "1"
+	ObjectstoreExpansionLimitFailuresDescription = "Object-store ingestion attempts stopped by a configured wire-byte, decompressed-byte, or record-count limit. The bounded limit attribute identifies the object or cycle limit that was breached."
+)
+
+// ObjectstoreGapHealthy is the gauge tailscale2otel.objectstore.gap.healthy: Whether object-store ingestion has no unresolved gaps. One is healthy; zero means at least one pending or quarantined object remains.
+const (
+	ObjectstoreGapHealthyName        = "tailscale2otel.objectstore.gap.healthy"
+	ObjectstoreGapHealthyUnit        = "1"
+	ObjectstoreGapHealthyDescription = "Whether object-store ingestion has no unresolved gaps. One is healthy; zero means at least one pending or quarantined object remains."
+)
+
+// ObjectstoreGapOldestAge is the gauge tailscale2otel.objectstore.gap.oldest.age: Age in seconds of the oldest unresolved object-store gap. Zero when no gaps remain.
+const (
+	ObjectstoreGapOldestAgeName        = "tailscale2otel.objectstore.gap.oldest.age"
+	ObjectstoreGapOldestAgeUnit        = "s"
+	ObjectstoreGapOldestAgeDescription = "Age in seconds of the oldest unresolved object-store gap. Zero when no gaps remain."
+)
+
+// ObjectstoreGaps is the gauge tailscale2otel.objectstore.gaps: Failed object-store objects awaiting retry or operator acknowledgement. This count has no object-key attributes.
+const (
+	ObjectstoreGapsName        = "tailscale2otel.objectstore.gaps"
+	ObjectstoreGapsUnit        = "1"
+	ObjectstoreGapsDescription = "Failed object-store objects awaiting retry or operator acknowledgement. This count has no object-key attributes."
+)
+
+// ObjectstoreObjects is the counter tailscale2otel.objectstore.objects: Objects successfully ingested from the flow-log export bucket.
+const (
+	ObjectstoreObjectsName        = "tailscale2otel.objectstore.objects"
+	ObjectstoreObjectsUnit        = "1"
+	ObjectstoreObjectsDescription = "Objects successfully ingested from the flow-log export bucket."
+)
+
+// ObjectstorePendingOldestAge is the gauge tailscale2otel.objectstore.pending.oldest.age: Age in seconds of the oldest object listed but not yet ingested at the end of the last cycle, measured from its key timestamp.
+const (
+	ObjectstorePendingOldestAgeName        = "tailscale2otel.objectstore.pending.oldest.age"
+	ObjectstorePendingOldestAgeUnit        = "s"
+	ObjectstorePendingOldestAgeDescription = "Age in seconds of the oldest object listed but not yet ingested at the end of the last cycle, measured from its key timestamp."
+)
+
+// ObjectstoreRecords is the counter tailscale2otel.objectstore.records: Flow-log records decoded from ingested objects. Compare against the flow metrics to see what de-duplication removed.
+const (
+	ObjectstoreRecordsName        = "tailscale2otel.objectstore.records"
+	ObjectstoreRecordsUnit        = "1"
+	ObjectstoreRecordsDescription = "Flow-log records decoded from ingested objects. Compare against the flow metrics to see what de-duplication removed."
+)
+
+// ObjectstoreRequestDuration is the histogram tailscale2otel.objectstore.request.duration: Wall-clock duration of object-store provider calls, by operation and outcome.
+// Attributes: operation, outcome.
+const (
+	ObjectstoreRequestDurationName        = "tailscale2otel.objectstore.request.duration"
+	ObjectstoreRequestDurationUnit        = "s"
+	ObjectstoreRequestDurationDescription = "Wall-clock duration of object-store provider calls, by operation and outcome."
+)
+
+// ObjectstoreRequests is the counter tailscale2otel.objectstore.requests: Object-store provider calls, by operation and outcome.
+// Attributes: operation, outcome.
+const (
+	ObjectstoreRequestsName        = "tailscale2otel.objectstore.requests"
+	ObjectstoreRequestsUnit        = "1"
+	ObjectstoreRequestsDescription = "Object-store provider calls, by operation and outcome."
+)
+
+// ObjectstoreRetries is the counter tailscale2otel.objectstore.retries: Object ingestion attempts that retried a previously failed object.
+const (
+	ObjectstoreRetriesName        = "tailscale2otel.objectstore.retries"
+	ObjectstoreRetriesUnit        = "1"
+	ObjectstoreRetriesDescription = "Object ingestion attempts that retried a previously failed object."
+)
+
+// ObjectstoreScanTruncated is the gauge tailscale2otel.objectstore.scan.truncated: Whether unexamined object-listing ground remains after the last cycle.
+const (
+	ObjectstoreScanTruncatedName        = "tailscale2otel.objectstore.scan.truncated"
+	ObjectstoreScanTruncatedUnit        = "1"
+	ObjectstoreScanTruncatedDescription = "Whether unexamined object-listing ground remains after the last cycle."
+)
+
+// ObjectstoreSkipped is the counter tailscale2otel.objectstore.skipped: Objects or lines not ingested, by reason.
+// Attributes: reason.
+const (
+	ObjectstoreSkippedName        = "tailscale2otel.objectstore.skipped"
+	ObjectstoreSkippedUnit        = "1"
+	ObjectstoreSkippedDescription = "Objects or lines not ingested, by reason."
+)
+
+// PiiFilterCategory is the gauge tailscale2otel.pii_filter.category: PII redaction state per category: `1` = emitted, `0` = redacted. One datapoint per category, emitted each interval so dashboards can conditionally render PII-bearing panels.
+// Attributes: category.
+const (
+	PiiFilterCategoryName        = "tailscale2otel.pii_filter.category"
+	PiiFilterCategoryUnit        = "1"
+	PiiFilterCategoryDescription = "PII redaction state per category: `1` = emitted, `0` = redacted. One datapoint per category, emitted each interval so dashboards can conditionally render PII-bearing panels."
+)
+
 // ProcessorDropped is the counter tailscale2otel.processor.dropped: Records or spans dropped because the batch processor queue was full when offered, by signal and reason.
 // Attributes: reason, signal.
 const (
@@ -390,6 +3038,140 @@ const (
 	ProcessorQueueSizeName        = "tailscale2otel.processor.queue.size"
 	ProcessorQueueSizeUnit        = "1"
 	ProcessorQueueSizeDescription = "Current number of records or spans buffered in the log or trace batch processor queue, by signal."
+)
+
+// ProfilingUploadAttempts is the counter tailscale2otel.profiling.upload.attempts: Profile upload attempts to Pyroscope, successful or not (one per profile type per `profiling.pyroscope.upload_rate` period).
+const (
+	ProfilingUploadAttemptsName        = "tailscale2otel.profiling.upload.attempts"
+	ProfilingUploadAttemptsUnit        = "1"
+	ProfilingUploadAttemptsDescription = "Profile upload attempts to Pyroscope, successful or not (one per profile type per `profiling.pyroscope.upload_rate` period)."
+)
+
+// ProfilingUploadConsecutiveFailures is the gauge tailscale2otel.profiling.upload.consecutive_failures: Current unbroken profile-upload failure streak, reset to `0` by any success. Distinguishes a blip from a sustained outage without needing a rate window.
+const (
+	ProfilingUploadConsecutiveFailuresName        = "tailscale2otel.profiling.upload.consecutive_failures"
+	ProfilingUploadConsecutiveFailuresUnit        = "1"
+	ProfilingUploadConsecutiveFailuresDescription = "Current unbroken profile-upload failure streak, reset to `0` by any success. Distinguishes a blip from a sustained outage without needing a rate window."
+)
+
+// ProfilingUploadDuration is the histogram tailscale2otel.profiling.upload.duration: Wall-clock seconds per profile upload attempt, including failed ones. Rising latency here is the early warning for the upload timeout that follows.
+const (
+	ProfilingUploadDurationName        = "tailscale2otel.profiling.upload.duration"
+	ProfilingUploadDurationUnit        = "s"
+	ProfilingUploadDurationDescription = "Wall-clock seconds per profile upload attempt, including failed ones. Rising latency here is the early warning for the upload timeout that follows."
+)
+
+// ProfilingUploadFailures is the counter tailscale2otel.profiling.upload.failures: Profile upload attempts that failed, by bounded `error.type` (timeout, canceled, unauthenticated, rate_limited, unavailable, tls, invalid, other).
+// Attributes: error.type.
+const (
+	ProfilingUploadFailuresName        = "tailscale2otel.profiling.upload.failures"
+	ProfilingUploadFailuresUnit        = "1"
+	ProfilingUploadFailuresDescription = "Profile upload attempts that failed, by bounded `error.type` (timeout, canceled, unauthenticated, rate_limited, unavailable, tls, invalid, other)."
+)
+
+// ProfilingUploadLastSuccess is the gauge tailscale2otel.profiling.upload.last_success: Unix seconds of the most recent SUCCESSFUL profile upload; `0` until the first one succeeds.
+const (
+	ProfilingUploadLastSuccessName        = "tailscale2otel.profiling.upload.last_success"
+	ProfilingUploadLastSuccessUnit        = "s"
+	ProfilingUploadLastSuccessDescription = "Unix seconds of the most recent SUCCESSFUL profile upload; `0` until the first one succeeds."
+)
+
+// RuntimeGcCount is the counter tailscale2otel.runtime.gc.count: Completed garbage-collection cycles since process start.
+const (
+	RuntimeGcCountName        = "tailscale2otel.runtime.gc.count"
+	RuntimeGcCountUnit        = "1"
+	RuntimeGcCountDescription = "Completed garbage-collection cycles since process start."
+)
+
+// RuntimeGcCpuFraction is the gauge tailscale2otel.runtime.gc.cpu_fraction: Fraction of total CPU time used by the garbage collector since process start (0..1).
+const (
+	RuntimeGcCpuFractionName        = "tailscale2otel.runtime.gc.cpu_fraction"
+	RuntimeGcCpuFractionUnit        = "1"
+	RuntimeGcCpuFractionDescription = "Fraction of total CPU time used by the garbage collector since process start (0..1)."
+)
+
+// RuntimeGcNextTarget is the gauge tailscale2otel.runtime.gc.next_target: Target heap size (bytes) for the next garbage collection.
+const (
+	RuntimeGcNextTargetName        = "tailscale2otel.runtime.gc.next_target"
+	RuntimeGcNextTargetUnit        = "By"
+	RuntimeGcNextTargetDescription = "Target heap size (bytes) for the next garbage collection."
+)
+
+// RuntimeGcPauseTime is the counter tailscale2otel.runtime.gc.pause_time: Cumulative stop-the-world GC pause time since process start.
+const (
+	RuntimeGcPauseTimeName        = "tailscale2otel.runtime.gc.pause_time"
+	RuntimeGcPauseTimeUnit        = "s"
+	RuntimeGcPauseTimeDescription = "Cumulative stop-the-world GC pause time since process start."
+)
+
+// RuntimeGomaxprocs is the gauge tailscale2otel.runtime.gomaxprocs: Current GOMAXPROCS, the max OS threads executing Go code.
+const (
+	RuntimeGomaxprocsName        = "tailscale2otel.runtime.gomaxprocs"
+	RuntimeGomaxprocsUnit        = "1"
+	RuntimeGomaxprocsDescription = "Current GOMAXPROCS, the max OS threads executing Go code."
+)
+
+// RuntimeGoroutines is the gauge tailscale2otel.runtime.goroutines: Number of live goroutines.
+const (
+	RuntimeGoroutinesName        = "tailscale2otel.runtime.goroutines"
+	RuntimeGoroutinesUnit        = "1"
+	RuntimeGoroutinesDescription = "Number of live goroutines."
+)
+
+// RuntimeMemoryAlloc is the counter tailscale2otel.runtime.memory.alloc: Cumulative bytes allocated on the heap since process start (includes freed).
+const (
+	RuntimeMemoryAllocName        = "tailscale2otel.runtime.memory.alloc"
+	RuntimeMemoryAllocUnit        = "By"
+	RuntimeMemoryAllocDescription = "Cumulative bytes allocated on the heap since process start (includes freed)."
+)
+
+// RuntimeMemoryHeapAlloc is the gauge tailscale2otel.runtime.memory.heap_alloc: Bytes of allocated heap objects currently in use.
+const (
+	RuntimeMemoryHeapAllocName        = "tailscale2otel.runtime.memory.heap_alloc"
+	RuntimeMemoryHeapAllocUnit        = "By"
+	RuntimeMemoryHeapAllocDescription = "Bytes of allocated heap objects currently in use."
+)
+
+// RuntimeMemoryHeapInuse is the gauge tailscale2otel.runtime.memory.heap_inuse: Bytes in in-use heap spans.
+const (
+	RuntimeMemoryHeapInuseName        = "tailscale2otel.runtime.memory.heap_inuse"
+	RuntimeMemoryHeapInuseUnit        = "By"
+	RuntimeMemoryHeapInuseDescription = "Bytes in in-use heap spans."
+)
+
+// RuntimeMemoryHeapObjects is the gauge tailscale2otel.runtime.memory.heap_objects: Number of live heap objects.
+const (
+	RuntimeMemoryHeapObjectsName        = "tailscale2otel.runtime.memory.heap_objects"
+	RuntimeMemoryHeapObjectsUnit        = "1"
+	RuntimeMemoryHeapObjectsDescription = "Number of live heap objects."
+)
+
+// RuntimeMemoryHeapSys is the gauge tailscale2otel.runtime.memory.heap_sys: Bytes of heap memory obtained from the OS.
+const (
+	RuntimeMemoryHeapSysName        = "tailscale2otel.runtime.memory.heap_sys"
+	RuntimeMemoryHeapSysUnit        = "By"
+	RuntimeMemoryHeapSysDescription = "Bytes of heap memory obtained from the OS."
+)
+
+// RuntimeMemoryLimit is the gauge tailscale2otel.runtime.memory.limit: Effective Go soft memory limit (GOMEMLIMIT or debug.SetMemoryLimit), in bytes; -1 means unlimited. The limit covers Go-managed memory, not just the heap, and is not a container memory limit.
+const (
+	RuntimeMemoryLimitName        = "tailscale2otel.runtime.memory.limit"
+	RuntimeMemoryLimitUnit        = "By"
+	RuntimeMemoryLimitDescription = "Effective Go soft memory limit (GOMEMLIMIT or debug.SetMemoryLimit), in bytes; -1 means unlimited. The limit covers Go-managed memory, not just the heap, and is not a container memory limit."
+)
+
+// RuntimeMemoryStackInuse is the gauge tailscale2otel.runtime.memory.stack_inuse: Bytes in in-use stack spans.
+const (
+	RuntimeMemoryStackInuseName        = "tailscale2otel.runtime.memory.stack_inuse"
+	RuntimeMemoryStackInuseUnit        = "By"
+	RuntimeMemoryStackInuseDescription = "Bytes in in-use stack spans."
+)
+
+// RuntimeMemorySys is the gauge tailscale2otel.runtime.memory.sys: Total bytes of memory obtained from the OS (the process's Go memory footprint).
+const (
+	RuntimeMemorySysName        = "tailscale2otel.runtime.memory.sys"
+	RuntimeMemorySysUnit        = "By"
+	RuntimeMemorySysDescription = "Total bytes of memory obtained from the OS (the process\u0027s Go memory footprint)."
 )
 
 // ScrapeBudget is the gauge tailscale2otel.scrape.budget: Last scrape duration as a fraction of the collector poll interval.
@@ -440,6 +3222,14 @@ const (
 	SeriesActiveDescription = "Distinct time series tracked per source metric name, pinned at the per-metric cap."
 )
 
+// SeriesByGroup is the gauge tailscale2otel.series.by_group: Sum of active tracked series per catalog group, rolled up from tailscale2otel.series.active.
+// Attributes: metric.group.
+const (
+	SeriesByGroupName        = "tailscale2otel.series.by_group"
+	SeriesByGroupUnit        = "{series}"
+	SeriesByGroupDescription = "Sum of active tracked series per catalog group, rolled up from tailscale2otel.series.active."
+)
+
 // SeriesLimit is the gauge tailscale2otel.series.limit: Effective per-metric active-series cap (cardinality.metric_limit).
 const (
 	SeriesLimitName        = "tailscale2otel.series.limit"
@@ -455,9 +3245,72 @@ const (
 	SeriesOverflowingDescription = "1 when metric.name reached the per-metric series cap, else 0."
 )
 
+// SubrequestAttempts is the counter tailscale2otel.subrequest.attempts: Per-entity subrequests attempted, by bounded subrequest type (e.g. one posture-attributes call per device).
+// Attributes: io.m7kni.exporter.collector.name, tailscale.subrequest.
+const (
+	SubrequestAttemptsName        = "tailscale2otel.subrequest.attempts"
+	SubrequestAttemptsUnit        = "{request}"
+	SubrequestAttemptsDescription = "Per-entity subrequests attempted, by bounded subrequest type (e.g. one posture-attributes call per device)."
+)
+
+// SubrequestCoverage is the gauge tailscale2otel.subrequest.coverage: Fraction of per-entity subrequests that succeeded on the last pass, in `[0,1]` (a genuine ratio, unlike most `_ratio` metrics here).
+// Attributes: io.m7kni.exporter.collector.name, tailscale.subrequest.
+const (
+	SubrequestCoverageName        = "tailscale2otel.subrequest.coverage"
+	SubrequestCoverageUnit        = "1"
+	SubrequestCoverageDescription = "Fraction of per-entity subrequests that succeeded on the last pass, in `[0,1]` (a genuine ratio, unlike most `_ratio` metrics here)."
+)
+
+// SubrequestFailures is the counter tailscale2otel.subrequest.failures: Per-entity subrequests that failed, by bounded subrequest type and availability state.
+// Attributes: io.m7kni.exporter.collector.name, tailscale.api.state, tailscale.subrequest.
+const (
+	SubrequestFailuresName        = "tailscale2otel.subrequest.failures"
+	SubrequestFailuresUnit        = "{request}"
+	SubrequestFailuresDescription = "Per-entity subrequests that failed, by bounded subrequest type and availability state."
+)
+
+// TlsCertNotAfter is the gauge tailscale2otel.tls.cert.not_after: Unix seconds of the active TLS certificate's notAfter (expiry), by listener component (admin, metrics, stream).
+// Attributes: component.
+const (
+	TlsCertNotAfterName        = "tailscale2otel.tls.cert.not_after"
+	TlsCertNotAfterUnit        = "s"
+	TlsCertNotAfterDescription = "Unix seconds of the active TLS certificate\u0027s notAfter (expiry), by listener component (admin, metrics, stream)."
+)
+
+// TlsCertNotBefore is the gauge tailscale2otel.tls.cert.not_before: Unix seconds of the active TLS certificate's notBefore, by listener component (admin, metrics, stream). Emitted only for a listener with TLS configured; updates on every successful certificate reload.
+// Attributes: component.
+const (
+	TlsCertNotBeforeName        = "tailscale2otel.tls.cert.not_before"
+	TlsCertNotBeforeUnit        = "s"
+	TlsCertNotBeforeDescription = "Unix seconds of the active TLS certificate\u0027s notBefore, by listener component (admin, metrics, stream). Emitted only for a listener with TLS configured; updates on every successful certificate reload."
+)
+
+// TlsCertReloadFailures is the counter tailscale2otel.tls.cert.reload.failures: TLS certificate reload attempts that failed to produce a valid keypair, by listener component (admin, metrics, stream).
+// Attributes: component.
+const (
+	TlsCertReloadFailuresName        = "tailscale2otel.tls.cert.reload.failures"
+	TlsCertReloadFailuresUnit        = "1"
+	TlsCertReloadFailuresDescription = "TLS certificate reload attempts that failed to produce a valid keypair, by listener component (admin, metrics, stream)."
+)
+
+// TlsCertReloadLastSuccess is the gauge tailscale2otel.tls.cert.reload.last_success: Unix seconds of the most recent successful TLS certificate reload, by listener component (admin, metrics, stream). A rotated file on disk is picked up on the next handshake at least this recently.
+// Attributes: component.
+const (
+	TlsCertReloadLastSuccessName        = "tailscale2otel.tls.cert.reload.last_success"
+	TlsCertReloadLastSuccessUnit        = "s"
+	TlsCertReloadLastSuccessDescription = "Unix seconds of the most recent successful TLS certificate reload, by listener component (admin, metrics, stream). A rotated file on disk is picked up on the next handshake at least this recently."
+)
+
 // Up is the gauge tailscale2otel.up: Liveness flag: 1 while the service is running and reporting.
 const (
 	UpName        = "tailscale2otel.up"
 	UpUnit        = "1"
 	UpDescription = "Liveness flag: 1 while the service is running and reporting."
+)
+
+// UpdateAvailable is the gauge tailscale2otel.update_available: `1` when a newer tailscale2otel release is available on GitHub than the running build, else `0`.
+const (
+	UpdateAvailableName        = "tailscale2otel.update_available"
+	UpdateAvailableUnit        = "1"
+	UpdateAvailableDescription = "`1` when a newer tailscale2otel release is available on GitHub than the running build, else `0`."
 )

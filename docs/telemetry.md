@@ -21,10 +21,35 @@ attribute below is a bounded enum or a configured low-cardinality name, so each 
 | `io.m7kni.exporter.collector.duration` | histogram | `s` | `error.type`, `io.m7kni.exporter.collector.name` | Time one collection took, whether it succeeded or failed. |
 | `io.m7kni.exporter.collector.errors` | counter | `{error}` | `error.type`, `io.m7kni.exporter.collector.name` | Errors a collector met, including those that did not fail the whole collection. |
 | `io.m7kni.exporter.collector.last_success.timestamp` | gauge | `s` | `io.m7kni.exporter.collector.name` | Unix time at which the collector last finished a collection without failing. |
+| `process.cpu.time` | counter | `s` | `cpu.mode` | Total CPU seconds broken down by different CPU modes. |
+| `process.uptime` | gauge | `s` |  | The time the process has been running. |
+| `tailscale.acl.autoapprovers` | gauge | `1` | `tailscale.acl.autoapprover_kind` | Number of auto-approver entries by kind (routes, exit_node, services). |
+| `tailscale.acl.last_audit_change` | gauge | `s` |  | Unix timestamp of the newest classified ACL configuration-audit event, taken from the event's upstream source timestamp and persisted through the checkpoint store. |
+| `tailscale.acl.last_changed` | gauge | `s` |  | Unix timestamp when this exporter first observed the current ACL policy ETag. |
+| `tailscale.acl.posture_gated_rules` | gauge | `1` | `tailscale.acl.section` | Number of rules gated by a device-posture condition (`srcPosture`), per section. |
+| `tailscale.acl.rules` | gauge | `1` | `tailscale.acl.section` | Number of rules per ACL section. |
+| `tailscale.acl.sharing` | gauge | `1` | `tailscale.acl.sharing_kind` | Counts of grants referencing configured external tailnets and distinct peers added or removed since the previous successful policy read. |
+| `tailscale.acl.size` | gauge | `By` |  | Size of the current ACL policy document, in bytes. |
+| `tailscale.acl.ssh_wildcard` | gauge | `1` |  | Number of Tailscale SSH rules with a wildcard (`*`) source or destination. |
+| `tailscale.acl.unrestricted_rules` | gauge | `1` | `tailscale.acl.section` | Number of non-deny rules matching any source to any destination (wildcard `src` and `dst`), per section. |
+| `tailscale.acl.validation.errors` | gauge | `1` |  | Count of generic validation errors on the last policy check. |
+| `tailscale.acl.validation.ok` | gauge | `1` |  | `1` if the tailnet's currently active ACL policy (including any tests embedded in its own `tests` section) validated cleanly on the last check, else `0`. |
+| `tailscale.acl.validation.test_failures` | gauge | `1` |  | Count of failed tests embedded in the policy's own `tests` section, evaluated against the policy's own rules on the last check. |
+| `tailscale.acl.validation.warnings` | gauge | `1` |  | Count of validation warnings on the last policy check (e.g. a group not syncing from SCIM). |
+| `tailscale.acl.wildcard_rules` | gauge | `1` | `tailscale.acl.position`, `tailscale.acl.section` | Number of non-deny ACL/grant rules with a wildcard (`*`) source or destination, per section and position. |
 | `tailscale.aperture.duplicates` | counter | `{request}` |  | Aperture replays acknowledged without counting another completion. |
 | `tailscale.aperture.estimated_cost` | counter | `{USD}` |  | Estimated Aperture cost in US dollars when reported. |
+| `tailscale.aperture.gateway.duration.lifetime_count` | gauge | `1` | `source` | Cumulative number of duration observations reported by the Aperture gateway at scrape time. |
+| `tailscale.aperture.gateway.duration.lifetime_sum` | gauge | `s` | `source` | Cumulative request or hook response duration reported by the Aperture gateway at scrape time. |
+| `tailscale.aperture.gateway.failures.lifetime` | gauge | `1` | `failure_kind` | Cumulative failures reported by the Aperture gateway at scrape time, grouped by failure kind. |
 | `tailscale.aperture.gateway.families` | gauge | `1` |  | Metric families parsed from the latest Aperture gateway metrics scrape. |
+| `tailscale.aperture.gateway.hook_calls.lifetime` | gauge | `1` | `status_class` | Cumulative hook call totals reported by the Aperture gateway at scrape time, grouped by status class. |
+| `tailscale.aperture.gateway.inflight` | gauge | `1` |  | Requests currently in flight on the Aperture gateway. |
+| `tailscale.aperture.gateway.responses.lifetime` | gauge | `1` | `status_class` | Cumulative response totals reported by the Aperture gateway at scrape time, grouped by status class. |
 | `tailscale.aperture.gateway.samples` | gauge | `1` |  | Data points parsed from the latest Aperture gateway metrics scrape. |
+| `tailscale.aperture.gateway.storage` | gauge | `By` | `storage` | Aperture database and write-ahead log size. |
+| `tailscale.aperture.gateway.unknown_models` | gauge | `1` |  | Models with unknown pricing on the Aperture gateway. |
+| `tailscale.aperture.gateway.users` | gauge | `1` |  | Active users reported by the Aperture gateway. |
 | `tailscale.aperture.inflight` | updowncounter | `{request}` |  | HTTP requests currently being handled at the Aperture endpoint. |
 | `tailscale.aperture.last_received_timestamp` | gauge | `s` |  | Unix time of the last unique completion accepted by this process. |
 | `tailscale.aperture.model.requests` | counter | `{request}` |  | Unique Aperture completions by configured `gen_ai.provider.name` and `gen_ai.request.model`. Unmatched values use `other`. These attributes come from the external GenAI 0.1.0 development registry. |
@@ -35,41 +60,346 @@ attribute below is a bounded enum or a configured low-cardinality name, so each 
 | `tailscale.aperture.requests` | counter | `{request}` |  | Completed Aperture requests accepted after replay suppression. |
 | `tailscale.aperture.tokens` | counter | `{token}` | `token_type` | Reported Aperture tokens by type. The reported types can overlap. |
 | `tailscale.app_connector.apps` | gauge | `1` | `online_candidates` | Configured app connector entries by number of distinct online local devices carrying a connector tag. |
+| `tailscale.config.audit.changes` | counter | `{event}` | `tailscale.actor.type`, `tailscale.audit.action`, `tailscale.audit.change` | Curated security- and lifecycle-relevant configuration-audit changes, by change category, action, and actor type. |
+| `tailscale.config.audit.deferred.delay` | histogram | `s` |  | Distribution of time Tailscale deferred configuration-audit records before logging them, in seconds. Emitted only when both eventTime and deferredAt are present and ordered. |
+| `tailscale.config.audit.events` | counter | `{event}` | `tailscale.audit.action`, `tailscale.audit.origin` | Configuration-audit events, by action and origin. |
+| `tailscale.config.audit.processing.delay` | histogram | `s` |  | Distribution of time from a configuration-audit record's deferredAt (or eventTime when not deferred) to local processor acceptance, in seconds. Emitted only for a present, non-future source timestamp. |
+| `tailscale.config.audit.schema_drift` | counter | `{observation}` | `field`, `status` | Configuration-audit schema vocabulary observations, by enum field and whether its value is known to this collector version. |
+| `tailscale.contact.needs_verification` | gauge | `1` | `tailscale.contact.type` | `1` if the tailnet contact email still needs verification, else `0`; one series per contact type (`account`/`support`/`security`). The email address is never emitted. |
+| `tailscale.derp.region.devices` | gauge | `1` | `tailscale.derp.match`, `tailscale.derp.region`, `tailscale.derp.region_id` | Number of devices reporting latency to a DERP region. Gated by `cardinality.derp_region_rollup`. |
+| `tailscale.derp.region.latency_min` | gauge | `s` | `tailscale.derp.match`, `tailscale.derp.region`, `tailscale.derp.region_id` | Best (minimum) device to DERP-region latency across the tailnet; one series per region. Gated by `cardinality.derp_region_rollup`. |
+| `tailscale.derp.region.preferred` | gauge | `1` | `tailscale.derp.match`, `tailscale.derp.region`, `tailscale.derp.region_id` | Number of devices that prefer a DERP region. Gated by `cardinality.derp_region_rollup`. |
+| `tailscale.device.attribute` | gauge | `1` | `attribute`, `host.id`, `host.name` | Numeric device posture attribute: boolean attributes as `0`/`1`, numeric attributes as their value (e.g. |
+| `tailscale.device.attribute.expiry` | gauge | `s` | `attribute`, `host.id`, `host.name` | Unix epoch seconds of a device posture attribute's expiry; only attributes explicitly set with an expiry (e.g. a `custom:` namespace attribute set via the API with an expiry) appear: most posture attributes never carry one. |
+| `tailscale.device.attribute.info` | gauge | `1` | `attribute`, `host.id`, `host.name`, `value` | String/enum device posture attribute info gauge (constant `1`); the namespaced posture key is the `attribute` label and its string value the `value` label (e.g. |
+| `tailscale.device.attributes.dropped` | gauge | `1` |  | Number of distinct posture attribute keys suppressed by `attribute_key_limit` on this collection tick. |
+| `tailscale.device.blocks_incoming_connections` | gauge | `1` | `host.id`, `host.name`, `os.type`, `os.version`, `tailscale.tags`, `tailscale.user` | `1` if the device blocks incoming connections (`blocksIncomingConnections`). Gated by `cardinality.per_entity.device`. |
+| `tailscale.device.connectivity.direct_capable` | gauge | `1` | `host.id`, `host.name` | `1` if the device looks able to make direct (non-DERP) connections: UDP supported and not behind a hard NAT (`clientSupports.udp && !mappingVariesByDestIP`). |
+| `tailscale.device.connectivity.endpoints` | gauge | `1` | `host.id`, `host.name` | Number of magicsock UDP endpoint candidates the device advertises (`clientConnectivity.endpoints` length; a count, despite `_ratio`). |
+| `tailscale.device.connectivity.hard_nat` | gauge | `1` | `host.id`, `host.name` | `1` if the device is behind a hard/symmetric NAT (`clientConnectivity.mappingVariesByDestIP`), which inhibits direct connections. |
+| `tailscale.device.connectivity.ipv6` | gauge | `1` | `host.id`, `host.name` | `1` if the device OS supports IPv6 (`clientSupports.ipv6`), regardless of IPv6 internet availability. Emitted only when reported. Gated by `collect_connectivity` + `cardinality.per_entity.device`. |
+| `tailscale.device.connectivity.udp` | gauge | `1` | `host.id`, `host.name` | `1` if UDP traffic is usable on the device's current network (`clientSupports.udp`); `0` forces DERP relaying. Emitted only when reported. Gated by `collect_connectivity` + `cardinality.per_entity.device`. |
+| `tailscale.device.derp.latency` | gauge | `s` | `host.id`, `host.name`, `tailscale.derp.preferred`, `tailscale.derp.region` | Latency from the device to a DERP region; one series per region, gated by cardinality.per_entity.device_derp_latency. |
+| `tailscale.device.distro` | gauge | `1` | `host.id`, `host.name`, `tailscale.distro.codename`, `tailscale.distro.name` | Per-device distribution info gauge (constant `1`), carrying the device identity plus its normalized `distro.name`/`distro.codename`. |
+| `tailscale.device.exit_node` | gauge | `1` | `host.id`, `host.name`, `tailscale.exit_node.enabled` | Info gauge (constant `1`) emitted once per device that advertises an exit route; `tailscale.exit_node.enabled` is `true` when the device's default route is approved. Gated by `cardinality.per_entity.device`. |
+| `tailscale.device.key.expiry` | gauge | `s` | `host.id`, `host.name`, `os.type`, `os.version`, `tailscale.tags`, `tailscale.user` | Unix timestamp the device node key expires. |
+| `tailscale.device.key_expiry_disabled` | gauge | `1` | `host.id`, `host.name`, `os.type`, `os.version`, `tailscale.tags`, `tailscale.user` | `1` if the device's node key is set never to expire (`keyExpiryDisabled`), else `0`. |
+| `tailscale.device.last_seen` | gauge | `s` | `host.id`, `host.name`, `os.type`, `os.version`, `tailscale.tags`, `tailscale.user` | Unix timestamp the device was last seen. |
+| `tailscale.device.multiple_connections` | gauge | `1` | `host.id`, `host.name`, `os.type`, `os.version`, `tailscale.tags`, `tailscale.user` | `1` if more than one client has simultaneously connected using this device's identity (`multipleConnections`): an anomaly/security signal. Gated by `cardinality.per_entity.device`. |
+| `tailscale.device.online` | gauge | `1` | `host.id`, `host.name`, `os.type`, `os.version`, `tailscale.tags`, `tailscale.user` | `1` if the device is currently online, else `0`. |
+| `tailscale.device.posture` | gauge | `1` | `auto_update`, `encrypted`, `host.id`, `host.name`, `os`, `os_version`, `track`, `ts_version` | Per-device posture info gauge (constant `1`); device security posture: OS, Tailscale client version, auto-update, state-encrypted, release track: carried as labels. Gated by `collect_posture`. |
+| `tailscale.device.posture.impacting` | gauge | `1` | `host.id`, `host.name`, `tailscale.posture.name` | Server-reported posture impacting flag (`1` impacting, `0` non-impacting). Uses the same capped posture set as passing; gated by `cardinality.per_entity.device`. |
+| `tailscale.device.posture.passing` | gauge | `1` | `host.id`, `host.name`, `tailscale.posture.name` | Server-evaluated posture passing flag (`1` passing, `0` failing). Up to 50 lexical posture names per poll; gated by `cardinality.per_entity.device`, with no extra API calls. |
+| `tailscale.device.posture_identity.disabled` | gauge | `1` | `host.id`, `host.name`, `os.type`, `os.version`, `tailscale.tags`, `tailscale.user` | `1` if the device's posture-identity checks are disabled (`postureIdentity.disabled`). |
+| `tailscale.device.routes.advertised` | gauge | `{route}` | `host.id`, `host.name` | Number of subnet routes the device advertises. Gated by `collect_routes`. |
+| `tailscale.device.routes.enabled` | gauge | `{route}` | `host.id`, `host.name` | Number of advertised routes that are enabled/approved. Gated by `collect_routes`. |
+| `tailscale.device.ssh_enabled` | gauge | `1` | `host.id`, `host.name`, `os.type`, `os.version`, `tailscale.tags`, `tailscale.user` | `1` if Tailscale SSH is enabled on the device (`sshEnabled`), else `0`: the device accepts SSH sessions authenticated by the tailnet's ACL policy. |
+| `tailscale.device.update_available` | gauge | `1` | `host.id`, `host.name`, `os.type`, `os.version`, `tailscale.tags`, `tailscale.user` | `1` if a Tailscale client update is available for the device. |
+| `tailscale.device.version_skew` | gauge | `1` | `host.id`, `host.name`, `os.type`, `os.version`, `tailscale.tags`, `tailscale.user` | Minor releases this device's Tailscale client is behind the latest stable (`latest.minor − device.minor`, same major, clamped ≥0; patch-only drift is 0: see `tailscale.device.update_available` for that). |
+| `tailscale.device_invites.count` | gauge | `1` | `tailscale.device_invite.accepted`, `tailscale.device_invite.allow_exit_node`, `tailscale.device_invite.delivery`, `tailscale.device_invite.multi_use` | Device-share invites (accepted and pending), bucketed by accepted state, exposure flags, and delivery method. |
+| `tailscale.device_invites.pending_age` | histogram | `s` |  | Distribution of how long outstanding (not yet accepted) device-share invites have existed, in seconds. |
+| `tailscale.devices.age` | histogram | `s` |  | Distribution of device age (time since the device joined the tailnet), in seconds. |
+| `tailscale.devices.by_country` | gauge | `1` | `geo.continent.code`, `geo.country.iso_code` | Number of devices located in each country, derived from the first globally-routable magicsock endpoint each device advertises (`clientConnectivity.endpoints`) and the local GeoIP database. |
+| `tailscale.devices.by_distro` | gauge | `1` | `tailscale.distro.codename`, `tailscale.distro.name` | Device count per operating-system distribution; one series per `distro.name`/`distro.codename` pair, both lowercased and trimmed. |
+| `tailscale.devices.by_tag` | gauge | `1` | `tailscale.tag` | Device count per ACL tag (a device with N tags counts in N series). Gated by `collect_tag_rollup`; capped by `tag_rollup_limit` with overflow tags folded into `tailscale.tag="__other__"`. |
+| `tailscale.devices.by_version` | gauge | `1` | `tailscale.client_version` | Device count per normalized Tailscale client version (`major.minor.patch`; unparseable to `unknown`); one series per version. Devices with no reported version (external) are excluded. |
+| `tailscale.devices.client_supports` | gauge | `1` | `tailscale.connectivity.capability` | Number of devices reporting each direct-connectivity capability as supported; one series per capability (`udp`/`ipv6`/`pcp`/`pmp`/`upnp`). |
+| `tailscale.devices.count` | gauge | `1` | `os.type`, `tailscale.authorized`, `tailscale.external` | Fleet device count, bucketed by OS/authorized/external. |
+| `tailscale.devices.direct_capable` | gauge | `1` |  | Number of devices that look direct-capable (`udp && !hard_nat`), counted only among devices reporting UDP support. Fleet-wide, no labels. Gated by `collect_connectivity`. |
+| `tailscale.devices.ephemeral` | gauge | `1` |  | Number of ephemeral devices in the tailnet. |
+| `tailscale.devices.hard_nat` | gauge | `1` |  | Number of devices behind a hard/symmetric NAT. Fleet-wide, no labels. Gated by `collect_connectivity`. |
+| `tailscale.devices.key_expiry` | histogram | `d` |  | Distribution of days until each device's node key expires (negative = already expired; the `(-inf,0]` bucket). Excludes devices with key expiry disabled. Buckets (days): 0, 7, 30, 90, 180, 365. |
+| `tailscale.devices.key_expiry_disabled` | gauge | `1` |  | Number of devices with node-key expiry disabled (`keyExpiryDisabled`; a count, despite `_ratio`): these keys never expire and are therefore invisible to `tailscale.devices.key_expiry`. |
+| `tailscale.devices.outdated` | gauge | `1` |  | Number of devices at least `version_checks.devices.outdated_minor_threshold` minor releases behind the latest Tailscale stable. |
+| `tailscale.devices.posture.failed` | gauge | `1` | `tailscale.posture.impacting`, `tailscale.posture.name` | Number of failing devices per server-evaluated posture and impacting state (a count despite `_ratio`). |
+| `tailscale.devices.posture.names_dropped` | gauge | `1` |  | Distinct server-evaluated posture names omitted beyond the fleet-wide 50-name cap on this poll. |
+| `tailscale.devices.posture_compliance.failed` | gauge | `1` | `check` | Number of devices that fail each configured exact-match posture compliance check. |
+| `tailscale.devices.public_address.changes` | counter | `1` |  | Devices whose public address changed between consecutive polls, counted once per transition. Requires collect_posture and public_address_changes. |
+| `tailscale.devices.public_address.comparable` | gauge | `1` |  | Devices with valid public addresses on both this and the preceding poll. Requires collect_posture and public_address_changes. |
+| `tailscale.devices.ssh_enabled` | gauge | `1` |  | Number of devices with Tailscale SSH enabled (`sshEnabled`; a count, despite `_ratio`). |
+| `tailscale.devices.untagged` | gauge | `1` |  | Number of non-external devices with no ACL tags; a tagging-hygiene signal. External (shared-in) devices are excluded: they can't be tagged by this tailnet. |
+| `tailscale.dns.magic_dns` | gauge | `1` |  | `1` if MagicDNS is enabled, else `0`. |
+| `tailscale.dns.nameservers.count` | gauge | `1` |  | Number of configured nameservers. |
+| `tailscale.dns.override_local` | gauge | `1` |  | `1` if Tailscale DNS resolvers override the local OS DNS configuration (`preferences.overrideLocalDNS`), else `0`. |
+| `tailscale.dns.resolver` | gauge | `1` | `tailscale.dns.resolver.address`, `tailscale.dns.resolver.domain`, `tailscale.dns.resolver.kind`, `tailscale.dns.resolver.use_with_exit_node` | Info gauge (always 1) for each configured DNS resolver, labeled by address, kind, domain, and exit-node usage. |
+| `tailscale.dns.resolvers.use_with_exit_node` | gauge | `1` |  | Number of DNS resolvers (global + split-DNS) set to remain in use under an exit node (`useWithExitNode`, Tailscale v1.88.1+; a count). |
+| `tailscale.dns.search_path` | gauge | `1` | `tailscale.dns.search_path.domain` | Info gauge (always `1`) for each configured DNS search path, labeled by `domain`. |
+| `tailscale.dns.search_paths.count` | gauge | `1` |  | Number of DNS search paths. |
+| `tailscale.dns.split_zones.count` | gauge | `1` |  | Number of split-DNS zones configured. |
+| `tailscale.exit_node.io` | counter | `By` | `network.io.direction`, `tailscale.exit_node` | Bytes relayed through each exit node, by direction. |
+| `tailscale.exit_node.packets` | counter | `{packet}` | `network.io.direction`, `tailscale.exit_node` | Packets relayed through each exit node, with the same dimensions as tailscale.exit_node.io. |
+| `tailscale.exit_nodes.count` | gauge | `1` | `tailscale.exit_node.state` | Number of exit nodes in the tailnet; `tailscale.exit_node.state=advertised` counts devices advertising a default route (`0.0.0.0/0` or `::/0`), `=enabled` counts those whose default route is approved/enabled. |
+| `tailscale.feature.enabled` | gauge | `1` | `tailscale.feature` | `1` if the named tailnet feature is enabled, else `0`; one series per feature. |
+| `tailscale.fleet.latest_version` | gauge | `1` | `tailscale.client_version` | Always `1`; an info gauge whose `tailscale.client_version` label carries the latest Tailscale stable client version (`major.minor.patch`) as fetched from pkgs.tailscale.com. |
+| `tailscale.geoip.database.build_time` | gauge | `s` | `geoip.database` | Unix timestamp of the loaded GeoIP database's build, per database. |
+| `tailscale.geoip.downloads` | counter | `1` | `geoip.edition`, `result` | MaxMind GeoIP database downloads by edition and result (updated, unmodified, or failure). |
+| `tailscale.geoip.lookups` | counter | `1` | `geoip.database`, `result` | GeoIP enrichment lookups, by database (`country`, `asn`, or `skipped`) and result. |
+| `tailscale.geoip.reloads` | counter | `1` | `geoip.database`, `result` | GeoIP database hot-swaps, by database and result. |
+| `tailscale.k8s.api.exec_sessions` | counter | `1` | `tailscale.k8s.command_class`, `tailscale.k8s.namespace`, `tailscale.k8s.session_type`, `tailscale.k8s.user` | Interactive exec/attach/portforward requests against a pod, by namespace, bounded command class, session type, and user. command_class summarizes what the command does (interactive_shell, recon, package_mgmt, ...); the raw command text is a log attribute only. |
+| `tailscale.k8s.api.mutations` | counter | `1` | `tailscale.k8s.namespace`, `tailscale.k8s.resource`, `tailscale.k8s.user`, `tailscale.k8s.verb` | Mutating Kubernetes API requests (create/update/patch/delete/deletecollection) proxied through Tailscale, by verb, resource, namespace, and user. |
+| `tailscale.k8s.api.rbac_probes` | counter | `1` | `tailscale.k8s.namespace`, `tailscale.k8s.resource`, `tailscale.k8s.user` | SelfSubjectAccessReview/SelfSubjectRulesReview/SubjectAccessReview/TokenReview requests: a client asking what it or another identity is allowed to do: by resource, namespace, and user. A probe being made, not its answer. |
+| `tailscale.k8s.api.requests` | counter | `1` | `tailscale.k8s.api_group`, `tailscale.k8s.namespace`, `tailscale.k8s.recorder`, `tailscale.k8s.resource`, `tailscale.k8s.subresource`, `tailscale.k8s.user`, `tailscale.k8s.user_agent`, `tailscale.k8s.verb` | Kubernetes API requests proxied through the Tailscale API-server proxy, by verb, resource, subresource, API group, namespace, user agent, user, and recorder node. |
+| `tailscale.k8s.api.sensitive_reads` | counter | `1` | `tailscale.k8s.namespace`, `tailscale.k8s.resource`, `tailscale.k8s.user`, `tailscale.k8s.user_agent` | Read (get/list/watch) requests against sensitive resources: secrets, service accounts, RBAC objects, token/CSR reviews: by resource, namespace, user, and user agent. |
+| `tailscale.k8s.schema_drift` | counter | `1` | `field`, `status` | Kubernetes-audit schema vocabulary observations, by field and whether its value is known to this collector version. |
+| `tailscale.k8s.session.started` | counter | `1` | `tailscale.k8s.command_class`, `tailscale.k8s.namespace`, `tailscale.k8s.session_type`, `tailscale.k8s.user` | Recorded terminal sessions started against a Kubernetes pod (from the tsrecorder .cast header), by session type, namespace, bounded command class, and user. |
+| `tailscale.key.allowed_tags` | gauge | `1` | `tailscale.key.description`, `tailscale.key.id`, `tailscale.key.owner`, `tailscale.key.type` | Number of tags an OAuth client's trust credential is restricted to (a count; 0 means unrestricted: see `tailscale.key.tag_scope`, #416). |
+| `tailscale.key.expiry` | gauge | `s` | `tailscale.key.auth_kind`, `tailscale.key.description`, `tailscale.key.id`, `tailscale.key.owner`, `tailscale.key.tags`, `tailscale.key.type` | Unix timestamp a Tailscale key expires; one series per key. |
+| `tailscale.key.preauthorized` | gauge | `1` | `tailscale.key.description`, `tailscale.key.id`, `tailscale.key.owner`, `tailscale.key.tags`, `tailscale.key.type` | Whether an auth key is preauthorized (1) or not (0); one series per auth key. Gated by `cardinality.per_entity.key`. |
+| `tailscale.key.scope_class` | gauge | `1` | `tailscale.key.description`, `tailscale.key.id`, `tailscale.key.owner`, `tailscale.key.scope_class`, `tailscale.key.type` | Credential privilege class (info gauge, 1 for the active class and 0 for the rest): none, read, all_read, write, or all. |
+| `tailscale.key.scopes` | gauge | `1` | `tailscale.key.description`, `tailscale.key.id`, `tailscale.key.owner`, `tailscale.key.type` | Number of OAuth scopes granted to a credential (scope-sprawl signal); one series per OAuth-client/API credential. Gated by `cardinality.per_entity.key`. |
+| `tailscale.key.tag_scope` | gauge | `1` | `tailscale.key.description`, `tailscale.key.id`, `tailscale.key.owner`, `tailscale.key.tag_scope`, `tailscale.key.type` | Top-level trust-credential tag-authority class (info gauge, 1 for the active class and 0 for the rest): none or restricted. |
+| `tailscale.keys.age` | histogram | `s` |  | Fleet age distribution of tailnet keys, in seconds since `created` (#426). |
+| `tailscale.keys.assignments.assigned` | gauge | `1` |  | Returned auth keys with a non-empty registration posture map. |
+| `tailscale.keys.assignments.reported` | gauge | `1` |  | Returned auth keys with a reported registration posture map, including empty maps. |
+| `tailscale.keys.assignments.returned` | gauge | `1` |  | Returned Tailscale keys with explicit auth type. |
+| `tailscale.keys.by_owner` | gauge | `1` | `tailscale.key.owner`, `tailscale.key.type` | Key count bucketed by owning user and type: the "who holds the keys" breakdown. Emitted only for keys with a non-empty owner (userId); stays available when `cardinality.per_entity.key` is off. |
+| `tailscale.keys.count` | gauge | `1` | `tailscale.key.auth_kind`, `tailscale.key.invalid`, `tailscale.key.revoked`, `tailscale.key.type` | Key count, bucketed by type/auth_kind/revoked/invalid. |
+| `tailscale.keys.federated.age` | histogram | `s` |  | Creation age in seconds at each poll for observed federated identities with a known creation time. Uses the fleet age buckets. |
+| `tailscale.keys.federated.by_class` | gauge | `1` | `tailscale.key.scope_class` | Observed federated identities by reported scope class (read, all_read, write, all or unknown). Only populated classes appear. |
+| `tailscale.keys.federated.observed` | gauge | `1` |  | Federated identities observed in the last successful keys response. Zero means none returned. Caller visibility may be limited. |
+| `tailscale.logstream.bytes_sent` | counter | `By` | `tailscale.logstream.type` | Bytes delivered to the log-stream sink (emitted as the delta of Tailscale's cumulative counter). |
+| `tailscale.logstream.configured` | gauge | `1` | `tailscale.logstream.type` | `1` if a log stream is configured for this log type, else `0`. |
+| `tailscale.logstream.destination.configured` | gauge | `1` | `tailscale.logstream.destination_type`, `tailscale.logstream.log_type` | `1` when Tailscale reports a configured log-stream destination for the log type, keyed by the bounded destination type. No point is emitted when the configuration lookup is ambiguous or denied. |
+| `tailscale.logstream.entries_sent` | counter | `{event}` | `tailscale.logstream.type` | Log entries delivered to the sink. |
+| `tailscale.logstream.error` | gauge | `1` | `tailscale.logstream.type` | `1` if the last delivery reported an error, else `0`. The error text is on the `tailscale.logstream.error` LOG event, never a label. |
+| `tailscale.logstream.last_activity` | gauge | `s` | `tailscale.logstream.type` | Unix timestamp of the most recent delivery activity (alert on staleness). |
+| `tailscale.logstream.max_body_requests` | counter | `{request}` | `tailscale.logstream.type` | Delivery requests that hit the maximum body size (a SIEM backpressure signal). |
+| `tailscale.logstream.requests` | counter | `{request}` | `tailscale.logstream.type` | Total delivery requests to the sink. |
+| `tailscale.logstream.requests_failed` | counter | `{request}` | `tailscale.logstream.type` | Failed delivery requests to the sink (alert on a sustained rate). |
+| `tailscale.logstream.spoofed_entries` | counter | `{event}` | `tailscale.logstream.type` | Log entries rejected as spoofed. |
+| `tailscale.network.data_quality` | counter | `{violation}` | `reason`, `source` | Semantically invalid flow records rejected before processor side effects, classified by a closed ingestion source and validation reason. |
+| `tailscale.network.dedup.conflicts` | counter | `{conflict}` | `scope`, `tailscale.traffic_type` | Duplicate flow connections whose counters conflict with the first observation; first observed counters remain authoritative. |
+| `tailscale.network.field.observations` | counter | `{observation}` | `field_class`, `state`, `tailscale.traffic_type` | Observed flow connection field completeness by traffic type, field class, and present or missing state. Missing fields are source evidence, not an inferred Destination Logging configuration setting. |
+| `tailscale.network.flow.logs_dropped` | counter | `{record}` |  | Flow LOG records suppressed by the per-window volume guard (collectors.flowlogs.max_log_records_per_window); 0 unless truncating. Metrics are never dropped, only logs. |
+| `tailscale.network.flows` | counter | `{flow}` | `network.transport`, `tailscale.traffic_type` | Count of distinct flows observed (lower cardinality than network.io/packets). |
+| `tailscale.network.io` | counter | `By` | `destination.geo.continent.code`, `destination.geo.country.iso_code`, `destination.port`, `network.io.direction`, `network.transport`, `source.geo.continent.code`, `source.geo.country.iso_code`, `source.port`, `tailscale.derp.region_id`, `tailscale.dst.node`, `tailscale.dst.os`, `tailscale.dst.service`, `tailscale.dst.tags`, `tailscale.dst.user`, `tailscale.path`, `tailscale.src.node`, `tailscale.src.os`, `tailscale.src.tags`, `tailscale.src.user`, `tailscale.traffic_type` | Bytes transferred on the tailnet, by direction, transport, traffic type, and source/destination node. |
+| `tailscale.network.io.rollup` | counter | `By` | `destination.geo.continent.code`, `destination.geo.country.iso_code`, `network.io.direction`, `network.transport`, `source.geo.continent.code`, `source.geo.country.iso_code`, `tailscale.derp.region_id`, `tailscale.dst.node`, `tailscale.dst.os`, `tailscale.dst.service`, `tailscale.dst.tags`, `tailscale.dst.user`, `tailscale.path`, `tailscale.src.node`, `tailscale.src.os`, `tailscale.src.tags`, `tailscale.src.user`, `tailscale.traffic_type` | Bytes transferred on the tailnet in a bounded top-N node-pair rollup with remainder folded into __other__. |
+| `tailscale.network.packets` | counter | `{packet}` | `destination.geo.continent.code`, `destination.geo.country.iso_code`, `destination.port`, `network.io.direction`, `network.transport`, `source.geo.continent.code`, `source.geo.country.iso_code`, `source.port`, `tailscale.derp.region_id`, `tailscale.dst.node`, `tailscale.dst.os`, `tailscale.dst.service`, `tailscale.dst.tags`, `tailscale.dst.user`, `tailscale.path`, `tailscale.src.node`, `tailscale.src.os`, `tailscale.src.tags`, `tailscale.src.user`, `tailscale.traffic_type` | Packets transferred on the tailnet, with the same dimensions as network.io. |
+| `tailscale.network.packets.rollup` | counter | `{packet}` | `destination.geo.continent.code`, `destination.geo.country.iso_code`, `network.io.direction`, `network.transport`, `source.geo.continent.code`, `source.geo.country.iso_code`, `tailscale.derp.region_id`, `tailscale.dst.node`, `tailscale.dst.os`, `tailscale.dst.service`, `tailscale.dst.tags`, `tailscale.dst.user`, `tailscale.path`, `tailscale.src.node`, `tailscale.src.os`, `tailscale.src.tags`, `tailscale.src.user`, `tailscale.traffic_type` | Packets transferred on the tailnet, with the same bounded top-N rollup dimensions as network.io.rollup. |
+| `tailscale.network.reporter.observations` | counter | `{observation}` | `consistency`, `trust` | Flow-record reporter observations, classified by the configured trust policy and whether the verified reporter node ID agrees with the unverified embedded source reference. Carries no node ID. |
+| `tailscale.network.store.dropped` | counter | `{record}` | `reason` | Flow observations rejected from the local flow view (the in-memory ring, or the persistent store when flows.store.directory is set) because their timestamps are outside its retention or future-skew bounds. |
+| `tailscale.network.unique.dst_peers` | gauge | `{peer}` | `tailscale.src.node` | Distinct destination nodes (peers) observed per source node in the last rollup flush interval (exact count, reset each flush). |
+| `tailscale.network.unique.dst_ports` | gauge | `{port}` | `tailscale.src.node` | Distinct destination ports observed per source node in the last rollup flush interval (exact count, reset each flush): port-level visibility without per-port series. |
+| `tailscale.node.derp.home_region` | gauge | `1` | `tailscale.node` | The node's current home DERP region ID (as the gauge value). Curated from tailscaled_home_derp_region_id (raw series still forwarded verbatim). |
+| `tailscale.node.health_messages` | gauge | `1` | `tailscale.health.type`, `tailscale.node` | Active tailscaled client health-warning messages, by health type. Curated from tailscaled_health_messages (raw series still forwarded verbatim). |
+| `tailscale.node.io` | counter | `By` | `network.io.direction`, `tailscale.node`, `tailscale.path` | Bytes carried over the tailnet data plane, by direction and folded path. Curated from tailscaled_{inbound,outbound}_bytes_total (raw series still forwarded verbatim). |
+| `tailscale.node.packets` | counter | `{packet}` | `network.io.direction`, `tailscale.node`, `tailscale.path` | Packets carried over the tailnet data plane, by direction and folded path. Curated from tailscaled_{inbound,outbound}_packets_total (raw series still forwarded verbatim). |
+| `tailscale.node.packets.dropped` | counter | `{packet}` | `network.io.direction`, `tailscale.drop.reason`, `tailscale.node` | Packets dropped on the tailnet data plane, by direction and bounded reason. Curated from tailscaled_{inbound,outbound}_dropped_packets_total (raw series still forwarded verbatim). |
+| `tailscale.node.peer_relay.endpoints` | gauge | `1` | `tailscale.node`, `tailscale.peer_relay.state` | Peer-relay endpoints currently configured on this node. Curated from tailscaled_peer_relay_endpoints (raw series still forwarded verbatim). |
+| `tailscale.node.peer_relay.io` | counter | `By` | `tailscale.node`, `tailscale.peer_relay.transport_in`, `tailscale.peer_relay.transport_out` | Bytes this node forwarded while acting as a peer relay. Curated from tailscaled_peer_relay_forwarded_bytes_total (raw series still forwarded verbatim). |
+| `tailscale.node.peer_relay.packets` | counter | `{packet}` | `tailscale.node`, `tailscale.peer_relay.transport_in`, `tailscale.peer_relay.transport_out` | Packets this node forwarded while acting as a peer relay. Curated from tailscaled_peer_relay_forwarded_packets_total (raw series still forwarded verbatim). |
+| `tailscale.node.service.io` | counter | `By` | `network.io.direction`, `tailscale.node`, `tailscale.service.name` | Bytes carried by Tailscale Serve, by receive/transmit direction, node and Service identity. |
+| `tailscale.node.up` | gauge | `1` | `tailscale.node` | Per-target scrape health: `1` if the last scrape of that node succeeded, else `0`. |
+| `tailscale.oauth_app.node_attributes` | gauge | `1` | `tailscale.oauth_app.id`, `tailscale.oauth_app.name` | Number of custom node attributes an OAuth application is allowed to set; one series per app. |
+| `tailscale.oauth_app.redirect_uris` | gauge | `1` | `tailscale.oauth_app.id`, `tailscale.oauth_app.name` | Number of redirect URIs configured for an OAuth application (a count: the URI values are never emitted); one series per app with at least one configured. #419. |
+| `tailscale.oauth_app.scope_class` | gauge | `1` | `tailscale.oauth_app.id`, `tailscale.oauth_app.name`, `tailscale.oauth_app.scope_class` | OAuth application privilege class (info gauge, 1 for the active class and 0 for the rest): none, read, all_read, write, or all. |
+| `tailscale.oauth_app.scopes` | gauge | `1` | `tailscale.oauth_app.id`, `tailscale.oauth_app.name` | Number of OAuth scopes granted to an OAuth application (scope-sprawl signal); one series per app. |
+| `tailscale.oauth_apps.age` | histogram | `s` |  | Fleet age distribution of OAuth applications, in seconds since `created` (#426). |
+| `tailscale.oauth_apps.count` | gauge | `1` |  | Number of OAuth applications registered on the tailnet. |
+| `tailscale.organization.tailnets.count` | gauge | `1` |  | Number of tailnet IDs returned by the configured alpha Organizations API roster. Discovery inventories the organization; collector runtimes still require explicit per-tailnet credentials. |
+| `tailscale.pam.connector.connected` | gauge | `1` | `tailscale.pam.connector.name` | `1` when the named PAM connector currently reports connected, else `0`. Connector names are operator-supplied and subject to the configured metric-cardinality limit. |
+| `tailscale.pam.connector.info` | gauge | `1` | `tailscale.pam.built_date`, `tailscale.pam.connector.name`, `tailscale.pam.version` | Info gauge (constant `1`) carrying the named PAM connector's software version and build date. |
+| `tailscale.pam.connector.last_seen_age` | gauge | `s` | `tailscale.pam.connector.name` | Seconds since the named PAM connector was last seen. Connector names are operator-supplied and subject to the configured metric-cardinality limit. |
+| `tailscale.pam.connector.plugins` | gauge | `1` | `tailscale.pam.connector.name` | Active plugin count reported by the named PAM connector. |
+| `tailscale.pam.connector.sockets` | gauge | `1` | `tailscale.pam.connector.name` | PAM service count reported by the named connector. This is connector-local Border0 state, not Tailscale Service port inventory. |
+| `tailscale.pam.connector.tokens` | gauge | `1` | `tailscale.pam.connector.name` | Active token metadata count reported by the named PAM connector. |
+| `tailscale.pam.connectors` | gauge | `1` |  | Configured Border0 PAM connector count. |
+| `tailscale.pam.identities` | gauge | `1` | `tailscale.pam.identity.kind`, `tailscale.pam.identity.role` | PAM identity count by kind and role; service accounts are split by role so tag-mirrored client accounts remain distinguishable. |
+| `tailscale.pam.org.plan.info` | gauge | `1` | `tailscale.pam.plan` | Info gauge (constant `1`) carrying the PAM organization's bounded plan slug. |
+| `tailscale.pam.org.setting.enabled` | gauge | `1` | `tailscale.pam.setting.name` | `1` when the stable named PAM organization setting is enabled, else `0`. |
+| `tailscale.pam.policies` | gauge | `1` |  | Configured Border0 PAM policy count. |
+| `tailscale.pam.policy.setting.enabled` | gauge | `1` | `tailscale.pam.policy.name`, `tailscale.pam.setting.name`, `tailscale.pam.version` | `1` when the stable named boolean is enabled for the PAM policy, else `0`. |
+| `tailscale.pam.service.alive` | gauge | `1` | `tailscale.pam.service.name`, `tailscale.pam.service.type` | `1` when the named PAM service reports alive, else `0`; a Border0 health dimension, not Tailscale Service inventory. Service names are operator-supplied and subject to the configured metric-cardinality limit. |
+| `tailscale.pam.service.setting.enabled` | gauge | `1` | `tailscale.pam.service.name`, `tailscale.pam.service.type`, `tailscale.pam.setting.name` | `1` when the stable named setting is enabled for the named PAM service, else `0`. Service names are operator-supplied and subject to the configured metric-cardinality limit. |
+| `tailscale.pam.services` | gauge | `1` | `tailscale.pam.service.type` | Configured PAM service count by Border0 socket type; does not restate `tailscale.service.ports`. |
+| `tailscale.pam.session.duration` | histogram | `s` | `tailscale.pam.session.type` | Duration of completed PAM sessions, in seconds. |
+| `tailscale.pam.session.events` | counter | `{event}` | `tailscale.pam.session.event.status`, `tailscale.pam.session.event.type` | Bounded PAM session events observed on newly accepted session records, by event type and status; event metadata is never emitted. |
+| `tailscale.pam.sessions` | counter | `{session}` | `tailscale.pam.service.name`, `tailscale.pam.session.authorization_result`, `tailscale.pam.session.type` | PAM sessions authorized to reach a connector; this is authorization outcome telemetry, not connection-health or access-attempt telemetry. |
+| `tailscale.pam.sessions.active` | gauge | `{session}` | `tailscale.pam.service.name`, `tailscale.pam.session.type` | Active PAM sessions visible in the newest-first polling prefix, identified by an absent end time. |
+| `tailscale.pam.sessions.killed` | counter | `{session}` | `tailscale.pam.service.name`, `tailscale.pam.session.type` | PAM sessions reported as killed by Border0. |
+| `tailscale.pam.subscription.limit` | gauge | `1` | `tailscale.pam.limit.name` | Configured PAM subscription limit keyed by its stable limit name. |
 | `tailscale.peer.last_protocol.count` | gauge | `1` | `tailscale.peer.protocol_class` | Peers by last observed protocol on this observer, including offline peers. |
+| `tailscale.posture_integration.error` | gauge | `1` | `tailscale.posture.integration`, `tailscale.posture.provider` | `1` if the integration's last sync reported an error, else `0`; one series per provider/integration. |
+| `tailscale.posture_integration.last_sync` | gauge | `s` | `tailscale.posture.integration`, `tailscale.posture.provider` | Unix timestamp of the integration's last synchronization ATTEMPT (not necessarily successful: the API's `lastSync` advances on every attempt, so pair staleness with `tailscale.posture_integration.error` to detect a failing sync). |
+| `tailscale.posture_integration.matched` | gauge | `1` | `tailscale.posture.integration`, `tailscale.posture.provider` | Devices matched to a provider host by the posture integration; one series per provider/integration. |
+| `tailscale.posture_integration.possible_matched` | gauge | `1` | `tailscale.posture.integration`, `tailscale.posture.provider` | Devices that could potentially be matched by the posture integration. |
+| `tailscale.posture_integration.provider_hosts` | gauge | `1` | `tailscale.posture.integration`, `tailscale.posture.provider` | Hosts known to the posture provider. |
+| `tailscale.posture_integrations.count` | gauge | `1` |  | Number of configured device-posture integrations. |
+| `tailscale.rdns.cache.capacity` | gauge | `1` |  | Configured maximum number of entries (enrichment.reverse_dns.max_entries). |
+| `tailscale.rdns.cache.entries` | gauge | `1` |  | Current number of entries in the reverse-DNS cache (positive and negative). |
+| `tailscale.rdns.cache.evictions` | counter | `1` | `reason` | Cache entries removed, by reason: expired (swept after their TTL), stale_expired (a positive entry swept after outliving its TTL plus enrichment.reverse_dns.stale_ttl, #297), or purge (manual purge via the admin endpoint). |
+| `tailscale.rdns.cache.lookups` | counter | `1` | `result` | Reverse-DNS cache hot-path lookups by result (hit, stale, negative, or miss). |
+| `tailscale.rdns.cache.overflows` | counter | `1` |  | Hot-path misses for new addresses that could not be scheduled because the cache was at enrichment.reverse_dns.max_entries. A non-zero rate means the cache is too small. |
+| `tailscale.rdns.queries` | counter | `1` | `result` | Background PTR resolutions sent to the upstream resolver, by result (success or failure). This is the load the cache places on the resolver: it should stay low relative to lookups. |
+| `tailscale.rdns.refreshes` | counter | `1` | `result` | Background PTR resolutions triggered by serving a stale name (#297), by result (success or failure). |
+| `tailscale.service.eligible_hosts` | gauge | `1` | `tailscale.service.name` | Distinct approved, ready hosts online in fresh device inventory. A count of zero includes an explicitly empty host list. A value of -1 means unknown. Use only before host_valid_until. |
+| `tailscale.service.host.info` | gauge | `1` | `host.id`, `host.name`, `os.type`, `os.version`, `tailscale.node.id`, `tailscale.service.approval`, `tailscale.service.configured`, `tailscale.service.display_name`, `tailscale.service.name`, `tailscale.tags`, `tailscale.user` | Info gauge (constant `1`) for each device backing a Tailscale Service, carrying the service name/display name, approval/configured state, the host's `tailscale.node.id`, and joined device identity when the devices cache contains that node. |
+| `tailscale.service.host_count` | gauge | `1` | `tailscale.service.name` | Distinct backing nodes per Service, including offline and unapproved hosts. Requires host collection and per-service metrics. Use only before host_valid_until. |
+| `tailscale.service.host_valid_until` | gauge | `s` | `tailscale.service.name` | Unix time when this Service host snapshot expires (two service intervals). Zero invalidates a failed lookup. |
+| `tailscale.service.hosts` | gauge | `1` | `tailscale.service.approval`, `tailscale.service.configured`, `tailscale.service.display_name`, `tailscale.service.name` | Backing-host count for a Tailscale Service, bucketed by approval + configured state and carrying its optional display name; one series per service/approval/configured. |
+| `tailscale.service.ports` | gauge | `{port}` | `tailscale.service.display_name`, `tailscale.service.name` | Number of port rules exposed by a Tailscale Service; one series per service, carrying its optional display name. Gated by `cardinality.per_entity.service`. |
+| `tailscale.services.by_tag` | gauge | `1` | `tailscale.tag` | Number of Tailscale Services carrying each ACL tag (a service with N tags counts in N series). Gated by `collect_tag_rollup`; capped by `tag_rollup_limit` with overflow tags folded into `tailscale.tag="__other__"`. |
+| `tailscale.services.count` | gauge | `1` |  | Number of Tailscale Services (VIP services) in the tailnet. |
+| `tailscale.setting.admin_console_session_timeout` | gauge | `s` |  | Admin console inactivity timeout in seconds. Zero disables the timeout. An absent or null setting emits no point. |
+| `tailscale.setting.devices_key_duration` | gauge | `d` |  | Configured device key expiry duration, in days. |
+| `tailscale.setting.enabled` | gauge | `1` | `tailscale.setting.name` | `1` if the named tailnet setting is enabled, else `0`. |
+| `tailscale.setting.route_selection` | gauge | `1` | `tailscale.setting.route_selection` | Info gauge (constant `1`); tailnet route-selection mode carried as `tailscale.setting.route_selection`: active-passive-failover, regional-routing, regional-routing-failover, magicroute, or unknown. |
+| `tailscale.setting.users_external_tailnets_role` | gauge | `1` | `tailscale.setting.role` | Info gauge (constant `1`); the user role allowed to join external tailnets, carried as the `tailscale.setting.role` label. |
+| `tailscale.stream.decode_errors` | counter | `{record}` | `type` | Records that classified as a known type but failed to decode, by stream type (`flow`/`audit`). |
+| `tailscale.stream.inflight` | updowncounter | `{request}` |  | In-flight HTTP requests currently being processed by the HEC receiver. |
+| `tailscale.stream.records` | counter | `{record}` | `type` | Records accepted by the HEC stream receiver, by stream type (`flow`/`audit`). |
+| `tailscale.stream.rejected` | counter | `{rejection}` | `reason` | Whole HTTP requests rejected by the stream receiver, by bounded rejection reason. |
+| `tailscale.stream.request.duration` | histogram | `s` |  | Wall-clock duration of HEC receiver HTTP request handling, in seconds. |
+| `tailscale.stream.skipped` | counter | `{record}` | `reason` | Records extracted from a valid stream request body but never routed to a processor, by bounded reason. |
+| `tailscale.subnet_routes.advertised` | gauge | `{route}` |  | Number of distinct subnet CIDRs advertised by at least one device (exit-node default routes excluded). |
+| `tailscale.subnet_routes.effective_routers` | gauge | `1` | `tailscale.route.cidr` | Distinct advertisers online and enabled for this exact subnet CIDR. Zero means none qualify, -1 means incomplete observations. Exit defaults excluded. Gated by `cardinality.subnet_route_rollup`. |
+| `tailscale.subnet_routes.enabled` | gauge | `{route}` |  | Number of distinct subnet CIDRs approved/enabled on at least one device (exit-node default routes excluded). |
+| `tailscale.subnet_routes.routers` | gauge | `1` | `tailscale.route.cidr` | Number of devices advertising each subnet CIDR: route redundancy; one series per CIDR. Gated by `cardinality.subnet_route_rollup`. Exit-node default routes excluded. |
+| `tailscale.subnet_routes.unapproved` | gauge | `{route}` |  | Number of distinct subnet CIDRs advertised by some device but enabled on none: pending approval (exit-node default routes excluded). |
+| `tailscale.tailnet_lock.errors` | gauge | `1` |  | Number of devices with a non-empty tailnet-lock error; the only actionable tailnet-lock signal the API exposes (every node carries a lock key regardless of whether tailnet lock is enabled). |
+| `tailscale.user.connected` | gauge | `1` | `user.id`, `user.name` | `1` if the user is currently connected, else `0`. |
+| `tailscale.user.devices` | gauge | `1` | `user.id`, `user.name` | Number of devices owned by the user. |
+| `tailscale.user.last_seen` | gauge | `s` | `user.id`, `user.name` | Unix timestamp the user was last seen. |
+| `tailscale.user_invites.count` | gauge | `1` | `tailscale.user_invite.delivery`, `tailscale.user_invite.role` | Outstanding open user invites, by role and delivery method. |
+| `tailscale.user_invites.pending_age` | histogram | `s` | `tailscale.user_invite.role` | Distribution of time since Tailscale last emailed each pending invite (a distribution). |
+| `tailscale.users.age` | histogram | `s` |  | Distribution of user account age (a distribution), i.e. time since each user was created. Users with no reported creation time are omitted rather than reported as age zero. |
+| `tailscale.users.count` | gauge | `1` | `tailscale.user.role`, `tailscale.user.status`, `tailscale.user.type` | User count, bucketed by role/status/type. |
+| `tailscale.webhook.duplicates` | counter | `{event}` |  | Webhook events suppressed as duplicate deliveries. |
+| `tailscale.webhook.events` | counter | `{event}` | `tailscale.webhook.type` | Webhook events accepted, by Tailscale event type. |
+| `tailscale.webhook.inflight` | updowncounter | `{request}` |  | In-flight HTTP requests currently being processed by the webhook receiver. |
+| `tailscale.webhook.rejected` | counter | `1` | `reason` | Webhook deliveries rejected (e.g. bad HMAC), by reason. |
+| `tailscale.webhook.request.duration` | histogram | `s` |  | Wall-clock duration of webhook receiver HTTP request handling, in seconds. |
+| `tailscale.webhook.schema_drift` | counter | `{event}` | `field`, `status` | Webhook event schema version observations, by known status. |
+| `tailscale.webhook_endpoint.age` | histogram | `s` |  | Age distribution of configured webhook endpoints, in seconds since creation. |
+| `tailscale.webhook_endpoint.subscriptions` | gauge | `1` | `tailscale.webhook_endpoint.id`, `tailscale.webhook_endpoint.provider` | Number of event categories a webhook endpoint is subscribed to; one series per endpoint. Gated by `cardinality.per_entity.webhook`. The endpoint URL/secret/creator are never emitted. |
+| `tailscale.webhook_endpoints.count` | gauge | `1` |  | Number of configured webhook endpoints. Emitted as `0` when the tailnet exposes no webhook surface at all (HTTP 404); a rejected or under-scoped credential emits nothing here: see `tailscale2otel.api.availability`. |
+| `tailscale.webhook_endpoints.desired_unrecognized` | gauge | `1` |  | Number of `collectors.webhooks.desired_events` entries that are not documented subscription categories: almost always a typo. |
+| `tailscale.webhook_endpoints.event_desired_covered` | gauge | `1` | `tailscale.webhook.event` | `1` if an event category listed in `collectors.webhooks.desired_events` has at least one subscribed endpoint, else `0`. |
+| `tailscale.webhook_endpoints.event_subscriptions` | gauge | `1` | `tailscale.webhook.event` | Number of webhook endpoints subscribed to each documented event category. |
+| `tailscale2otel.admin.auth.rejected` | counter | `1` | `reason` | Admin HTTP requests rejected by the auth gate (status page + pprof), by reason. |
+| `tailscale2otel.annotation.degraded` | gauge | `1` |  | Whether the most recent Grafana annotation write failed and has not been recovered by a later success (`1` degraded, `0` healthy). |
+| `tailscale2otel.annotation.dropped` | counter | `{annotation}` | `reason` | Annotations that did not reach Grafana since process start, by bounded `reason`. |
+| `tailscale2otel.annotation.published` | counter | `{annotation}` | `category` | Annotations accepted by the Grafana annotations API since process start, by `category`. Only emitted when `grafana_annotations.url` is set; a deployment with annotations off has no such series at all. |
+| `tailscale2otel.api.availability` | gauge | `1` | `io.m7kni.exporter.collector.name`, `tailscale.api.operation`, `tailscale.api.state` | `1` for the API operation's current availability state, `0` for every other state. |
 | `tailscale2otel.api.duration` | histogram | `s` | `endpoint`, `http.response.status_code` | Tailscale API request wall-clock latency in seconds, by endpoint and HTTP status code. |
+| `tailscale2otel.api.last_probe` | gauge | `s` | `io.m7kni.exporter.collector.name`, `tailscale.api.operation` | Unix timestamp the API operation was last probed (dashboards subtract `time()`). |
+| `tailscale2otel.api.rate_limit.utilization` | gauge | `1` |  | `1` when any attempt in the latest logical Tailscale API request encountered provider-side HTTP 429 rate limiting, else `0`, scoped by the runtime's tailnet resource. |
 | `tailscale2otel.api.rate_limit.wait` | histogram | `s` | `endpoint` | Time a Tailscale API request spent blocked on the client-side rate limiter, by endpoint. |
 | `tailscale2otel.api.requests` | counter | `1` | `endpoint`, `http.response.status_code` | Tailscale API requests, by endpoint and HTTP status code. |
 | `tailscale2otel.api.retries` | counter | `1` | `endpoint` | Tailscale API retry attempts, by endpoint. |
 | `tailscale2otel.build_info` | gauge | `1` | `go.version`, `version` | Constant 1 build-info gauge carrying build version and Go runtime version off the metrics Resource. |
+| `tailscale2otel.capability.scope_satisfied` | gauge | `1` | `tailscale.capability` | `1` when the OAuth scopes requested in configuration cover the capability's documented requirement, `0` when they demonstrably do not. |
+| `tailscale2otel.capability.status` | gauge | `1` | `io.m7kni.exporter.collector.name`, `tailscale.api.state` | `1` for the enabled collector's current capability state, `0` for every other state. |
 | `tailscale2otel.checkpoint.disk.size` | gauge | `By` |  | On-disk size of the checkpoint file in bytes. |
 | `tailscale2otel.checkpoint.persist.age` | gauge | `s` |  | Seconds since the checkpoint file was last successfully written. |
 | `tailscale2otel.checkpoint.persist.errors` | counter | `1` | `io.m7kni.exporter.collector.name` | Count of checkpoint-persistence failures, by collector. |
 | `tailscale2otel.component.errors` | counter | `1` | `component` | Failures of non-collector subsystems, by component. |
+| `tailscale2otel.config.valid` | gauge | `1` |  | `1` when the running configuration passes Validate(), else `0`. Normally `1` at runtime since invalid config fails startup; exposed as an alertable invariant. |
+| `tailscale2otel.config.warnings` | gauge | `1` |  | Number of active configuration advisories from config.Warnings(). Non-zero means startup logged WARN-level advisories worth reviewing. |
+| `tailscale2otel.coordination.handovers` | counter | `{handover}` | `coordination.identity`, `coordination.lease_name`, `coordination.mode`, `coordination.namespace` | Completed Kubernetes Lease leadership handovers into this process, derived from the same process-lifetime Lease observation used for self-fencing. |
+| `tailscale2otel.coordination.leader` | gauge | `1` | `coordination.identity`, `coordination.lease_name`, `coordination.mode`, `coordination.namespace`, `coordination.state` | Lease leadership flag: `1` while this pod holds the active-passive Kubernetes Lease, otherwise `0`. |
+| `tailscale2otel.dedup.evictions` | counter | `1` | `dedup.set` | Keys evicted from a de-duplication set because it was at capacity, by set. |
+| `tailscale2otel.dedup.hits` | counter | `1` | `dedup.set` | Duplicate keys suppressed by a de-duplication set, by set (a hit is a record dropped because its key was already seen: proves the set is actually de-duplicating; a count, despite the `_total` suffix). |
+| `tailscale2otel.dedup.overlap_horizon` | gauge | `s` | `dedup.set` | Configured poll-overlap horizon in seconds for a de-duplication set, by set. The flow value is the larger of its poll interval and explicit replay overlap; audit and webhook-cross values use the audit poll interval. |
+| `tailscale2otel.dedup.size` | gauge | `1` | `dedup.set` | Keys currently held in a cross-source de-duplication set, by set. |
+| `tailscale2otel.dedup.youngest_eviction_age` | gauge | `s` | `dedup.set` | Smallest residency age in seconds observed at capacity eviction since the previous self-observability reporting interval, by de-duplication set. |
+| `tailscale2otel.derp.inventory.last_success_timestamp` | gauge | `s` |  | Unix seconds of the last accepted public DERP map, or zero before the first success. |
+| `tailscale2otel.derp.inventory.refresh_success` | gauge | `1` |  | One if the latest daily public DERP refresh succeeded, zero on failure. |
+| `tailscale2otel.enrich.cache_age` | gauge | `s` |  | Age of the device-enrichment cache (time since its last successful refresh). Emitted at export time so it grows while stale; alert on it to detect a devices collector that has stopped refreshing. |
+| `tailscale2otel.enrich.cache_size` | gauge | `1` |  | Number of devices in the enrichment cache. |
 | `tailscale2otel.export.datapoints` | counter | `{datapoint}` |  | Metric data points handed to the OTLP metric exporter per export cycle. |
 | `tailscale2otel.export.diagnostics.suppressed` | counter | `1` | `error.type`, `signal` | Export-failure diagnostic log lines suppressed during a sustained OTLP outage, by signal and error class. |
 | `tailscale2otel.export.duration` | histogram | `s` | `outcome`, `signal` | Wall-clock duration of each OTLP Export() call to the backend, by signal and outcome. |
 | `tailscale2otel.export.failures` | counter | `1` | `error.type`, `signal` | OTLP export failures, by error class and signal. |
 | `tailscale2otel.export.log_records` | counter | `{record}` |  | Log records handed to the OTLP log exporter per export batch. |
 | `tailscale2otel.export.spans` | counter | `{span}` |  | Spans handed to the OTLP trace exporter per export batch. |
+| `tailscale2otel.flow_store.journal.size` | gauge | `By` |  | Current SQLite write-ahead journal sidecar size in bytes for the persistent flow store, scoped by the runtime's tailnet resource. Absent for the in-memory backend. |
+| `tailscale2otel.flow_store.last_checkpoint_timestamp` | gauge | `s` |  | Unix timestamp in seconds of the most recent successful SQLite WAL checkpoint for the persistent flow store, scoped by the runtime's tailnet resource. Absent until the first checkpoint and for the in-memory backend. |
+| `tailscale2otel.ingest.capture.delay` | histogram | `s` | `signal`, `source` | Delay in seconds between an event and its upstream capture/observation timestamp, when the wire format supplies both. Inverted timestamps are counted by ingest.timestamp_skew and clamped to zero. |
+| `tailscale2otel.ingest.event.age` | histogram | `s` | `signal`, `source` | Age in seconds of each accepted event at ingestion time, by bounded source and signal. Future event timestamps are counted by ingest.timestamp_skew and clamped to zero. |
+| `tailscale2otel.ingest.last_event_timestamp` | gauge | `s` | `signal`, `source` | Greatest accepted event timestamp as Unix seconds, by bounded source and signal. Delayed retries and backfills do not move this gauge backwards. |
+| `tailscale2otel.ingest.records` | counter | `{record}` | `signal`, `source` | Records accepted per ingestion path and signal type. |
+| `tailscale2otel.ingest.size` | counter | `By` | `source` | Decompressed or decoded payload bytes received per ingestion path, by source. |
+| `tailscale2otel.ingest.timestamp_skew` | counter | `{event}` | `signal`, `source` | Accepted events with an inverted timestamp relationship (event after local acceptance, or capture before event), by bounded source and signal. |
+| `tailscale2otel.ingress_wal.completion.markers` | gauge | `1` |  | Transient ingress-WAL completion markers awaiting durable cleanup. |
 | `tailscale2otel.ingress_wal.expired.entries` | counter | `1` | `signal`, `source` | Ingress WAL entries retired without replay because they exceeded ingress_wal.max_replay_age. |
+| `tailscale2otel.ingress_wal.orphan.size` | gauge | `By` |  | Encoded on-disk bytes consumed by retained ingress-WAL staging files. |
+| `tailscale2otel.ingress_wal.orphan.stages` | gauge | `1` |  | Ingress-WAL staging files retained for bounded recovery cleanup. |
 | `tailscale2otel.ingress_wal.pending.entries` | gauge | `1` |  | Durable ingress-WAL entries awaiting successful processor application and flush. |
+| `tailscale2otel.ingress_wal.pending.entries.fill` | gauge | `1` |  | Fraction of the configured ingress-WAL entry capacity occupied by durable entries (0..1). |
 | `tailscale2otel.ingress_wal.pending.size` | gauge | `By` |  | Encoded on-disk bytes consumed by durable ingress-WAL entries. |
+| `tailscale2otel.ingress_wal.pending.size.fill` | gauge | `1` |  | Fraction of the configured ingress-WAL byte capacity occupied by durable entries (0..1). |
 | `tailscale2otel.ingress_wal.permanent.drops` | counter | `1` | `signal` | Pinned metrics collections or durable log batches dropped after consecutive permanent 4xx rejections. |
 | `tailscale2otel.log.catchup.skipped` | counter | `s` | `io.m7kni.exporter.collector.name` | Catch-up time span intentionally skipped because it predates delivery.log_max_record_age, by collector. |
 | `tailscale2otel.log.record.truncated` | counter | `1` | `field` | Count of log records whose body or attribute value was truncated before export, by field. |
 | `tailscale2otel.log.truncated.bytes` | counter | `By` | `field` | Bytes dropped from log record bodies or attribute values by truncation, by field. |
+| `tailscale2otel.metrics.auth.rejected` | counter | `1` | `reason` | Prometheus `/metrics` requests refused by the auth gate, by `reason`: `missing_credentials`, `bad_credentials`, or `auth_required` (no `prometheus.auth.token` on a network-reachable bind: misconfiguration rather than a bad caller). |
+| `tailscale2otel.metrics.scrape.duration` | histogram | `s` | `outcome` | Wall-clock seconds spent serving one Prometheus `/metrics` request, by the same classified `outcome` as tailscale2otel.metrics.scrape.requests. |
+| `tailscale2otel.metrics.scrape.gather_errors` | counter | `1` |  | Prometheus registry Gather errors hit while serving `/metrics`. |
+| `tailscale2otel.metrics.scrape.in_flight` | updowncounter | `{request}` |  | Prometheus `/metrics` requests currently being served. |
+| `tailscale2otel.metrics.scrape.requests` | counter | `{request}` | `outcome` | Prometheus `/metrics` scrapes served after passing the auth gate, by classified `outcome`: `success` (2xx), `unavailable` (503: the request was shed by `prometheus.max_requests_in_flight` or exceeded `prometheus.timeout`), or `error` (any other status). |
+| `tailscale2otel.nodemetrics.discovery.success` | gauge | `1` |  | 1 if the last dynamic target-discovery refresh succeeded, else 0. Emitted only when discovery is enabled. |
+| `tailscale2otel.nodemetrics.discovery.targets` | gauge | `{target}` |  | Active node-metrics scrape targets after the last refresh (static plus discovered). Emitted only when discovery is enabled. |
+| `tailscale2otel.nodemetrics.metric_names.dropped` | counter | `1` | `reason` | Forwarded samples dropped, by reason, because their metric name was not yet seen and the distinct forwarded metric-name budget (node_metrics.max_distinct_metrics) was already exhausted. |
+| `tailscale2otel.nodemetrics.scrape.failures` | counter | `1` | `reason` | Failed node-metrics scrape attempts, by bounded failure reason. |
+| `tailscale2otel.objectstore.backlog` | gauge | `1` |  | Objects listed but not yet ingested at the end of the last cycle. |
+| `tailscale2otel.objectstore.bytes` | counter | `By` |  | Compressed object bytes actually read from the export bucket, including unsuccessful ingestion attempts. |
+| `tailscale2otel.objectstore.cursor.age` | gauge | `s` |  | Age in seconds of the ingestion cursor: the wall clock minus the timestamp this cycle leaves persisted, which is the lower bound of the next cycle's listing window. |
+| `tailscale2otel.objectstore.decompressed.bytes` | counter | `By` |  | Decompressed object bytes consumed by ingestion attempts, including attempts stopped by a configured expansion limit. |
+| `tailscale2otel.objectstore.discovered.newest.age` | gauge | `s` |  | Age in seconds of the newest object the last cycle listed, measured from its key timestamp. |
+| `tailscale2otel.objectstore.expansion.limit_failures` | counter | `1` | `limit` | Object-store ingestion attempts stopped by a configured wire-byte, decompressed-byte, or record-count limit. The bounded limit attribute identifies the object or cycle limit that was breached. |
+| `tailscale2otel.objectstore.gap.healthy` | gauge | `1` |  | Whether object-store ingestion has no unresolved gaps. One is healthy; zero means at least one pending or quarantined object remains. |
+| `tailscale2otel.objectstore.gap.oldest.age` | gauge | `s` |  | Age in seconds of the oldest unresolved object-store gap. Zero when no gaps remain. |
+| `tailscale2otel.objectstore.gaps` | gauge | `1` |  | Failed object-store objects awaiting retry or operator acknowledgement. This count has no object-key attributes. |
+| `tailscale2otel.objectstore.objects` | counter | `1` |  | Objects successfully ingested from the flow-log export bucket. |
+| `tailscale2otel.objectstore.pending.oldest.age` | gauge | `s` |  | Age in seconds of the oldest object listed but not yet ingested at the end of the last cycle, measured from its key timestamp. |
+| `tailscale2otel.objectstore.records` | counter | `1` |  | Flow-log records decoded from ingested objects. Compare against the flow metrics to see what de-duplication removed. |
+| `tailscale2otel.objectstore.request.duration` | histogram | `s` | `operation`, `outcome` | Wall-clock duration of object-store provider calls, by operation and outcome. |
+| `tailscale2otel.objectstore.requests` | counter | `1` | `operation`, `outcome` | Object-store provider calls, by operation and outcome. |
+| `tailscale2otel.objectstore.retries` | counter | `1` |  | Object ingestion attempts that retried a previously failed object. |
+| `tailscale2otel.objectstore.scan.truncated` | gauge | `1` |  | Whether unexamined object-listing ground remains after the last cycle. |
+| `tailscale2otel.objectstore.skipped` | counter | `1` | `reason` | Objects or lines not ingested, by reason. |
+| `tailscale2otel.pii_filter.category` | gauge | `1` | `category` | PII redaction state per category: `1` = emitted, `0` = redacted. One datapoint per category, emitted each interval so dashboards can conditionally render PII-bearing panels. |
 | `tailscale2otel.processor.dropped` | counter | `1` | `reason`, `signal` | Records or spans dropped because the batch processor queue was full when offered, by signal and reason. |
 | `tailscale2otel.processor.queue.capacity` | gauge | `1` | `signal` | Configured maximum size of the log or trace batch processor queue, by signal. |
 | `tailscale2otel.processor.queue.size` | gauge | `1` | `signal` | Current number of records or spans buffered in the log or trace batch processor queue, by signal. |
+| `tailscale2otel.profiling.upload.attempts` | counter | `1` |  | Profile upload attempts to Pyroscope, successful or not (one per profile type per `profiling.pyroscope.upload_rate` period). |
+| `tailscale2otel.profiling.upload.consecutive_failures` | gauge | `1` |  | Current unbroken profile-upload failure streak, reset to `0` by any success. Distinguishes a blip from a sustained outage without needing a rate window. |
+| `tailscale2otel.profiling.upload.duration` | histogram | `s` |  | Wall-clock seconds per profile upload attempt, including failed ones. Rising latency here is the early warning for the upload timeout that follows. |
+| `tailscale2otel.profiling.upload.failures` | counter | `1` | `error.type` | Profile upload attempts that failed, by bounded `error.type` (timeout, canceled, unauthenticated, rate_limited, unavailable, tls, invalid, other). |
+| `tailscale2otel.profiling.upload.last_success` | gauge | `s` |  | Unix seconds of the most recent SUCCESSFUL profile upload; `0` until the first one succeeds. |
+| `tailscale2otel.runtime.gc.count` | counter | `1` |  | Completed garbage-collection cycles since process start. |
+| `tailscale2otel.runtime.gc.cpu_fraction` | gauge | `1` |  | Fraction of total CPU time used by the garbage collector since process start (0..1). |
+| `tailscale2otel.runtime.gc.next_target` | gauge | `By` |  | Target heap size (bytes) for the next garbage collection. |
+| `tailscale2otel.runtime.gc.pause_time` | counter | `s` |  | Cumulative stop-the-world GC pause time since process start. |
+| `tailscale2otel.runtime.gomaxprocs` | gauge | `1` |  | Current GOMAXPROCS, the max OS threads executing Go code. |
+| `tailscale2otel.runtime.goroutines` | gauge | `1` |  | Number of live goroutines. |
+| `tailscale2otel.runtime.memory.alloc` | counter | `By` |  | Cumulative bytes allocated on the heap since process start (includes freed). |
+| `tailscale2otel.runtime.memory.heap_alloc` | gauge | `By` |  | Bytes of allocated heap objects currently in use. |
+| `tailscale2otel.runtime.memory.heap_inuse` | gauge | `By` |  | Bytes in in-use heap spans. |
+| `tailscale2otel.runtime.memory.heap_objects` | gauge | `1` |  | Number of live heap objects. |
+| `tailscale2otel.runtime.memory.heap_sys` | gauge | `By` |  | Bytes of heap memory obtained from the OS. |
+| `tailscale2otel.runtime.memory.limit` | gauge | `By` |  | Effective Go soft memory limit (GOMEMLIMIT or debug.SetMemoryLimit), in bytes; -1 means unlimited. The limit covers Go-managed memory, not just the heap, and is not a container memory limit. |
+| `tailscale2otel.runtime.memory.stack_inuse` | gauge | `By` |  | Bytes in in-use stack spans. |
+| `tailscale2otel.runtime.memory.sys` | gauge | `By` |  | Total bytes of memory obtained from the OS (the process's Go memory footprint). |
 | `tailscale2otel.scrape.budget` | gauge | `1` | `io.m7kni.exporter.collector.name` | Last scrape duration as a fraction of the collector poll interval. |
 | `tailscale2otel.scrape.duration` | gauge | `s` | `io.m7kni.exporter.collector.name` | Wall-clock duration of the last scrape, per collector. |
 | `tailscale2otel.scrape.last_timestamp` | gauge | `s` | `io.m7kni.exporter.collector.name` | Unix timestamp the last scrape finished (success or failure), per collector. |
 | `tailscale2otel.scrape.staleness` | gauge | `s` | `io.m7kni.exporter.collector.name` | Seconds since a collector's last successful scrape. |
 | `tailscale2otel.scrape.success` | gauge | `1` | `io.m7kni.exporter.collector.name` | 1 if the last scrape for a collector succeeded, else 0. |
 | `tailscale2otel.series.active` | gauge | `{series}` | `metric.name` | Distinct time series tracked per source metric name, pinned at the per-metric cap. |
+| `tailscale2otel.series.by_group` | gauge | `{series}` | `metric.group` | Sum of active tracked series per catalog group, rolled up from tailscale2otel.series.active. |
 | `tailscale2otel.series.limit` | gauge | `{series}` |  | Effective per-metric active-series cap (cardinality.metric_limit). |
 | `tailscale2otel.series.overflowing` | gauge | `1` | `metric.name` | 1 when metric.name reached the per-metric series cap, else 0. |
+| `tailscale2otel.subrequest.attempts` | counter | `{request}` | `io.m7kni.exporter.collector.name`, `tailscale.subrequest` | Per-entity subrequests attempted, by bounded subrequest type (e.g. one posture-attributes call per device). |
+| `tailscale2otel.subrequest.coverage` | gauge | `1` | `io.m7kni.exporter.collector.name`, `tailscale.subrequest` | Fraction of per-entity subrequests that succeeded on the last pass, in `[0,1]` (a genuine ratio, unlike most `_ratio` metrics here). |
+| `tailscale2otel.subrequest.failures` | counter | `{request}` | `io.m7kni.exporter.collector.name`, `tailscale.api.state`, `tailscale.subrequest` | Per-entity subrequests that failed, by bounded subrequest type and availability state. |
+| `tailscale2otel.tls.cert.not_after` | gauge | `s` | `component` | Unix seconds of the active TLS certificate's notAfter (expiry), by listener component (admin, metrics, stream). |
+| `tailscale2otel.tls.cert.not_before` | gauge | `s` | `component` | Unix seconds of the active TLS certificate's notBefore, by listener component (admin, metrics, stream). Emitted only for a listener with TLS configured; updates on every successful certificate reload. |
+| `tailscale2otel.tls.cert.reload.failures` | counter | `1` | `component` | TLS certificate reload attempts that failed to produce a valid keypair, by listener component (admin, metrics, stream). |
+| `tailscale2otel.tls.cert.reload.last_success` | gauge | `s` | `component` | Unix seconds of the most recent successful TLS certificate reload, by listener component (admin, metrics, stream). A rotated file on disk is picked up on the next handshake at least this recently. |
 | `tailscale2otel.up` | gauge | `1` |  | Liveness flag: 1 while the service is running and reporting. |
+| `tailscale2otel.update_available` | gauge | `1` |  | `1` when a newer tailscale2otel release is available on GitHub than the running build, else `0`. |
 
 ## Spans
 
@@ -215,6 +545,16 @@ Inbound Tailscale webhook HTTP batch handling. The name uses the HTTP method and
 
 Grafana Agent Observability opt-in flag, set to true only on eligible inference spans.
 
+### `attribute`
+
+Namespaced device posture attribute key.
+Type `string`, for example `node:os`.
+
+### `auto_update`
+
+Device Tailscale auto-update setting reported in posture attributes.
+Type `string`, for example `true`.
+
 ### `balance_band`
 
 Bounded remaining-balance category for an Aperture quota bucket.
@@ -225,6 +565,16 @@ Bounded remaining-balance category for an Aperture quota bucket.
 | `low` | Positive remaining balance below 20% of capacity. |
 | `healthy` | At least 20% of capacity remains. |
 | `unknown` | Reported quota fields do not establish a valid balance band. |
+
+### `category`
+
+Bounded category name on PII filter state or annotation publication metrics.
+Type `string`, for example `emails`.
+
+### `check`
+
+Configured posture compliance check name.
+Type `string`, for example `disk_encrypted`.
 
 ### `component`
 
@@ -239,6 +589,36 @@ Bounded subsystem name on component-error and TLS-reload metrics.
 | `metrics` | Prometheus /metrics listener subsystem. |
 | `ingress_wal` | Durable ingress WAL subsystem. |
 
+### `consistency`
+
+Whether a flow record's verified reporter identity matched the payload node ID.
+Type `string`, for example `consistent`.
+
+### `coordination.identity`
+
+Pod or instance identity participating in Kubernetes Lease coordination.
+Type `string`, for example `pod-1`.
+
+### `coordination.lease_name`
+
+Configured Kubernetes Lease object name.
+Type `string`, for example `tailscale2otel-leader`.
+
+### `coordination.mode`
+
+Configured active-passive coordination mode.
+Type `string`, for example `kubernetes`.
+
+### `coordination.namespace`
+
+Kubernetes namespace holding the coordination Lease.
+Type `string`, for example `default`.
+
+### `coordination.state`
+
+Current Lease leadership state of this exporter process.
+Type `string`, for example `leader`.
+
 ### `dedup.set`
 
 De-duplication set name on dedup self-observability metrics.
@@ -249,10 +629,30 @@ De-duplication set name on dedup self-observability metrics.
 | `audit` | Audit log de-duplication set. |
 | `webhook_cross` | Cross-source webhook/audit de-duplication set. |
 
+### `destination.geo.continent.code`
+
+Two-letter continent code for an external destination IP.
+Type `string`, for example `NA`.
+
+### `destination.geo.country.iso_code`
+
+Two-letter ISO 3166-1 alpha-2 country code for an external destination IP.
+Type `string`, for example `US`.
+
+### `encrypted`
+
+Device state encryption setting reported in posture attributes.
+Type `string`, for example `true`.
+
 ### `endpoint`
 
 Bounded logical API endpoint class for Tailscale API request metrics.
 Type `string`, for example `devices`.
+
+### `failure_kind`
+
+Bounded failure class reported by the Aperture gateway.
+Type `string`, for example `upstream_error`.
 
 ### `field`
 
@@ -262,6 +662,21 @@ Log record field affected by truncation before OTLP export.
 | --- | --- |
 | `body` | Log record body was truncated. |
 | `attribute` | A log record attribute value was truncated. |
+
+### `field_class`
+
+Flow connection field category evaluated for source completeness.
+Type `string`, for example `source_address`.
+
+### `geoip.database`
+
+GeoIP database selector or skipped lookup classification.
+Type `string`, for example `country`.
+
+### `geoip.edition`
+
+MaxMind GeoIP database edition name.
+Type `string`, for example `GeoLite2-Country`.
 
 ### `go.version`
 
@@ -288,6 +703,11 @@ Type `string`, for example `node-1`.
 Name of the collector, the unit inside the exporter that fetches one area.
 Type `string`, for example `devices`.
 
+### `limit`
+
+Bounded expansion limit exceeded during object-store ingestion.
+Type `string`, for example `decompressed_bytes`.
+
 ### `metric.group`
 
 Catalog group name on tailscale2otel.series.by_group.
@@ -309,6 +729,21 @@ Count category for distinct online local devices carrying an app connector tag.
 | `multiple` | At least two applicable devices have control-plane connections. |
 | `unknown` | Available policy and device data cannot settle the category. |
 
+### `operation`
+
+Bounded object-store provider API operation.
+Type `string`, for example `list`.
+
+### `os`
+
+Device operating system reported in curated posture attributes.
+Type `string`, for example `linux`.
+
+### `os_version`
+
+Device operating system version reported in curated posture attributes.
+Type `string`, for example `6.12.0`.
+
 ### `outcome`
 
 Bounded outcome classification on export duration metrics.
@@ -327,6 +762,16 @@ Type `string`, for example `queue_full`.
 
 Release-check feed name on release.check client spans.
 Type `string`, for example `tailscale2otel`.
+
+### `result`
+
+Bounded lookup, query, download, or refresh outcome.
+Type `string`, for example `hit`.
+
+### `scope`
+
+Scope where a duplicate flow counter conflict was observed.
+Type `string`, for example `batch`.
 
 ### `signal`
 
@@ -355,10 +800,65 @@ Bounded ingestion path on tailscale2otel.ingest.* and WAL expiry metrics.
 | `objectstore` | Object-store log ingestion path. |
 | `aperture` | Aperture completion webhook ingestion path. |
 
+### `source.geo.continent.code`
+
+Two-letter continent code for an external source IP.
+Type `string`, for example `EU`.
+
+### `source.geo.country.iso_code`
+
+Two-letter ISO 3166-1 alpha-2 country code for an external source IP.
+Type `string`, for example `GB`.
+
+### `state`
+
+Whether an observed flow connection field was present or missing.
+Type `string`, for example `present`.
+
+### `status`
+
+Bounded schema-drift observation status indicating whether an enum value is known.
+Type `string`, for example `known`.
+
+### `status_class`
+
+HTTP status-code class reported by the Aperture gateway.
+Type `string`, for example `2xx`.
+
+### `storage`
+
+Aperture gateway storage component.
+Type `string`, for example `database`.
+
+### `tailscale.acl.autoapprover_kind`
+
+Kind of ACL auto-approver entry (routes, exit_node, or services).
+Type `string`, for example `routes`.
+
 ### `tailscale.acl.etag`
 
 ACL policy ETag revision reported by the Tailscale API.
 Type `string`, for example `etag-1`.
+
+### `tailscale.acl.position`
+
+Rule side carrying a wildcard selector in an ACL or grant rule.
+Type `string`, for example `src`.
+
+### `tailscale.acl.section`
+
+Tailscale ACL policy section name.
+Type `string`, for example `grants`.
+
+### `tailscale.acl.sharing_kind`
+
+External tailnet sharing metric classification.
+Type `string`, for example `external_grants`.
+
+### `tailscale.actor.type`
+
+Bounded actor type on curated configuration audit changes.
+Type `string`, for example `user`.
 
 ### `tailscale.api.operation`
 
@@ -370,20 +870,115 @@ Type `string`, for example `listNetworkFlowLogs`.
 Bounded API availability state observed for an operation.
 Type `string`, for example `supported`.
 
+### `tailscale.audit.action`
+
+Tailscale configuration audit action.
+Type `string`, for example `UPDATE`.
+
+### `tailscale.audit.change`
+
+Curated security or lifecycle audit change category.
+Type `string`, for example `acl_updated`.
+
+### `tailscale.audit.origin`
+
+Origin surface of a configuration audit event.
+Type `string`, for example `ADMIN_CONSOLE`.
+
+### `tailscale.authorized`
+
+Whether a tailnet device is authorized.
+
 ### `tailscale.capability`
 
 Required upstream capability on the configuration-to-capability matrix.
 Type `string`, for example `devices`.
+
+### `tailscale.client_version`
+
+Normalized Tailscale client version (major.minor.patch or unknown).
+Type `string`, for example `1.80.0`.
+
+### `tailscale.connectivity.capability`
+
+Direct-connectivity capability reported by a Tailscale client.
+Type `string`, for example `ipv6`.
+
+### `tailscale.contact.type`
+
+Tailnet contact category (account, support, or security).
+Type `string`, for example `security`.
 
 ### `tailscale.derp.match`
 
 Match state of a reported region name against the effective public DERP inventory.
 Type `string`, for example `active`.
 
+### `tailscale.derp.preferred`
+
+Whether the DERP region is the device's preferred home DERP.
+
+### `tailscale.derp.region`
+
+DERP region name reported by a device or the public DERP map.
+Type `string`, for example `nyc`.
+
 ### `tailscale.derp.region_id`
 
 Numeric DERP region ID on relayed flows, public map events and uniquely matched device rollups.
 Type `string`, for example `4`.
+
+### `tailscale.device_invite.accepted`
+
+Whether a device-share invite has been accepted.
+
+### `tailscale.device_invite.allow_exit_node`
+
+Whether a device-share invite allows exit-node usage.
+
+### `tailscale.device_invite.delivery`
+
+Bounded delivery method for a device-share invite (emailed, manual_link, or unknown).
+Type `string`, for example `emailed`.
+
+### `tailscale.device_invite.multi_use`
+
+Whether a device-share invite allows multiple uses.
+
+### `tailscale.distro.codename`
+
+Linux distribution codename reported by a device.
+Type `string`, for example `bookworm`.
+
+### `tailscale.distro.name`
+
+Linux distribution name reported by a device.
+Type `string`, for example `debian`.
+
+### `tailscale.dns.resolver.address`
+
+Configured DNS nameserver IP address.
+Type `string`, for example `198.51.100.53`.
+
+### `tailscale.dns.resolver.domain`
+
+Split-DNS domain name, or empty for global nameservers.
+Type `string`, for example `corp.example.invalid`.
+
+### `tailscale.dns.resolver.kind`
+
+DNS resolver scope (global or split).
+Type `string`, for example `global`.
+
+### `tailscale.dns.resolver.use_with_exit_node`
+
+Whether a DNS resolver is used with exit nodes (true or false).
+Type `string`, for example `true`.
+
+### `tailscale.dns.search_path.domain`
+
+Configured DNS search path domain.
+Type `string`, for example `corp.example.invalid`.
 
 ### `tailscale.drop.reason`
 
@@ -435,6 +1030,19 @@ Type `string`, for example `devices`.
 Short hostname or node ID of the exit node relaying exit traffic.
 Type `string`, for example `exit-1`.
 
+### `tailscale.exit_node.enabled`
+
+Whether an advertised exit route is enabled on the device.
+
+### `tailscale.exit_node.state`
+
+Exit-node state category (advertised or enabled).
+Type `string`, for example `enabled`.
+
+### `tailscale.external`
+
+Whether a device is shared from an external tailnet.
+
 ### `tailscale.feature`
 
 Optional Tailscale feature name on tailscale.feature.enabled gauges.
@@ -455,10 +1063,218 @@ Type `string`, for example `2026-01-01T00:00:00Z`.
 Code-defined tailscaled health-warning class on curated node health gauges.
 Type `string`, for example `network-status`.
 
+### `tailscale.k8s.api_group`
+
+Bounded Kubernetes API group on proxied API audit metrics.
+Type `string`, for example `core`.
+
+### `tailscale.k8s.command_class`
+
+Bounded classification of a Kubernetes exec session command.
+Type `string`, for example `shell`.
+
+### `tailscale.k8s.namespace`
+
+Bounded Kubernetes namespace on proxied API audit metrics.
+Type `string`, for example `default`.
+
+### `tailscale.k8s.recorder`
+
+Tailscale Kubernetes recorder node hostname.
+Type `string`, for example `k8s-recorder-1`.
+
+### `tailscale.k8s.resource`
+
+Bounded Kubernetes resource type on proxied API audit metrics.
+Type `string`, for example `pods`.
+
+### `tailscale.k8s.session_type`
+
+Bounded interactive Kubernetes session kind (exec, attach, or portforward).
+Type `string`, for example `exec`.
+
+### `tailscale.k8s.subresource`
+
+Bounded Kubernetes subresource on proxied API audit metrics.
+Type `string`, for example `exec`.
+
+### `tailscale.k8s.user`
+
+Tailnet user identity on proxied Kubernetes API audit metrics.
+Type `string`, for example `user@example.invalid`.
+
+### `tailscale.k8s.user_agent`
+
+Bounded client user-agent family on proxied Kubernetes API audit metrics.
+Type `string`, for example `kubectl`.
+
+### `tailscale.k8s.verb`
+
+Bounded Kubernetes API verb on proxied API audit metrics.
+Type `string`, for example `get`.
+
+### `tailscale.key.auth_kind`
+
+Sub-kind of a Tailscale auth key (reusable, ephemeral, preauthorized, or one_off).
+Type `string`, for example `reusable`.
+
+### `tailscale.key.description`
+
+Operator-supplied description on a Tailscale key.
+Type `string`, for example `ci-key`.
+
+### `tailscale.key.id`
+
+Opaque Tailscale key identifier.
+Type `string`, for example `k-example-1`.
+
+### `tailscale.key.invalid`
+
+Whether a Tailscale key is marked invalid.
+
+### `tailscale.key.owner`
+
+Owner user ID associated with a Tailscale key.
+Type `string`, for example `u-example-1`.
+
+### `tailscale.key.revoked`
+
+Whether a Tailscale key has been revoked.
+
+### `tailscale.key.scope_class`
+
+Bounded credential privilege class (none, read, all_read, write, or all).
+Type `string`, for example `read`.
+
+### `tailscale.key.tag_scope`
+
+Bounded trust-credential tag-authority class (none or restricted).
+Type `string`, for example `restricted`.
+
+### `tailscale.key.tags`
+
+Comma-joined ACL tags auto-applied by a Tailscale key.
+Type `string`, for example `tag:ci`.
+
+### `tailscale.key.type`
+
+Tailscale key category (auth, api, oauth, or federated).
+Type `string`, for example `auth`.
+
+### `tailscale.logstream.destination_type`
+
+Bounded Tailscale log-stream destination type.
+Type `string`, for example `splunk`.
+
+### `tailscale.logstream.log_type`
+
+Bounded Tailscale log-stream log type (network or configuration).
+Type `string`, for example `network`.
+
+### `tailscale.logstream.type`
+
+Tailscale log-stream type on configuration and status metrics.
+Type `string`, for example `network`.
+
+### `tailscale.node`
+
+Target tailnet node hostname or identifier on curated node metrics.
+Type `string`, for example `node-1`.
+
 ### `tailscale.node.id`
 
 Tailscale node identifier.
 Type `string`, for example `node-id-example`.
+
+### `tailscale.oauth_app.id`
+
+Opaque Tailscale OAuth application identifier.
+Type `string`, for example `app-example-1`.
+
+### `tailscale.oauth_app.name`
+
+Operator-chosen Tailscale OAuth application name.
+Type `string`, for example `example-app`.
+
+### `tailscale.oauth_app.scope_class`
+
+Bounded OAuth application privilege class (none, read, all_read, write, or all).
+Type `string`, for example `read`.
+
+### `tailscale.pam.built_date`
+
+Build date reported by a PAM connector.
+Type `string`, for example `2026-01-01`.
+
+### `tailscale.pam.connector.name`
+
+Operator-supplied PAM connector name.
+Type `string`, for example `connector-1`.
+
+### `tailscale.pam.identity.kind`
+
+Bounded PAM identity kind (user or service_account).
+Type `string`, for example `user`.
+
+### `tailscale.pam.identity.role`
+
+Bounded PAM identity role.
+Type `string`, for example `admin`.
+
+### `tailscale.pam.limit.name`
+
+Stable PAM subscription limit name.
+Type `string`, for example `sockets`.
+
+### `tailscale.pam.plan`
+
+Bounded PAM organization subscription plan slug.
+Type `string`, for example `enterprise`.
+
+### `tailscale.pam.policy.name`
+
+Operator-supplied PAM policy name.
+Type `string`, for example `default-policy`.
+
+### `tailscale.pam.service.name`
+
+Operator-supplied PAM service (socket) name.
+Type `string`, for example `db-prod`.
+
+### `tailscale.pam.service.type`
+
+Bounded PAM service (socket) type.
+Type `string`, for example `ssh`.
+
+### `tailscale.pam.session.authorization_result`
+
+Bounded PAM session authorization result.
+Type `string`, for example `allowed`.
+
+### `tailscale.pam.session.event.status`
+
+Bounded PAM session event status.
+Type `string`, for example `success`.
+
+### `tailscale.pam.session.event.type`
+
+Bounded PAM session event type.
+Type `string`, for example `ssh_exec`.
+
+### `tailscale.pam.session.type`
+
+Bounded PAM session protocol type.
+Type `string`, for example `ssh`.
+
+### `tailscale.pam.setting.name`
+
+Stable PAM setting name on boolean configuration gauges.
+Type `string`, for example `recording_enabled`.
+
+### `tailscale.pam.version`
+
+Software or policy version reported by PAM.
+Type `string`, for example `v1`.
 
 ### `tailscale.path`
 
@@ -516,15 +1332,65 @@ Bounded peer-relay egress transport.
 Whether a server-evaluated posture assertion is impacting access.
 Type `string`, for example `true`.
 
+### `tailscale.posture.integration`
+
+Tailscale posture integration identifier.
+Type `string`, for example `int-example-1`.
+
 ### `tailscale.posture.name`
 
 Name of a server-evaluated device posture check.
 Type `string`, for example `os_version`.
 
+### `tailscale.posture.provider`
+
+External MDM or EDR posture integration provider.
+Type `string`, for example `intune`.
+
 ### `tailscale.rate_limit.wait_ms`
 
 Milliseconds a Tailscale API request waited on the client-side rate limiter.
 Type `int`, for example `25`.
+
+### `tailscale.route.cidr`
+
+Advertised subnet route CIDR.
+Type `string`, for example `192.0.2.0/24`.
+
+### `tailscale.service.approval`
+
+Tailscale Service backing-host approval state.
+Type `string`, for example `approved:auto`.
+
+### `tailscale.service.configured`
+
+Tailscale Service backing-host configuration readiness state.
+Type `string`, for example `ready`.
+
+### `tailscale.service.display_name`
+
+Optional display name of a Tailscale Service.
+Type `string`, for example `Example Service`.
+
+### `tailscale.service.name`
+
+Tailscale Service name.
+Type `string`, for example `svc:example`.
+
+### `tailscale.setting.name`
+
+Tailnet setting name on boolean setting gauges.
+Type `string`, for example `devices_approval_on`.
+
+### `tailscale.setting.role`
+
+User role allowed to join external tailnets.
+Type `string`, for example `admin`.
+
+### `tailscale.setting.route_selection`
+
+Bounded tailnet route-selection mode.
+Type `string`, for example `active-passive-failover`.
 
 ### `tailscale.snapshot.bytes`
 
@@ -601,6 +1467,11 @@ Type `int`, for example `0`.
 Bounded per-entity API subrequest name (for example device_invites).
 Type `string`, for example `device_invites`.
 
+### `tailscale.tag`
+
+Single ACL tag name on per-tag rollup metrics.
+Type `string`, for example `tag:server`.
+
 ### `tailscale.tags`
 
 Comma-joined ACL tags on a tailnet entity.
@@ -627,10 +1498,55 @@ Tailscale network flow traffic classification.
 Tailscale user login associated with a device or event.
 Type `string`, for example `user@example.invalid`.
 
+### `tailscale.user.role`
+
+Tailscale user role.
+Type `string`, for example `member`.
+
+### `tailscale.user.status`
+
+Tailscale user account status.
+Type `string`, for example `active`.
+
+### `tailscale.user.type`
+
+Tailscale user account type.
+Type `string`, for example `member`.
+
+### `tailscale.user_invite.delivery`
+
+Bounded delivery method for a user invite (emailed, manual_link, or unknown).
+Type `string`, for example `emailed`.
+
+### `tailscale.user_invite.role`
+
+Role assigned by an open user invite.
+Type `string`, for example `member`.
+
+### `tailscale.webhook.event`
+
+Bounded Tailscale webhook event category.
+Type `string`, for example `nodeCreated`.
+
 ### `tailscale.webhook.events`
 
 Webhook events decoded from one webhook.receive request.
 Type `int`, for example `2`.
+
+### `tailscale.webhook.type`
+
+Tailscale webhook event type received on the webhook listener.
+Type `string`, for example `nodeCreated`.
+
+### `tailscale.webhook_endpoint.id`
+
+Tailscale webhook endpoint identifier.
+Type `string`, for example `wh-example-1`.
+
+### `tailscale.webhook_endpoint.provider`
+
+Configured webhook provider type (slack, generic, etc.).
+Type `string`, for example `generic`.
 
 ### `tailscale2otel.provider`
 
@@ -671,6 +1587,31 @@ Aperture webhook token counter category.
 | `output` | Reported output tokens. |
 | `cached` | Reported cached tokens, which may overlap input. |
 | `reasoning` | Reported reasoning tokens, which may overlap output. |
+
+### `track`
+
+Tailscale client release track reported in posture attributes.
+Type `string`, for example `stable`.
+
+### `trust`
+
+Configured flow reporter trust policy mode.
+Type `string`, for example `verify`.
+
+### `ts_version`
+
+Tailscale client version reported in curated posture attributes.
+Type `string`, for example `1.80.0`.
+
+### `type`
+
+Bounded record stream type on the HEC streaming receiver.
+Type `string`, for example `flow`.
+
+### `value`
+
+String or enum device posture attribute value.
+Type `string`, for example `linux`.
 
 ### `version`
 

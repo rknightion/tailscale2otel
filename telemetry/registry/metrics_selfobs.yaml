@@ -1,0 +1,636 @@
+# Self-observability and feature-flag metrics.
+groups:
+  # --- Self-observability ---
+  - id: metric.tailscale2otel.admin.auth.rejected
+    type: metric
+    metric_name: tailscale2otel.admin.auth.rejected
+    stability: development
+    brief: "Admin HTTP requests rejected by the auth gate (status page + pprof), by reason."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: reason
+        requirement_level: required
+  - id: metric.tailscale2otel.annotation.degraded
+    type: metric
+    metric_name: tailscale2otel.annotation.degraded
+    stability: development
+    brief: "Whether the most recent Grafana annotation write failed and has not been recovered by a later success (`1` degraded, `0` healthy)."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale2otel.annotation.dropped
+    type: metric
+    metric_name: tailscale2otel.annotation.dropped
+    stability: development
+    brief: "Annotations that did not reach Grafana since process start, by bounded `reason`."
+    instrument: counter
+    unit: "{annotation}"
+    attributes:
+      - ref: reason
+        requirement_level: required
+  - id: metric.tailscale2otel.annotation.published
+    type: metric
+    metric_name: tailscale2otel.annotation.published
+    stability: development
+    brief: "Annotations accepted by the Grafana annotations API since process start, by `category`. Only emitted when `grafana_annotations.url` is set; a deployment with annotations off has no such series at all."
+    instrument: counter
+    unit: "{annotation}"
+    attributes:
+      - ref: category
+        requirement_level: required
+  - id: metric.tailscale2otel.api.availability
+    type: metric
+    metric_name: tailscale2otel.api.availability
+    stability: development
+    brief: "`1` for the API operation's current availability state, `0` for every other state."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: io.m7kni.exporter.collector.name
+        requirement_level: required
+      - ref: tailscale.api.operation
+        requirement_level: required
+      - ref: tailscale.api.state
+        requirement_level: required
+  - id: metric.tailscale2otel.api.last_probe
+    type: metric
+    metric_name: tailscale2otel.api.last_probe
+    stability: development
+    brief: "Unix timestamp the API operation was last probed (dashboards subtract `time()`)."
+    instrument: gauge
+    unit: "s"
+    attributes:
+      - ref: io.m7kni.exporter.collector.name
+        requirement_level: required
+      - ref: tailscale.api.operation
+        requirement_level: required
+  - id: metric.tailscale2otel.api.rate_limit.utilization
+    type: metric
+    metric_name: tailscale2otel.api.rate_limit.utilization
+    stability: development
+    brief: "`1` when any attempt in the latest logical Tailscale API request encountered provider-side HTTP 429 rate limiting, else `0`, scoped by the runtime's tailnet resource."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale2otel.capability.scope_satisfied
+    type: metric
+    metric_name: tailscale2otel.capability.scope_satisfied
+    stability: development
+    brief: "`1` when the OAuth scopes requested in configuration cover the capability's documented requirement, `0` when they demonstrably do not."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.capability
+        requirement_level: required
+  - id: metric.tailscale2otel.capability.status
+    type: metric
+    metric_name: tailscale2otel.capability.status
+    stability: development
+    brief: "`1` for the enabled collector's current capability state, `0` for every other state."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: io.m7kni.exporter.collector.name
+        requirement_level: required
+      - ref: tailscale.api.state
+        requirement_level: required
+  - id: metric.tailscale2otel.config.valid
+    type: metric
+    metric_name: tailscale2otel.config.valid
+    stability: development
+    brief: "`1` when the running configuration passes Validate(), else `0`. Normally `1` at runtime since invalid config fails startup; exposed as an alertable invariant."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale2otel.config.warnings
+    type: metric
+    metric_name: tailscale2otel.config.warnings
+    stability: development
+    brief: "Number of active configuration advisories from config.Warnings(). Non-zero means startup logged WARN-level advisories worth reviewing."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale2otel.coordination.handovers
+    type: metric
+    metric_name: tailscale2otel.coordination.handovers
+    stability: development
+    brief: "Completed Kubernetes Lease leadership handovers into this process, derived from the same process-lifetime Lease observation used for self-fencing."
+    instrument: counter
+    unit: "{handover}"
+    attributes:
+      - ref: coordination.mode
+        requirement_level: required
+      - ref: coordination.lease_name
+        requirement_level: required
+      - ref: coordination.namespace
+        requirement_level: required
+      - ref: coordination.identity
+        requirement_level: required
+  - id: metric.tailscale2otel.coordination.leader
+    type: metric
+    metric_name: tailscale2otel.coordination.leader
+    stability: development
+    brief: "Lease leadership flag: `1` while this pod holds the active-passive Kubernetes Lease, otherwise `0`."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: coordination.mode
+        requirement_level: required
+      - ref: coordination.lease_name
+        requirement_level: required
+      - ref: coordination.namespace
+        requirement_level: required
+      - ref: coordination.identity
+        requirement_level: required
+      - ref: coordination.state
+        requirement_level: required
+  - id: metric.tailscale2otel.dedup.evictions
+    type: metric
+    metric_name: tailscale2otel.dedup.evictions
+    stability: development
+    brief: "Keys evicted from a de-duplication set because it was at capacity, by set."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: dedup.set
+        requirement_level: required
+  - id: metric.tailscale2otel.dedup.hits
+    type: metric
+    metric_name: tailscale2otel.dedup.hits
+    stability: development
+    brief: "Duplicate keys suppressed by a de-duplication set, by set (a hit is a record dropped because its key was already seen: proves the set is actually de-duplicating; a count, despite the `_total` suffix)."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: dedup.set
+        requirement_level: required
+  - id: metric.tailscale2otel.dedup.overlap_horizon
+    type: metric
+    metric_name: tailscale2otel.dedup.overlap_horizon
+    stability: development
+    brief: "Configured poll-overlap horizon in seconds for a de-duplication set, by set. The flow value is the larger of its poll interval and explicit replay overlap; audit and webhook-cross values use the audit poll interval."
+    instrument: gauge
+    unit: "s"
+    attributes:
+      - ref: dedup.set
+        requirement_level: required
+  - id: metric.tailscale2otel.dedup.size
+    type: metric
+    metric_name: tailscale2otel.dedup.size
+    stability: development
+    brief: "Keys currently held in a cross-source de-duplication set, by set."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: dedup.set
+        requirement_level: required
+  - id: metric.tailscale2otel.dedup.youngest_eviction_age
+    type: metric
+    metric_name: tailscale2otel.dedup.youngest_eviction_age
+    stability: development
+    brief: "Smallest residency age in seconds observed at capacity eviction since the previous self-observability reporting interval, by de-duplication set."
+    instrument: gauge
+    unit: "s"
+    attributes:
+      - ref: dedup.set
+        requirement_level: required
+  - id: metric.tailscale2otel.derp.inventory.last_success_timestamp
+    type: metric
+    metric_name: tailscale2otel.derp.inventory.last_success_timestamp
+    stability: development
+    brief: "Unix seconds of the last accepted public DERP map, or zero before the first success."
+    instrument: gauge
+    unit: "s"
+  - id: metric.tailscale2otel.derp.inventory.refresh_success
+    type: metric
+    metric_name: tailscale2otel.derp.inventory.refresh_success
+    stability: development
+    brief: "One if the latest daily public DERP refresh succeeded, zero on failure."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale2otel.enrich.cache_age
+    type: metric
+    metric_name: tailscale2otel.enrich.cache_age
+    stability: development
+    brief: "Age of the device-enrichment cache (time since its last successful refresh). Emitted at export time so it grows while stale; alert on it to detect a devices collector that has stopped refreshing."
+    instrument: gauge
+    unit: "s"
+  - id: metric.tailscale2otel.enrich.cache_size
+    type: metric
+    metric_name: tailscale2otel.enrich.cache_size
+    stability: development
+    brief: "Number of devices in the enrichment cache."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale2otel.flow_store.journal.size
+    type: metric
+    metric_name: tailscale2otel.flow_store.journal.size
+    stability: development
+    brief: "Current SQLite write-ahead journal sidecar size in bytes for the persistent flow store, scoped by the runtime's tailnet resource. Absent for the in-memory backend."
+    instrument: gauge
+    unit: "By"
+  - id: metric.tailscale2otel.flow_store.last_checkpoint_timestamp
+    type: metric
+    metric_name: tailscale2otel.flow_store.last_checkpoint_timestamp
+    stability: development
+    brief: "Unix timestamp in seconds of the most recent successful SQLite WAL checkpoint for the persistent flow store, scoped by the runtime's tailnet resource. Absent until the first checkpoint and for the in-memory backend."
+    instrument: gauge
+    unit: "s"
+  - id: metric.tailscale2otel.ingest.capture.delay
+    type: metric
+    metric_name: tailscale2otel.ingest.capture.delay
+    stability: development
+    brief: "Delay in seconds between an event and its upstream capture/observation timestamp, when the wire format supplies both. Inverted timestamps are counted by ingest.timestamp_skew and clamped to zero."
+    instrument: histogram
+    unit: "s"
+    attributes:
+      - ref: source
+        requirement_level: required
+      - ref: signal
+        requirement_level: required
+  - id: metric.tailscale2otel.ingest.event.age
+    type: metric
+    metric_name: tailscale2otel.ingest.event.age
+    stability: development
+    brief: "Age in seconds of each accepted event at ingestion time, by bounded source and signal. Future event timestamps are counted by ingest.timestamp_skew and clamped to zero."
+    instrument: histogram
+    unit: "s"
+    attributes:
+      - ref: source
+        requirement_level: required
+      - ref: signal
+        requirement_level: required
+  - id: metric.tailscale2otel.ingest.last_event_timestamp
+    type: metric
+    metric_name: tailscale2otel.ingest.last_event_timestamp
+    stability: development
+    brief: "Greatest accepted event timestamp as Unix seconds, by bounded source and signal. Delayed retries and backfills do not move this gauge backwards."
+    instrument: gauge
+    unit: "s"
+    attributes:
+      - ref: source
+        requirement_level: required
+      - ref: signal
+        requirement_level: required
+  - id: metric.tailscale2otel.ingest.records
+    type: metric
+    metric_name: tailscale2otel.ingest.records
+    stability: development
+    brief: "Records accepted per ingestion path and signal type."
+    instrument: counter
+    unit: "{record}"
+    attributes:
+      - ref: source
+        requirement_level: required
+      - ref: signal
+        requirement_level: required
+  - id: metric.tailscale2otel.ingest.size
+    type: metric
+    metric_name: tailscale2otel.ingest.size
+    stability: development
+    brief: "Decompressed or decoded payload bytes received per ingestion path, by source."
+    instrument: counter
+    unit: "By"
+    attributes:
+      - ref: source
+        requirement_level: required
+  - id: metric.tailscale2otel.ingest.timestamp_skew
+    type: metric
+    metric_name: tailscale2otel.ingest.timestamp_skew
+    stability: development
+    brief: "Accepted events with an inverted timestamp relationship (event after local acceptance, or capture before event), by bounded source and signal."
+    instrument: counter
+    unit: "{event}"
+    attributes:
+      - ref: source
+        requirement_level: required
+      - ref: signal
+        requirement_level: required
+  - id: metric.tailscale2otel.ingress_wal.completion.markers
+    type: metric
+    metric_name: tailscale2otel.ingress_wal.completion.markers
+    stability: development
+    brief: "Transient ingress-WAL completion markers awaiting durable cleanup."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale2otel.ingress_wal.orphan.size
+    type: metric
+    metric_name: tailscale2otel.ingress_wal.orphan.size
+    stability: development
+    brief: "Encoded on-disk bytes consumed by retained ingress-WAL staging files."
+    instrument: gauge
+    unit: "By"
+  - id: metric.tailscale2otel.ingress_wal.orphan.stages
+    type: metric
+    metric_name: tailscale2otel.ingress_wal.orphan.stages
+    stability: development
+    brief: "Ingress-WAL staging files retained for bounded recovery cleanup."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale2otel.ingress_wal.pending.entries.fill
+    type: metric
+    metric_name: tailscale2otel.ingress_wal.pending.entries.fill
+    stability: development
+    brief: "Fraction of the configured ingress-WAL entry capacity occupied by durable entries (0..1)."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale2otel.ingress_wal.pending.size.fill
+    type: metric
+    metric_name: tailscale2otel.ingress_wal.pending.size.fill
+    stability: development
+    brief: "Fraction of the configured ingress-WAL byte capacity occupied by durable entries (0..1)."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale2otel.metrics.auth.rejected
+    type: metric
+    metric_name: tailscale2otel.metrics.auth.rejected
+    stability: development
+    brief: "Prometheus `/metrics` requests refused by the auth gate, by `reason`: `missing_credentials`, `bad_credentials`, or `auth_required` (no `prometheus.auth.token` on a network-reachable bind: misconfiguration rather than a bad caller)."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: reason
+        requirement_level: required
+  - id: metric.tailscale2otel.metrics.scrape.duration
+    type: metric
+    metric_name: tailscale2otel.metrics.scrape.duration
+    stability: development
+    brief: "Wall-clock seconds spent serving one Prometheus `/metrics` request, by the same classified `outcome` as tailscale2otel.metrics.scrape.requests."
+    instrument: histogram
+    unit: "s"
+    attributes:
+      - ref: outcome
+        requirement_level: required
+  - id: metric.tailscale2otel.metrics.scrape.gather_errors
+    type: metric
+    metric_name: tailscale2otel.metrics.scrape.gather_errors
+    stability: development
+    brief: "Prometheus registry Gather errors hit while serving `/metrics`."
+    instrument: counter
+    unit: "1"
+  - id: metric.tailscale2otel.metrics.scrape.in_flight
+    type: metric
+    metric_name: tailscale2otel.metrics.scrape.in_flight
+    stability: development
+    brief: "Prometheus `/metrics` requests currently being served."
+    instrument: updowncounter
+    unit: "{request}"
+  - id: metric.tailscale2otel.metrics.scrape.requests
+    type: metric
+    metric_name: tailscale2otel.metrics.scrape.requests
+    stability: development
+    brief: "Prometheus `/metrics` scrapes served after passing the auth gate, by classified `outcome`: `success` (2xx), `unavailable` (503: the request was shed by `prometheus.max_requests_in_flight` or exceeded `prometheus.timeout`), or `error` (any other status)."
+    instrument: counter
+    unit: "{request}"
+    attributes:
+      - ref: outcome
+        requirement_level: required
+  - id: metric.tailscale2otel.pii_filter.category
+    type: metric
+    metric_name: tailscale2otel.pii_filter.category
+    stability: development
+    brief: "PII redaction state per category: `1` = emitted, `0` = redacted. One datapoint per category, emitted each interval so dashboards can conditionally render PII-bearing panels."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: category
+        requirement_level: required
+  - id: metric.tailscale2otel.profiling.upload.attempts
+    type: metric
+    metric_name: tailscale2otel.profiling.upload.attempts
+    stability: development
+    brief: "Profile upload attempts to Pyroscope, successful or not (one per profile type per `profiling.pyroscope.upload_rate` period)."
+    instrument: counter
+    unit: "1"
+  - id: metric.tailscale2otel.profiling.upload.consecutive_failures
+    type: metric
+    metric_name: tailscale2otel.profiling.upload.consecutive_failures
+    stability: development
+    brief: "Current unbroken profile-upload failure streak, reset to `0` by any success. Distinguishes a blip from a sustained outage without needing a rate window."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale2otel.profiling.upload.duration
+    type: metric
+    metric_name: tailscale2otel.profiling.upload.duration
+    stability: development
+    brief: "Wall-clock seconds per profile upload attempt, including failed ones. Rising latency here is the early warning for the upload timeout that follows."
+    instrument: histogram
+    unit: "s"
+  - id: metric.tailscale2otel.profiling.upload.failures
+    type: metric
+    metric_name: tailscale2otel.profiling.upload.failures
+    stability: development
+    brief: "Profile upload attempts that failed, by bounded `error.type` (timeout, canceled, unauthenticated, rate_limited, unavailable, tls, invalid, other)."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: error.type
+        requirement_level: required
+  - id: metric.tailscale2otel.profiling.upload.last_success
+    type: metric
+    metric_name: tailscale2otel.profiling.upload.last_success
+    stability: development
+    brief: "Unix seconds of the most recent SUCCESSFUL profile upload; `0` until the first one succeeds."
+    instrument: gauge
+    unit: "s"
+  - id: metric.tailscale2otel.runtime.gc.count
+    type: metric
+    metric_name: tailscale2otel.runtime.gc.count
+    stability: development
+    brief: "Completed garbage-collection cycles since process start."
+    instrument: counter
+    unit: "1"
+  - id: metric.tailscale2otel.runtime.gc.cpu_fraction
+    type: metric
+    metric_name: tailscale2otel.runtime.gc.cpu_fraction
+    stability: development
+    brief: "Fraction of total CPU time used by the garbage collector since process start (0..1)."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale2otel.runtime.gc.next_target
+    type: metric
+    metric_name: tailscale2otel.runtime.gc.next_target
+    stability: development
+    brief: "Target heap size (bytes) for the next garbage collection."
+    instrument: gauge
+    unit: "By"
+  - id: metric.tailscale2otel.runtime.gc.pause_time
+    type: metric
+    metric_name: tailscale2otel.runtime.gc.pause_time
+    stability: development
+    brief: "Cumulative stop-the-world GC pause time since process start."
+    instrument: counter
+    unit: "s"
+  - id: metric.tailscale2otel.runtime.gomaxprocs
+    type: metric
+    metric_name: tailscale2otel.runtime.gomaxprocs
+    stability: development
+    brief: "Current GOMAXPROCS, the max OS threads executing Go code."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale2otel.runtime.goroutines
+    type: metric
+    metric_name: tailscale2otel.runtime.goroutines
+    stability: development
+    brief: "Number of live goroutines."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale2otel.runtime.memory.alloc
+    type: metric
+    metric_name: tailscale2otel.runtime.memory.alloc
+    stability: development
+    brief: "Cumulative bytes allocated on the heap since process start (includes freed)."
+    instrument: counter
+    unit: "By"
+  - id: metric.tailscale2otel.runtime.memory.heap_alloc
+    type: metric
+    metric_name: tailscale2otel.runtime.memory.heap_alloc
+    stability: development
+    brief: "Bytes of allocated heap objects currently in use."
+    instrument: gauge
+    unit: "By"
+  - id: metric.tailscale2otel.runtime.memory.heap_inuse
+    type: metric
+    metric_name: tailscale2otel.runtime.memory.heap_inuse
+    stability: development
+    brief: "Bytes in in-use heap spans."
+    instrument: gauge
+    unit: "By"
+  - id: metric.tailscale2otel.runtime.memory.heap_objects
+    type: metric
+    metric_name: tailscale2otel.runtime.memory.heap_objects
+    stability: development
+    brief: "Number of live heap objects."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale2otel.runtime.memory.heap_sys
+    type: metric
+    metric_name: tailscale2otel.runtime.memory.heap_sys
+    stability: development
+    brief: "Bytes of heap memory obtained from the OS."
+    instrument: gauge
+    unit: "By"
+  - id: metric.tailscale2otel.runtime.memory.limit
+    type: metric
+    metric_name: tailscale2otel.runtime.memory.limit
+    stability: development
+    brief: "Effective Go soft memory limit (GOMEMLIMIT or debug.SetMemoryLimit), in bytes; -1 means unlimited. The limit covers Go-managed memory, not just the heap, and is not a container memory limit."
+    instrument: gauge
+    unit: "By"
+  - id: metric.tailscale2otel.runtime.memory.stack_inuse
+    type: metric
+    metric_name: tailscale2otel.runtime.memory.stack_inuse
+    stability: development
+    brief: "Bytes in in-use stack spans."
+    instrument: gauge
+    unit: "By"
+  - id: metric.tailscale2otel.runtime.memory.sys
+    type: metric
+    metric_name: tailscale2otel.runtime.memory.sys
+    stability: development
+    brief: "Total bytes of memory obtained from the OS (the process's Go memory footprint)."
+    instrument: gauge
+    unit: "By"
+  - id: metric.tailscale2otel.series.by_group
+    type: metric
+    metric_name: tailscale2otel.series.by_group
+    stability: development
+    brief: "Sum of active tracked series per catalog group, rolled up from tailscale2otel.series.active."
+    instrument: gauge
+    unit: "{series}"
+    attributes:
+      - ref: metric.group
+        requirement_level: required
+  - id: metric.tailscale2otel.subrequest.attempts
+    type: metric
+    metric_name: tailscale2otel.subrequest.attempts
+    stability: development
+    brief: "Per-entity subrequests attempted, by bounded subrequest type (e.g. one posture-attributes call per device)."
+    instrument: counter
+    unit: "{request}"
+    attributes:
+      - ref: io.m7kni.exporter.collector.name
+        requirement_level: required
+      - ref: tailscale.subrequest
+        requirement_level: required
+  - id: metric.tailscale2otel.subrequest.coverage
+    type: metric
+    metric_name: tailscale2otel.subrequest.coverage
+    stability: development
+    brief: "Fraction of per-entity subrequests that succeeded on the last pass, in `[0,1]` (a genuine ratio, unlike most `_ratio` metrics here)."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: io.m7kni.exporter.collector.name
+        requirement_level: required
+      - ref: tailscale.subrequest
+        requirement_level: required
+  - id: metric.tailscale2otel.subrequest.failures
+    type: metric
+    metric_name: tailscale2otel.subrequest.failures
+    stability: development
+    brief: "Per-entity subrequests that failed, by bounded subrequest type and availability state."
+    instrument: counter
+    unit: "{request}"
+    attributes:
+      - ref: io.m7kni.exporter.collector.name
+        requirement_level: required
+      - ref: tailscale.subrequest
+        requirement_level: required
+      - ref: tailscale.api.state
+        requirement_level: required
+  - id: metric.tailscale2otel.tls.cert.not_after
+    type: metric
+    metric_name: tailscale2otel.tls.cert.not_after
+    stability: development
+    brief: "Unix seconds of the active TLS certificate's notAfter (expiry), by listener component (admin, metrics, stream)."
+    instrument: gauge
+    unit: "s"
+    attributes:
+      - ref: component
+        requirement_level: required
+  - id: metric.tailscale2otel.tls.cert.not_before
+    type: metric
+    metric_name: tailscale2otel.tls.cert.not_before
+    stability: development
+    brief: "Unix seconds of the active TLS certificate's notBefore, by listener component (admin, metrics, stream). Emitted only for a listener with TLS configured; updates on every successful certificate reload."
+    instrument: gauge
+    unit: "s"
+    attributes:
+      - ref: component
+        requirement_level: required
+  - id: metric.tailscale2otel.tls.cert.reload.failures
+    type: metric
+    metric_name: tailscale2otel.tls.cert.reload.failures
+    stability: development
+    brief: "TLS certificate reload attempts that failed to produce a valid keypair, by listener component (admin, metrics, stream)."
+    instrument: counter
+    unit: "1"
+    attributes:
+      - ref: component
+        requirement_level: required
+  - id: metric.tailscale2otel.tls.cert.reload.last_success
+    type: metric
+    metric_name: tailscale2otel.tls.cert.reload.last_success
+    stability: development
+    brief: "Unix seconds of the most recent successful TLS certificate reload, by listener component (admin, metrics, stream). A rotated file on disk is picked up on the next handshake at least this recently."
+    instrument: gauge
+    unit: "s"
+    attributes:
+      - ref: component
+        requirement_level: required
+  - id: metric.tailscale2otel.update_available
+    type: metric
+    metric_name: tailscale2otel.update_available
+    stability: development
+    brief: "`1` when a newer tailscale2otel release is available on GitHub than the running build, else `0`."
+    instrument: gauge
+    unit: "1"
+  # --- Features ---
+  - id: metric.tailscale.feature.enabled
+    type: metric
+    metric_name: tailscale.feature.enabled
+    stability: development
+    brief: "`1` if the named tailnet feature is enabled, else `0`; one series per feature."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: tailscale.feature
+        requirement_level: required
