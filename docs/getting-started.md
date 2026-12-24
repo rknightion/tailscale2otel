@@ -316,6 +316,9 @@ OTLP delivery and process-level data are process-global and always cover every t
 such. The `/healthz` and `/readyz` endpoints are always available without authentication and are
 suitable for container health checks.
 
+The **last export** tile shows the most recent successful OTLP export. It also shows **failing**
+when any delivery signal is in sustained failure, even if no export has succeeded yet.
+
 On the status page and the [event](events.md) and [flow](flow-view.md) views, you can request a
 refresh while a request is in progress, for example by applying filters. The page discards the
 first result or error and sends one request with the latest selection when the first request finishes,

@@ -28,6 +28,10 @@ may see those identities. See [Security](security.md).
 
 ## Filtering and JSON access
 
+When automatic refresh is enabled, use **Pause** to stop it and **Resume** to restart it. Applying
+or clearing filters still fetches results while paused. The page announces the number of matching
+events when you apply or clear filters.
+
 See [admin page refresh behaviour](getting-started.md#confirm-data-is-flowing) for filter changes
 made while a request is in progress.
 
