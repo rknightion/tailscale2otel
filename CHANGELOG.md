@@ -1,5 +1,15 @@
 # Changelog
 
+## [6.0.2](https://github.com/rknightion/tailscale2otel/compare/v6.0.1...v6.0.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **aclpolicy:** reject null rule section when sibling section is present ([#1722](https://github.com/rknightion/tailscale2otel/issues/1722)) ([5ee9dc9](https://github.com/rknightion/tailscale2otel/commit/5ee9dc99ab07df720f9e03b0ac164549fbbeef20))
+* **alerts:** age scrape staleness rules from last success timestamp ([#1727](https://github.com/rknightion/tailscale2otel/issues/1727)) ([b9f8c39](https://github.com/rknightion/tailscale2otel/commit/b9f8c39ca441200754b384189ffb312251916ff8))
+* **collector:** count joined leaf and non-fatal subrequest errors in shared error counter ([#1724](https://github.com/rknightion/tailscale2otel/issues/1724)) ([46d5d57](https://github.com/rknightion/tailscale2otel/commit/46d5d573878e799a81530cb876b9a2a331bc1dc7))
+* **deps:** update go dependencies ([#1716](https://github.com/rknightion/tailscale2otel/issues/1716)) ([9dbef4f](https://github.com/rknightion/tailscale2otel/commit/9dbef4ffaaeabd641650d3e6679d6c31c0f49842))
+
 ## [6.0.1](https://github.com/rknightion/tailscale2otel/compare/v6.0.0...v6.0.1) (2026-12-23)
 
 
