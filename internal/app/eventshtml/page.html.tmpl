@@ -298,6 +298,7 @@ header :focus-visible{outline-color:var(--t2o-nav-selected)}
 #errBanner{background:var(--t2o-fail-bg);color:var(--err)}
 #truncBanner{background:var(--t2o-warn-bg);color:var(--warn)}
 .empty{color:var(--muted);font-size:var(--t2o-fs-sm);padding:14px;text-align:center}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0}
 td.details{max-width:420px;overflow-wrap:anywhere;font-size:var(--t2o-fs-xs);color:var(--muted)}
 .sev,.src{display:inline-block;padding:3px 8px;border-radius:var(--t2o-radius-status);font-size:var(--t2o-fs-xs);font-weight:600;background:var(--t2o-hover);color:var(--muted)}
 .sev-info{color:var(--ok);background:var(--t2o-ok-bg)}
@@ -346,6 +347,7 @@ td.details{max-width:420px;overflow-wrap:anywhere;font-size:var(--t2o-fs-xs);col
   <span class="spacer"></span>
   <a href="/">status &rarr;</a>
   <button class="ctl" id="themeToggle" title="Toggle light/dark theme" aria-label="Dark theme" aria-pressed="false">&#9686;</button>
+  {{if gt .RefreshMs 0}}<button class="ctl" id="pauseBtn" aria-pressed="false">Pause</button>{{end}}
 </header>
 <div id="errBanner" class="banner" role="alert"></div>
 <div id="truncBanner" class="banner" role="status"></div>
@@ -387,6 +389,7 @@ td.details{max-width:420px;overflow-wrap:anywhere;font-size:var(--t2o-fs-xs);col
         <button class="ctl" id="btnClear">clear</button>
       </div>
     </div>
+    <div id="filterStatus" class="sr-only" role="status" aria-live="polite"></div>
   </section>
   <section>
     <div class="table-scroll" tabindex="0">
@@ -499,6 +502,16 @@ td.details{max-width:420px;overflow-wrap:anywhere;font-size:var(--t2o-fs-xs);col
     });
   }
 
+  var paused = false;
+  var announceFilterResult = false;
+
+  function formatFilterStatus(matched){
+    var n = Number(matched) || 0;
+    if (n === 0) return "no events match";
+    if (n === 1) return "1 event matches";
+    return n + " events match";
+  }
+
   function applyEvents(data){
     qs("errBanner").classList.remove("show");
     renderStats(data.stats, data.matched);
@@ -510,9 +523,15 @@ td.details{max-width:420px;overflow-wrap:anywhere;font-size:var(--t2o-fs-xs);col
     } else {
       trunc.classList.remove("show");
     }
+    if (announceFilterResult) {
+      announceFilterResult = false;
+      var status = qs("filterStatus");
+      if (status) { status.textContent = formatFilterStatus(data.matched); }
+    }
   }
 
   function eventsPollError(err){
+    announceFilterResult = false;
     var banner = qs("errBanner");
     banner.textContent = "failed to load events: " + err.message;
     banner.classList.add("show");
@@ -540,7 +559,39 @@ td.details{max-width:420px;overflow-wrap:anywhere;font-size:var(--t2o-fs-xs);col
     eventsPoller.kick();
   }
 
-  qs("btnApply").addEventListener("click", poll);
+  function applyFilterPoll(){
+    announceFilterResult = true;
+    var status = qs("filterStatus");
+    if (status) { status.textContent = ""; }
+    poll();
+  }
+
+  function togglePause(){
+    if (refreshMs <= 0) return;
+    paused = !paused;
+    var btn = qs("pauseBtn");
+    if (paused) {
+      eventsPoller.stop();
+      if (btn) {
+        btn.textContent = "Resume";
+        btn.setAttribute("aria-pressed", "true");
+      }
+    } else {
+      if (btn) {
+        btn.textContent = "Pause";
+        btn.setAttribute("aria-pressed", "false");
+      }
+      eventsPoller.kick();
+      eventsPoller.start();
+    }
+  }
+
+  var pauseBtn = qs("pauseBtn");
+  if (pauseBtn && refreshMs > 0) {
+    pauseBtn.addEventListener("click", togglePause);
+  }
+
+  qs("btnApply").addEventListener("click", applyFilterPoll);
   qs("btnClear").addEventListener("click", function(){
     qs("fSource").value = "";
     qs("fSeverity").value = "";
@@ -549,7 +600,7 @@ td.details{max-width:420px;overflow-wrap:anywhere;font-size:var(--t2o-fs-xs);col
     qs("fTarget").value = "";
     qs("fType").value = "";
     qs("fErrors").checked = false;
-    poll();
+    applyFilterPoll();
   });
 
   function currentTheme(){
