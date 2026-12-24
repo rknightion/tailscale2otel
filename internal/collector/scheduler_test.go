@@ -520,10 +520,11 @@ func TestRunTick_ShutdownErrorClassification(t *testing.T) {
 	t.Run("AC1_mixed_joined_error_records_failure", func(t *testing.T) {
 		realErr := errors.New("upstream 500")
 		cases := []struct {
-			name    string
-			err     error
-			window  bool
-			wantLog string
+			name     string
+			err      error
+			deadline bool
+			window   bool
+			wantLog  string
 		}{
 			{
 				name:    "joined_with_canceled",
@@ -536,10 +537,12 @@ func TestRunTick_ShutdownErrorClassification(t *testing.T) {
 				wantLog: "collector failed",
 			},
 			{
+				// #1736: cancellation leaves must match ctx.Err() (context.Canceled),
+				// because context.DeadlineExceeded on a canceled ctx is a real timeout.
 				name: "nested_multi_leaf_joined",
 				err: errors.Join(
 					fmt.Errorf("inner: %w", realErr),
-					fmt.Errorf("wrap: %w", errors.Join(context.Canceled, context.DeadlineExceeded)),
+					fmt.Errorf("wrap: %w", errors.Join(context.Canceled, fmt.Errorf("nested: %w", context.Canceled))),
 				),
 				wantLog: "collector failed",
 			},
@@ -549,9 +552,11 @@ func TestRunTick_ShutdownErrorClassification(t *testing.T) {
 				wantLog: "collector failed",
 			},
 			{
-				name:    "joined_with_deadline_exceeded",
-				err:     errors.Join(realErr, context.DeadlineExceeded),
-				wantLog: "collector failed",
+				// #1736: test context.DeadlineExceeded shutdown filtering with a deadline ctx.
+				name:     "joined_with_deadline_exceeded",
+				err:      errors.Join(realErr, context.DeadlineExceeded),
+				deadline: true,
+				wantLog:  "collector failed",
 			},
 			{
 				name:    "window_joined_with_canceled",
@@ -592,8 +597,13 @@ func TestRunTick_ShutdownErrorClassification(t *testing.T) {
 						MaxWindow:       time.Hour,
 					}
 				} else {
-					ctx, cancel = context.WithCancel(context.Background())
-					cancel()
+					if tc.deadline {
+						ctx, cancel = context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
+						defer cancel()
+					} else {
+						ctx, cancel = context.WithCancel(context.Background())
+						cancel()
+					}
 					entry = collector.Entry{
 						Collector: snapFunc{
 							name: "mixedsnap",
@@ -679,20 +689,27 @@ func TestRunTick_ShutdownErrorClassification(t *testing.T) {
 				deadline: true,
 			},
 			{
-				name: "joined_canceled_and_deadline",
-				err:  errors.Join(context.Canceled, context.DeadlineExceeded),
+				// #1736: pure cancellation leaves must match ctx.Err() (context.Canceled
+				// for cancel ctx, context.DeadlineExceeded for deadline ctx).
+				name: "joined_cancellations",
+				err:  errors.Join(context.Canceled, fmt.Errorf("inner: %w", context.Canceled)),
+			},
+			{
+				name:     "joined_deadlines",
+				err:      errors.Join(context.DeadlineExceeded, fmt.Errorf("inner: %w", context.DeadlineExceeded)),
+				deadline: true,
 			},
 			{
 				name: "wrapped_nested_joined_cancellations",
-				err:  fmt.Errorf("wrap: %w", errors.Join(context.Canceled, fmt.Errorf("inner: %w", context.DeadlineExceeded))),
+				err:  fmt.Errorf("wrap: %w", errors.Join(context.Canceled, fmt.Errorf("inner: %w", context.Canceled))),
 			},
 			{
 				name: "multi_w_cancellations",
-				err:  fmt.Errorf("a: %w; b: %w", context.Canceled, context.DeadlineExceeded),
+				err:  fmt.Errorf("a: %w; b: %w", context.Canceled, fmt.Errorf("inner: %w", context.Canceled)),
 			},
 			{
 				name:   "window_wrapped_joined_cancellations",
-				err:    fmt.Errorf("wrap: %w", errors.Join(context.Canceled, context.DeadlineExceeded)),
+				err:    fmt.Errorf("wrap: %w", errors.Join(context.Canceled, fmt.Errorf("inner: %w", context.Canceled))),
 				window: true,
 			},
 		}
@@ -774,11 +791,12 @@ func TestRunTick_ShutdownErrorClassification(t *testing.T) {
 
 	t.Run("AC3_report_error_counted_on_pure_cancellation", func(t *testing.T) {
 		cases := []struct {
-			name        string
-			reported    error
-			returned    error
-			wantErrs    float64
-			wantErrType string
+			name               string
+			reported           error
+			returned           error
+			cancelBeforeReport bool
+			wantErrs           float64
+			wantErrType        string
 		}{
 			{
 				name:        "real_report_error_with_canceled_return",
@@ -788,17 +806,24 @@ func TestRunTick_ShutdownErrorClassification(t *testing.T) {
 				wantErrType: "error",
 			},
 			{
-				name:        "joined_report_error_with_wrapped_canceled_return",
-				reported:    errors.Join(errors.New("subrequest failed"), context.Canceled),
-				returned:    fmt.Errorf("wrap: %w", errors.Join(context.Canceled, context.DeadlineExceeded)),
-				wantErrs:    1,
-				wantErrType: "error",
+				// #1736: cancel before ReportError so shutdown cancellation leaves are
+				// filtered at report time (pre-shutdown ReportError preserves all errors),
+				// and keep returned cancellation leaves matching ctx.Err().
+				name:               "joined_report_error_with_wrapped_canceled_return",
+				reported:           errors.Join(errors.New("subrequest failed"), context.Canceled),
+				returned:           fmt.Errorf("wrap: %w", errors.Join(context.Canceled, fmt.Errorf("inner: %w", context.Canceled))),
+				cancelBeforeReport: true,
+				wantErrs:           1,
+				wantErrType:        "error",
 			},
 			{
-				name:     "pure_cancellation_report_error_skipped",
-				reported: context.Canceled,
-				returned: context.Canceled,
-				wantErrs: 0,
+				// #1736: cancel before ReportError so shutdown cancellation is filtered
+				// at report time without retroactively dropping pre-shutdown errors.
+				name:               "pure_cancellation_report_error_skipped",
+				reported:           context.Canceled,
+				returned:           context.Canceled,
+				cancelBeforeReport: true,
+				wantErrs:           0,
 			},
 		}
 
@@ -816,8 +841,13 @@ func TestRunTick_ShutdownErrorClassification(t *testing.T) {
 						name: "reportcancel",
 						def:  time.Minute,
 						fn: func(ctx context.Context, _ telemetry.Emitter) error {
+							if tc.cancelBeforeReport {
+								cancel()
+							}
 							collector.ReportError(ctx, tc.reported)
-							cancel()
+							if !tc.cancelBeforeReport {
+								cancel()
+							}
 							return tc.returned
 						},
 					},
