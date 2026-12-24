@@ -81,7 +81,7 @@ jobs:
       # passes the ldflag, so local regeneration is byte-identical. If you bump
       # this action, update HELM_DOCS_VERSION in that script to match.
       - name: helm-docs is in sync (norwoodj/helm-docs)
-        uses: losisin/helm-docs-github-action@9e0787c426fdec38be6288bb5c0559dcb388412c # v2.0.1
+        uses: losisin/helm-docs-github-action@7a7a0734760b2e7f07d7d9670c5400c4b260291a # v2.1.0
         with:
           chart-search-root: ${{ env.CHART_DIR }}
           fail-on-diff: true
