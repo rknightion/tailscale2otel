@@ -459,7 +459,7 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
     <button class="ctl" id="themeToggle" title="Toggle light/dark theme" aria-label="Dark theme" aria-pressed="false">◐</button>
     <button class="ctl" id="pauseBtn">Pause</button> <a href="#" id="refreshNow">refresh now</a></span>
 </header>
-<div class="reasons" id="healthReasons" role="status"{{if not .HealthReasons}} style="display:none"{{end}}>{{range .HealthReasons}}{{.}} · {{end}}</div>
+<div class="reasons" id="healthReasons" role="status"{{if not .HealthReasons}} style="display:none"{{else}} data-sig="{{healthReasonsSig .HealthReasons}}"{{end}}>{{range $i, $r := .HealthReasons}}{{if $i}} · {{end}}{{$t := healthReasonTarget $r}}{{if $t}}<a href="#{{$t}}">{{$r}}</a>{{else}}{{$r}}{{end}}{{end}}</div>
 <div id="staleBanner" role="alert"></div>
 {{if gt (len .Tailnets) 1}}
 <div class="controls" id="tailnetSelectorWrap" style="padding:8px 24px 0;background:var(--bg)">
@@ -946,7 +946,7 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
       exporter per signal serves every tailnet, so this is never per-tailnet data.{{end}}</div>
     <div class="table-scroll" tabindex="0">
     <table style="margin-top:8px">
-      <thead><tr><th>Signal</th><th>State</th><th class="num">Exports</th><th class="num">Failures</th><th>Last success</th><th>Last failure</th><th class="num">Last duration</th><th>Error class</th><th>Collection clock / retention</th></tr></thead>
+      <thead><tr><th>Signal</th><th>State</th><th class="num">Exports</th><th class="num">Failures</th><th>Last success</th><th>Last failure</th><th class="num">Last duration</th><th>Error class</th><th class="num">Permanent metric losses</th><th class="num">Permanent log batch losses</th><th>Collection clock / retention</th></tr></thead>
       <tbody id="deliveryBody">
         {{range .Delivery}}
         <tr>
@@ -958,7 +958,15 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
           <td>{{if .LastFailureAt}}{{.LastFailureAt}}{{else}}—{{end}}</td>
           <td class="num">{{.LastDurationMs}} ms</td>
           <td class="mono">{{if .LastErrorClass}}{{.LastErrorClass}}{{else}}—{{end}}</td>
-          <td>{{with .Collection}}scheduled {{.ScheduledAttempts}}; failures {{.CollectFailures}}; discarded {{.BestEffortDiscardedFull}}; evicted {{.BestEffortEvicted}}; required ACKs {{.RequiredSnapshotsAcknowledged}}; permanent losses metrics {{.PermanentMetricsDropped}} / logs {{.PermanentLogBatchesDropped}}; retained {{.RetainedCredits}}; reserved {{.ReservedCredits}}; terminal {{.TerminalAttempts}} / skipped-full {{.TerminalSkippedFull}}{{else}}—{{end}}</td>
+          {{with .Collection}}
+          <td class="num">{{.PermanentMetricsDropped}}{{if gt .PermanentMetricsDropped 0}} <span class="badge err">loss</span>{{end}}</td>
+          <td class="num">{{.PermanentLogBatchesDropped}}{{if gt .PermanentLogBatchesDropped 0}} <span class="badge err">loss</span>{{end}}</td>
+          <td>scheduled {{.ScheduledAttempts}}; failures {{.CollectFailures}}; discarded {{.BestEffortDiscardedFull}}; evicted {{.BestEffortEvicted}}; required ACKs {{.RequiredSnapshotsAcknowledged}}; retained {{.RetainedCredits}}; reserved {{.ReservedCredits}}; terminal {{.TerminalAttempts}} / skipped-full {{.TerminalSkippedFull}}</td>
+          {{else}}
+          <td class="num">—</td>
+          <td class="num">—</td>
+          <td>—</td>
+          {{end}}
         </tr>
         {{end}}
       </tbody>
@@ -1111,6 +1119,18 @@ function handleTabsKeydown(ev){
     showTab(list[next].getAttribute('data-target'));
   }
 }
+function isTabId(id){
+  if(!id) return false;
+  var secs = document.querySelectorAll('section[data-tab]');
+  for (var i=0;i<secs.length;i++){
+    if(secs[i].getAttribute('data-tab')===id) return true;
+  }
+  return false;
+}
+function syncTabFromHash(){
+  var id = (location.hash||'').replace(/^#/,'');
+  if(isTabId(id)) showTab(id);
+}
 function initTabs(){
   var matrix=document.querySelector('.scroll.tall');
   if(matrix) matrix.tabIndex=0;
@@ -1127,9 +1147,25 @@ function initTabs(){
     syncOrientation();
     window.addEventListener('resize',syncOrientation);
   }
-  var initial = (location.hash||'').replace('#','');
-  var valid = document.querySelector('section[data-tab="'+initial+'"]');
-  showTab(valid ? initial : 'overview');
+  var rb = document.getElementById('healthReasons');
+  if(rb){
+    rb.addEventListener('click', function(ev){
+      if(ev && (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button)) return;
+      var t = ev && ev.target;
+      while(t && t !== rb && t.tagName !== 'A') t = t.parentNode;
+      if(!t || t === rb) return;
+      var href = t.getAttribute('href') || '';
+      if(href.charAt(0) !== '#') return;
+      var id = href.slice(1);
+      if(!isTabId(id)) return;
+      if(ev && ev.preventDefault) ev.preventDefault();
+      if(location.hash !== '#'+id){ history.pushState(null, '', '#'+id); }
+      showTab(id);
+    });
+  }
+  window.addEventListener('hashchange', syncTabFromHash);
+  var initial = (location.hash||'').replace(/^#/,'');
+  showTab(isTabId(initial) ? initial : 'overview');
 }
 
 // ── Theme toggle ──────────────────────────────────────────────────────────
@@ -1590,6 +1626,22 @@ function updateNodeDiscovery(info){
   warning.style.display='';
 }
 
+function appendLossCell(tr, count){
+  var td=el('td',{'class':'num'});
+  if(count==null){
+    td.textContent='—';
+    tr.appendChild(td);
+    return;
+  }
+  var n=Number(count)||0;
+  td.appendChild(document.createTextNode(String(n)));
+  if(n>0){
+    td.appendChild(document.createTextNode(' '));
+    td.appendChild(el('span',{'class':'badge err'},'loss'));
+  }
+  tr.appendChild(td);
+}
+
 function rebuildDelivery(rows){
   var tb=document.getElementById('deliveryBody'); if(!tb) return;
   tb.textContent='';
@@ -1610,7 +1662,9 @@ function rebuildDelivery(rows){
     // A closed class set, never the backend's response text.
     tr.appendChild(el('td',{'class':'mono'}, sig.last_error_class || '—'));
     var c=sig.collection;
-    tr.appendChild(el('td',null,c ? 'scheduled '+c.scheduled_attempts+'; failures '+c.collect_failures+'; discarded '+c.best_effort_discarded_full+'; evicted '+c.best_effort_evicted+'; required ACKs '+c.required_snapshots_acknowledged+'; permanent losses metrics '+c.permanent_metrics_dropped+' / logs '+c.permanent_log_batches_dropped+'; retained '+c.retained_credits+'; reserved '+c.reserved_credits+'; terminal '+c.terminal_attempts+' / skipped-full '+c.terminal_skipped_full : '—'));
+    appendLossCell(tr, c ? c.permanent_metrics_dropped : null);
+    appendLossCell(tr, c ? c.permanent_log_batches_dropped : null);
+    tr.appendChild(el('td',null,c ? 'scheduled '+c.scheduled_attempts+'; failures '+c.collect_failures+'; discarded '+c.best_effort_discarded_full+'; evicted '+c.best_effort_evicted+'; required ACKs '+c.required_snapshots_acknowledged+'; retained '+c.retained_credits+'; reserved '+c.reserved_credits+'; terminal '+c.terminal_attempts+' / skipped-full '+c.terminal_skipped_full : '—'));
     tb.appendChild(tr);
   });
 }
@@ -1812,6 +1866,14 @@ function updateSparks(d){
   }
 }
 
+function healthReasonTarget(reason){
+  if(!reason) return '';
+  if(reason.indexOf('component flow store ')===0 || reason.indexOf('flow store ')===0) return 'inventory';
+  if(reason.indexOf('collector ')===0 || reason.indexOf('waiting for first run:')===0) return 'collectors';
+  if(reason.indexOf('component ')===0 || reason.indexOf('OTLP ')===0) return 'config';
+  return '';
+}
+
 function setHealth(d){
   var b=document.getElementById('healthBadge'); if(b){
     b.textContent=d.health;
@@ -1819,7 +1881,25 @@ function setHealth(d){
     b.title=(d.health_reasons||[]).join('\n');
   }
   var rb=document.getElementById('healthReasons');
-  if(rb){ if(d.health_reasons && d.health_reasons.length){ rb.textContent=d.health_reasons.join(' · '); rb.style.display=''; } else { rb.style.display='none'; } }
+  if(rb){
+    var reasons=d.health_reasons||[];
+    var sig=reasons.map(function(r){ return healthReasonTarget(r)+':'+r; }).join('\n');
+    if(rb.getAttribute('data-sig')!==sig){
+      rb.setAttribute('data-sig', sig);
+      rb.textContent='';
+      if(reasons.length){
+        reasons.forEach(function(r, i){
+          if(i) rb.appendChild(document.createTextNode(' · '));
+          var target=healthReasonTarget(r);
+          if(target){ rb.appendChild(el('a', {'href':'#'+target}, r)); }
+          else { rb.appendChild(document.createTextNode(r)); }
+        });
+        rb.style.display='';
+      } else {
+        rb.style.display='none';
+      }
+    }
+  }
 }
 function setStale(on){
   var b=document.getElementById('staleBanner'); if(!b) return;

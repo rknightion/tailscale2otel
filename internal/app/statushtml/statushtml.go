@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"html/template"
 	"io"
+	"strings"
 
 	"github.com/rknightion/tailscale2otel/v6/internal/apistate"
 	"github.com/rknightion/tailscale2otel/v6/internal/app/pagepoller"
@@ -38,6 +39,13 @@ var funcs = template.FuncMap{
 			return "pending"
 		}
 	},
+	// healthReasonTarget maps a health reason string (from app.deriveHealth) to
+	// the status-page tab holding its diagnostic detail.
+	"healthReasonTarget": healthReasonTarget,
+	// healthReasonsSig produces the change-detection signature matching the
+	// client poller's setHealth() so initial polls do not unnecessarily rebuild
+	// unchanged reason links and drop keyboard focus.
+	"healthReasonsSig": healthReasonsSig,
 	// capCount tallies one dimension of the capability matrix for the summary
 	// tiles. Counting here rather than in the DTO keeps statusdata a plain data
 	// model with no derived fields for the JSON consumer to disagree with.
@@ -180,6 +188,33 @@ var funcs = template.FuncMap{
 type outcomeStripView struct {
 	Dots    []bool
 	Summary string
+}
+
+// healthReasonTarget maps a health reason string (from deriveHealth, which
+// prepends "component " to non-collector failures) to the tab holding its
+// detail. Flow-store prefixes must precede the generic "component " check.
+func healthReasonTarget(reason string) string {
+	switch {
+	case strings.HasPrefix(reason, "component flow store ") || strings.HasPrefix(reason, "flow store "):
+		return "inventory"
+	case strings.HasPrefix(reason, "collector ") || strings.HasPrefix(reason, "waiting for first run:"):
+		return "collectors"
+	case strings.HasPrefix(reason, "component ") || strings.HasPrefix(reason, "OTLP "):
+		return "config"
+	default:
+		return ""
+	}
+}
+
+func healthReasonsSig(reasons []string) string {
+	if len(reasons) == 0 {
+		return ""
+	}
+	parts := make([]string, len(reasons))
+	for i, r := range reasons {
+		parts[i] = healthReasonTarget(r) + ":" + r
+	}
+	return strings.Join(parts, "\n")
 }
 
 // Render writes the HTML status page for s to w.
