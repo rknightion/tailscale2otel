@@ -127,7 +127,7 @@ func emitScrapeMetrics(ctx context.Context, e telemetry.Emitter, res scrapeResul
 		success = 0
 		durationAttrs = telemetry.Attrs{
 			semconv.AttrCollector: res.collector,
-			semconv.AttrErrorType: scrapeErrorType(res.err, res.panicked),
+			semconv.AttrErrorType: scrapeErrorTypeForRun(ctx, res.err, res.panicked),
 		}
 	}
 
@@ -159,24 +159,58 @@ func emitScrapeMetrics(ctx context.Context, e telemetry.Emitter, res scrapeResul
 	case res.panicked:
 		errCounts[scrapeErrorPanic]++
 	case res.err != nil:
-		for _, leaf := range leafErrors(res.err) {
-			errCounts[scrapeErrorType(leaf, false)]++
-		}
+		countLeafErrors(ctx, errCounts, res.err)
 	}
 	for _, nfErr := range res.nonFatalErrors {
-		for _, leaf := range leafErrors(nfErr) {
-			errCounts[scrapeErrorType(leaf, false)]++
-		}
+		countLeafErrors(ctx, errCounts, nfErr)
 	}
+	emitCollectorErrorCounts(e, res.collector, errCounts)
+}
+
+func emitNonFatalCollectorErrors(ctx context.Context, e telemetry.Emitter, collectorName string, nonFatalErrors []error) {
+	errCounts := map[string]int{}
+	for _, nfErr := range nonFatalErrors {
+		countLeafErrors(ctx, errCounts, nfErr)
+	}
+	emitCollectorErrorCounts(e, collectorName, errCounts)
+}
+
+func countLeafErrors(ctx context.Context, errCounts map[string]int, err error) {
+	for _, leaf := range leafErrors(err) {
+		if isShutdownCancellation(ctx, leaf) {
+			continue
+		}
+		errCounts[scrapeErrorType(leaf, false)]++
+	}
+}
+
+func emitCollectorErrorCounts(e telemetry.Emitter, collectorName string, errCounts map[string]int) {
 	for _, errType := range [...]string{scrapeErrorPanic, scrapeErrorTimeout, scrapeErrorGeneric} {
 		if n := errCounts[errType]; n > 0 {
 			e.Counter(docCollectorErrors.Name, docCollectorErrors.Unit, docCollectorErrors.Description,
 				float64(n), telemetry.Attrs{
-					semconv.AttrCollector: res.collector,
+					semconv.AttrCollector: collectorName,
 					semconv.AttrErrorType: errType,
 				})
 		}
 	}
+}
+
+// scrapeErrorTypeForRun classifies a run-level failure while ignoring shutdown
+// cancellation leaves when the run also produced a real failure.
+func scrapeErrorTypeForRun(ctx context.Context, err error, panicked bool) string {
+	if panicked {
+		return scrapeErrorPanic
+	}
+	if ctx != nil && ctx.Err() != nil && !isShutdownCancellation(ctx, err) {
+		for _, leaf := range leafErrors(err) {
+			if !isCancellationOrDeadline(leaf) && scrapeErrorType(leaf, false) == scrapeErrorTimeout {
+				return scrapeErrorTimeout
+			}
+		}
+		return scrapeErrorGeneric
+	}
+	return scrapeErrorType(err, false)
 }
 
 // leafErrors expands joined errors (via Unwrap() []error) into their leaf

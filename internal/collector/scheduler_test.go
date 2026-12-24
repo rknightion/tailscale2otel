@@ -569,17 +569,21 @@ func TestRunTick_ShutdownErrorClassification(t *testing.T) {
 				var logBuf bytes.Buffer
 				logger := slog.New(slog.NewTextHandler(&logBuf, nil))
 
-				ctx, cancel := context.WithCancel(context.Background())
-				cancel()
-
+				var ctx context.Context
+				var cancel context.CancelFunc
 				var entry collector.Entry
 				if tc.window {
+					// runWindow returns ctx.Err() before calling CollectWindow if ctx is
+					// already canceled, so cancel mid-CollectWindow instead.
+					ctx, cancel = context.WithCancel(context.Background())
+					defer cancel()
 					entry = collector.Entry{
 						Collector: winFunc{
 							name: "mixedwin",
 							def:  time.Minute,
 							lag:  time.Minute,
 							fn: func(context.Context, time.Time, time.Time, telemetry.Emitter) (time.Time, error) {
+								cancel()
 								return time.Time{}, tc.err
 							},
 						},
@@ -587,19 +591,9 @@ func TestRunTick_ShutdownErrorClassification(t *testing.T) {
 						InitialLookback: 5 * time.Minute,
 						MaxWindow:       time.Hour,
 					}
-					// runWindow returns ctx.Err() before calling CollectWindow if ctx is
-					// already canceled, so cancel mid-CollectWindow instead.
-					ctx, cancel = context.WithCancel(context.Background())
-					entry.Collector = winFunc{
-						name: "mixedwin",
-						def:  time.Minute,
-						lag:  time.Minute,
-						fn: func(context.Context, time.Time, time.Time, telemetry.Emitter) (time.Time, error) {
-							cancel()
-							return time.Time{}, tc.err
-						},
-					}
 				} else {
+					ctx, cancel = context.WithCancel(context.Background())
+					cancel()
 					entry = collector.Entry{
 						Collector: snapFunc{
 							name: "mixedsnap",
@@ -717,6 +711,7 @@ func TestRunTick_ShutdownErrorClassification(t *testing.T) {
 					defer cancel()
 				} else {
 					ctx, cancel = context.WithCancel(context.Background())
+					defer cancel()
 				}
 
 				var entry collector.Entry
@@ -815,6 +810,7 @@ func TestRunTick_ShutdownErrorClassification(t *testing.T) {
 				logger := slog.New(slog.NewTextHandler(&logBuf, nil))
 
 				ctx, cancel := context.WithCancel(context.Background())
+				defer cancel()
 				entry := collector.Entry{
 					Collector: snapFunc{
 						name: "reportcancel",

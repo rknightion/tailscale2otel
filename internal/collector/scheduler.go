@@ -313,16 +313,29 @@ func ReportError(ctx context.Context, err error) {
 }
 
 // isShutdownCancellation reports whether err represents a collector run being
-// interrupted by ctx's own cancellation (e.g. process shutdown) rather than a
-// genuine collection failure. It requires BOTH that ctx itself is done — so an
-// unrelated, request-scoped cancellation/timeout elsewhere is never
-// misclassified — and that err is context.Canceled or context.DeadlineExceeded,
-// the two sentinel errors an interrupted in-flight operation can surface
-// depending on exactly when it observed ctx being done (#93).
+// interrupted purely by ctx's own cancellation (e.g. process shutdown) rather
+// than a genuine collection failure. It requires BOTH that ctx itself is done
+// — so an unrelated, request-scoped cancellation/timeout elsewhere is never
+// misclassified — and that every leaf error in err is context.Canceled or
+// context.DeadlineExceeded. Mixed trees (such as a real error joined with
+// context.Canceled) count as real failures (#93, #1728).
 func isShutdownCancellation(ctx context.Context, err error) bool {
-	if err == nil || ctx.Err() == nil {
+	if err == nil || ctx == nil || ctx.Err() == nil {
 		return false
 	}
+	leaves := leafErrors(err)
+	if len(leaves) == 0 {
+		return false
+	}
+	for _, leaf := range leaves {
+		if !isCancellationOrDeadline(leaf) {
+			return false
+		}
+	}
+	return true
+}
+
+func isCancellationOrDeadline(err error) bool {
 	return errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)
 }
 
@@ -387,17 +400,30 @@ func (s *Scheduler) runTick(ctx context.Context, e Entry, lastSuccess *time.Time
 			span.RecordError(fmt.Errorf("panic: %v", panicVal))
 			span.SetStatus(codes.Error, fmt.Sprintf("panic: %v", panicVal))
 		case runErr != nil:
-			span.SetAttributes(attribute.String(semconv.AttrErrorType, scrapeErrorType(runErr, false)))
+			span.SetAttributes(attribute.String(semconv.AttrErrorType, scrapeErrorTypeForRun(ctx, runErr, false)))
 			span.RecordError(runErr)
 			span.SetStatus(codes.Error, runErr.Error())
 		}
 		span.End()
 
+		var nonFatal []error
+		if s.selfObs {
+			for _, nfErr := range errRec.snapshot() {
+				if !isShutdownCancellation(ctx, nfErr) {
+					nonFatal = append(nonFatal, nfErr)
+				}
+			}
+		}
+
 		if !panicked && isShutdownCancellation(ctx, runErr) {
 			// Shutdown, not a real failure: skip scrape metrics, status
 			// tracking, and WARN logging entirely (the tracing span above is
 			// still recorded, since that's a per-run trace rather than a
-			// persisted last-sample metric).
+			// persisted last-sample metric). Any non-fatal real errors reported
+			// via ReportError before cancellation are still counted.
+			if len(nonFatal) > 0 {
+				emitNonFatalCollectorErrors(ctx, s.emitter, e.Collector.Name(), nonFatal)
+			}
 			return
 		}
 
@@ -416,12 +442,6 @@ func (s *Scheduler) runTick(ctx context.Context, e Entry, lastSuccess *time.Time
 			var succeeded time.Time
 			if v, ok := s.succeededAt.Load(e.Collector.Name()); ok {
 				succeeded, _ = v.(time.Time)
-			}
-			var nonFatal []error
-			for _, nfErr := range errRec.snapshot() {
-				if !isShutdownCancellation(ctx, nfErr) {
-					nonFatal = append(nonFatal, nfErr)
-				}
 			}
 			emitScrapeMetrics(ctx, s.emitter, scrapeResult{
 				collector:      e.Collector.Name(),
