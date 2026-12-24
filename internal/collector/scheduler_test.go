@@ -520,10 +520,11 @@ func TestRunTick_ShutdownErrorClassification(t *testing.T) {
 	t.Run("AC1_mixed_joined_error_records_failure", func(t *testing.T) {
 		realErr := errors.New("upstream 500")
 		cases := []struct {
-			name    string
-			err     error
-			window  bool
-			wantLog string
+			name     string
+			err      error
+			deadline bool
+			window   bool
+			wantLog  string
 		}{
 			{
 				name:    "joined_with_canceled",
@@ -536,10 +537,12 @@ func TestRunTick_ShutdownErrorClassification(t *testing.T) {
 				wantLog: "collector failed",
 			},
 			{
+				// #1736: cancellation leaves must match ctx.Err() (context.Canceled),
+				// because context.DeadlineExceeded on a canceled ctx is a real timeout.
 				name: "nested_multi_leaf_joined",
 				err: errors.Join(
 					fmt.Errorf("inner: %w", realErr),
-					fmt.Errorf("wrap: %w", errors.Join(context.Canceled, context.DeadlineExceeded)),
+					fmt.Errorf("wrap: %w", errors.Join(context.Canceled, fmt.Errorf("nested: %w", context.Canceled))),
 				),
 				wantLog: "collector failed",
 			},
@@ -549,9 +552,11 @@ func TestRunTick_ShutdownErrorClassification(t *testing.T) {
 				wantLog: "collector failed",
 			},
 			{
-				name:    "joined_with_deadline_exceeded",
-				err:     errors.Join(realErr, context.DeadlineExceeded),
-				wantLog: "collector failed",
+				// #1736: test context.DeadlineExceeded shutdown filtering with a deadline ctx.
+				name:     "joined_with_deadline_exceeded",
+				err:      errors.Join(realErr, context.DeadlineExceeded),
+				deadline: true,
+				wantLog:  "collector failed",
 			},
 			{
 				name:    "window_joined_with_canceled",
@@ -592,8 +597,13 @@ func TestRunTick_ShutdownErrorClassification(t *testing.T) {
 						MaxWindow:       time.Hour,
 					}
 				} else {
-					ctx, cancel = context.WithCancel(context.Background())
-					cancel()
+					if tc.deadline {
+						ctx, cancel = context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
+						defer cancel()
+					} else {
+						ctx, cancel = context.WithCancel(context.Background())
+						cancel()
+					}
 					entry = collector.Entry{
 						Collector: snapFunc{
 							name: "mixedsnap",
@@ -679,20 +689,27 @@ func TestRunTick_ShutdownErrorClassification(t *testing.T) {
 				deadline: true,
 			},
 			{
-				name: "joined_canceled_and_deadline",
-				err:  errors.Join(context.Canceled, context.DeadlineExceeded),
+				// #1736: pure cancellation leaves must match ctx.Err() (context.Canceled
+				// for cancel ctx, context.DeadlineExceeded for deadline ctx).
+				name: "joined_cancellations",
+				err:  errors.Join(context.Canceled, fmt.Errorf("inner: %w", context.Canceled)),
+			},
+			{
+				name:     "joined_deadlines",
+				err:      errors.Join(context.DeadlineExceeded, fmt.Errorf("inner: %w", context.DeadlineExceeded)),
+				deadline: true,
 			},
 			{
 				name: "wrapped_nested_joined_cancellations",
-				err:  fmt.Errorf("wrap: %w", errors.Join(context.Canceled, fmt.Errorf("inner: %w", context.DeadlineExceeded))),
+				err:  fmt.Errorf("wrap: %w", errors.Join(context.Canceled, fmt.Errorf("inner: %w", context.Canceled))),
 			},
 			{
 				name: "multi_w_cancellations",
-				err:  fmt.Errorf("a: %w; b: %w", context.Canceled, context.DeadlineExceeded),
+				err:  fmt.Errorf("a: %w; b: %w", context.Canceled, fmt.Errorf("inner: %w", context.Canceled)),
 			},
 			{
 				name:   "window_wrapped_joined_cancellations",
-				err:    fmt.Errorf("wrap: %w", errors.Join(context.Canceled, context.DeadlineExceeded)),
+				err:    fmt.Errorf("wrap: %w", errors.Join(context.Canceled, fmt.Errorf("inner: %w", context.Canceled))),
 				window: true,
 			},
 		}
@@ -774,11 +791,12 @@ func TestRunTick_ShutdownErrorClassification(t *testing.T) {
 
 	t.Run("AC3_report_error_counted_on_pure_cancellation", func(t *testing.T) {
 		cases := []struct {
-			name        string
-			reported    error
-			returned    error
-			wantErrs    float64
-			wantErrType string
+			name               string
+			reported           error
+			returned           error
+			cancelBeforeReport bool
+			wantErrs           float64
+			wantErrType        string
 		}{
 			{
 				name:        "real_report_error_with_canceled_return",
@@ -788,17 +806,24 @@ func TestRunTick_ShutdownErrorClassification(t *testing.T) {
 				wantErrType: "error",
 			},
 			{
-				name:        "joined_report_error_with_wrapped_canceled_return",
-				reported:    errors.Join(errors.New("subrequest failed"), context.Canceled),
-				returned:    fmt.Errorf("wrap: %w", errors.Join(context.Canceled, context.DeadlineExceeded)),
-				wantErrs:    1,
-				wantErrType: "error",
+				// #1736: cancel before ReportError so shutdown cancellation leaves are
+				// filtered at report time (pre-shutdown ReportError preserves all errors),
+				// and keep returned cancellation leaves matching ctx.Err().
+				name:               "joined_report_error_with_wrapped_canceled_return",
+				reported:           errors.Join(errors.New("subrequest failed"), context.Canceled),
+				returned:           fmt.Errorf("wrap: %w", errors.Join(context.Canceled, fmt.Errorf("inner: %w", context.Canceled))),
+				cancelBeforeReport: true,
+				wantErrs:           1,
+				wantErrType:        "error",
 			},
 			{
-				name:     "pure_cancellation_report_error_skipped",
-				reported: context.Canceled,
-				returned: context.Canceled,
-				wantErrs: 0,
+				// #1736: cancel before ReportError so shutdown cancellation is filtered
+				// at report time without retroactively dropping pre-shutdown errors.
+				name:               "pure_cancellation_report_error_skipped",
+				reported:           context.Canceled,
+				returned:           context.Canceled,
+				cancelBeforeReport: true,
+				wantErrs:           0,
 			},
 		}
 
@@ -816,8 +841,13 @@ func TestRunTick_ShutdownErrorClassification(t *testing.T) {
 						name: "reportcancel",
 						def:  time.Minute,
 						fn: func(ctx context.Context, _ telemetry.Emitter) error {
+							if tc.cancelBeforeReport {
+								cancel()
+							}
 							collector.ReportError(ctx, tc.reported)
-							cancel()
+							if !tc.cancelBeforeReport {
+								cancel()
+							}
 							return tc.returned
 						},
 					},
@@ -869,6 +899,257 @@ func TestRunTick_ShutdownErrorClassification(t *testing.T) {
 					t.Errorf("unexpected collector failed log: %s", logBuf.String())
 				}
 			})
+		}
+	})
+}
+
+// stepContext lets a test deterministically transition ctx.Err() from nil to a
+// shutdown error mid-tick without relying on wall-clock timers.
+type stepContext struct {
+	context.Context
+	mu   sync.Mutex
+	err  error
+	done chan struct{}
+}
+
+func newStepContext() *stepContext {
+	return &stepContext{
+		Context: context.Background(),
+		done:    make(chan struct{}),
+	}
+}
+
+func (c *stepContext) Done() <-chan struct{} { return c.done }
+
+func (c *stepContext) Err() error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.err
+}
+
+func (c *stepContext) trigger(err error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.err == nil {
+		c.err = err
+		close(c.done)
+	}
+}
+
+func TestRunTick_ShutdownTimeoutPreservation(t *testing.T) {
+	now := time.Unix(1_700_000_000, 0).UTC()
+
+	t.Run("report_timeout_before_cancel_with_canceled_return", func(t *testing.T) {
+		rec := telemetrytest.New()
+		tracker := collector.NewStatusTracker()
+		var logBuf bytes.Buffer
+		logger := slog.New(slog.NewTextHandler(&logBuf, nil))
+
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+
+		entry := collector.Entry{
+			Collector: snapFunc{
+				name: "timeoutbeforecancel",
+				def:  time.Minute,
+				fn: func(ctx context.Context, _ telemetry.Emitter) error {
+					collector.ReportError(ctx, context.DeadlineExceeded)
+					cancel()
+					return context.Canceled
+				},
+			},
+			Interval: time.Minute,
+		}
+
+		s := collector.NewScheduler(rec.Emitter(), collector.NewMemoryStore(),
+			collector.WithStaggerWindow(0),
+			collector.WithClock(func() time.Time { return now }),
+			collector.WithStatusTracker(tracker),
+			collector.WithLogger(logger),
+		)
+
+		last := now
+		s.RunTick(ctx, entry, &last)
+
+		byType := map[string]float64{}
+		var totalErrs float64
+		for _, p := range rec.MetricPoints(collector.MetricCollectorErrors) {
+			if p.Attrs["io.m7kni.exporter.collector.name"] == "timeoutbeforecancel" {
+				byType[p.Attrs["error.type"]] += p.Value
+				totalErrs += p.Value
+			}
+		}
+		if totalErrs != 1 || byType["timeout"] != 1 {
+			t.Fatalf("%s byType=%v total=%v, want timeout=1 and total=1",
+				collector.MetricCollectorErrors, byType, totalErrs)
+		}
+		for _, name := range []string{
+			collector.MetricScrapeDuration,
+			collector.MetricScrapeSuccess,
+			collector.MetricScrapeLastTimestamp,
+			collector.MetricScrapeStaleness,
+			collector.MetricScrapeBudget,
+			collector.MetricCollectorDuration,
+			collector.MetricCollectorLastSuccess,
+		} {
+			if pts := rec.MetricPoints(name); len(pts) != 0 {
+				t.Errorf("pure cancellation emitted %s: %+v, want none", name, pts)
+			}
+		}
+		if run, ok := tracker.Snapshot()["timeoutbeforecancel"]; ok || run.Runs != 0 {
+			t.Errorf("StatusTracker recorded run on pure cancellation: ok=%v run=%+v", ok, run)
+		}
+		if strings.Contains(logBuf.String(), "collector failed") {
+			t.Errorf("unexpected collector failed log: %s", logBuf.String())
+		}
+	})
+
+	t.Run("report_timeout_before_deadline_with_deadline_return", func(t *testing.T) {
+		rec := telemetrytest.New()
+		tracker := collector.NewStatusTracker()
+		var logBuf bytes.Buffer
+		logger := slog.New(slog.NewTextHandler(&logBuf, nil))
+
+		ctx := newStepContext()
+		entry := collector.Entry{
+			Collector: snapFunc{
+				name: "timeoutbeforedeadline",
+				def:  time.Minute,
+				fn: func(runCtx context.Context, _ telemetry.Emitter) error {
+					collector.ReportError(runCtx, context.DeadlineExceeded)
+					ctx.trigger(context.DeadlineExceeded)
+					return context.DeadlineExceeded
+				},
+			},
+			Interval: time.Minute,
+		}
+
+		s := collector.NewScheduler(rec.Emitter(), collector.NewMemoryStore(),
+			collector.WithStaggerWindow(0),
+			collector.WithClock(func() time.Time { return now }),
+			collector.WithStatusTracker(tracker),
+			collector.WithLogger(logger),
+		)
+
+		last := now
+		s.RunTick(ctx, entry, &last)
+
+		byType := map[string]float64{}
+		var totalErrs float64
+		for _, p := range rec.MetricPoints(collector.MetricCollectorErrors) {
+			if p.Attrs["io.m7kni.exporter.collector.name"] == "timeoutbeforedeadline" {
+				byType[p.Attrs["error.type"]] += p.Value
+				totalErrs += p.Value
+			}
+		}
+		if totalErrs != 1 || byType["timeout"] != 1 {
+			t.Fatalf("%s byType=%v total=%v, want timeout=1 and total=1",
+				collector.MetricCollectorErrors, byType, totalErrs)
+		}
+	})
+
+	t.Run("joined_timeout_and_canceled_return_on_cancel", func(t *testing.T) {
+		rec := telemetrytest.New()
+		tracker := collector.NewStatusTracker()
+		var logBuf bytes.Buffer
+		logger := slog.New(slog.NewTextHandler(&logBuf, nil))
+
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+
+		entry := collector.Entry{
+			Collector: snapFunc{
+				name: "joinedtimeoutcancel",
+				def:  time.Minute,
+				fn: func(context.Context, telemetry.Emitter) error {
+					return errors.Join(context.DeadlineExceeded, context.Canceled)
+				},
+			},
+			Interval: time.Minute,
+		}
+
+		s := collector.NewScheduler(rec.Emitter(), collector.NewMemoryStore(),
+			collector.WithStaggerWindow(0),
+			collector.WithClock(func() time.Time { return now }),
+			collector.WithStatusTracker(tracker),
+			collector.WithLogger(logger),
+		)
+
+		last := now
+		s.RunTick(ctx, entry, &last)
+
+		success, ok := findPoint(rec, collector.MetricScrapeSuccess, "joinedtimeoutcancel")
+		if !ok || success.Value != 0 {
+			t.Fatalf("success = %+v (ok=%v), want gauge value 0", success, ok)
+		}
+		durPt, ok := findPoint(rec, collector.MetricCollectorDuration, "joinedtimeoutcancel")
+		if !ok || durPt.Attrs["error.type"] != "timeout" {
+			t.Fatalf("%s = %+v (ok=%v), want error.type=\"timeout\"",
+				collector.MetricCollectorDuration, durPt, ok)
+		}
+		byType := map[string]float64{}
+		var totalErrs float64
+		for _, p := range rec.MetricPoints(collector.MetricCollectorErrors) {
+			if p.Attrs["io.m7kni.exporter.collector.name"] == "joinedtimeoutcancel" {
+				byType[p.Attrs["error.type"]] += p.Value
+				totalErrs += p.Value
+			}
+		}
+		if totalErrs != 1 || byType["timeout"] != 1 {
+			t.Fatalf("%s byType=%v total=%v, want timeout=1 and total=1",
+				collector.MetricCollectorErrors, byType, totalErrs)
+		}
+		if run, ok := tracker.Snapshot()["joinedtimeoutcancel"]; !ok || run.Runs != 1 || run.LastSuccess {
+			t.Fatalf("StatusTracker = %+v (ok=%v), want 1 failed run", run, ok)
+		}
+		if !strings.Contains(logBuf.String(), "collector failed") {
+			t.Errorf("expected \"collector failed\" log, got: %s", logBuf.String())
+		}
+	})
+
+	t.Run("report_joined_timeout_and_canceled_after_cancel", func(t *testing.T) {
+		rec := telemetrytest.New()
+		tracker := collector.NewStatusTracker()
+		var logBuf bytes.Buffer
+		logger := slog.New(slog.NewTextHandler(&logBuf, nil))
+
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+
+		entry := collector.Entry{
+			Collector: snapFunc{
+				name: "reportjoinedtimeout",
+				def:  time.Minute,
+				fn: func(ctx context.Context, _ telemetry.Emitter) error {
+					cancel()
+					collector.ReportError(ctx, errors.Join(context.DeadlineExceeded, context.Canceled))
+					return context.Canceled
+				},
+			},
+			Interval: time.Minute,
+		}
+
+		s := collector.NewScheduler(rec.Emitter(), collector.NewMemoryStore(),
+			collector.WithStaggerWindow(0),
+			collector.WithClock(func() time.Time { return now }),
+			collector.WithStatusTracker(tracker),
+			collector.WithLogger(logger),
+		)
+
+		last := now
+		s.RunTick(ctx, entry, &last)
+
+		byType := map[string]float64{}
+		var totalErrs float64
+		for _, p := range rec.MetricPoints(collector.MetricCollectorErrors) {
+			if p.Attrs["io.m7kni.exporter.collector.name"] == "reportjoinedtimeout" {
+				byType[p.Attrs["error.type"]] += p.Value
+				totalErrs += p.Value
+			}
+		}
+		if totalErrs != 1 || byType["timeout"] != 1 {
+			t.Fatalf("%s byType=%v total=%v, want timeout=1 and total=1",
+				collector.MetricCollectorErrors, byType, totalErrs)
 		}
 	})
 }

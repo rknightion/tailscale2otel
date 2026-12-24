@@ -299,6 +299,10 @@ func (r *tickErrorRecorder) snapshot() []error {
 // scheduled tick so the scheduler increments io.m7kni.exporter.collector.errors
 // with its error.type. Safe for concurrent calls; a no-op when err is nil or
 // when called outside a scheduled tick.
+//
+// Errors reported before ctx is done (ctx.Err() == nil) are preserved so a
+// subsequent shutdown cannot retroactively drop them. Once ctx is done, leaves
+// matching ctx.Err() are filtered out (#1736).
 func ReportError(ctx context.Context, err error) {
 	if err == nil || ctx == nil {
 		return
@@ -307,8 +311,24 @@ func ReportError(ctx context.Context, err error) {
 	if rec == nil {
 		return
 	}
+	ctxErr := ctx.Err()
+	if ctxErr == nil {
+		rec.mu.Lock()
+		rec.errs = append(rec.errs, err)
+		rec.mu.Unlock()
+		return
+	}
+	var kept []error
+	for _, leaf := range leafErrors(err) {
+		if !errors.Is(leaf, ctxErr) {
+			kept = append(kept, leaf)
+		}
+	}
+	if len(kept) == 0 {
+		return
+	}
 	rec.mu.Lock()
-	rec.errs = append(rec.errs, err)
+	rec.errs = append(rec.errs, kept...)
 	rec.mu.Unlock()
 }
 
@@ -316,11 +336,16 @@ func ReportError(ctx context.Context, err error) {
 // interrupted purely by ctx's own cancellation (e.g. process shutdown) rather
 // than a genuine collection failure. It requires BOTH that ctx itself is done
 // — so an unrelated, request-scoped cancellation/timeout elsewhere is never
-// misclassified — and that every leaf error in err is context.Canceled or
-// context.DeadlineExceeded. Mixed trees (such as a real error joined with
-// context.Canceled) count as real failures (#93, #1728).
+// misclassified — and that every leaf error in err matches ctx.Err() (so a
+// per-request context.DeadlineExceeded during a context.Canceled shutdown is
+// not treated as shutdown cancellation). Mixed trees (such as a real error
+// joined with context.Canceled) count as real failures (#93, #1728, #1736).
 func isShutdownCancellation(ctx context.Context, err error) bool {
-	if err == nil || ctx == nil || ctx.Err() == nil {
+	if err == nil || ctx == nil {
+		return false
+	}
+	ctxErr := ctx.Err()
+	if ctxErr == nil {
 		return false
 	}
 	leaves := leafErrors(err)
@@ -328,15 +353,11 @@ func isShutdownCancellation(ctx context.Context, err error) bool {
 		return false
 	}
 	for _, leaf := range leaves {
-		if !isCancellationOrDeadline(leaf) {
+		if !errors.Is(leaf, ctxErr) {
 			return false
 		}
 	}
 	return true
-}
-
-func isCancellationOrDeadline(err error) bool {
-	return errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)
 }
 
 // runTick executes one collection, recovering from panics so a single bad
@@ -408,11 +429,7 @@ func (s *Scheduler) runTick(ctx context.Context, e Entry, lastSuccess *time.Time
 
 		var nonFatal []error
 		if s.selfObs {
-			for _, nfErr := range errRec.snapshot() {
-				if !isShutdownCancellation(ctx, nfErr) {
-					nonFatal = append(nonFatal, nfErr)
-				}
-			}
+			nonFatal = errRec.snapshot()
 		}
 
 		if !panicked && isShutdownCancellation(ctx, runErr) {
@@ -422,7 +439,7 @@ func (s *Scheduler) runTick(ctx context.Context, e Entry, lastSuccess *time.Time
 			// persisted last-sample metric). Any non-fatal real errors reported
 			// via ReportError before cancellation are still counted.
 			if len(nonFatal) > 0 {
-				emitNonFatalCollectorErrors(ctx, s.emitter, e.Collector.Name(), nonFatal)
+				emitNonFatalCollectorErrors(s.emitter, e.Collector.Name(), nonFatal)
 			}
 			return
 		}

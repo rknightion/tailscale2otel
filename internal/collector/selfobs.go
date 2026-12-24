@@ -162,15 +162,15 @@ func emitScrapeMetrics(ctx context.Context, e telemetry.Emitter, res scrapeResul
 		countLeafErrors(ctx, errCounts, res.err)
 	}
 	for _, nfErr := range res.nonFatalErrors {
-		countLeafErrors(ctx, errCounts, nfErr)
+		countUnfilteredLeafErrors(errCounts, nfErr)
 	}
 	emitCollectorErrorCounts(e, res.collector, errCounts)
 }
 
-func emitNonFatalCollectorErrors(ctx context.Context, e telemetry.Emitter, collectorName string, nonFatalErrors []error) {
+func emitNonFatalCollectorErrors(e telemetry.Emitter, collectorName string, nonFatalErrors []error) {
 	errCounts := map[string]int{}
 	for _, nfErr := range nonFatalErrors {
-		countLeafErrors(ctx, errCounts, nfErr)
+		countUnfilteredLeafErrors(errCounts, nfErr)
 	}
 	emitCollectorErrorCounts(e, collectorName, errCounts)
 }
@@ -180,6 +180,12 @@ func countLeafErrors(ctx context.Context, errCounts map[string]int, err error) {
 		if isShutdownCancellation(ctx, leaf) {
 			continue
 		}
+		errCounts[scrapeErrorType(leaf, false)]++
+	}
+}
+
+func countUnfilteredLeafErrors(errCounts map[string]int, err error) {
+	for _, leaf := range leafErrors(err) {
 		errCounts[scrapeErrorType(leaf, false)]++
 	}
 }
@@ -202,13 +208,15 @@ func scrapeErrorTypeForRun(ctx context.Context, err error, panicked bool) string
 	if panicked {
 		return scrapeErrorPanic
 	}
-	if ctx != nil && ctx.Err() != nil && !isShutdownCancellation(ctx, err) {
-		for _, leaf := range leafErrors(err) {
-			if !isCancellationOrDeadline(leaf) && scrapeErrorType(leaf, false) == scrapeErrorTimeout {
-				return scrapeErrorTimeout
+	if ctx != nil {
+		if ctxErr := ctx.Err(); ctxErr != nil && !isShutdownCancellation(ctx, err) {
+			for _, leaf := range leafErrors(err) {
+				if !errors.Is(leaf, ctxErr) && scrapeErrorType(leaf, false) == scrapeErrorTimeout {
+					return scrapeErrorTimeout
+				}
 			}
+			return scrapeErrorGeneric
 		}
-		return scrapeErrorGeneric
 	}
 	return scrapeErrorType(err, false)
 }
