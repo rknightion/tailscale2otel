@@ -351,8 +351,9 @@ A policy with neither an `acls` nor a `grants` section uses the default allow ru
 [Tailscale's default does](https://tailscale.com/docs/reference/examples/acls), and the rules list shows
 that default as one `acl` rule. It covers TCP, UDP and ICMP, but not other protocols such as GRE.
 An empty rule section adds no permissions and suppresses the default, even when the other section is
-absent. A policy that cannot be read gives no verdict of its own: the last one that could be read stays
-in force, and without one the section has no policy.
+absent. A `null` `acls` or `grants` section makes the policy unreadable, even if the other section is
+present. A policy that cannot be read gives no verdict of its own: the last one that could be read
+stays in force, and without one the section has no policy.
 
 As the [Tailscale packet filter](https://github.com/tailscale/tailscale/tree/main/wgengine/filter) does:
 

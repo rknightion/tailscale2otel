@@ -201,6 +201,14 @@ to the pre-v4 artifact requires stopping the target and restoring the untouched 
 including its legacy filename, before starting the old artifact; that is a deliberate state restore,
 not a rollback of the migrated file in place.
 
+## Collector error queries
+
+If your alert or dashboard treats `io_m7kni_exporter_collector_errors_total` as a count of failed
+scrapes, change it to use `io_m7kni_exporter_collector_duration_seconds_count{error_type!=""}`.
+The error counter also counts non-fatal errors and can count multiple errors in one scrape, so an
+unchanged query can report failed scrapes when collection succeeded. See
+[Collector scrape health](runbooks.md#collector-scrape-health) for the shipped alert.
+
 ## Shared exporter names {#shared-exporter-names}
 
 The metrics this exporter reports about its own collectors now use the names every exporter shares.
