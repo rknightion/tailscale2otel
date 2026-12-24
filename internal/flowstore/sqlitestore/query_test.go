@@ -515,3 +515,34 @@ func TestQuery_UserMatrixAndOSMatrix(t *testing.T) {
 		t.Errorf("OSMatrix[0] = %+v, want linux->macos", osCell)
 	}
 }
+
+func TestQuery_UnboundedEmptyWindow(t *testing.T) {
+	s := newTestStore(t)
+
+	res := s.Query(flowstore.Query{End: base.Add(time.Hour)})
+
+	if res.Totals != (flowstore.Counts{}) {
+		t.Errorf("Totals = %+v, want zero", res.Totals)
+	}
+	if len(res.Series) != 0 || len(res.Pairs) != 0 || len(res.Nodes) != 0 {
+		t.Errorf("expected empty dimensions on unbounded empty store, got %+v", res)
+	}
+}
+
+func TestQuery_FailureMarksUnhealthy(t *testing.T) {
+	s := newTestStore(t)
+	if _, err := s.db.Exec("DROP TABLE flows"); err != nil {
+		t.Fatalf("drop flows: %v", err)
+	}
+
+	res := s.Query(wideWindow())
+	if res.Totals != (flowstore.Counts{}) {
+		t.Errorf("Totals = %+v, want zero on failed query", res.Totals)
+	}
+	if len(res.Pairs) != 0 || len(res.Nodes) != 0 || len(res.Series) != 0 {
+		t.Errorf("expected empty slices on failed query, got %+v", res)
+	}
+	if st := s.Stats(); st.Backend.Healthy {
+		t.Fatalf("Stats().Backend.Healthy = true after read failure, want false (%+v)", st.Backend)
+	}
+}
