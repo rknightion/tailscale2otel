@@ -348,6 +348,7 @@ td.details{max-width:420px;overflow-wrap:anywhere;font-size:var(--t2o-fs-xs);col
   <a href="/">status &rarr;</a>
   <button class="ctl" id="themeToggle" title="Toggle light/dark theme" aria-label="Dark theme" aria-pressed="false">&#9686;</button>
   {{if gt .RefreshMs 0}}<button class="ctl" id="pauseBtn" aria-pressed="false">Pause</button>{{end}}
+  <button type="button" class="ctl" id="refreshBtn" title="Fetch now">refresh</button>
 </header>
 <div id="errBanner" class="banner" role="alert"></div>
 <div id="truncBanner" class="banner" role="status"></div>
@@ -385,8 +386,8 @@ td.details{max-width:420px;overflow-wrap:anywhere;font-size:var(--t2o-fs-xs);col
       <input class="ctl" id="fType" type="text" placeholder="exact">
       <label><input type="checkbox" id="fErrors"> errors only</label>
       <div class="actions">
-        <button class="ctl" id="btnApply">apply</button>
-        <button class="ctl" id="btnClear">clear</button>
+        <button type="button" class="ctl" id="btnApply">apply</button>
+        <button type="button" class="ctl" id="btnClear">clear</button>
       </div>
     </div>
     <div id="filterStatus" class="sr-only" role="status" aria-live="polite"></div>
@@ -403,6 +404,7 @@ td.details{max-width:420px;overflow-wrap:anywhere;font-size:var(--t2o-fs-xs);col
       <tbody id="eventsBody"></tbody>
     </table>
     </div>
+    <div class="empty" id="loadingState">loading events&hellip;</div>
     <div class="empty" id="emptyState" style="display:none">no events match the current filters</div>
   </section>
 </main>
@@ -435,8 +437,10 @@ td.details{max-width:420px;overflow-wrap:anywhere;font-size:var(--t2o-fs-xs);col
     };
   }
 
+  var appliedFilters = currentFilters();
+
   function buildQuery(){
-    var f = currentFilters();
+    var f = appliedFilters;
     var p = new URLSearchParams();
     if (f.source) p.set("source", f.source);
     if (f.severity) p.set("severity", f.severity);
@@ -505,6 +509,14 @@ td.details{max-width:420px;overflow-wrap:anywhere;font-size:var(--t2o-fs-xs);col
   var paused = false;
   var announceFilterResult = false;
 
+  function clearLoading(){
+    var loading = qs("loadingState");
+    if (loading) {
+      loading.style.display = "none";
+      loading.textContent = "";
+    }
+  }
+
   function formatFilterStatus(matched){
     var n = Number(matched) || 0;
     if (n === 0) return "no events match";
@@ -513,7 +525,10 @@ td.details{max-width:420px;overflow-wrap:anywhere;font-size:var(--t2o-fs-xs);col
   }
 
   function applyEvents(data){
-    qs("errBanner").classList.remove("show");
+    clearLoading();
+    var errBanner = qs("errBanner");
+    errBanner.classList.remove("show");
+    errBanner.textContent = "";
     renderStats(data.stats, data.matched);
     renderRows(data.rows || []);
     var trunc = qs("truncBanner");
@@ -531,6 +546,7 @@ td.details{max-width:420px;overflow-wrap:anywhere;font-size:var(--t2o-fs-xs);col
   }
 
   function eventsPollError(err){
+    clearLoading();
     announceFilterResult = false;
     var banner = qs("errBanner");
     banner.textContent = "failed to load events: " + err.message;
@@ -560,6 +576,7 @@ td.details{max-width:420px;overflow-wrap:anywhere;font-size:var(--t2o-fs-xs);col
   }
 
   function applyFilterPoll(){
+    appliedFilters = currentFilters();
     announceFilterResult = true;
     var status = qs("filterStatus");
     if (status) { status.textContent = ""; }
@@ -590,6 +607,22 @@ td.details{max-width:420px;overflow-wrap:anywhere;font-size:var(--t2o-fs-xs);col
   if (pauseBtn && refreshMs > 0) {
     pauseBtn.addEventListener("click", togglePause);
   }
+
+  var refreshBtn = qs("refreshBtn");
+  if (refreshBtn) {
+    refreshBtn.addEventListener("click", poll);
+  }
+
+  ["fSource", "fSeverity", "fActor", "fAction", "fTarget", "fType", "fErrors"].forEach(function(id){
+    var el = qs(id);
+    if (!el) return;
+    el.addEventListener("keydown", function(ev){
+      if (ev.key === "Enter" && !ev.isComposing) {
+        if (ev.preventDefault) ev.preventDefault();
+        applyFilterPoll();
+      }
+    });
+  });
 
   qs("btnApply").addEventListener("click", applyFilterPoll);
   qs("btnClear").addEventListener("click", function(){

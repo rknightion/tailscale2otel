@@ -29,7 +29,8 @@ func TestRender_ProducesTheRequiredMarkupIDs(t *testing.T) {
 		`id="statRecorded"`, `id="statEvicted"`, `id="statMatched"`,
 		`id="fSource"`, `id="fSeverity"`, `id="fActor"`, `id="fAction"`,
 		`id="fTarget"`, `id="fType"`, `id="fErrors"`, `id="btnApply"`,
-		`id="btnClear"`, `id="errBanner"`, `id="truncBanner"`, `id="emptyState"`,
+		`id="btnClear"`, `id="refreshBtn"`, `id="loadingState"`,
+		`id="errBanner"`, `id="truncBanner"`, `id="emptyState"`,
 	} {
 		if !strings.Contains(out, id) {
 			t.Errorf("rendered page missing required element %s", id)
@@ -110,6 +111,26 @@ func TestRender_PauseButtonOnlyPresentWhenAutoRefreshEnabled(t *testing.T) {
 		}
 		if strings.Contains(disabled.String(), `id="pauseBtn"`) {
 			t.Errorf("disabled rendered page (RefreshMs=%d) unexpectedly contains #pauseBtn", disabledMs)
+		}
+	}
+}
+
+// TestRender_RefreshButtonAndLoadingStatePresent asserts the header refresh
+// button is rendered regardless of RefreshMs (so manual refresh and error retry
+// work even when auto-refresh is disabled) and the initial loading message is
+// visible in the initial HTML shell.
+func TestRender_RefreshButtonAndLoadingStatePresent(t *testing.T) {
+	for _, refreshMs := range []int{5000, 0} {
+		var buf bytes.Buffer
+		if err := eventshtml.Render(&buf, eventsdata.Page{RefreshMs: refreshMs}); err != nil {
+			t.Fatalf("Render (RefreshMs=%d): %v", refreshMs, err)
+		}
+		out := buf.String()
+		if !strings.Contains(out, `<button type="button" class="ctl" id="refreshBtn"`) {
+			t.Errorf("rendered page (RefreshMs=%d) missing header #refreshBtn", refreshMs)
+		}
+		if !strings.Contains(out, `<div class="empty" id="loadingState">loading events&hellip;</div>`) {
+			t.Errorf("rendered page (RefreshMs=%d) missing visible #loadingState", refreshMs)
 		}
 	}
 }
