@@ -64,8 +64,9 @@ Conventions baked in here:
     in the generated flagship dashboard. Both are validated at generation time —
     a bad slug or an ambiguous panel title FAILS the build rather than emitting a
     dead link (#387).
-  * Datasource UIDs are the portable Grafana Cloud defaults (grafanacloud-prom /
-    grafanacloud-logs); swap them for a self-hosted stack.
+  * Datasource UIDs default to the portable Grafana Cloud UIDs (grafanacloud-prom /
+    grafanacloud-logs); override them with --prom-uid and --loki-uid when
+    rendering --out for another stack.
   * Rules NOT in the recommended starter set ship ``paused: true`` (enable in
     the UI when you want them). Starter-set + the explicitly-requested 48h key
     tiers ship enabled.
@@ -4178,9 +4179,40 @@ FOLDER_TITLE = "tailscale2otel Alerts"
 _INTERNAL = ("uid", "_prom", "_desc", "_profile_why", "_profile_is_exception")
 
 
-def _manifest(rule):
+def _retarget_datasources(spec, prom_uid, loki_uid):
+    uid_map = {PROM: prom_uid, LOKI: loki_uid}
+    if "targetDatasourceUID" in spec and spec["targetDatasourceUID"] in uid_map:
+        spec["targetDatasourceUID"] = uid_map[spec["targetDatasourceUID"]]
+
+    expressions = spec.get("expressions")
+    if not isinstance(expressions, dict):
+        return
+    new_expressions = {}
+    for ref_id, node in expressions.items():
+        if isinstance(node, dict) and node.get("datasourceUID") in uid_map:
+            new_uid = uid_map[node["datasourceUID"]]
+            new_node = dict(node)
+            new_node["datasourceUID"] = new_uid
+            model = new_node.get("model")
+            if isinstance(model, dict):
+                new_model = dict(model)
+                ds = new_model.get("datasource")
+                if isinstance(ds, dict) and ds.get("uid") in uid_map:
+                    new_ds = dict(ds)
+                    new_ds["uid"] = new_uid
+                    new_model["datasource"] = new_ds
+                new_node["model"] = new_model
+            new_expressions[ref_id] = new_node
+        else:
+            new_expressions[ref_id] = node
+    spec["expressions"] = new_expressions
+
+
+def _manifest(rule, prom_uid=PROM, loki_uid=LOKI):
     kind = "RecordingRule" if is_recording(rule) else "AlertRule"
     spec = {k: v for k, v in rule.items() if k not in _INTERNAL}
+    if prom_uid != PROM or loki_uid != LOKI:
+        _retarget_datasources(spec, prom_uid, loki_uid)
     return {
         "apiVersion": RULE_API,
         "kind": kind,
@@ -4204,12 +4236,16 @@ def _write_json(path, doc):
         f.write("\n")
 
 
-def emit_grafana_managed(outdir, profile="recommended"):
+def emit_grafana_managed(outdir, profile="recommended", prom_uid=PROM, loki_uid=LOKI):
     """Write the manifest directory for `profile`. Returns the list of paths written.
 
     `profile="recommended"` (the default) reproduces exactly what this generator
     has always emitted — see `_recommended_decide`.
     """
+    if not prom_uid or not prom_uid.strip():
+        raise ValueError("prom_uid must be a non-empty datasource UID")
+    if not loki_uid or not loki_uid.strip():
+        raise ValueError("loki_uid must be a non-empty datasource UID")
     check_runbook_coverage()
     os.makedirs(outdir, exist_ok=True)
     # Clear first, so a renamed or deleted rule cannot linger as a stale file
@@ -4234,7 +4270,7 @@ def emit_grafana_managed(outdir, profile="recommended"):
     for _, group in apply_profile(profile):
         for rule in group:
             path = os.path.join(outdir, "{}.json".format(rule["uid"]))
-            _write_json(path, _manifest(rule))
+            _write_json(path, _manifest(rule, prom_uid=prom_uid, loki_uid=loki_uid))
             written.append(path)
     return written
 
@@ -4392,18 +4428,38 @@ def main():
         "%(default)s, today's shipped starter set — this is the compatibility "
         "profile and is byte-identical to the default render of the current catalogue).",
     )
+    ap.add_argument(
+        "--prom-uid",
+        metavar="UID",
+        default=None,
+        help="Prometheus datasource UID to emit into --out manifests (default: {!s}).".format(PROM),
+    )
+    ap.add_argument(
+        "--loki-uid",
+        metavar="UID",
+        default=None,
+        help="Loki datasource UID to emit into --out manifests (default: {!s}).".format(LOKI),
+    )
     args = ap.parse_args()
     if not args.out and not args.prom_out and not args.docs_out:
         ap.error(
             "nothing to do: pass --out (the shipped manifests), --prom-out (test fixture) "
             "and/or --docs-out (the alert-profiles.md page)"
         )
+    if (args.prom_uid is not None or args.loki_uid is not None) and not args.out:
+        ap.error("--prom-uid and --loki-uid require --out")
+    prom_uid = PROM if args.prom_uid is None else args.prom_uid
+    loki_uid = LOKI if args.loki_uid is None else args.loki_uid
+    if not prom_uid.strip():
+        ap.error("--prom-uid must be non-empty")
+    if not loki_uid.strip():
+        ap.error("--loki-uid must be non-empty")
 
     n_alert = sum(1 for _, rs in groups() for r in rs if not is_recording(r))
     n_rec = sum(1 for _, rs in groups() for r in rs if is_recording(r))
 
     if args.out:
-        written = emit_grafana_managed(args.out, args.profile)
+        written = emit_grafana_managed(args.out, args.profile, prom_uid=prom_uid, loki_uid=loki_uid)
         profiled = apply_profile(args.profile)
         n_paused = sum(1 for _, rs in profiled for r in rs if r["paused"])
         n_panel = sum(
