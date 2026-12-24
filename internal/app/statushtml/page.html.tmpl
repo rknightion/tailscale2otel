@@ -361,19 +361,21 @@ svg.spark.card{width:100%;height:36px;display:block;margin-top:8px}
   font-family:var(--mono);white-space:nowrap;z-index:6;box-shadow:0 4px 12px rgba(0,0,0,.3)}
 .outcome{display:inline-flex;gap:2px;align-items:center}
 .outcome i{width:5px;height:14px;border-radius:1px;background:var(--ok);display:inline-block}
-.outcome i.f{background:var(--err)}
+.outcome i.f{width:6px;height:6px;border-radius:50%;background:var(--err)}
 /* Per-collector info affordance (see collectorInfo in JS). */
-.collector-info{position:relative;display:inline-block;margin-left:6px;
+.collector-info-wrap{position:relative;display:inline-block;margin-left:6px;vertical-align:middle}
+button.collector-info{display:inline-flex;align-items:center;justify-content:center;
+  background:none;border:0;padding:0;margin:0;font-family:inherit;
   color:var(--muted);font-size:12px;line-height:1;cursor:help;user-select:none}
-.collector-info:hover,.collector-info:focus{color:var(--accent)}
-.collector-info:focus-visible{outline:2px solid var(--accent);outline-offset:2px;color:var(--accent)}
+button.collector-info:hover,button.collector-info:focus{color:var(--accent)}
+button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offset:2px;color:var(--accent);border-radius:3px}
 .cinfo-tip{position:fixed;left:0;top:0;z-index:50;display:none;width:360px;
   max-height:340px;overflow:auto;background:var(--panel2);
   border:1px solid var(--line);border-radius:8px;padding:10px 12px;
   box-shadow:0 8px 24px rgba(0,0,0,.5);
   font-weight:400;text-transform:none;letter-spacing:normal;white-space:normal;
   text-align:left;cursor:auto}
-.collector-info:hover .cinfo-tip,.collector-info:focus .cinfo-tip{display:block}
+.collector-info-wrap.open .cinfo-tip{display:block}
 .cinfo-purpose{display:block;color:var(--fg);font-size:12px;line-height:1.5}
 .cinfo-metrics{display:block;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 .cinfo-m{display:block;margin:7px 0}
@@ -545,9 +547,9 @@ svg.spark.card{width:100%;height:36px;display:block;margin-top:8px}
     <table>
       <thead><tr><th>Collector</th><th>Status</th><th class="num">Interval</th><th class="num">Success</th><th>Freshness</th><th class="num">Runs</th><th class="num">Failures</th><th class="num">Next run</th><th class="num">Duration</th><th>Recent</th><th>Last error</th></tr></thead>
       <tbody id="collBody">
-      {{range .Collectors}}
+      {{range $i, $c := .Collectors}}
         <tr{{if and .HasRun (not .LastSuccess)}} class="bad"{{end}}>
-          <td><code>{{.Name}}</code>{{if .Description}} <span class="collector-info" tabindex="0" title="{{.Description}}{{range .Metrics}}&#10;• {{.Name}} — {{.Description}}{{end}}">&#9432;</span>{{end}}{{with .Checkpoint}}<div class="note{{if .Stuck}} err{{end}}">checkpoint lag {{.Lag}}{{if .Stuck}} · stuck{{end}}</div>{{end}}</td>
+          <td><code>{{.Name}}</code>{{if or .Description .Metrics}} <span class="collector-info-wrap" data-collector="{{.Name}}"><button type="button" class="collector-info" aria-label="About {{.Name}}" aria-describedby="cinfo-tip-{{$i}}" data-collector="{{.Name}}"><span aria-hidden="true">&#9432;</span></button><span class="cinfo-tip" id="cinfo-tip-{{$i}}" role="tooltip">{{if .Description}}<span class="cinfo-purpose">{{.Description}}</span>{{end}}{{if .Metrics}}<span class="cinfo-metrics">{{range .Metrics}}<span class="cinfo-m"><code>{{.Name}}</code>{{if .Description}}<span class="cinfo-d">{{.Description}}</span>{{end}}</span>{{end}}</span>{{end}}</span></span>{{end}}{{with .Checkpoint}}<div class="note{{if .Stuck}} err{{end}}">checkpoint lag {{.Lag}}{{if .Stuck}} · stuck{{end}}</div>{{end}}</td>
           <td>{{if not .HasRun}}<span class="badge pending">pending</span>{{else if .LastSuccess}}<span class="badge ok">ok</span>{{else}}<span class="badge err">fail</span>{{end}}</td>
           <td class="num">{{.IntervalSec}}s</td>
           <td class="num">{{if .HasRun}}{{printf "%.0f" .SuccessRatePct}}%{{else}}<span class="muted">—</span>{{end}}</td>
@@ -556,7 +558,7 @@ svg.spark.card{width:100%;height:36px;display:block;margin-top:8px}
           <td class="num">{{.Failures}}{{if gt .ConsecutiveFailures 0}} <span class="muted">({{.ConsecutiveFailures}}×)</span>{{end}}</td>
           <td class="num">{{if .HasRun}}{{if le .NextRunInSec 0}}due{{else}}{{.NextRunIn}}{{end}}{{else}}<span class="muted">—</span>{{end}}</td>
           <td class="num">{{if .HasRun}}{{.LastDurationMs}}ms{{else}}<span class="muted">—</span>{{end}}</td>
-          <td></td>
+          <td>{{with outcomeSummary .OutcomeSeries}}<span class="outcome" role="img" aria-label="{{.Summary}}">{{range .Dots}}<i{{if not .}} class="f"{{end}} aria-hidden="true" title="{{if .}}ok{{else}}fail{{end}}"></i>{{end}}</span>{{end}}</td>
           <td class="mono">{{if .LastError}}{{.LastError}}{{else}}<span class="muted">—</span>{{end}}</td>
         </tr>
       {{else}}
@@ -1174,7 +1176,7 @@ function relMs(ms){
 }
 
 // ── Sparklines (dense tables) ─────────────────────────────────────────────
-function drawSpark(svg, arr, color){
+function drawSpark(svg, arr, color, label){
   if(!svg) return;
   while(svg.firstChild) svg.removeChild(svg.firstChild);
   if(!arr || arr.length < 2) return;
@@ -1188,13 +1190,16 @@ function drawSpark(svg, arr, color){
   }
   svg.setAttribute('viewBox','0 0 '+W+' '+H);
   svg.setAttribute('preserveAspectRatio','none');
+  svg.setAttribute('role','img');
+  var latest=arr[n-1];
+  svg.setAttribute('aria-label', (label?label+': ':'')+'latest '+latest+'ms, range '+mn+'ms to '+mx+'ms over '+n+' samples');
   var pl=document.createElementNS(SVGNS,'polyline');
   pl.setAttribute('fill','none'); pl.setAttribute('stroke', color || cssVar('--accent'));
   pl.setAttribute('stroke-width','1.5'); pl.setAttribute('vector-effect','non-scaling-stroke');
   pl.setAttribute('points', pts);
   svg.appendChild(pl);
 }
-function newSpark(){ var s=document.createElementNS(SVGNS,'svg'); s.setAttribute('class','spark'); return s; }
+function newSpark(){ var s=document.createElementNS(SVGNS,'svg'); s.setAttribute('class','spark'); s.setAttribute('role','img'); return s; }
 
 // ── Full line chart (zero-dependency, axes + gridlines + hover) ───────────
 // Registry of chart configs so a theme change / tab show can redraw them all.
@@ -1292,9 +1297,17 @@ function drawChart(svgId, series, fmt){
 // ── Collectors table ──────────────────────────────────────────────────────
 function outcomeStrip(arr){
   var span=el('span',{'class':'outcome'});
-  if(!arr) return span;
+  if(!arr || !arr.length) return span;
   var start = arr.length>24 ? arr.length-24 : 0;
-  for(var i=start;i<arr.length;i++){ var dot=el('i'); if(!arr[i]) dot.className='f'; dot.title=arr[i]?'ok':'fail'; span.appendChild(dot); }
+  var shown = arr.length - start, failed = 0;
+  for(var i=start;i<arr.length;i++){
+    var dot=el('i',{'aria-hidden':'true'});
+    if(!arr[i]){ dot.className='f'; failed++; }
+    dot.title=arr[i]?'ok':'fail';
+    span.appendChild(dot);
+  }
+  span.setAttribute('role','img');
+  span.setAttribute('aria-label', failed+' of '+shown+' recent '+(shown===1?'run':'runs')+' failed');
   return span;
 }
 function statusBadge(c){
@@ -1307,11 +1320,125 @@ function freshBadge(c){
   if(st==='none') return el('span',{'class':'badge none'},'never');
   return el('span',{'class':'badge '+st}, c.freshness||'—');
 }
-function collectorInfo(c){
+var collectorTooltips = [];
+var restoringTooltipFocus = false;
+function clearCollectorTooltips(){
+  for(var i=0;i<collectorTooltips.length;i++){
+    if(collectorTooltips[i].closeTimer){
+      clearTimeout(collectorTooltips[i].closeTimer);
+      collectorTooltips[i].closeTimer=null;
+    }
+  }
+  collectorTooltips=[];
+}
+function handleTooltipEscape(ev){
+  if(ev.key!=='Escape' && ev.key!=='Esc') return;
+  for(var i=0;i<collectorTooltips.length;i++){
+    if(collectorTooltips[i].open) collectorTooltips[i].dismiss(true);
+  }
+}
+function wireCollectorTooltip(wrap, btn, tip){
+  var st={
+    wrap: wrap, btn: btn, tip: tip,
+    open: false,
+    dismissed: wrap.getAttribute('data-dismissed')==='1',
+    hoverBtn: false, hoverTip: false, closeTimer: null
+  };
+  wrap._cinfo = st;
+  collectorTooltips.push(st);
+
+  function place(){
+    var r=btn.getBoundingClientRect(), w=360, left=r.left, top=Math.floor(r.bottom);
+    if(window.innerWidth && left+w > window.innerWidth-8) left=window.innerWidth-8-w;
+    if(left<8) left=8;
+    tip.style.left=Math.round(left)+'px'; tip.style.top=top+'px';
+  }
+  function setOpen(on){
+    st.open=!!on;
+    wrap.classList.toggle('open', st.open);
+    if(st.open) place();
+  }
+  function setDismissed(on){
+    st.dismissed=!!on;
+    wrap.setAttribute('data-dismissed', st.dismissed ? '1' : '0');
+  }
+  function cancelClose(){
+    if(st.closeTimer){ clearTimeout(st.closeTimer); st.closeTimer=null; }
+  }
+  function scheduleClose(){
+    cancelClose();
+    st.closeTimer=setTimeout(function(){
+      st.closeTimer=null;
+      if(st.hoverBtn || st.hoverTip) return;
+      if(document.activeElement===btn && !st.dismissed) return;
+      setOpen(false);
+    }, 120);
+  }
+
+  st.place=place;
+  st.setOpen=setOpen;
+  st.dismiss=function(keepFocusState){
+    cancelClose();
+    if(keepFocusState) setDismissed(true);
+    setOpen(false);
+  };
+
+  btn.addEventListener('mouseenter', function(){
+    cancelClose();
+    st.hoverBtn=true;
+    setDismissed(false);
+    setOpen(true);
+  });
+  btn.addEventListener('mouseleave', function(){
+    st.hoverBtn=false;
+    scheduleClose();
+  });
+  tip.addEventListener('mouseenter', function(){
+    cancelClose();
+    st.hoverTip=true;
+  });
+  tip.addEventListener('mouseleave', function(){
+    st.hoverTip=false;
+    scheduleClose();
+  });
+  btn.addEventListener('focus', function(){
+    if(restoringTooltipFocus) return;
+    cancelClose();
+    setDismissed(false);
+    setOpen(true);
+  });
+  btn.addEventListener('blur', function(){
+    setDismissed(false);
+    if(!st.hoverBtn && !st.hoverTip){
+      cancelClose();
+      setOpen(false);
+    }
+  });
+  btn.addEventListener('click', function(){
+    cancelClose();
+    setDismissed(false);
+    setOpen(true);
+  });
+}
+function wireInitialCollectorTooltips(){
+  var tb=document.getElementById('collBody');
+  if(!tb || !tb.querySelectorAll) return;
+  clearCollectorTooltips();
+  var wraps=tb.querySelectorAll('.collector-info-wrap');
+  for(var i=0;i<wraps.length;i++){
+    var w=wraps[i];
+    var b=w.querySelector ? w.querySelector('button.collector-info') : null;
+    var t=w.querySelector ? w.querySelector('.cinfo-tip') : null;
+    if(b && t) wireCollectorTooltip(w, b, t);
+  }
+}
+function collectorInfo(c, idx){
   if(!c.description && !(c.metrics && c.metrics.length)) return null;
-  var wrap=el('span',{'class':'collector-info','tabindex':'0','aria-label':'About '+c.name});
-  wrap.appendChild(document.createTextNode('ⓘ'));
-  var tip=el('span',{'class':'cinfo-tip'});
+  var tipId='cinfo-tip-'+idx;
+  var wrap=el('span',{'class':'collector-info-wrap','data-collector':c.name});
+  var btn=el('button',{'type':'button','class':'collector-info','aria-label':'About '+c.name,'aria-describedby':tipId,'data-collector':c.name});
+  btn.appendChild(el('span',{'aria-hidden':'true'},'ⓘ'));
+  var tip=el('span',{'class':'cinfo-tip','id':tipId,'role':'tooltip'});
   if(c.description) tip.appendChild(el('span',{'class':'cinfo-purpose'}, c.description));
   if(c.metrics && c.metrics.length){
     var list=el('span',{'class':'cinfo-metrics'});
@@ -1323,28 +1450,38 @@ function collectorInfo(c){
     });
     tip.appendChild(list);
   }
+  wrap.appendChild(btn);
   wrap.appendChild(tip);
-  function place(){
-    var r=wrap.getBoundingClientRect(), w=360, left=r.left, top=r.bottom;
-    if(left+w > window.innerWidth-8) left=window.innerWidth-8-w;
-    if(left<8) left=8;
-    tip.style.left=Math.round(left)+'px'; tip.style.top=Math.round(top)+'px';
-  }
-  wrap.addEventListener('mouseenter', place); wrap.addEventListener('focus', place);
+  wireCollectorTooltip(wrap, btn, tip);
   return wrap;
 }
 function rebuildCollectors(rows){
   var tb=document.getElementById('collBody'); if(!tb) return;
+  var restore=null;
+  var active=document.activeElement;
+  if(active && tb.contains && tb.contains(active) && active.getAttribute){
+    var col=active.getAttribute('data-collector');
+    if(col){
+      var oldWrap=active.parentNode;
+      var oldState=oldWrap && oldWrap._cinfo;
+      restore={
+        name: col,
+        open: oldState ? oldState.open : !!(oldWrap && oldWrap.classList && oldWrap.classList.contains('open')),
+        dismissed: oldState ? oldState.dismissed : (oldWrap && oldWrap.getAttribute && oldWrap.getAttribute('data-dismissed')==='1')
+      };
+    }
+  }
+  clearCollectorTooltips();
   tb.textContent='';
   if(!rows || !rows.length){
     var tr0=el('tr'); tr0.appendChild(el('td',{'colspan':'11','class':'muted'},'No collectors enabled.'));
     tb.appendChild(tr0); return;
   }
-  rows.forEach(function(c){
+  rows.forEach(function(c, idx){
     var tr=el('tr');
     if((c.has_run && !c.last_success) || c.consecutive_failures>=3 || c.overdue || (c.checkpoint && c.checkpoint.stuck)) tr.className='bad';
     var nameTd=el('td'); nameTd.appendChild(el('code',null,c.name));
-    var info=collectorInfo(c); if(info) nameTd.appendChild(info);
+    var info=collectorInfo(c, idx); if(info) nameTd.appendChild(info);
     if(c.checkpoint){
       var sub=el('div',{'class':'note'+(c.checkpoint.stuck?' err':'')});
       sub.textContent='checkpoint lag '+c.checkpoint.lag+(c.checkpoint.stuck?' · stuck':''); nameTd.appendChild(sub);
@@ -1359,7 +1496,7 @@ function rebuildCollectors(rows){
     tr.appendChild(el('td',{'class':'num'}, c.has_run ? (c.next_run_in_seconds<=0?'due':c.next_run_in) : '—'));
     var durTd=el('td',{'class':'num'});
     durTd.appendChild(document.createTextNode(c.has_run ? c.last_duration_ms+'ms ' : '— '));
-    if(c.duration_ms_series && c.duration_ms_series.length>1){ var sp=newSpark(); durTd.appendChild(sp); drawSpark(sp, c.duration_ms_series); }
+    if(c.duration_ms_series && c.duration_ms_series.length>1){ var sp=newSpark(); durTd.appendChild(sp); drawSpark(sp, c.duration_ms_series, null, c.name+' duration'); }
     tr.appendChild(durTd);
     var recTd=el('td'); recTd.appendChild(outcomeStrip(c.outcome_series)); tr.appendChild(recTd);
     var errTd=el('td',{'class':'mono'});
@@ -1367,6 +1504,24 @@ function rebuildCollectors(rows){
     tr.appendChild(errTd);
     tb.appendChild(tr);
   });
+  if(restore && tb.querySelectorAll){
+    var btns=tb.querySelectorAll('button.collector-info');
+    for(var i=0;i<btns.length;i++){
+      if(btns[i].getAttribute('data-collector')===restore.name){
+        var newBtn=btns[i];
+        var newWrap=newBtn.parentNode;
+        var newState=newWrap && newWrap._cinfo;
+        restoringTooltipFocus=true;
+        try{ newBtn.focus({preventScroll:true}); }catch(e){ if(newBtn.focus) newBtn.focus(); }
+        restoringTooltipFocus=false;
+        if(newState){
+          if(restore.dismissed) newState.dismiss(true);
+          else if(restore.open) newState.setOpen(true);
+        }
+        break;
+      }
+    }
+  }
 }
 
 // ── API table ─────────────────────────────────────────────────────────────
@@ -1497,7 +1652,7 @@ function rebuildAPI(info){
       var latTd=el('td',{'class':'num'});
       var s=e2.duration_ms_series;
       if(s && s.length){ latTd.appendChild(document.createTextNode(s[s.length-1]+'ms ')); } else { latTd.appendChild(el('span',{'class':'muted'},'—')); }
-      if(s && s.length>1){ var sp=newSpark(); latTd.appendChild(sp); drawSpark(sp, s); }
+      if(s && s.length>1){ var sp=newSpark(); latTd.appendChild(sp); drawSpark(sp, s, null, e2.endpoint+' latency'); }
       tr.appendChild(latTd);
       var errTd=el('td',{'class':'mono'});
       if(e2.last_error){ errTd.textContent=e2.last_error; } else { errTd.appendChild(el('span',{'class':'muted'},'—')); }
@@ -1826,6 +1981,8 @@ function tickFreshness(){
   initTabs();
   initTailnetSelector();
   syncThemeToggle();
+  wireInitialCollectorTooltips();
+  document.addEventListener('keydown', handleTooltipEscape);
   var tt=document.getElementById('themeToggle'); if(tt) tt.addEventListener('click', toggleTheme);
   var p=document.getElementById('pauseBtn'); if(p) p.addEventListener('click', togglePause);
   var rn=document.getElementById('refreshNow'); if(rn) rn.addEventListener('click', function(ev){ ev.preventDefault(); statusPoller.kick(); });
