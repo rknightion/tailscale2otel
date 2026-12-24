@@ -242,6 +242,7 @@ func (c *Collector) CollectWindow(ctx context.Context, from, to time.Time, e tel
 		switch {
 		case err != nil:
 			// Fail open: proceed as enabled without emitting the gauge.
+			collector.ReportError(ctx, err)
 		case !enabled:
 			c.emitFeature(e, false)
 			return to, nil

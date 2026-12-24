@@ -346,7 +346,7 @@ def tab_health_collection(scope):
                 unit="cps",
                 custom=ts_custom(),
                 options=ts_opts(),
-                desc="Collector scrape attempts that failed, by collector and error type.",
+                desc="Collector errors per second (failed scrapes and non-fatal subrequest errors), by collector and error type.",
             ),
             12,
             7,

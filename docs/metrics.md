@@ -1034,7 +1034,7 @@ Devices whose node key expires within 7 days:
 (tailscale_device_key_expiry_seconds - time()) < (7 * 24 * 3600)
 ```
 
-Scrape error rate by collector:
+Collector error rate (failed scrapes and non-fatal subrequest errors) by collector:
 
 ```promql
 sum by (io_m7kni_exporter_collector_name) (rate(io_m7kni_exporter_collector_errors_total{tailscale2otel_provider!=""}[$__rate_interval]))

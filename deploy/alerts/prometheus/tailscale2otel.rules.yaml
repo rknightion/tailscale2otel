@@ -156,7 +156,7 @@ groups:
           summary: "Collector {{ $labels.io_m7kni_exporter_collector_name }} has not completed a scrape recently"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#collector-scrape-health"
       - alert: "CollectorScrapeErrorRateHigh"
-        expr: "(sum by (io_m7kni_exporter_collector_name) (rate(io_m7kni_exporter_collector_errors_total{tailscale2otel_provider!=\"\"}[5m]))) > 0"
+        expr: "(sum by (io_m7kni_exporter_collector_name) (rate(io_m7kni_exporter_collector_duration_seconds_count{tailscale2otel_provider!=\"\",error_type!=\"\"}[5m]))) > 0"
         for: "15m"
         labels:
           severity: "warning"

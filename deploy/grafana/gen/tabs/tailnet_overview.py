@@ -368,7 +368,7 @@ def tab_tailnet_overview(scope):
             unit="cps",
             thresholds=thr([(None, "green"), (0.001, "red")]),
             options=stat_opts(color="background"),
-            desc="Collector scrape attempts failing per second, fleet-wide. Non-zero opens "
+            desc="Collector errors per second (failed scrapes and non-fatal subrequest errors), fleet-wide. Non-zero opens "
             "the degradation-detail row below.",
         ),
         panel(
@@ -550,8 +550,8 @@ def tab_tailnet_overview(scope):
             unit="cps",
             custom=ts_custom(),
             options=ts_opts(placement="right"),
-            desc="Which collector is failing, and how hard. Whatever panels that collector "
-            "feeds are the ones reading empty for the wrong reason. " + HEALTH_LINK,
+            desc="Which collector is hitting errors (failed scrapes or non-fatal subrequest errors), and how hard. Whatever panels that collector "
+            "feeds may be empty or incomplete. " + HEALTH_LINK,
         ),
         panel(
             "Last scrape age by collector",

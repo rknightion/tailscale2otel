@@ -286,17 +286,17 @@ tests:
   # is the case that deleted the datasource-managed rule's coverage. The success
   # gauge reports the LAST scrape only, so a collector that errors and recovers
   # presents a `1` to every evaluation and `CollectorScrapeFailing` never
-  # sustains its 15m `for` — while the error counter climbs the whole time and
-  # half the scrapes are being lost. If a future edit ever makes one of these
-  # rules subsume the other, this test is what fails.
+  # sustains its 15m `for` — while the failed-scrape duration count climbs the
+  # whole time and half the scrapes are being lost. If a future edit ever makes
+  # one of these rules subsume the other, this test is what fails.
   - name: a flapping collector fires the error-rate rule while the success gauge stays healthy
     interval: 1m
     input_series:
       # The gauge never once reads 0: every evaluation lands on a good scrape.
       - series: 'tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name="devices"}'
         values: '1+0x60'
-      # ...but errors accrue continuously behind it.
-      - series: 'io_m7kni_exporter_collector_errors_total{tailscale2otel_provider="tailscale",io_m7kni_exporter_collector_name="devices",error_type="timeout"}'
+      # ...but failed scrapes accrue continuously behind it.
+      - series: 'io_m7kni_exporter_collector_duration_seconds_count{tailscale2otel_provider="tailscale",io_m7kni_exporter_collector_name="devices",error_type="timeout"}'
         values: '0+1x60'
     alert_rule_test:
       - eval_time: 45m
@@ -318,14 +318,29 @@ tests:
               summary: "Collector devices scrape errors elevated"
               runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#collector-scrape-health"
 
-  # Counter-reset safety. A restart drops the errors counter to 0; rate() must
-  # absorb that rather than reading the drop as a spike. A collector that was
-  # erroring, restarts, and then behaves must go quiet and STAY quiet across the
-  # full 15m `for` after the reset.
+  # Non-fatal subrequest errors increment io_m7kni_exporter_collector_errors_total
+  # while successful scrapes emit duration_seconds_count without error_type.
+  # CollectorScrapeErrorRateHigh must keep meaning failed scrapes and stay quiet.
+  - name: non-fatal subrequest errors without failed scrapes do not fire the scrape error-rate rule
+    interval: 1m
+    input_series:
+      - series: 'io_m7kni_exporter_collector_duration_seconds_count{tailscale2otel_provider="tailscale",io_m7kni_exporter_collector_name="devices"}'
+        values: '0+1x60'
+      - series: 'io_m7kni_exporter_collector_errors_total{tailscale2otel_provider="tailscale",io_m7kni_exporter_collector_name="devices",error_type="error"}'
+        values: '0+2x60'
+    alert_rule_test:
+      - eval_time: 45m
+        alertname: CollectorScrapeErrorRateHigh
+        exp_alerts: []
+
+  # Counter-reset safety. A restart drops the failed-scrape count to 0; rate()
+  # must absorb that rather than reading the drop as a spike. A collector that
+  # was erroring, restarts, and then behaves must go quiet and STAY quiet across
+  # the full 15m `for` after the reset.
   - name: scrape error counter reset by a restart does not fire
     interval: 1m
     input_series:
-      - series: 'io_m7kni_exporter_collector_errors_total{tailscale2otel_provider="tailscale",io_m7kni_exporter_collector_name="devices",error_type="timeout"}'
+      - series: 'io_m7kni_exporter_collector_duration_seconds_count{tailscale2otel_provider="tailscale",io_m7kni_exporter_collector_name="devices",error_type="timeout"}'
         values: '7+0x10 0+0x50'
     alert_rule_test:
       - eval_time: 55m
@@ -337,11 +352,11 @@ tests:
   - name: one erroring collector alerts only for that collector
     interval: 1m
     input_series:
-      - series: 'io_m7kni_exporter_collector_errors_total{tailscale2otel_provider="tailscale",io_m7kni_exporter_collector_name="devices",error_type="timeout"}'
+      - series: 'io_m7kni_exporter_collector_duration_seconds_count{tailscale2otel_provider="tailscale",io_m7kni_exporter_collector_name="devices",error_type="timeout"}'
         values: '0+0x60'
-      - series: 'io_m7kni_exporter_collector_errors_total{tailscale2otel_provider="tailscale",io_m7kni_exporter_collector_name="acl",error_type="http_403"}'
+      - series: 'io_m7kni_exporter_collector_duration_seconds_count{tailscale2otel_provider="tailscale",io_m7kni_exporter_collector_name="acl",error_type="error"}'
         values: '0+1x60'
-      - series: 'io_m7kni_exporter_collector_errors_total{tailscale2otel_provider="tailscale",io_m7kni_exporter_collector_name="users",error_type="timeout"}'
+      - series: 'io_m7kni_exporter_collector_duration_seconds_count{tailscale2otel_provider="tailscale",io_m7kni_exporter_collector_name="users",error_type="timeout"}'
         values: '0+0x60'
     alert_rule_test:
       - eval_time: 45m

@@ -172,6 +172,18 @@ type scrapeFailureError struct {
 
 func (e *scrapeFailureError) Error() string { return e.err.Error() }
 func (e *scrapeFailureError) Unwrap() error { return e.err }
+func (e *scrapeFailureError) Timeout() bool { return e.reason == scrapeFailureTimeout }
+
+type allTargetsFailedError struct {
+	count int
+	errs  []error
+}
+
+func (e *allTargetsFailedError) Error() string {
+	return fmt.Sprintf("nodemetrics: all %d target(s) failed", e.count)
+}
+
+func (e *allTargetsFailedError) Unwrap() []error { return e.errs }
 
 func newScrapeFailure(reason scrapeFailureReason, err error) error {
 	return &scrapeFailureError{reason: reason, err: err}
@@ -742,7 +754,7 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 	tickCtx, cancel := context.WithTimeout(ctx, c.DefaultInterval())
 	defer cancel()
 
-	successes := c.scrapeAll(tickCtx, targets, e)
+	successes, failedErrs := c.scrapeAll(tickCtx, targets, e)
 	failures := len(targets) - successes
 	c.pruneStale(gen)
 	// Emit the node.up + curated-gauge snapshots on every path (including
@@ -761,7 +773,11 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 	// unreachable node.
 	var scrapeErr error
 	if failures == len(targets) {
-		scrapeErr = fmt.Errorf("nodemetrics: all %d target(s) failed", failures)
+		scrapeErr = &allTargetsFailedError{count: failures, errs: failedErrs}
+	} else {
+		for _, err := range failedErrs {
+			collector.ReportError(ctx, err)
+		}
 	}
 	apistate.Observe(e, c.tracker, c.Name(), opScrapeNodeMetrics, apistate.Disposition{}, scrapeErr, c.now())
 	return scrapeErr
@@ -769,20 +785,22 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 
 // scrapeAll scrapes every target through a bounded worker pool (at most
 // c.concurrency scrapes in flight at once) and returns the number that
-// succeeded. Every target is still attempted exactly once and always emits
-// its tailscale.node.up gauge via scrapeTarget — even one whose scrape starts
-// after ctx has already expired, since that fails (and reports up=0) almost
-// immediately rather than blocking. Combined with the caller's per-tick
-// context.WithTimeout, this bounds a tick's total duration to roughly the
-// configured interval regardless of target count or health (#80).
-func (c *Collector) scrapeAll(ctx context.Context, targets []resolvedTarget, e telemetry.Emitter) int {
+// succeeded along with any per-target scrape errors in target order. Every
+// target is still attempted exactly once and always emits its tailscale.node.up
+// gauge via scrapeTarget — even one whose scrape starts after ctx has already
+// expired, since that fails (and reports up=0) almost immediately rather than
+// blocking. Combined with the caller's per-tick context.WithTimeout, this
+// bounds a tick's total duration to roughly the configured interval regardless
+// of target count or health (#80).
+func (c *Collector) scrapeAll(ctx context.Context, targets []resolvedTarget, e telemetry.Emitter) (int, []error) {
 	sem := make(chan struct{}, c.concurrency)
 	var wg sync.WaitGroup
 	var successes atomic.Int64
-	// Each worker records its target's node.up point at its own index (disjoint
-	// writes, so no synchronization is needed); Collect feeds them into the
-	// single-goroutine builder after the workers join.
+	// Each worker records its target's node.up point and error at its own index
+	// (disjoint writes, so no synchronization is needed); Collect feeds them into
+	// the single-goroutine builder after the workers join.
 	ups := make([]telemetry.GaugePoint, len(targets))
+	targetErrs := make([]error, len(targets))
 	for i := range targets {
 		sem <- struct{}{}
 		wg.Add(1)
@@ -795,6 +813,7 @@ func (c *Collector) scrapeAll(ctx context.Context, targets []resolvedTarget, e t
 				successes.Add(1)
 				up = 1
 			} else {
+				targetErrs[idx] = err
 				reason := failureReason(err)
 				c.recordScrapeFailure(reason)
 				e.Counter(docScrapeFailures.Name, docScrapeFailures.Unit, docScrapeFailures.Description, 1,
@@ -807,10 +826,14 @@ func (c *Collector) scrapeAll(ctx context.Context, targets []resolvedTarget, e t
 	// Back on Collect's goroutine: accumulate node.up for the flush. A target no
 	// longer in `targets` (dropped from discovery) contributes no point, so the
 	// builder's next Flush clears its prior series (#55).
+	var failedErrs []error
 	for i := range ups {
 		c.gsb.Add(docNodeUp.Name, docNodeUp.Unit, docNodeUp.Description, ups[i].Value, ups[i].Attrs)
+		if targetErrs[i] != nil {
+			failedErrs = append(failedErrs, targetErrs[i])
+		}
 	}
-	return int(successes.Load())
+	return int(successes.Load()), failedErrs
 }
 
 func (c *Collector) recordScrapeFailure(reason scrapeFailureReason) {
@@ -858,6 +881,7 @@ func (c *Collector) maybeDiscover(ctx context.Context) {
 		c.mu.Lock()
 		c.lastDiscOK = false
 		c.mu.Unlock()
+		collector.ReportError(ctx, err)
 		return // keep prior active set and lastDiscACK; retry next tick
 	}
 	union := dedupTargets(unionTargets(c.static, resolveTargets(discovered, c.timeout, c.logger)))

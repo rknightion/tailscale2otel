@@ -14,7 +14,7 @@
     "annotations": {
       "__dashboardUid__": "tailscale2otel-health",
       "__panelId__": "37",
-      "description": "rate(io_m7kni_exporter_collector_errors_total[5m]) > 0 for collector {{ $labels.io_m7kni_exporter_collector_name }} for 15m \u2014 it is logging scrape errors. Distinct from ts2o-collector-scrape-failing, which reads the last-scrape success gauge and therefore goes quiet for a collector that fails and recovers on alternating scrapes; this one catches that flap. Break down by error_type on \"Scrape errors/s by collector / type\". The counter is absent until the first error, so the policy is optional, not core.",
+      "description": "rate(io_m7kni_exporter_collector_duration_seconds_count{error_type!=\"\"}[5m]) > 0 for collector {{ $labels.io_m7kni_exporter_collector_name }} for 15m \u2014 scrapes are failing. Distinct from ts2o-collector-scrape-failing, which reads the last-scrape success gauge and therefore goes quiet for a collector that fails and recovers on alternating scrapes; this one catches that flap while ignoring non-fatal subrequest errors. Break down by error_type on \"Scrape errors/s by collector / type\". Failed-scrape series are absent until the first failed scrape, so the policy is optional, not core.",
       "runbook_url": "https://m7kni.io/tailscale2otel/runbooks/#collector-scrape-health",
       "summary": "Collector {{ $labels.io_m7kni_exporter_collector_name }} scrape errors elevated"
     },
@@ -28,7 +28,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "sum by (io_m7kni_exporter_collector_name) (rate(io_m7kni_exporter_collector_errors_total{tailscale2otel_provider!=\"\"}[5m]))",
+          "expr": "sum by (io_m7kni_exporter_collector_name) (rate(io_m7kni_exporter_collector_duration_seconds_count{tailscale2otel_provider!=\"\",error_type!=\"\"}[5m]))",
           "instant": false,
           "intervalMs": 1000,
           "maxDataPoints": 43200,

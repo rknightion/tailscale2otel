@@ -1299,7 +1299,7 @@
         "spec": {
           "id": 9,
           "title": "Scrape errors/s (summary)",
-          "description": "Collector scrape attempts failing per second, fleet-wide. Non-zero opens the degradation-detail row below.",
+          "description": "Collector errors per second (failed scrapes and non-fatal subrequest errors), fleet-wide. Non-zero opens the degradation-detail row below.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -2150,7 +2150,7 @@
         "spec": {
           "id": 18,
           "title": "Scrape errors/s by collector",
-          "description": "Which collector is failing, and how hard. Whatever panels that collector feeds are the ones reading empty for the wrong reason. Follow \"Exporter health \u2192\" in the controls menu for the full per-stage diagnosis.",
+          "description": "Which collector is hitting errors (failed scrapes or non-fatal subrequest errors), and how hard. Whatever panels that collector feeds may be empty or incomplete. Follow \"Exporter health \u2192\" in the controls menu for the full per-stage diagnosis.",
           "links": [],
           "data": {
             "kind": "QueryGroup",

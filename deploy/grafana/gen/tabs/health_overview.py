@@ -390,7 +390,7 @@ def tab_health_overview(scope):
             unit="cps",
             custom=ts_custom(),
             options=ts_opts(),
-            desc="Collector scrape attempts that failed, by collector.",
+            desc="Collector errors per second (failed scrapes and non-fatal subrequest errors), by collector.",
         ),
         panel(
             "Checkpoint persist errors/s",

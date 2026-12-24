@@ -525,8 +525,11 @@ class AlertableSignalCoverageTest(unittest.TestCase):
     """
 
     # metric -> the uid that is expected to carry it.
+    # ts2o-collector-scrape-error-rate reads the duration histogram count with
+    # error_type!="" (.github/telemetry-names.md + #1673) so it keeps meaning
+    # failed scrapes while collector_errors_total also counts non-fatal errors.
     REQUIRED: ClassVar[dict] = {
-        "io_m7kni_exporter_collector_errors_total": "ts2o-collector-scrape-error-rate",
+        "io_m7kni_exporter_collector_duration_seconds_count": "ts2o-collector-scrape-error-rate",
         "tailscale2otel_export_failures_total": "ts2o-otlp-export-failures",
         "tailscale_node_up_ratio": "ts2o-nodemetrics-target-down",
         "tailscale_network_flow_logs_dropped_total": "ts2o-flow-logs-dropped",

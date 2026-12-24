@@ -1016,26 +1016,27 @@ def groups():
         # ts2o-collector-scrape-failing above: that rule reads the LAST scrape's
         # success gauge, so a collector alternating fail/succeed presents a `1`
         # to most evaluations and never sustains the 15m `for` — while half its
-        # scrapes are being lost. This counter only moves on a failure, so it
-        # sees the flap, and `error_type` says what kind. Restored from the
-        # deleted datasource-managed CollectorScrapeErrorRateHigh, which shipped
-        # alongside CollectorScrapeFailing for exactly this reason.
+        # scrapes are being lost. Reads the duration histogram count with
+        # error_type!="" (defined by .github/telemetry-names.md as the count of
+        # failed collections) rather than io_m7kni_exporter_collector_errors_total,
+        # which also counts non-fatal subrequest errors within successful scrapes.
         alert(
             "ts2o-collector-scrape-error-rate",
             "Collector scrape error rate high",
             "sum by (io_m7kni_exporter_collector_name) "
-            '(rate(io_m7kni_exporter_collector_errors_total{tailscale2otel_provider!=""}[5m]))',
+            '(rate(io_m7kni_exporter_collector_duration_seconds_count{tailscale2otel_provider!="",error_type!=""}[5m]))',
             "gt",
             0,
             "15m",
             "warning",
             "Collector {{ $labels.io_m7kni_exporter_collector_name }} scrape errors elevated",
-            "rate(io_m7kni_exporter_collector_errors_total[5m]) > 0 for collector "
-            "{{ $labels.io_m7kni_exporter_collector_name }} for 15m — it is logging scrape errors. Distinct from "
+            'rate(io_m7kni_exporter_collector_duration_seconds_count{error_type!=""}[5m]) > 0 for collector '
+            "{{ $labels.io_m7kni_exporter_collector_name }} for 15m — scrapes are failing. Distinct from "
             "ts2o-collector-scrape-failing, which reads the last-scrape success gauge and therefore "
             "goes quiet for a collector that fails and recovers on alternating scrapes; this one "
-            'catches that flap. Break down by error_type on "Scrape errors/s by collector / type". '
-            "The counter is absent until the first error, so the policy is optional, not core.",
+            "catches that flap while ignoring non-fatal subrequest errors. Break down by error_type on "
+            '"Scrape errors/s by collector / type". '
+            "Failed-scrape series are absent until the first failed scrape, so the policy is optional, not core.",
             domain="observability",
             paused=False,
             policy="optional",

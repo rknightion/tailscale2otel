@@ -281,6 +281,9 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 	var addrsErr error
 	if c.cache != nil {
 		addrsErr = c.populateEnrichCache(ctx)
+		if addrsErr != nil {
+			collector.ReportError(ctx, addrsErr)
+		}
 	}
 	apistate.Observe(e, c.tracker, c.Name(), opListServices, servicesDisposition, addrsErr, c.now())
 
@@ -327,6 +330,7 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 					if hostsErr == nil {
 						hostsErr = result.err
 					}
+					collector.ReportError(ctx, result.err)
 				} else {
 					c.emitHosts(*s, result.hosts, &hostInfoPoints, &hostCountPoints)
 				}
