@@ -112,7 +112,10 @@ func TestStatusHTML_CollectorsA11y(t *testing.T) {
 
 func TestStatusLiveRebuildHealthLinksAndDeliveryLosses(t *testing.T) {
 	var buf bytes.Buffer
-	if err := statushtml.Render(&buf, statusdata.Status{RefreshMs: 5000}); err != nil {
+	if err := statushtml.Render(&buf, statusdata.Status{
+		RefreshMs: 5000,
+		RDNS:      statusdata.RDNSInfo{Enabled: true},
+	}); err != nil {
 		t.Fatalf("Render: %v", err)
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)

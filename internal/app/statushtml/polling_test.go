@@ -89,10 +89,11 @@ func TestRender_StatusPollerWiring(t *testing.T) {
 		"fetchFn: fetchStatus,",
 		"onResult: applyStatus,",
 		// refresh-now button: an explicit user request always fetches now.
-		"rn.addEventListener('click', function(ev){ ev.preventDefault(); statusPoller.kick(); });",
+		"rn.addEventListener('click', function(){ statusPoller.kick(); });",
 		// RDNS purge success: the cache changed, so the next render must
-		// reflect it immediately rather than waiting for the next tick.
-		"if(m) m.textContent='purged '+d.purged+' entr'+(d.purged===1?'y':'ies'); statusPoller.kick(); })",
+		// reflect it immediately rather than waiting for the next tick
+		// (without rewriting unchanged text for screen readers).
+		"if(m){ var next='purged '+d.purged+' entr'+(d.purged===1?'y':'ies'); if(m.textContent!==next) m.textContent=next; } statusPoller.kick(); })",
 		// tailnet selector: switching the view re-fetches for the new scope.
 		"syncTailnetURL();\n    statusPoller.kick();",
 		// pause/resume: Pause stops the periodic poller outright; Resume

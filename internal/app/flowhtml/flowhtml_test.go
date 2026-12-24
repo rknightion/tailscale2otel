@@ -1043,3 +1043,41 @@ func TestRender_LegendNotesAndDERPBytesReadableWithoutHover(t *testing.T) {
 		}
 	}
 }
+
+// TestRender_SkipLinkAndPoliteLiveRegions asserts AC1 and AC6 on Flow:
+// skip link is the first focusable element in <body> targeting
+// <main id="main" tabindex="-1">, and #flowCount / #flowPageNote carry polite
+// live-region semantics with unchanged-text rewrite guards.
+func TestRender_SkipLinkAndPoliteLiveRegions(t *testing.T) {
+	out := render(t, samplePage())
+
+	bodyIdx := strings.Index(out, "<body>")
+	if bodyIdx < 0 {
+		t.Fatal("missing <body>")
+	}
+	afterBody := out[bodyIdx+len("<body>"):]
+	skipTag := `<a class="skip-link" href="#main">Skip to main content</a>`
+	skipIdx := strings.Index(afterBody, skipTag)
+	if skipIdx < 0 {
+		t.Fatalf("missing skip link %q after <body>", skipTag)
+	}
+	if reFocusable := regexp.MustCompile(`<(a\b[^>]*\bhref=|button\b|input\b|select\b|textarea\b)`); reFocusable.FindStringIndex(afterBody[:skipIdx]) != nil {
+		t.Errorf("found focusable element before skip link: %q", afterBody[:skipIdx])
+	}
+	if !strings.Contains(out, `<main id="main" tabindex="-1">`) {
+		t.Error(`missing <main id="main" tabindex="-1">`)
+	}
+	for _, wantCSS := range []string{`.skip-link,.skip-link:hover{`, `.skip-link:focus,.skip-link:focus-visible{`} {
+		if !strings.Contains(out, wantCSS) {
+			t.Errorf("missing skip-link CSS rule %q", wantCSS)
+		}
+	}
+	for _, want := range []string{
+		`<span class="hint" id="flowCount" role="status" aria-live="polite"></span>`,
+		`<p class="coverage" id="flowPageNote" role="status" aria-live="polite"></p>`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing polite live region %q", want)
+		}
+	}
+}
