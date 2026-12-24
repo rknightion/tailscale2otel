@@ -21,7 +21,7 @@ image: # @schema additionalProperties:false
 # -- Image pull secrets for private registries.
 imagePullSecrets: []
 
-# --- Liveness/readiness/startup probes on the admin HTTP server ---
+# === Liveness/readiness/startup probes on the admin HTTP server ===
 # All three probes require config.admin.enabled — with admin off there is no HTTP endpoint to
 # probe, and (as before this feature) NONE of them render regardless of probes.*.enabled. TLS
 # scheme (http vs https) stays automatic, derived from config.admin.tls (#342) — it is not, and
@@ -225,24 +225,7 @@ extraVolumeMounts: []
 # containers. Do not assume sidecar declaration order provides shutdown order.
 extraContainers: [] # @schema item: object ; itemProperties: {"name":{"type":"string","minLength":1},"image":{"type":"string","minLength":1}}
 
-# -- Extra environment variables appended to the container's `env`, as-is. Each entry is a
-# standard Kubernetes EnvVar: `{name, value}` or `{name, valueFrom: {...}}` (fieldRef,
-# resourceFieldRef, configMapKeyRef, secretKeyRef). For proxy settings, custom CA paths,
-# downward-API pod metadata, or a variable an external secret operator writes elsewhere.
-# Rendering FAILS rather than silently shadowing: an entry is rejected if it has no `name`,
-# if two entries share a name, or if the name is one the chart itself sets — a `secret:` key,
-# or GOGC/GOMEMLIMIT while goRuntime is setting them. Kubernetes resolves `env` AFTER
-# `envFrom`, so an unchecked entry here would quietly replace a credential injected from the
-# chart's Secret. Clear the chart's own value (e.g. goRuntime.gogc: "") to take a name over.
-# Example:
-#   extraEnv:
-#     - name: HTTPS_PROXY
-#       value: http://proxy.internal:3128
-#     - name: POD_NAME
-#       valueFrom:
-#         fieldRef:
-#           fieldPath: metadata.name
-# --- Workload Identity Federation (default-off) ---
+# === Workload Identity Federation (default-off) ===
 # Keyless auth to the Tailscale API using a projected ServiceAccount token, so no OAuth
 # client secret exists to store or rotate. Enabling this renders a PROJECTED token volume
 # scoped to Tailscale's audience only — it does NOT turn on automountServiceAccountToken,
@@ -264,7 +247,7 @@ workloadIdentity: # @schema additionalProperties:false
   # -- Filename within mountPath.
   fileName: token
 
-# --- Prometheus Operator integration (default-off) ---
+# === Prometheus Operator integration (default-off) ===
 # Custom resources for kube-prometheus-stack. Nothing here renders unless explicitly
 # enabled, so a cluster without the Prometheus Operator CRDs installed is unaffected:
 # `helm template` never emits the resource, and there is nothing for the API server to
@@ -328,7 +311,7 @@ metrics: # @schema additionalProperties:false
     # -- Cap on samples accepted per scrape; 0 leaves it unset.
     sampleLimit: 0
 
-# --- Per-listener Services (all default-off) ---
+# === Per-listener Services (all default-off) ===
 # The chart ships NO Service unless you enable one here. tailscale2otel's normal
 # traffic is outbound-only, and every inbound listener is itself opt-in, so exposing
 # nothing is the safe default. Each entry renders a DISCRETE Service mapping only its
@@ -380,7 +363,7 @@ service: # @schema additionalProperties:false
     # -- Extra annotations on this Service.
     annotations: {}
 
-# --- Ingress for the two RECEIVER listeners only (all default-off) ---
+# === Ingress for the two RECEIVER listeners only (all default-off) ===
 # streaming and webhook are the only listeners offered an Ingress. admin and
 # prometheus NEVER get one, at any value: they are introspection/scrape
 # surfaces, and publishing either to the internet is never the right default,
@@ -442,7 +425,7 @@ ingress: # @schema additionalProperties:false
       # an annotation must be set.
       secretName: ""
 
-# --- Gateway API HTTPRoute for the two RECEIVER listeners only (all default-off) ---
+# === Gateway API HTTPRoute for the two RECEIVER listeners only (all default-off) ===
 # Same scope as `ingress:` above and the same reason: streaming and webhook
 # only, never admin or prometheus. Requires the Gateway API CRDs installed in
 # the cluster (not detected — this stays opt-in, exactly like metrics.podMonitor).
@@ -482,7 +465,7 @@ gateway: # @schema additionalProperties:false
     # -- Extra annotations on the HTTPRoute object.
     annotations: {}
 
-# --- Optional NetworkPolicy baseline (default-off) ---
+# === Optional NetworkPolicy baseline (default-off) ===
 # The chart renders NO NetworkPolicy unless you enable this: the default chart render must stay
 # completely unaffected, exactly like metrics.podMonitor/serviceMonitor and service.*. Once
 # enabled it emits ONE NetworkPolicy selecting this release's pods, with an ingress rule for
@@ -543,6 +526,23 @@ networkPolicy: # @schema additionalProperties:false
     # generates automatically for each enabled listener/consumer (see templates/networkpolicy.yaml).
     extra: []
 
+# -- Extra environment variables appended to the container's `env`, as-is. Each entry is a
+# standard Kubernetes EnvVar: `{name, value}` or `{name, valueFrom: {...}}` (fieldRef,
+# resourceFieldRef, configMapKeyRef, secretKeyRef). For proxy settings, custom CA paths,
+# downward-API pod metadata, or a variable an external secret operator writes elsewhere.
+# Rendering FAILS rather than silently shadowing: an entry is rejected if it has no `name`,
+# if two entries share a name, or if the name is one the chart itself sets — a `secret:` key,
+# or GOGC/GOMEMLIMIT while goRuntime is setting them. Kubernetes resolves `env` AFTER
+# `envFrom`, so an unchecked entry here would quietly replace a credential injected from the
+# chart's Secret. Clear the chart's own value (e.g. goRuntime.gogc: "") to take a name over.
+# Example:
+#   extraEnv:
+#     - name: HTTPS_PROXY
+#       value: http://proxy.internal:3128
+#     - name: POD_NAME
+#       valueFrom:
+#         fieldRef:
+#           fieldPath: metadata.name
 extraEnv: [] # @schema item: object ; itemProperties: {"name":{"type":"string","minLength":1},"value":{"type":"string"},"valueFrom":{"type":"object"}}
 
 # -- Extra `envFrom` sources appended to the container's envFrom, as-is (configMapRef /
@@ -557,7 +557,7 @@ extraEnv: [] # @schema item: object ; itemProperties: {"name":{"type":"string","
 #         name: external-tailscale-creds
 extraEnvFrom: [] # @schema item: object ; itemProperties: {"configMapRef":{"type":"object"},"secretRef":{"type":"object"},"prefix":{"type":"string"}}
 
-# --- Secrets ---
+# === Secrets ===
 # Provide credentials either inline here (rendered into a Secret) OR reference an
 # existing Secret via existingSecret. Inline values win only when existingSecret is "".
 # -- Name of a pre-created Secret exposing the TS2OTEL_* env keys. When set, no Secret is rendered.
@@ -685,7 +685,7 @@ secret: # @schema additionalProperties:false
   # -- Pyroscope basic-auth password (Grafana Cloud: an access policy token with profiles:write).
   TS2OTEL_PROFILING__PYROSCOPE__BASIC_AUTH_PASSWORD: ""
 
-# --- App config ---
+# === App config ===
 # The FULL application config, rendered verbatim into a ConfigMap as config.yaml.
 # This is the single source of truth (kept in sync with config.example.yaml).
 # Secrets are injected exclusively via TS2OTEL_* environment variables from the
@@ -903,7 +903,7 @@ config: # @schema additionalProperties:false
       # -- An explicit false genuinely disables retry (distinct from omitting this whole block,
       # which keeps the exporter's own default of retry-on). Unset (null) here means "leave the
       # exporter default".
-      enabled: null
+      enabled: null # @schema type:null
       # -- First backoff delay.
       initial_interval: 5s
       # -- Backoff ceiling.
@@ -948,7 +948,7 @@ config: # @schema additionalProperties:false
     # crosses a signal boundary.
     metrics: # @schema additionalProperties:false
       # -- null inherits (the signal is on); false stops exporting this signal without disturbing the others.
-      enabled: null
+      enabled: null # @schema type:null
       # -- Empty inherits otlp.protocol.
       protocol: ""
       # -- Empty inherits otlp.endpoint.
@@ -957,9 +957,9 @@ config: # @schema additionalProperties:false
       headers: {}
       tls: # @schema additionalProperties:false
         # -- null inherits; explicit true/false overrides.
-        insecure: null
+        insecure: null # @schema type:null
         # -- null inherits; explicit true/false overrides.
-        insecure_skip_verify: null
+        insecure_skip_verify: null # @schema type:null
         # -- Empty inherits otlp.tls.ca_file.
         ca_file: ""
         # -- Empty inherits otlp.tls.cert_file.
@@ -976,14 +976,14 @@ config: # @schema additionalProperties:false
       grpc_reconnection_period: 0s
       retry: # @schema additionalProperties:false
         # -- An untouched block inherits otlp.retry; setting ANY field overrides the whole policy for this signal.
-        enabled: null
+        enabled: null # @schema type:null
         initial_interval: 0s
         max_interval: 0s
         max_elapsed_time: 0s
     # -- Send ONE signal (logs) somewhere else. Same inheritance rules as otlp.metrics above.
     logs: # @schema additionalProperties:false
       # -- null inherits (the signal is on); false stops exporting this signal without disturbing the others.
-      enabled: null
+      enabled: null # @schema type:null
       # -- Empty inherits otlp.protocol.
       protocol: ""
       # -- Empty inherits otlp.endpoint.
@@ -992,9 +992,9 @@ config: # @schema additionalProperties:false
       headers: {}
       tls: # @schema additionalProperties:false
         # -- null inherits; explicit true/false overrides.
-        insecure: null
+        insecure: null # @schema type:null
         # -- null inherits; explicit true/false overrides.
-        insecure_skip_verify: null
+        insecure_skip_verify: null # @schema type:null
         # -- Empty inherits otlp.tls.ca_file.
         ca_file: ""
         # -- Empty inherits otlp.tls.cert_file.
@@ -1011,7 +1011,7 @@ config: # @schema additionalProperties:false
       grpc_reconnection_period: 0s
       retry: # @schema additionalProperties:false
         # -- An untouched block inherits otlp.retry; setting ANY field overrides the whole policy for this signal.
-        enabled: null
+        enabled: null # @schema type:null
         initial_interval: 0s
         max_interval: 0s
         max_elapsed_time: 0s
@@ -1019,7 +1019,7 @@ config: # @schema additionalProperties:false
     # credentials are never shared across a signal boundary.
     traces: # @schema additionalProperties:false
       # -- null inherits (the signal is on); false stops exporting this signal without disturbing the others.
-      enabled: null
+      enabled: null # @schema type:null
       # -- Empty inherits otlp.protocol.
       protocol: ""
       # -- Empty inherits otlp.endpoint.
@@ -1028,9 +1028,9 @@ config: # @schema additionalProperties:false
       headers: {}
       tls: # @schema additionalProperties:false
         # -- null inherits; explicit true/false overrides.
-        insecure: null
+        insecure: null # @schema type:null
         # -- null inherits; explicit true/false overrides.
-        insecure_skip_verify: null
+        insecure_skip_verify: null # @schema type:null
         # -- Empty inherits otlp.tls.ca_file.
         ca_file: ""
         # -- Empty inherits otlp.tls.cert_file.
@@ -1047,7 +1047,7 @@ config: # @schema additionalProperties:false
       grpc_reconnection_period: 0s
       retry: # @schema additionalProperties:false
         # -- An untouched block inherits otlp.retry; setting ANY field overrides the whole policy for this signal.
-        enabled: null
+        enabled: null # @schema type:null
         initial_interval: 0s
         max_interval: 0s
         max_elapsed_time: 0s
@@ -2317,7 +2317,7 @@ config: # @schema additionalProperties:false
         # -- Keep each new risk finding individually visible.
         rollup: false
 
-# --- Process-state persistence (checkpoints plus an enabled receiver WAL) ---
+# === Process-state persistence (checkpoints plus an enabled receiver WAL) ===
 persistence: # @schema additionalProperties:false
   # -- Persist process state across pod replacement/rescheduling. When false, an emptyDir is used:
   # it survives container restarts within the same pod, but is lost with pod replacement,

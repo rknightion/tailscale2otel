@@ -41,8 +41,8 @@ setup:
     scripts/setup.sh
     go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@{{ golangci_version }}
     go install golang.org/x/vuln/cmd/govulncheck@{{ govulncheck_version }}
-    # Installs helm-docs v1.14.2 (with the version ldflag) and
-    # helm-values-schema-json v2.6.0 — the exact versions the helm.yml actions use.
+    # Installs helm-docs v1.16.1 (with the version ldflag) and
+    # helm-values-schema-json v3.0.1 — the exact versions the helm.yml actions use.
     just gen-tools
     just install-promtool
     for m in {{ modules }}; do

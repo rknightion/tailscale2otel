@@ -55,16 +55,16 @@
 # versions below must track what the actions in .github/workflows/helm.yml
 # install. Run `just gen-tools` to install exactly those.
 #
-#   helm-docs            v1.14.2  <- losisin/helm-docs-github-action@v2
-#   helm-values-schema-json v2.6.0 <- losisin/helm-values-schema-json-action@v3.2.0
-#                                     (action v3.2.0 pins TOOL v2.6.0 — the action
+#   helm-docs            v1.16.1  <- losisin/helm-docs-github-action@v2.1.0
+#   helm-values-schema-json v3.0.1 <- losisin/helm-values-schema-json-action@v4.0.1
+#                                     (action v4.0.1 pins TOOL v3.0.1 — the action
 #                                      and tool versions deliberately differ; the
 #                                      tool version is baked into the action's
-#                                      dist/index.js as `version$1`.)
+#                                      src/install.ts and src/main.ts.)
 #
 # THE helm-docs LDFLAGS GOTCHA: helm-docs takes its version from a build-time
 # ldflag (`var version string` in package main), NOT from Go build info. A plain
-# `go install github.com/norwoodj/helm-docs/cmd/helm-docs@v1.14.2` leaves it
+# `go install github.com/norwoodj/helm-docs/cmd/helm-docs@v1.16.1` leaves it
 # EMPTY, and the README template's `{{ template "helm-docs.versionFooter" . }}`
 # is guarded by `{{ if .HelmDocsVersion }}` — so an empty version silently drops
 # the whole footer from the generated README, producing a *plausible but wrong*
@@ -80,17 +80,17 @@ ROOT="$(git rev-parse --show-toplevel)"
 CHART_DIR="$ROOT/deploy/helm/tailscale2otel"
 
 # Pinned tool versions — keep in sync with .github/workflows/helm.yml (see above).
-HELM_DOCS_VERSION="v1.14.2"
+HELM_DOCS_VERSION="v1.16.1"
 HELM_DOCS_PKG="github.com/norwoodj/helm-docs/cmd/helm-docs"
-HELM_SCHEMA_VERSION="v2.6.0"
-HELM_SCHEMA_PKG="github.com/losisin/helm-values-schema-json/v2"
+HELM_SCHEMA_VERSION="v3.0.1"
+HELM_SCHEMA_PKG="github.com/losisin/helm-values-schema-json/v3"
 
 note() { printf '  regen: %s\n' "$1"; }
 skip() { printf '  regen: SKIP %s\n' "$1" >&2; }
 
 # version_of <bin> — prints the tool's semver (no leading "v"), or nothing when the
 # binary is absent or reports no version. Both tools print a single line
-# containing an x.y.z ("helm-docs version 1.14.2", "helm schema version v2.5.0").
+# containing an x.y.z ("helm-docs version 1.16.1", "helm schema version v3.0.1").
 version_of() {
   command -v "$1" >/dev/null 2>&1 || return 0
   "$1" --version 2>/dev/null | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1
@@ -165,7 +165,7 @@ regen_helm_schema() {
   fi
   note "values.schema.json (draft 7, helm-values-schema-json $HELM_SCHEMA_VERSION)"
   # Mirrors losisin/helm-values-schema-json-action in helm.yml (draft: 7,
-  # additionalProperties: false). Keep the two in step: the schema-root flag has
+  # additionalProperties: false, nullable: none). Keep the two in step: the schema-root flag has
   # no values.yaml annotation equivalent — a `# @schema` comment at the top of the
   # file attaches to the first KEY, not to the root mapping — so root strictness
   # exists only here and in the workflow input. Drop it from either side and
@@ -174,6 +174,7 @@ regen_helm_schema() {
     --values "$CHART_DIR/values.yaml" \
     --output "$CHART_DIR/values.schema.json" \
     --schema-root.additional-properties=false \
+    --nullable=none \
     --draft 7
 }
 
