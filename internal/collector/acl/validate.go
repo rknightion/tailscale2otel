@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/rknightion/tailscale2otel/v6/internal/apistate"
+	"github.com/rknightion/tailscale2otel/v6/internal/collector"
 	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
 	"github.com/rknightion/tailscale2otel/v6/internal/tsapi"
 )
@@ -71,6 +72,9 @@ func (c *Collector) collectValidation(ctx context.Context, e telemetry.Emitter, 
 
 	v, err := c.validator.ValidatePolicyFile(ctx, policy)
 	state := apistate.Observe(e, c.tracker, c.Name(), opValidate, apistate.Disposition{}, err, c.now())
+	if err != nil && state.Actionable() {
+		collector.ReportError(ctx, err)
+	}
 	if state != apistate.StateSupported || v == nil {
 		return
 	}

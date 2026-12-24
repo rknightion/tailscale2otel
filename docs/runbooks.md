@@ -111,11 +111,13 @@ while nothing runs), *staleness-high* is a long time since the last successful s
 at the last completed scrape, *budget overrun* is scrapes taking longer than their
 interval, so the collector can never catch up, and *scrape-error-rate* is the flapping case: a
 collector that fails and recovers on alternating scrapes leaves `scrape_success` sitting at `1`
-whenever the rule happens to evaluate, so `scrape-failing` never sees a sustained zero - but the
-error counter keeps climbing and half the data is missing. `scrape-failing` answers "is the last
-scrape broken", `scrape-error-rate` answers "how often is it breaking"; a flapping collector fires
-only the second. Use *stale* to detect a stuck scrape: the staleness gauge updates only when a
-scrape completes.
+whenever the rule happens to evaluate, so `scrape-failing` never sees a sustained zero, while the
+failed-scrape duration count (`io_m7kni_exporter_collector_duration_seconds_count{error_type!=""}`)
+keeps climbing and half the data is missing. `scrape-failing` answers "is the last scrape broken",
+`scrape-error-rate` answers "how often is it breaking"; a flapping collector fires only the second,
+and non-fatal subrequest errors (which increment `io_m7kni_exporter_collector_errors_total` without
+failing the scrape) do not trigger it. Use *stale* to detect a stuck scrape: the staleness gauge
+updates only when a scrape completes.
 
 **Legitimate causes.** A collector whose API endpoint the tailnet plan does not include will show as
 failing until you disable it. A large tailnet can legitimately overrun a short poll interval - that

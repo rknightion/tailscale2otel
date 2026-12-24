@@ -1950,7 +1950,7 @@
         "spec": {
           "id": 18,
           "title": "Scrape errors/s",
-          "description": "Collector scrape attempts that failed, by collector.",
+          "description": "Collector errors per second (failed scrapes and non-fatal subrequest errors), by collector.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -3528,7 +3528,7 @@
         "spec": {
           "id": 37,
           "title": "Scrape errors/s by collector / type",
-          "description": "Collector scrape attempts that failed, by collector and error type.",
+          "description": "Collector errors per second (failed scrapes and non-fatal subrequest errors), by collector and error type.",
           "links": [],
           "data": {
             "kind": "QueryGroup",

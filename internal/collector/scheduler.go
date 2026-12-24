@@ -272,6 +272,46 @@ func (s *Scheduler) initialDelay() time.Duration {
 	return time.Duration(rand.Float64() * float64(s.staggerWindow)) //nolint:gosec // G404: scheduling jitter is not security-sensitive
 }
 
+type errorRecorderKey struct{}
+
+type tickErrorRecorder struct {
+	mu   sync.Mutex
+	errs []error
+}
+
+func withErrorRecorder(ctx context.Context) (context.Context, *tickErrorRecorder) {
+	rec := &tickErrorRecorder{}
+	return context.WithValue(ctx, errorRecorderKey{}, rec), rec
+}
+
+func (r *tickErrorRecorder) snapshot() []error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if len(r.errs) == 0 {
+		return nil
+	}
+	out := make([]error, len(r.errs))
+	copy(out, r.errs)
+	return out
+}
+
+// ReportError records a non-fatal error encountered by a collector during a
+// scheduled tick so the scheduler increments io.m7kni.exporter.collector.errors
+// with its error.type. Safe for concurrent calls; a no-op when err is nil or
+// when called outside a scheduled tick.
+func ReportError(ctx context.Context, err error) {
+	if err == nil || ctx == nil {
+		return
+	}
+	rec, _ := ctx.Value(errorRecorderKey{}).(*tickErrorRecorder)
+	if rec == nil {
+		return
+	}
+	rec.mu.Lock()
+	rec.errs = append(rec.errs, err)
+	rec.mu.Unlock()
+}
+
 // isShutdownCancellation reports whether err represents a collector run being
 // interrupted by ctx's own cancellation (e.g. process shutdown) rather than a
 // genuine collection failure. It requires BOTH that ctx itself is done — so an
@@ -315,6 +355,7 @@ func (s *Scheduler) runTick(ctx context.Context, e Entry, lastSuccess *time.Time
 			attribute.String(semconv.AttrCollector, e.Collector.Name()),
 			telemetry.SpanClassKey.String(telemetry.SpanClassScrape),
 		))
+	ctx, errRec := withErrorRecorder(ctx)
 
 	var runErr error
 	panicked := false
@@ -376,15 +417,22 @@ func (s *Scheduler) runTick(ctx context.Context, e Entry, lastSuccess *time.Time
 			if v, ok := s.succeededAt.Load(e.Collector.Name()); ok {
 				succeeded, _ = v.(time.Time)
 			}
+			var nonFatal []error
+			for _, nfErr := range errRec.snapshot() {
+				if !isShutdownCancellation(ctx, nfErr) {
+					nonFatal = append(nonFatal, nfErr)
+				}
+			}
 			emitScrapeMetrics(ctx, s.emitter, scrapeResult{
-				collector:   e.Collector.Name(),
-				duration:    duration,
-				interval:    e.Interval,
-				finishedAt:  finishedWall,
-				lastSuccess: succeeded,
-				staleness:   staleness,
-				err:         runErr,
-				panicked:    panicked,
+				collector:      e.Collector.Name(),
+				duration:       duration,
+				interval:       e.Interval,
+				finishedAt:     finishedWall,
+				lastSuccess:    succeeded,
+				staleness:      staleness,
+				err:            runErr,
+				panicked:       panicked,
+				nonFatalErrors: nonFatal,
 			})
 		}
 		if s.status != nil {

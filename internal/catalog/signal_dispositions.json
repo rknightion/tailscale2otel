@@ -330,7 +330,8 @@
       "prom_name": "io_m7kni_exporter_collector_duration_seconds",
       "surface": "self_obs",
       "dispositions": [
-        "visualized"
+        "visualized",
+        "alertable"
       ],
       "note": "Distribution of collector scrape durations, recorded with the scrape span so an exemplar links a bucket back to the trace. Now visualized: #369's follow-up replaced the flagship dashboard's last-value scrape-duration panel with p50/p95/p99 over this histogram, which is what the issue's acceptance asked for. The pre-existing scrape.duration gauge is retained alongside it."
     },
@@ -341,7 +342,6 @@
       "surface": "self_obs",
       "dispositions": [
         "visualized",
-        "alertable",
         "drives_a_variable"
       ]
     },

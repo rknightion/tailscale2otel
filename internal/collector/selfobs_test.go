@@ -467,3 +467,37 @@ func TestSelfObs_StalenessZeroWhileSucceeding(t *testing.T) {
 		t.Fatalf("staleness value = %v, want 0 (resets on every success even as the clock advances)", p.Value)
 	}
 }
+
+func TestSelfObs_JoinedErrorCountsEachLeaf(t *testing.T) {
+	now := time.Unix(1_700_000_000, 0).UTC()
+	r := collector.NewRegistry()
+	r.Register(snapFunc{name: "joined", def: time.Minute, fn: func(context.Context, telemetry.Emitter) error {
+		return errors.Join(errors.New("upstream 500"), context.DeadlineExceeded)
+	}}, time.Minute)
+
+	rec := telemetrytest.New()
+	s := collector.NewScheduler(rec.Emitter(), collector.NewMemoryStore(),
+		collector.WithStaggerWindow(0),
+		collector.WithClock(func() time.Time { return now }),
+	)
+	lastSuccess := now
+	s.RunTick(context.Background(), r.Entries()[0], &lastSuccess)
+
+	byType := map[string]float64{}
+	for _, p := range rec.MetricPoints(collector.MetricCollectorErrors) {
+		if p.Attrs[semconv.AttrCollector] == "joined" {
+			byType[p.Attrs[semconv.AttrErrorType]] += p.Value
+		}
+	}
+	if byType["error"] != 1 || byType["timeout"] != 1 {
+		t.Fatalf("%s by error.type = %v, want error=1 and timeout=1 (one per joined leaf error)", collector.MetricCollectorErrors, byType)
+	}
+
+	durPts := rec.MetricPoints(collector.MetricCollectorDuration)
+	if len(durPts) != 1 || durPts[0].Count != 1 {
+		t.Fatalf("%s points = %+v, want single duration histogram point with count 1", collector.MetricCollectorDuration, durPts)
+	}
+	if durPts[0].Attrs[semconv.AttrErrorType] == "" {
+		t.Fatalf("%s missing error.type on failed run: %+v", collector.MetricCollectorDuration, durPts[0].Attrs)
+	}
+}

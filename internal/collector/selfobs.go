@@ -20,8 +20,10 @@ const (
 	// MetricScrapeSuccess is a gauge that is 1 when the run completed without
 	// error and 0 otherwise (including recovered panics).
 	MetricScrapeSuccess = "tailscale2otel.scrape.success"
-	// MetricCollectorErrors is the shared monotonic counter incremented once per
-	// failed run, carrying an "error.type" attribute classifying the failure.
+	// MetricCollectorErrors is the shared monotonic counter incremented for each
+	// error a collector meets (each leaf of a returned error, a recovered panic,
+	// or a non-fatal error reported via ReportError), carrying an "error.type"
+	// attribute classifying the failure.
 	MetricCollectorErrors = tsemconv.IoM7kniExporterCollectorErrorsName
 	// MetricCollectorLastSuccess is the shared gauge of the unix time, in
 	// seconds, of the last successful run. It has no series until the first
@@ -89,25 +91,29 @@ var scrapeDurationHistogramBoundsSeconds = []float64{
 
 // scrapeResult captures the outcome of a single collector run for self-obs
 // emission. A non-nil err marks a failure; panicked overrides err's
-// classification with the "panic" error.type.
+// classification with the "panic" error.type. nonFatalErrors holds errors the
+// collector encountered and reported via ReportError without failing the run.
 type scrapeResult struct {
 	collector  string
 	duration   time.Duration
 	interval   time.Duration
 	finishedAt time.Time
 	// lastSuccess is the zero time until the collector first succeeds.
-	lastSuccess time.Time
-	staleness   time.Duration
-	err         error
-	panicked    bool
+	lastSuccess    time.Time
+	staleness      time.Duration
+	err            error
+	panicked       bool
+	nonFatalErrors []error
 }
 
 // emitScrapeMetrics records the per-collector scrape metrics for one run using
-// the given emitter. It always emits the gauges; the errors counter is
-// incremented only when the run failed. ctx should still carry the scrape's
-// span context (the caller records this AFTER ending the span, which is fine:
-// exemplar attachment keys off the trace context captured in ctx, not span
-// liveness) so the duration histogram's exemplar points at the right span.
+// the given emitter. It always emits the gauges; the duration histogram carries
+// error.type only when the whole run failed, while the errors counter records
+// every fatal leaf error, panic, and non-fatal error reported during the run.
+// ctx should still carry the scrape's span context (the caller records this
+// AFTER ending the span, which is fine: exemplar attachment keys off the trace
+// context captured in ctx, not span liveness) so the duration histogram's
+// exemplar points at the right span.
 func emitScrapeMetrics(ctx context.Context, e telemetry.Emitter, res scrapeResult) {
 	attrs := telemetry.Attrs{semconv.AttrCollector: res.collector}
 
@@ -148,9 +154,55 @@ func emitScrapeMetrics(ctx context.Context, e telemetry.Emitter, res scrapeResul
 			res.duration.Seconds()/res.interval.Seconds(), attrs)
 	}
 
-	if failed {
-		e.Counter(docCollectorErrors.Name, docCollectorErrors.Unit, docCollectorErrors.Description, 1, durationAttrs)
+	errCounts := map[string]int{}
+	switch {
+	case res.panicked:
+		errCounts[scrapeErrorPanic]++
+	case res.err != nil:
+		for _, leaf := range leafErrors(res.err) {
+			errCounts[scrapeErrorType(leaf, false)]++
+		}
 	}
+	for _, nfErr := range res.nonFatalErrors {
+		for _, leaf := range leafErrors(nfErr) {
+			errCounts[scrapeErrorType(leaf, false)]++
+		}
+	}
+	for _, errType := range [...]string{scrapeErrorPanic, scrapeErrorTimeout, scrapeErrorGeneric} {
+		if n := errCounts[errType]; n > 0 {
+			e.Counter(docCollectorErrors.Name, docCollectorErrors.Unit, docCollectorErrors.Description,
+				float64(n), telemetry.Attrs{
+					semconv.AttrCollector: res.collector,
+					semconv.AttrErrorType: errType,
+				})
+		}
+	}
+}
+
+// leafErrors expands joined errors (via Unwrap() []error) into their leaf
+// errors so each underlying failure is counted once.
+func leafErrors(err error) []error {
+	if err == nil {
+		return nil
+	}
+	if multi, ok := err.(interface{ Unwrap() []error }); ok {
+		var out []error
+		for _, child := range multi.Unwrap() {
+			if child != nil {
+				out = append(out, leafErrors(child)...)
+			}
+		}
+		if len(out) > 0 {
+			return out
+		}
+		return []error{err}
+	}
+	if inner := errors.Unwrap(err); inner != nil {
+		if leaves := leafErrors(inner); len(leaves) > 1 {
+			return leaves
+		}
+	}
+	return []error{err}
 }
 
 // EmitCheckpointPersistError records one MetricCheckpointPersistErrors increment
@@ -162,14 +214,18 @@ func EmitCheckpointPersistError(e telemetry.Emitter, collectorName string) {
 		telemetry.Attrs{semconv.AttrCollector: collectorName})
 }
 
-// scrapeErrorType classifies a failed run for the "error.type" attribute:
-// "panic" for a recovered panic, "timeout" for a deadline-exceeded error, and
-// "error" otherwise.
+// scrapeErrorType classifies a failure for the "error.type" attribute:
+// "panic" for a recovered panic, "timeout" for a deadline-exceeded or timeout
+// error, and "error" otherwise.
 func scrapeErrorType(err error, panicked bool) string {
 	if panicked {
 		return scrapeErrorPanic
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
+		return scrapeErrorTimeout
+	}
+	var timeoutErr interface{ Timeout() bool }
+	if errors.As(err, &timeoutErr) && timeoutErr.Timeout() {
 		return scrapeErrorTimeout
 	}
 	return scrapeErrorGeneric

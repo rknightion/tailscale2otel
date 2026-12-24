@@ -27,6 +27,7 @@ package logstream
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"time"
 
@@ -248,7 +249,7 @@ func (c *Collector) probeDue(logType string, at time.Time) bool {
 // and delta-counter behavior. Every probe emits its bounded availability state
 // (#420).
 func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
-	var firstErr error
+	var errs []error
 	at := c.now()
 	for _, lt := range logTypes {
 		if !c.probeDue(lt, at) {
@@ -266,9 +267,7 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 			// and an inaccessible/unsupported log type. It is therefore an
 			// explicit unknown, not disabled, and does not make this scrape fail.
 			if cfgState != apistate.StateUnknown || !isNotFound(cfgErr) {
-				if firstErr == nil {
-					firstErr = cfgErr
-				}
+				errs = append(errs, cfgErr)
 			}
 		} else {
 			c.emitConfiguration(lt, cfg)
@@ -288,9 +287,7 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 			// Deliberately no configured gauge here. A 401/403/5xx means we did
 			// not learn whether a stream exists; emitting 0 would manufacture a
 			// healthy-looking answer out of a failure.
-			if firstErr == nil {
-				firstErr = err
-			}
+			errs = append(errs, err)
 			continue
 		}
 		if !streamConfigured(st) {
@@ -313,7 +310,10 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 		}
 	}
 	c.gauges.Flush(e)
-	return firstErr
+	if len(errs) == 1 {
+		return errs[0]
+	}
+	return errors.Join(errs...)
 }
 
 // observeConfiguration records availability for the configuration lookup. The

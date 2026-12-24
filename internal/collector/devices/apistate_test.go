@@ -3,9 +3,12 @@ package devices_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/rknightion/tailscale2otel/v6/internal/apistate"
+	"github.com/rknightion/tailscale2otel/v6/internal/collector"
 	"github.com/rknightion/tailscale2otel/v6/internal/collector/devices"
+	"github.com/rknightion/tailscale2otel/v6/internal/semconv"
 	"github.com/rknightion/tailscale2otel/v6/internal/telemetrytest"
 	"github.com/rknightion/tailscale2otel/v6/internal/tsapi"
 )
@@ -214,5 +217,68 @@ func TestCollect_APIState_CoverageTalliesUnaffected(t *testing.T) {
 	}
 	if got := states["device_posture"]; got != string(apistate.StateTransientFailure) {
 		t.Errorf("device_posture availability = %q, want transient_failure", got)
+	}
+}
+
+func TestCollect_NonFatalSubrequestErrorsIncrementCollectorErrors(t *testing.T) {
+	api := &fakeAPI{
+		devices:     coverageDevices(),
+		inviteFail:  "k1",
+		inviteErr:   &tsapi.StatusError{Code: 403},
+		postureFail: "k2",
+		postureErr:  context.DeadlineExceeded,
+		posture:     map[string]map[string]any{"k1": {"node:os": "linux"}},
+	}
+	c, rec := epicCollector(t, api, false, true, devices.WithDeviceInvites(true))
+
+	r := collector.NewRegistry()
+	r.Register(c, time.Hour)
+	st := collector.NewStatusTracker()
+	s := collector.NewScheduler(rec.Emitter(), collector.NewMemoryStore(),
+		collector.WithStaggerWindow(0),
+		collector.WithStatusTracker(st),
+	)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		_ = s.Run(ctx, r)
+		close(done)
+	}()
+	deadline := time.Now().Add(2 * time.Second)
+	for st.Snapshot()["devices"].Runs == 0 {
+		if time.Now().After(deadline) {
+			cancel()
+			<-done
+			t.Fatal("devices collector did not complete a tick")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	cancel()
+	<-done
+
+	var scrapeSuccess float64
+	for _, p := range rec.MetricPoints(collector.MetricScrapeSuccess) {
+		if p.Attrs[semconv.AttrCollector] == "devices" {
+			scrapeSuccess = p.Value
+		}
+	}
+	if scrapeSuccess != 1 {
+		t.Fatalf("%s = %v, want 1 (subrequest errors are non-fatal)", collector.MetricScrapeSuccess, scrapeSuccess)
+	}
+
+	for _, p := range rec.MetricPoints(collector.MetricCollectorDuration) {
+		if p.Attrs[semconv.AttrCollector] == "devices" && p.Attrs[semconv.AttrErrorType] != "" {
+			t.Fatalf("%s carried error.type=%q on a non-fatal subrequest failure", collector.MetricCollectorDuration, p.Attrs[semconv.AttrErrorType])
+		}
+	}
+
+	byType := map[string]float64{}
+	for _, p := range rec.MetricPoints(collector.MetricCollectorErrors) {
+		if p.Attrs[semconv.AttrCollector] == "devices" {
+			byType[p.Attrs[semconv.AttrErrorType]] += p.Value
+		}
+	}
+	if byType["error"] != 1 || byType["timeout"] != 1 {
+		t.Fatalf("%s by error.type = %v, want error=1 and timeout=1 for non-fatal invite/posture failures", collector.MetricCollectorErrors, byType)
 	}
 }

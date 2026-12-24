@@ -1193,6 +1193,7 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 				if postureFirstErr == nil {
 					postureFirstErr = perr
 				}
+				collector.ReportError(ctx, perr)
 			} else if result.postureAttempted {
 				result.posture = c.stripPublicAddress(d.ID, result.posture, currentAddresses)
 				c.emitPosture(e, sub, d, result.posture)
@@ -1209,6 +1210,7 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 				if inviteFirstErr == nil {
 					inviteFirstErr = result.inviteErr
 				}
+				collector.ReportError(ctx, result.inviteErr)
 			} else if result.inviteAttempted {
 				c.emitDeviceInvites(e, d, result.invites, inviteCounts, nowT)
 			}

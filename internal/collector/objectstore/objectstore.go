@@ -551,6 +551,7 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 				)
 				logArgs = appendMeasured(logArgs, failure.expansionLimit)
 			}
+			collector.ReportError(ctx, err)
 			c.logger.Error("objectstore: ingest failed", logArgs...)
 			e.Counter(docSkipped.Name, docSkipped.Unit, docSkipped.Description, 1,
 				telemetry.Attrs{attrReason: skipReasonForStage(failure.stage)})
@@ -601,6 +602,7 @@ func (c *Collector) Collect(ctx context.Context, e telemetry.Emitter) error {
 			gap.NextAttempt = time.Time{}
 			gapsByIdentity[gap.Identity] = gap
 			batch.persistGap(c.cp, gap)
+			collector.ReportError(ctx, errors.New("objectstore: gap key no longer matches a supported export layout"))
 			c.logger.Error("objectstore: gap key no longer matches a supported export layout",
 				"object_id", objectDigest(gap.Identity),
 				"gap_status", "quarantined",
