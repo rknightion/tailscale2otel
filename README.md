@@ -149,9 +149,10 @@ the number of flow metric series.
   it from exported metric attributes, log records and spans. The [security
   guide](https://m7kni.io/tailscale2otel/security/) explains local storage and raw-policy exceptions.
 
-- **API drift CI.** Tailscale's API "may change or break without notice", so a decode-fuzz lane
-  gates every PR and three scheduled lanes diff the live OpenAPI spec, track the upstream client
-  library, and hit the real API read-only. See [API drift CI](#api-drift-ci).
+- **API drift CI.** Tailscale's API "may change or break without notice", so schema-driven decode
+  tests and fuzz seed corpora gate every PR and scheduled lanes diff the live OpenAPI spec, track
+  the upstream client library, fuzz untrusted decoders weekly, and hit the real API read-only. See
+  [API drift CI](#api-drift-ci).
 
 ## Where the telemetry goes
 
@@ -341,19 +342,17 @@ has broken decoders here before. The repository runs these checks:
 | Lane | When | What it checks |
 |---|---|---|
 | **Schema-driven decode tests** | every PR (gates) | synthesizes payloads from the vendored OpenAPI spec + known wire quirks (numeric `proto`, polymorphic audit `old`/`new`) through the real decoders, plus a **boundary matrix** running every consumed operation against every boundary shape - null, empty container, nulled nullable fields, extreme values, an unknown enum member, an additive field, and a wrong container shape that must be *rejected*. Runs inside the normal `go test -race ./...` leg, which `ci-success` requires |
-| **Exploratory fuzzing** | pushes to main (advisory) | `go test -fuzz` over the HEC envelope, HEC timestamps and the flow/audit decoders. Deliberately **not** required: finding a NEW crasher is nondeterministic, so gating it would let an unrelated PR randomly block merges. Each target's seed corpus runs in the gated leg above, so a KNOWN crasher still blocks |
 | **OpenAPI drift** | daily | diffs the live spec against the vendored copy, scoped to consumed operations. Covers response fields, path/query/header **parameters** (requiredness, type, default, enum), the **success-status set** and **request/response media types**, classifying each as breaking, behavioral or additive |
 | **Client-lib tracking** | weekly | builds and tests against `tailscale.com/client/tailscale/v2@main` and `@latest` |
-| **Scheduled fuzzing** | weekly | the same nine fuzz targets for 15 minutes each instead of 120 seconds, where a nondeterministic finding costs nobody a blocked merge. Opens a deduplicated tracking issue on a crasher and attaches the failing input |
+| **Scheduled fuzzing** | weekly | runs `go test -fuzz` for 15 minutes on each of the 11 fuzz targets (HEC envelope and timestamps, flow/audit decoders, webhook batch/digest, OpenAPI parser/classifier, and ingress WAL), where a nondeterministic finding costs nobody a blocked merge. Opens a deduplicated tracking issue on a crasher and attaches the failing input |
 | **Live contract** | daily | hits the real API read-only and asserts every consumed GET still decodes |
 | **Changelog review** | monthly | reads Tailscale's changelog feed for entries that name something this exporter collects and carry no recorded verdict in `spec/changelog-reviewed.json`. Catches a capability announced *before*, or without, any OpenAPI change. Record a verdict and explain what operators can see and which questions remain. Link any work in `follow_up_issues` as a list of issue numbers, even when the feature is already adopted. The next run skips reviewed entries |
 | **IANA registry freshness** | monthly | regenerates the embedded IANA service-name table from the live registry and reports a diff. The committed copy has no other drift gate and its staleness is invisible at runtime - an unregistered port and a port missing from a stale table both map to no service name |
 | **Release completeness** | every release | reads the published release back and fails when its asset manifest is short. Two releases shipped permanently incomplete behind green workflows before this existed |
 
-Scheduled lanes are advisory - they open a deduplicated tracking issue and fail the run, but never
-block PRs. Exploratory fuzzing is advisory too, for the reason in its row, so it runs on pushes to
-`main` rather than on pull requests; of the PR-time lanes, the schema-driven decode tests gate. The
-seed corpora ride `go test -race`, so a *known* crasher still blocks a merge.
+Scheduled lanes are advisory: they open a deduplicated tracking issue and fail the run, but never
+block PRs. Of the PR-time lanes, the schema-driven decode tests gate, and every fuzz target's seed
+corpus runs inside `go test -race`, so a *known* crasher still blocks a merge.
 
 The cadences and the advisory-versus-gating split in this table are asserted by
 `internal/ci/workflowcontract_test.go`, which reads the workflow files - two of these rows claimed
