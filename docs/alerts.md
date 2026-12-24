@@ -55,8 +55,17 @@ for drift in CI.
 
 Every rule follows the canonical Grafana 3-node pipeline (A query → B reduce → C threshold),
 expressed as the `spec.expressions` map keyed by refId with `C` marked `"source": true`. Datasource
-UIDs default to the portable Grafana Cloud defaults (`grafanacloud-prom` / `grafanacloud-logs`);
-swap them for a self-hosted stack.
+UIDs default to `grafanacloud-prom` and `grafanacloud-logs`. To target a self-hosted stack or
+custom datasource UIDs without modifying the committed manifests, render to a directory outside the
+repository tree:
+
+```bash
+uv run --locked python deploy/alerts/gen/build_rules.py \
+  --out /tmp/ts2otel-alerts \
+  --prom-uid <prom-uid> \
+  --loki-uid <loki-uid>
+gcx resources push -p /tmp/ts2otel-alerts
+```
 
 Rules are organised into five families:
 

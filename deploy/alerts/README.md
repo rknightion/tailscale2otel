@@ -89,8 +89,20 @@ Every rule is the canonical Grafana 3-node pipeline - **A** (datasource query) â
 **B** (reduce, `last`) â†’ **C** (threshold) - expressed as the `spec.expressions`
 MAP keyed by refId, with `C` marked `"source": true`. This API has no separate
 `condition` field: the `source` marker is what makes the threshold the verdict.
-Datasource UIDs are the portable Grafana Cloud defaults (`grafanacloud-prom` /
-`grafanacloud-logs`); swap them for a self-hosted stack. Every rule carries
+Datasource UIDs default to the portable Grafana Cloud UIDs (`grafanacloud-prom`
+and `grafanacloud-logs`). For a self-hosted stack or custom datasource UIDs,
+render to a directory outside the repository tree with `--prom-uid` and
+`--loki-uid` and push from there:
+
+```bash
+uv run --locked python deploy/alerts/gen/build_rules.py \
+  --out /tmp/ts2otel-alerts \
+  --prom-uid <prom-uid> \
+  --loki-uid <loki-uid>
+gcx resources push -p /tmp/ts2otel-alerts
+```
+
+Every rule carries
 `service: tailscale2otel`, a `severity`, and a **`domain`** label (`security` /
 `infra` / `observability`); rules not worthy of automatic investigation
 (non-critical, non-paging, non-security) also carry `skipinvestigation: "true"`

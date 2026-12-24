@@ -31,6 +31,8 @@ Run: ``uv run --locked python -m unittest discover -s deploy/alerts/gen -t deplo
 import importlib.util
 import json
 import re
+import subprocess
+import sys
 import tempfile
 import unittest
 from collections import Counter
@@ -1217,6 +1219,98 @@ class ManifestEmitTest(unittest.TestCase):
                     for key in doc.get("spec", {}):
                         self.assertFalse(key.startswith("_"), key)
                         self.assertNotEqual("uid", key)
+
+    def test_custom_datasource_uids_override_all_queries_and_recording_targets(self):
+        loki_uids = {r["uid"] for r in alert_rules() if r["_prom"]["ds"] == rules.LOKI}
+        self.assertTrue(loki_uids, "expected at least one Loki-backed rule")
+        prom_uids = {r["uid"] for r in alert_rules() if r["_prom"]["ds"] == rules.PROM}
+        self.assertTrue(prom_uids, "expected Prometheus-backed alert rules")
+        rec_uids = {r["uid"] for r in recording_rules()}
+        self.assertTrue(rec_uids, "expected recording rules")
+
+        script = Path(__file__).with_name("build_rules.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(script),
+                    "--out",
+                    tmp,
+                    "--prom-uid",
+                    "custom-prom",
+                    "--loki-uid",
+                    "custom-loki",
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual([], validate.validate_dir(Path(tmp)))
+
+            seen_loki = set()
+            seen_rec = set()
+            for p in sorted(Path(tmp).glob("*.json")):
+                text = p.read_text()
+                with self.subTest(name=p.name):
+                    self.assertNotIn("grafanacloud-", text)
+                    if p.name == "_folder.json":
+                        continue
+                    doc = json.loads(text)
+                    uid = doc["metadata"]["name"]
+                    spec = doc["spec"]
+                    exprs = spec["expressions"]
+                    node_a = exprs["A"]
+                    if uid in loki_uids:
+                        seen_loki.add(uid)
+                        self.assertEqual("custom-loki", node_a["datasourceUID"])
+                        self.assertEqual(
+                            {"type": "loki", "uid": "custom-loki"},
+                            node_a["model"]["datasource"],
+                        )
+                        self.assertEqual("range", node_a["model"].get("queryType"))
+                    else:
+                        self.assertEqual("custom-prom", node_a["datasourceUID"])
+                        self.assertEqual(
+                            {"type": "prometheus", "uid": "custom-prom"},
+                            node_a["model"]["datasource"],
+                        )
+                    for ref, node in exprs.items():
+                        if ref == "A":
+                            continue
+                        self.assertEqual(
+                            {"type": "__expr__", "uid": "__expr__"},
+                            node["model"]["datasource"],
+                        )
+                    if doc["kind"] == "RecordingRule":
+                        seen_rec.add(uid)
+                        expected_target = "custom-loki" if uid in loki_uids else "custom-prom"
+                        self.assertEqual(expected_target, spec["targetDatasourceUID"])
+            self.assertEqual(loki_uids, seen_loki)
+            self.assertEqual(rec_uids, seen_rec)
+
+    def test_datasource_uid_flags_require_out_and_non_empty_values(self):
+        script = Path(__file__).with_name("build_rules.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            no_out = subprocess.run(
+                [sys.executable, str(script), "--docs-out", f"{tmp}/p.md", "--prom-uid", "x"],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(0, no_out.returncode)
+
+            empty_uid = subprocess.run(
+                [sys.executable, str(script), "--out", tmp, "--prom-uid", "   "],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(0, empty_uid.returncode)
+
+            with self.assertRaises(ValueError):
+                rules.emit_grafana_managed(tmp, prom_uid="")
+            with self.assertRaises(ValueError):
+                rules.emit_grafana_managed(tmp, loki_uid="")
 
 
 class ValidatorTest(unittest.TestCase):
