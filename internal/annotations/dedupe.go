@@ -1,7 +1,6 @@
 package annotations
 
 import (
-	"strings"
 	"sync"
 	"time"
 
@@ -125,19 +124,4 @@ func (d *dedupeStore) Len() int {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	return len(d.seen)
-}
-
-// HasRule reports whether any key for ruleID is remembered. Kept for
-// diagnostics: "the token works but this rule has never fired" and "this rule
-// fires constantly" are otherwise indistinguishable from outside.
-func (d *dedupeStore) HasRule(ruleID string) bool {
-	prefix := ruleID + "|"
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	for key := range d.seen {
-		if strings.HasPrefix(key, prefix) {
-			return true
-		}
-	}
-	return false
 }

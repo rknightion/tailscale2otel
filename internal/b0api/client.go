@@ -480,18 +480,6 @@ func (c *Client) IAMServiceAccountsPage(ctx context.Context, options ...PageOpti
 	return wire, nil
 }
 
-// ServiceAccountTokens returns token metadata for a named service account.
-func (c *Client) ServiceAccountTokens(ctx context.Context, name string) ([]ServiceAccountToken, error) {
-	var wire struct {
-		Items int                   `json:"items"`
-		List  []ServiceAccountToken `json:"list"`
-	}
-	if err := c.getJSON(ctx, c.endpointURL("organizations", "iam", "service_accounts", name, "tokens"), &wire); err != nil {
-		return nil, err
-	}
-	return wire.List, nil
-}
-
 // Sessions lists organization-wide session logs. Border0 ignores all filters
 // other than page and page_size, so only those options are accepted.
 func (c *Client) Sessions(ctx context.Context, options ...PageOptions) (SessionPage, error) {
@@ -504,11 +492,6 @@ func (c *Client) Sessions(ctx context.Context, options ...PageOptions) (SessionP
 		return wire, err
 	}
 	return wire, nil
-}
-
-// SessionLogs is an alias with the response's wire terminology.
-func (c *Client) SessionLogs(ctx context.Context, options ...PageOptions) (SessionPage, error) {
-	return c.Sessions(ctx, options...)
 }
 
 // SocketSessions lists session logs scoped to one PAM service. A zero-session
@@ -524,22 +507,6 @@ func (c *Client) SocketSessions(ctx context.Context, socketID string, options ..
 		return wire, err
 	}
 	return wire, nil
-}
-
-// SocketSessionLogs is an alias with the response's wire terminology.
-func (c *Client) SocketSessionLogs(ctx context.Context, socketID string, options ...PageOptions) (SessionPage, error) {
-	return c.SocketSessions(ctx, socketID, options...)
-}
-
-// SessionsPage is a convenience for callers that prefer positional pagination
-// arguments while retaining the same response shape.
-func (c *Client) SessionsPage(ctx context.Context, page, pageSize int) (SessionPage, error) {
-	return c.Sessions(ctx, PageOptions{Page: page, PageSize: pageSize})
-}
-
-// SocketSessionsPage is the positional-argument counterpart to SocketSessions.
-func (c *Client) SocketSessionsPage(ctx context.Context, socketID string, page, pageSize int) (SessionPage, error) {
-	return c.SocketSessions(ctx, socketID, PageOptions{Page: page, PageSize: pageSize})
 }
 
 // ConnectorRef is the small connector envelope echoed by token/plugin calls.

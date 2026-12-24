@@ -78,8 +78,6 @@ const (
 	// snapshot emitter also emits heartbeat records; those are deliberately not
 	// annotations because a heartbeat is not a policy change.
 	RulePolicySnapshot = "tailscale.policy_snapshot"
-	// RulePolicyDiff marks the unified diff emitted for a changed ACL policy.
-	RulePolicyDiff = "tailscale.policy_diff"
 	// RuleInventoryChange marks one change-driven device inventory record.
 	RuleInventoryChange = "tailscale.device_inventory_change"
 	// RuleRiskFinding marks one bounded ACL risk finding.

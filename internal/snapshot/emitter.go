@@ -23,7 +23,6 @@ const (
 	KindSettings            Kind = "settings"
 	KindWebhooks            Kind = "webhooks"
 	KindPostureIntegrations Kind = "posture_integrations"
-	KindDevice              Kind = "device"
 )
 
 // Config freezes the behavior and optional persisted baseline of an Emitter.

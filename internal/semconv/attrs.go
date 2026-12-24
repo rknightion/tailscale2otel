@@ -11,10 +11,9 @@ const (
 	// with the metric.
 	AttrReason = "reason"
 
-	NetworkIODirection  = "network.io.direction"
-	NetworkTransport    = "network.transport"
-	NetworkType         = "network.type"
-	NetworkProtocolName = "network.protocol.name"
+	NetworkIODirection = "network.io.direction"
+	NetworkTransport   = "network.transport"
+	NetworkType        = "network.type"
 
 	SourceAddress      = "source.address"
 	SourcePort         = "source.port"
@@ -360,14 +359,12 @@ const (
 	UnitFlows         = "{flow}"
 	UnitEvents        = "{event}"
 	UnitRoutes        = "{route}"
-	UnitConnections   = "{connection}"
 	UnitTargets       = "{target}"
 	UnitSeries        = "{series}"
 	UnitPeers         = "{peer}"
 	UnitPorts         = "{port}"
 	UnitRequests      = "{request}"
 	UnitRecords       = "{record}"
-	UnitDataPoints    = "{datapoint}"
 	UnitSeconds       = "s"
 	UnitDays          = "d"
 	UnitDimensionless = "1"

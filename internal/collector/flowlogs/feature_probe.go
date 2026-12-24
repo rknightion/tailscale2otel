@@ -44,7 +44,6 @@ const opGetTailnetSettings = "getTailnetSettings"
 type FeatureProbe struct {
 	check    FeatureCheck
 	interval time.Duration
-	now      func() time.Time
 	// tracker records this probe's per-operation availability for the admin
 	// status page and the capability matrix (#430/#524). A nil tracker is a no-op.
 	tracker *apistate.Tracker
@@ -67,21 +66,11 @@ func WithFeatureProbeAPIState(t *apistate.Tracker) FeatureProbeOption {
 	return func(p *FeatureProbe) { p.tracker = t }
 }
 
-// WithFeatureProbeClock overrides the probe's clock, for deterministic
-// last-probe assertions; the default is time.Now.
-func WithFeatureProbeClock(now func() time.Time) FeatureProbeOption {
-	return func(p *FeatureProbe) {
-		if now != nil {
-			p.now = now
-		}
-	}
-}
-
 // NewFeatureProbe returns a FeatureProbe that runs check on each tick and emits
 // tailscale.feature.enabled accordingly. interval sets the poll cadence; a
 // non-positive value falls back to 300s.
 func NewFeatureProbe(check FeatureCheck, interval time.Duration, opts ...FeatureProbeOption) *FeatureProbe {
-	p := &FeatureProbe{check: check, interval: interval, now: time.Now}
+	p := &FeatureProbe{check: check, interval: interval}
 	for _, o := range opts {
 		o(p)
 	}
@@ -124,7 +113,7 @@ func (p *FeatureProbe) Collect(ctx context.Context, e telemetry.Emitter) error {
 	enabled := true
 	if p.check != nil {
 		ok, err := p.check(ctx)
-		apistate.Observe(e, p.tracker, p.Name(), opGetTailnetSettings, apistate.Disposition{}, err, p.now())
+		apistate.Observe(e, p.tracker, p.Name(), opGetTailnetSettings, apistate.Disposition{}, err, time.Now())
 		if err != nil {
 			return err
 		}

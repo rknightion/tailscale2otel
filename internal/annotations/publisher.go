@@ -37,11 +37,6 @@ const (
 	DropBackoff DropReason = "server_backoff"
 )
 
-// DropReasons returns every non-failure drop reason in a stable order.
-func DropReasons() []DropReason {
-	return []DropReason{DropDuplicate, DropQueueFull, DropRateLimited, DropBackoff}
-}
-
 // Config is the resolved grafana_annotations block, as the writer needs it.
 type Config struct {
 	Client         ClientConfig
