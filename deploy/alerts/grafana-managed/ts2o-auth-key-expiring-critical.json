@@ -14,7 +14,7 @@
     "annotations": {
       "__dashboardUid__": "tailscale2otel-tailnet",
       "__panelId__": "304",
-      "description": "Tailscale key {{ $labels.tailscale_key_id }} ({{ $labels.tailscale_key_type }}) expires within 48h \u2014 rotate it before automation/devices using it lose access. Critical tier on top of the 7-day AuthKeyExpiringSoon warning.",
+      "description": "Tailscale key {{ $labels.tailscale_key_id }} ({{ $labels.tailscale_key_type }}) expires within 48h \u2014 rotate it before automation/devices using it lose access. Critical tier on top of the 7-day AuthKeyExpiringSoon warning. One-time keys are excluded: a device that joined with one does not need it again, so its expiry breaks nothing.",
       "runbook_url": "https://m7kni.io/tailscale2otel/runbooks/#credential-expiry",
       "summary": "Auth/API key {{ $labels.tailscale_key_id }} expires in <48h"
     },
@@ -28,7 +28,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "max by (tailscale_key_id, tailscale_key_type, tailscale_key_description) (tailscale_key_expiry_seconds) - time()",
+          "expr": "max by (tailscale_key_id, tailscale_key_type, tailscale_key_description) (tailscale_key_expiry_seconds{tailscale_key_auth_kind!=\"onetime\"}) - time()",
           "instant": false,
           "intervalMs": 1000,
           "maxDataPoints": 43200,

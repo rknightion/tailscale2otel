@@ -1858,7 +1858,7 @@ def groups():
             "ts2o-auth-key-expiring-critical",
             "Auth/API key expiring (<48h)",
             "max by (tailscale_key_id, tailscale_key_type, tailscale_key_description) "
-            "(tailscale_key_expiry_seconds) - time()",
+            '(tailscale_key_expiry_seconds{tailscale_key_auth_kind!="onetime"}) - time()',
             "within_range",
             [0, 172800],
             "1h",
@@ -1866,7 +1866,8 @@ def groups():
             "Auth/API key {{ $labels.tailscale_key_id }} expires in <48h",
             "Tailscale key {{ $labels.tailscale_key_id }} ({{ $labels.tailscale_key_type }}) expires "
             "within 48h — rotate it before automation/devices using it lose access. Critical tier on top "
-            "of the 7-day AuthKeyExpiringSoon warning.",
+            "of the 7-day AuthKeyExpiringSoon warning. One-time keys are excluded: a device that joined "
+            "with one does not need it again, so its expiry breaks nothing.",
             domain="security",
             paused=False,
             policy="optional",
@@ -2064,8 +2065,8 @@ def groups():
         alert(
             "ts2o-auth-keys-expiring-7d",
             "Auth/API keys expiring (<7d)",
-            "count((max by (tailscale_key_id) (tailscale_key_expiry_seconds) - time() < 7*86400) and "
-            "(max by (tailscale_key_id) (tailscale_key_expiry_seconds) - time() > 0))",
+            'count((max by (tailscale_key_id) (tailscale_key_expiry_seconds{tailscale_key_auth_kind!="onetime"}) - time() < 7*86400) and '
+            '(max by (tailscale_key_id) (tailscale_key_expiry_seconds{tailscale_key_auth_kind!="onetime"}) - time() > 0))',
             "gt",
             0,
             "1h",
@@ -2073,7 +2074,8 @@ def groups():
             "Auth/API keys are expiring within 7 days",
             "One or more auth/API keys expire within 7 days (and are not already expired) — rotate them "
             "before automation/devices using them lose access. Computed from the per-key expiry gauge "
-            "(expiry - now within (0, 7d]), so it clears after a key is rotated. Warning tier below "
+            "(expiry - now within (0, 7d]), so it clears after a key is rotated. One-time keys are excluded, "
+            "because their expiry breaks nothing once used. Warning tier below "
             "ts2o-auth-key-expiring-critical (48h) — the Grafana-managed equivalent of the "
             "datasource-managed AuthKeyExpiringSoon rule.",
             domain="security",

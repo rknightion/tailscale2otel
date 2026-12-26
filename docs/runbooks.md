@@ -490,6 +490,9 @@ their mere existence would be noise nobody acts on. What is actionable is a **ne
 that population: that is either a deliberate new headless deployment (fine) or a device that should
 have had key expiry left on and did not (a mistake worth catching while it is recent).
 
+One-time auth keys (`tailscale_key_auth_kind="onetime"`) are left out of both key rules: a device that
+joined with one never needs it again.
+
 **Not legitimate.** An auth/API key expiring under automation. API keys are capped at 90 days and are
 **user-bound**: they die when the user who created them is offboarded, taking the exporter with them.
 Prefer OAuth clients, which auto-refresh.

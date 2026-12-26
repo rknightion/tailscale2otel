@@ -572,7 +572,7 @@ groups:
           summary: "Tagged device node key for {{ $labels.host_name }} expires in <48h"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#credential-expiry"
       - alert: "AuthAPIKeyExpiring48h"
-        expr: "((max by (tailscale_key_id, tailscale_key_type, tailscale_key_description) (tailscale_key_expiry_seconds) - time()) > 0) < 172800"
+        expr: "((max by (tailscale_key_id, tailscale_key_type, tailscale_key_description) (tailscale_key_expiry_seconds{tailscale_key_auth_kind!=\"onetime\"}) - time()) > 0) < 172800"
         for: "1h"
         labels:
           severity: "critical"
@@ -678,7 +678,7 @@ groups:
           summary: "Device posture attributes are expiring within 14 days"
           runbook_url: "https://m7kni.io/tailscale2otel/runbooks/#credential-expiry"
       - alert: "AuthAPIKeysExpiring7d"
-        expr: "(count((max by (tailscale_key_id) (tailscale_key_expiry_seconds) - time() < 7*86400) and (max by (tailscale_key_id) (tailscale_key_expiry_seconds) - time() > 0))) > 0"
+        expr: "(count((max by (tailscale_key_id) (tailscale_key_expiry_seconds{tailscale_key_auth_kind!=\"onetime\"}) - time() < 7*86400) and (max by (tailscale_key_id) (tailscale_key_expiry_seconds{tailscale_key_auth_kind!=\"onetime\"}) - time() > 0))) > 0"
         for: "1h"
         labels:
           severity: "warning"
