@@ -319,6 +319,9 @@ suitable for container health checks.
 The **last export** tile shows the most recent successful OTLP export. It also shows **failing**
 when any delivery signal is in sustained failure, even if no export has succeeded yet.
 
+Hover over a status chart to see its values. You can move the pointer onto the readout to keep it
+open, or press Escape to dismiss it. Move away from the chart and back to show it again.
+
 On the status page and the [event](events.md) and [flow](flow-view.md) views, you can request a
 refresh while a request is in progress, for example by applying filters. The page discards the
 first result or error and sends one request with the latest selection when the first request finishes,

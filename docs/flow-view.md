@@ -20,8 +20,10 @@ an opt-in on-disk backend that survives a restart and can answer over days - see
 ## What it shows
 
 **Topology.** A force-directed graph of device-to-device conversations. Vertices are sized by total
-volume, edges by the bytes on that conversation. Drag a device to reposition it; click one to filter
-the whole page to it and dim everything it does not talk to.
+volume, edges by the bytes on that conversation. Hover over a device or conversation to see its
+traffic readout; move the pointer onto the readout to keep it open, or press Escape to dismiss it.
+Drag a device to reposition it; click one to filter the whole page to it and dim everything it does
+not talk to.
 
 **Traffic over time.** Transmit and receive over the selected window. Drag horizontally on the chart
 to zoom into a span, or use **earlier**, **zoom in** and **later** to navigate the timeline. These
