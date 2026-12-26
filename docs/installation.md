@@ -425,8 +425,10 @@ See [Configuration](configuration.md) for the full list of options once you are 
         automated path, run [Stakater Reloader](https://github.com/stakater/Reloader)
         and set `podAnnotations."reloader.stakater.com/auto"="true"`; it issues a
         rollout restart, which is what env-injected credentials require. The chart's
-        `checksum/config` and `checksum/secret` annotations already cover
-        chart-managed config and inline `secret:` values.
+        `checksum/config` annotation covers only credential-free, ConfigMap-backed
+        `config:` values - it never hashes secret material, so rotating an inline
+        `secret:` value or changing a Secret-backed `config:` also requires
+        `rolloutTrigger` or a reload controller such as Reloader.
 
     Config fields carry no credentials, so they are fine on the command line -
     combine them with whichever credential mode you chose above:
