@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Delete alert/recording rules on a Grafana stack that this repo no longer defines.
 
 `gcx resources push` is create-or-update only: it never deletes. Without this step a
@@ -5,7 +6,7 @@ rule dropped from the generator keeps evaluating and paging forever, and nothing
 says so. This closes that half.
 
     uv run --locked python scripts/grafana-prune-rules.py \
-        --folder opnsense-alerts --folder opnsense-exporter-health-alerts \
+        --folder example-alerts --folder example-health-alerts \
         --keep-file /tmp/expected.txt
 
 `--keep-file` is a newline-separated list of the rule names (App Platform
@@ -64,7 +65,7 @@ def gcx_json(args: list[str], context: str | None):
     In agent mode gcx prints a one-line `{"class":"hint",...}` banner before the payload,
     so the first line is dropped when it is that banner rather than the document itself.
     """
-    out = gcx(args + ["-o", "json"], context)
+    out = gcx([*args, "-o", "json"], context)
     try:
         return json.loads(out)
     except json.JSONDecodeError:

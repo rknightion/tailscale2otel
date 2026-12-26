@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Offline safety coverage for pruning Grafana rules; never invokes gcx."""
 
 import contextlib
@@ -15,6 +16,7 @@ from unittest.mock import patch
 spec = importlib.util.spec_from_file_location(
     "grafana_prune_rules", Path(__file__).with_name("grafana-prune-rules.py")
 )
+assert spec is not None and spec.loader is not None
 prune = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(prune)
 
@@ -193,7 +195,7 @@ class PruneSafetyTest(unittest.TestCase):
         with patch.object(prune.subprocess, "run", return_value=result) as run:
             self.assertEqual(prune.gcx(args, "example"), "ok")
         run.assert_called_once_with(
-            ["gcx", "--context", "example"] + args, check=False, capture_output=True, text=True
+            ["gcx", "--context", "example", *args], check=False, capture_output=True, text=True
         )
 
 
