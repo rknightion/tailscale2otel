@@ -83,6 +83,34 @@ func TestRollupLastExportFailingRefresh(t *testing.T) {
 	}
 }
 
+func TestGraphTooltipEscape(t *testing.T) {
+	for _, tc := range []struct {
+		name, script string
+		render       func(*bytes.Buffer) error
+	}{
+		{"status", "testdata/status_dom.cjs", func(buf *bytes.Buffer) error {
+			return statushtml.Render(buf, statusdata.Status{RefreshMs: 5000, RDNS: statusdata.RDNSInfo{Enabled: true}})
+		}},
+		{"topology", "../flowhtml/testdata/flow_controls.cjs", func(buf *bytes.Buffer) error {
+			return flowhtml.Render(buf, flowsdata.Page{RefreshMs: 5000})
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			if err := tc.render(&buf); err != nil {
+				t.Fatal(err)
+			}
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			cmd := exec.CommandContext(ctx, "node", tc.script, "tooltip-escape")
+			cmd.Stdin = &buf
+			if out, err := cmd.CombinedOutput(); err != nil {
+				t.Fatalf("running tooltip check: %v\n%s", err, out)
+			}
+		})
+	}
+}
+
 func TestStatusHTML_CollectorsA11y(t *testing.T) {
 	var buf bytes.Buffer
 	err := statushtml.Render(&buf, statusdata.Status{
