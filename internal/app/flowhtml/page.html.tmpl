@@ -342,9 +342,9 @@ svg{display:block}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:5px}
 .legend .lg{display:inline-flex;align-items:center;gap:5px}
 .legend .sw{width:10px;height:3px;border-radius:2px;display:inline-block}
-.tip{position:fixed;display:none;pointer-events:none;background:var(--panel2);
+.tip{position:fixed;display:none;background:var(--panel2);
   border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:11px;
-  font-family:var(--mono);white-space:pre;z-index:40;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+  font-family:var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;z-index:40;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 /* Topology */
 #topoWrap{position:relative;min-width:0;max-width:100%;background:var(--panel);border:1px solid var(--line);
   border-radius:var(--t2o-radius-container);overflow:hidden}
@@ -1404,6 +1404,7 @@ function renderTopology(d){
     t.textContent = "no device-to-device traffic in this window";
     svg.appendChild(t);
     topoSim = null;
+    resetTopologyTip();
     return;
   }
 
@@ -1440,11 +1441,11 @@ function renderTopology(d){
   links.forEach(function(l){
     l.el = svgEl("line", {class:"edge",
       "stroke-width": (1 + 4 * Math.sqrt(l.w / maxEdge)).toFixed(2)});
-    l.el.addEventListener("mouseenter", function(ev){
-      showTip(ev, l.pair.src + " → " + l.pair.dst + "\n" + l.pair.traffic_type + "\n"
-        + fmtBytes(bytes(l.pair.counts)) + "  (" + fmtNum(l.pair.counts.flows) + " conns)");
-    });
-    l.el.addEventListener("mouseleave", hideTip);
+    l.el._topologyTip = {
+      key: "edge:" + JSON.stringify([l.pair.src, l.pair.dst, l.pair.traffic_type]),
+      text: l.pair.src + " → " + l.pair.dst + "\n" + l.pair.traffic_type + "\n"
+        + fmtBytes(bytes(l.pair.counts)) + "  (" + fmtNum(l.pair.counts.flows) + " conns)"
+    };
     gEdges.appendChild(l.el);
   });
 
@@ -1456,11 +1457,11 @@ function renderTopology(d){
     if (n.id === "external" || n.id === "unknown") n.el.setAttribute("class", "node ext");
     n.lbl = svgEl("text", {class:"lbl", "text-anchor":"middle"});
     n.lbl.textContent = n.id.length > 22 ? n.id.slice(0, 21) + "…" : n.id;
-    n.el.addEventListener("mouseenter", function(ev){
-      showTip(ev, n.id + "\nsent " + fmtBytes(bytes(n.stat.sent))
-        + "\nreceived " + fmtBytes(bytes(n.stat.received)));
-    });
-    n.el.addEventListener("mouseleave", hideTip);
+    n.el._topologyTip = {
+      key: "node:" + n.id,
+      text: n.id + "\nsent " + fmtBytes(bytes(n.stat.sent))
+        + "\nreceived " + fmtBytes(bytes(n.stat.received))
+    };
     n.el.addEventListener("click", function(ev){
       ev.stopPropagation();
       select(state.selected === n.id ? null : n.id);
@@ -1648,14 +1649,44 @@ function applySelection(){
 
 // -------------------------------------------------------------------- tips
 
-function showTip(ev, text){
-  var t = el("tip");
-  t.textContent = text;
-  t.style.display = "block";
-  t.style.left = Math.min(window.innerWidth - t.offsetWidth - 10, ev.clientX + 12) + "px";
-  t.style.top  = Math.min(window.innerHeight - t.offsetHeight - 10, ev.clientY + 12) + "px";
+var topologyTipKey = null, topologyTipBridge = null;
+function resetTopologyTip(){
+  if (topologyTipKey !== null) el("tip").style.display = "none";
+  topologyTipKey = null;
+  topologyTipBridge = null;
 }
-function hideTip(){ el("tip").style.display = "none"; }
+function moveTopologyTip(ev){
+  var tip = el("tip");
+  if (ev.target === tip) return;
+  if (ev.buttons){ resetTopologyTip(); return; } // Don't interrupt graph drags.
+  var readout = ev.target._topologyTip;
+  // Keep the current reading (or Escape dismissal) even when a poll rebuilds
+  // the SVG for the same device or conversation.
+  if (readout && readout.key === topologyTipKey) return;
+  var x = ev.clientX, y = ev.clientY, bridge = topologyTipBridge;
+  if (bridge && x >= bridge.left && x <= bridge.right && y >= bridge.top && y <= bridge.bottom) return;
+  if (!readout){ resetTopologyTip(); return; }
+
+  topologyTipKey = readout.key;
+  tip.textContent = readout.text;
+  tip.style.display = "block";
+  tip.style.maxWidth = (Math.max(x, window.innerWidth - x) - 22) + "px";
+  var w = tip.offsetWidth, h = tip.offsetHeight;
+  var left = x + 12 + w <= window.innerWidth - 10 ? x + 12 : x - 12 - w;
+  var top = Math.max(10, Math.min(window.innerHeight - h - 10, y - h / 2));
+  tip.style.left = left + "px";
+  tip.style.top = top + "px";
+  // Keep the fixed readout open across the short gap, without a timeout or
+  // an invisible element intercepting clicks on the diagram underneath.
+  topologyTipBridge = {left:Math.min(x, left+w), right:Math.max(x, left),
+    top:Math.min(y, top), bottom:Math.max(y, top+h)};
+}
+function dismissTopologyTip(ev){
+  if ((ev.key === "Escape" || ev.key === "Esc") && topologyTipBridge){
+    el("tip").style.display = "none";
+    topologyTipBridge = null;
+  }
+}
 
 // ------------------------------------------------------------------- bars
 
@@ -2468,6 +2499,9 @@ function toggleTheme(){
 
 function init(){
   syncThemeToggle();
+  document.addEventListener("mousemove", moveTopologyTip);
+  document.documentElement.addEventListener("mouseleave", resetTopologyTip);
+  document.addEventListener("keydown", dismissTopologyTip);
   renderLegendNotes("policyNotesList", VERDICTS);
   renderLegendNotes("pathNotesList", PATHS);
   var skipLink = document.querySelector(".skip-link");

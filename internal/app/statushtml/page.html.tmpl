@@ -359,7 +359,7 @@ svg.spark.card{width:100%;height:36px;display:block;margin-top:8px}
 .chart-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
 .chart-legend .lg{display:inline-flex;align-items:center;gap:5px}
 .chart-legend .sw{width:10px;height:3px;border-radius:2px;display:inline-block}
-.chart-tip{position:absolute;display:none;pointer-events:none;background:var(--panel2);
+.chart-tip{position:absolute;display:none;background:var(--panel2);
   border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:11px;
   font-family:var(--mono);white-space:nowrap;z-index:6;box-shadow:0 4px 12px rgba(0,0,0,.3)}
 .outcome{display:inline-flex;gap:2px;align-items:center}
@@ -1249,6 +1249,26 @@ function newSpark(){ var s=document.createElementNS(SVGNS,'svg'); s.setAttribute
 // ── Full line chart (zero-dependency, axes + gridlines + hover) ───────────
 // Registry of chart configs so a theme change / tab show can redraw them all.
 var CHARTS = {};
+var activeChartReadout = null;
+function wireChartReadout(wrap, tip){
+  var readout={over:null, cross:null, sample:null, dismissed:false};
+  function hide(){
+    tip.style.display='none';
+    if(readout.cross) readout.cross.style.display='none';
+    readout.sample=null;
+    if(activeChartReadout===readout) activeChartReadout=null;
+  }
+  function leave(){ readout.dismissed=false; hide(); }
+  readout.hide=hide;
+  readout.dismiss=function(){ readout.dismissed=true; hide(); };
+  // The readout overlaps the top of the plot. Both are in the same wrapper,
+  // so moving into the readout neither closes it nor selects another sample.
+  wrap.addEventListener('mousemove', function(ev){
+    if(ev.target!==readout.over && ev.target!==tip) leave();
+  });
+  wrap.addEventListener('mouseleave', leave);
+  return readout;
+}
 function registerChart(svgId, seriesFn, fmtFn){ CHARTS[svgId] = {seriesFn:seriesFn, fmt:fmtFn||function(v){return String(Math.round(v));}}; }
 function redrawCharts(){
   for(var id in CHARTS){ if(CHARTS.hasOwnProperty(id)){
@@ -1262,6 +1282,8 @@ function drawChart(svgId, series, fmt){
   var svg=document.getElementById(svgId); if(!svg) return;
   var wrap=svg.parentNode;
   var tip=wrap ? wrap.querySelector('.chart-tip') : null;
+  var config=CHARTS[svgId];
+  var readout=tip && (config.readout || (config.readout=wireChartReadout(wrap, tip)));
   var chartName=svg.getAttribute('data-chart-name')||'Chart';
   while(svg.firstChild) svg.removeChild(svg.firstChild);
   series = (series||[]).filter(function(s){ return s.points && s.points.length; });
@@ -1272,6 +1294,7 @@ function drawChart(svgId, series, fmt){
   series.forEach(function(s){ maxLen=Math.max(maxLen,s.points.length);
     s.points.forEach(function(v){ if(v<mn)mn=v; if(v>mx)mx=v; }); });
   if(!series.length || maxLen<2){
+    if(readout){ readout.hide(); readout.over=null; readout.cross=null; }
     var t=document.createElementNS(SVGNS,'text'); t.setAttribute('x',8); t.setAttribute('y',H/2);
     t.setAttribute('fill',cssVar('--muted')); t.setAttribute('font-size','11'); t.textContent='collecting…';
     svg.appendChild(t);
@@ -1317,25 +1340,34 @@ function drawChart(svgId, series, fmt){
     pl.setAttribute('points',pts); svg.appendChild(pl);
   });
   // hover crosshair + tooltip
-  if(tip){
+  if(readout){
     var cross=document.createElementNS(SVGNS,'line');
     cross.setAttribute('stroke',cssVar('--muted')); cross.setAttribute('stroke-width','1');
     cross.setAttribute('stroke-dasharray','2 2'); cross.setAttribute('y1',padT); cross.setAttribute('y2',padT+plotH);
-    cross.style.display='none'; svg.appendChild(cross);
+    function mark(idx){
+      cross.setAttribute('x1',xAt(idx)); cross.setAttribute('x2',xAt(idx)); cross.style.display='';
+    }
+    if(readout.sample===null) cross.style.display='none';
+    else mark(Math.min(readout.sample,maxLen-1));
+    svg.appendChild(cross);
+    readout.cross=cross;
     var over=document.createElementNS(SVGNS,'rect');
     over.setAttribute('x',padL); over.setAttribute('y',padT); over.setAttribute('width',plotW); over.setAttribute('height',plotH);
     over.setAttribute('fill','transparent'); svg.appendChild(over);
+    readout.over=over;
     over.addEventListener('mousemove', function(ev){
+      if(readout.dismissed) return;
       var b=svg.getBoundingClientRect();
-      var rel=(ev.clientX-b.left)*(W/b.width);
+      var x=ev.clientX-b.left, rel=x*(W/b.width);
       var idx=Math.round((rel-padL)/plotW*(maxLen-1)); if(idx<0)idx=0; if(idx>=maxLen)idx=maxLen-1;
-      cross.setAttribute('x1',xAt(idx)); cross.setAttribute('x2',xAt(idx)); cross.style.display='';
+      readout.sample=idx;
+      activeChartReadout=readout;
+      mark(idx);
       var lines=series.map(function(s){ var v=s.points[idx]; return s.name+' '+(v==null?'—':fmt(v)); });
       tip.textContent=lines.join('  ·  '); tip.style.display='block';
-      tip.style.left=Math.min(Math.max(xAt(idx)*(b.width/W)-tip.offsetWidth/2,0), b.width-tip.offsetWidth)+'px';
+      tip.style.left=Math.max(0, Math.min(x-tip.offsetWidth/2, b.width-tip.offsetWidth))+'px';
       tip.style.top='2px';
     });
-    over.addEventListener('mouseleave', function(){ cross.style.display='none'; tip.style.display='none'; });
   }
 }
 
@@ -2072,6 +2104,9 @@ function tickFreshness(){
   syncThemeToggle();
   wireInitialCollectorTooltips();
   document.addEventListener('keydown', handleTooltipEscape);
+  document.addEventListener('keydown', function(ev){
+    if((ev.key==='Escape' || ev.key==='Esc') && activeChartReadout) activeChartReadout.dismiss();
+  });
   var sl=document.querySelector('.skip-link');
   if(sl) sl.addEventListener('click', function(ev){
     var m=document.getElementById('main');
