@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.1.1](https://github.com/rknightion/tailscale2otel/compare/v6.1.0...v6.1.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **deploy:** align secret rollout docs, 55s stop timeouts, and Alloy v1.23.0 references ([#1771](https://github.com/rknightion/tailscale2otel/issues/1771)) ([b5fcd25](https://github.com/rknightion/tailscale2otel/commit/b5fcd251c941a35b9d84a4b5ef0483c3cf75ae88))
+* keep chart and topology readouts accessible on hover ([#1764](https://github.com/rknightion/tailscale2otel/issues/1764)) ([4c64456](https://github.com/rknightion/tailscale2otel/commit/4c644564798a82d7c1e370c043e456e3853cd123))
+
 ## [6.1.0](https://github.com/rknightion/tailscale2otel/compare/v6.0.2...v6.1.0) (2026-12-24)
 
 
