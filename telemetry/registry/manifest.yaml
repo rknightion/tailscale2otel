@@ -7,4 +7,4 @@ dependencies:
   - schema_url: https://opentelemetry.io/schemas/1.43.0
     registry_path: https://github.com/open-telemetry/semantic-conventions/archive/refs/tags/v1.43.0.zip[model]
   - schema_url: https://github.com/rknightion/.github/telemetry/0.1.0
-    registry_path: https://github.com/rknightion/.github.git@v1.65.1[telemetry/registry]
+    registry_path: https://github.com/rknightion/.github.git@v1.65.3[telemetry/registry]
