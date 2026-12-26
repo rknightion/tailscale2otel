@@ -30,6 +30,7 @@ function makeElement(tagName, attrs) {
     children: [],
     parentNode: null,
     style: {},
+    offsetWidth: 80,
     tabIndex: -1,
     _text: '',
     _writes: [],
@@ -152,6 +153,16 @@ async function run() {
   assert.ok(rdnsMatch, 'missing #rdnsPurgeMsg');
   byId.set('rdnsPurgeMsg', makeElement('span', parseAttrs(rdnsMatch[1])));
 
+  const chartMarkup = html.match(/<svg\b([^>]*\bid="chGoroutines"[^>]*)><\/svg><div class="chart-tip"><\/div>/);
+  assert.ok(chartMarkup, 'missing goroutine chart and readout');
+  const chart = makeElement('svg', parseAttrs(chartMarkup[1]));
+  const chartWrap = makeElement('div');
+  const tip = makeElement('div', {class: 'chart-tip'});
+  chartWrap.appendChild(chart);
+  chartWrap.appendChild(tip);
+  chartWrap.querySelector = sel => sel === '.chart-tip' ? tip : null;
+  byId.set('chGoroutines', chart);
+
   const requests = [];
   const document = {
     ...makeElement('document'),
@@ -216,6 +227,25 @@ async function run() {
   vm.createContext(browser);
   for (const [, script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
     vm.runInContext(script, browser);
+  }
+
+  if (process.argv[2] === 'tooltip-escape') {
+    requests[0].reply({runtime: {goroutines_series: [10, 20, 30]}});
+    await new Promise(setImmediate);
+    const plot = chart.children.find(c => c.tagName === 'RECT');
+    assert.ok(plot, 'live response should draw the chart plot');
+    const move = {target: plot, clientX: 218, clientY: 80};
+    plot.dispatch('mousemove', move);
+    assert.equal(tip.textContent, 'goroutines 20');
+    assert.equal(tip.style.display, 'block');
+    document.dispatch('keydown', {key: 'Escape'});
+    assert.equal(tip.style.display, 'none', 'Escape must dismiss the chart readout');
+    plot.dispatch('mousemove', {...move, clientX: 225});
+    assert.equal(tip.style.display, 'none', 'movement within the plot must not undo Escape');
+    chartWrap.dispatch('mouseleave', {relatedTarget: null});
+    plot.dispatch('mousemove', move);
+    assert.equal(tip.style.display, 'block', 'returning to the plot must reopen the readout');
+    return;
   }
 
   // Initial tab state: overview active.

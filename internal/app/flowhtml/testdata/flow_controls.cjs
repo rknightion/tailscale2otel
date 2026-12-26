@@ -211,8 +211,8 @@ function createHarness() {
       if (!docListeners.has(name)) docListeners.set(name, []);
       docListeners.get(name).push(fn);
     },
-    dispatchEvent(name) {
-      for (const fn of docListeners.get(name) || []) fn();
+    dispatchEvent(name, ev) {
+      for (const fn of docListeners.get(name) || []) fn(ev);
     },
   };
 
@@ -756,12 +756,43 @@ async function testSkipLinkAndPoliteLiveRegionGuard() {
   assert.deepEqual(flowPageNote._writes, ['2 more match the current filters — use load more.', '']);
 }
 
-Promise.all([
+async function testTopologyTooltipEscape() {
+  const {document, requests, get} = createHarness();
+  const payload = makePayload({nodes: [nodeStat('alpha', 500, 100), nodeStat('beta', 300, 50)]});
+  payload.result.pairs.push({src: 'alpha', dst: 'beta', traffic_type: 'virtual', counts: {tx_bytes: 500, flows: 1}});
+  requests[0].reply(payload);
+  await flush();
+  const tip = get('tip');
+  for (const [selector, text] of [['.node', 'alpha\nsent'], ['.edge', 'alpha → beta']]) {
+    const trigger = get('topo').querySelector(selector);
+    assert.ok(trigger, `live response should draw a topology ${selector}`);
+    const point = {target: trigger, clientX: 100, clientY: 100};
+    trigger.dispatch('mouseenter', point);
+    document.dispatchEvent('mousemove', point);
+    assert.ok(tip.textContent.startsWith(text));
+    assert.equal(tip.style.display, 'block');
+    document.dispatchEvent('keydown', {key: 'Escape'});
+    assert.equal(tip.style.display, 'none', `Escape must dismiss the topology ${selector} tooltip`);
+    document.dispatchEvent('mousemove', {...point, clientX: 102});
+    assert.equal(tip.style.display, 'none', 'movement within the topology target must not undo Escape');
+    const away = {target: document.body, clientX: 60, clientY: 60};
+    trigger.dispatch('mouseleave', {relatedTarget: away.target});
+    document.dispatchEvent('mousemove', away);
+    trigger.dispatch('mouseenter', point);
+    document.dispatchEvent('mousemove', point);
+    assert.equal(tip.style.display, 'block', 'returning to a topology target must reopen the tooltip');
+    trigger.dispatch('mouseleave', {relatedTarget: away.target});
+    document.dispatchEvent('mousemove', away);
+  }
+}
+
+const check = process.argv[2] === 'tooltip-escape' ? testTopologyTooltipEscape() : Promise.all([
   testPauseResumeAndPinned(),
   testFocusPreservation(),
   testLegendAccessibilityAndDetailsPersistence(),
   testSkipLinkAndPoliteLiveRegionGuard(),
-]).catch(err => {
+]);
+check.catch(err => {
   console.error(err);
   process.exit(1);
 });
