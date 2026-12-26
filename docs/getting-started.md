@@ -237,7 +237,7 @@ if [[ "$CONFIG" == "examples/config/prometheus-only.yaml" ]]; then
     -e TS2OTEL_PROMETHEUS__AUTH__ALLOW_UNAUTHENTICATED=true
   )
 fi
-docker run --rm --stop-timeout 45 \
+docker run --rm --stop-timeout 55 \
   "${PROMETHEUS_ARGS[@]}" \
   -v "$PWD/$CONFIG:/etc/tailscale2otel/config.yaml:ro" \
   -e TS2OTEL_TAILSCALE__TAILNET \

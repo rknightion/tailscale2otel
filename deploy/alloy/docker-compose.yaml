@@ -74,7 +74,7 @@ services:
       # because the grafana/alloy image ships NO HTTP client -- there is no
       # wget, no curl, no busybox and no python3 in it, so the obvious
       # `wget --spider` healthcheck fails with "executable file not found"
-      # rather than reporting on Alloy. Verified against v1.19.1.
+      # rather than reporting on Alloy. Verified against v1.23.0.
       test:
         - CMD
         - /usr/bin/bash
@@ -95,12 +95,12 @@ services:
     depends_on:
       alloy:
         condition: service_healthy
-    # Staged shutdown: 30s worst case across receiver drain, ingress-WAL drain
-    # and OTLP flush, plus headroom. Compose's own default of 10s SIGKILLs the
-    # process partway through the first stage. See docs/installation.md
-    # "Shutdown budgets" -- internal/app fails the build if this stops covering
-    # the drain.
-    stop_grace_period: 45s
+    # Staged shutdown: 40s worst case across receiver drain, ingress-WAL drain,
+    # OTLP flush and flow-store close, plus headroom. Compose's own default of
+    # 10s SIGKILLs the process partway through the first stage. See
+    # docs/installation.md "Shutdown budgets" -- internal/app fails the build if
+    # this stops covering the drain.
+    stop_grace_period: 55s
     mem_limit: 256m
     user: "65532:65532"
     read_only: true

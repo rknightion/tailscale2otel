@@ -19,6 +19,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -65,32 +66,71 @@ func repoFile(t *testing.T, rel string) []byte {
 	return b
 }
 
-// TestComposeStopGracePeriodCoversDrain pins deploy/docker-compose.yaml.
+// TestComposeStopGracePeriodCoversDrain pins deploy/docker-compose.yaml and
+// deploy/alloy/docker-compose.yaml.
 func TestComposeStopGracePeriodCoversDrain(t *testing.T) {
-	var doc struct {
-		Services map[string]struct {
-			StopGracePeriod string `yaml:"stop_grace_period"`
-		} `yaml:"services"`
+	for _, rel := range []string{
+		"deploy/docker-compose.yaml",
+		"deploy/alloy/docker-compose.yaml",
+	} {
+		t.Run(rel, func(t *testing.T) {
+			var doc struct {
+				Services map[string]struct {
+					StopGracePeriod string `yaml:"stop_grace_period"`
+				} `yaml:"services"`
+			}
+			if err := yaml.Unmarshal(repoFile(t, rel), &doc); err != nil {
+				t.Fatalf("parse compose: %v", err)
+			}
+			svc, ok := doc.Services["tailscale2otel"]
+			if !ok {
+				t.Fatalf("%s has no tailscale2otel service", rel)
+			}
+			if svc.StopGracePeriod == "" {
+				t.Fatalf("%s sets no stop_grace_period; Compose then defaults to "+
+					"10s and SIGKILLs mid-drain, but a stop can take %s", rel, worstCaseDrain())
+			}
+			got, err := time.ParseDuration(svc.StopGracePeriod)
+			if err != nil {
+				t.Fatalf("stop_grace_period %q in %s is not a duration: %v", svc.StopGracePeriod, rel, err)
+			}
+			if got < requiredBudget() {
+				t.Errorf("stop_grace_period in %s is %s; the worst-case staged drain is %s and the budget must "+
+					"be at least %s (drain + %s headroom). Raise it in %s.",
+					rel, got, worstCaseDrain(), requiredBudget(), shutdownBudgetHeadroom, rel)
+			}
+		})
 	}
-	if err := yaml.Unmarshal(repoFile(t, "deploy/docker-compose.yaml"), &doc); err != nil {
-		t.Fatalf("parse compose: %v", err)
-	}
-	svc, ok := doc.Services["tailscale2otel"]
-	if !ok {
-		t.Fatal("deploy/docker-compose.yaml has no tailscale2otel service")
-	}
-	if svc.StopGracePeriod == "" {
-		t.Fatalf("deploy/docker-compose.yaml sets no stop_grace_period; Compose then defaults to "+
-			"10s and SIGKILLs mid-drain, but a stop can take %s", worstCaseDrain())
-	}
-	got, err := time.ParseDuration(svc.StopGracePeriod)
-	if err != nil {
-		t.Fatalf("stop_grace_period %q is not a duration: %v", svc.StopGracePeriod, err)
-	}
-	if got < requiredBudget() {
-		t.Errorf("stop_grace_period is %s; the worst-case staged drain is %s and the budget must "+
-			"be at least %s (drain + %s headroom). Raise it in deploy/docker-compose.yaml.",
-			got, worstCaseDrain(), requiredBudget(), shutdownBudgetHeadroom)
+}
+
+var dockerRunStopTimeoutRe = regexp.MustCompile(`--stop-timeout(?:=|\s+)(\d+)`)
+
+// TestDockerRunStopTimeoutCoversDrain pins every documented docker run
+// --stop-timeout value against the derived shutdown budget.
+func TestDockerRunStopTimeoutCoversDrain(t *testing.T) {
+	for _, rel := range []string{
+		"README.md",
+		"docs/getting-started.md",
+		"docs/installation.md",
+	} {
+		t.Run(rel, func(t *testing.T) {
+			matches := dockerRunStopTimeoutRe.FindAllStringSubmatch(string(repoFile(t, rel)), -1)
+			if len(matches) == 0 {
+				t.Fatalf("%s declares no --stop-timeout flag; refusing a vacuous pass", rel)
+			}
+			for _, m := range matches {
+				secs, err := strconv.Atoi(m[1])
+				if err != nil {
+					t.Fatalf("%s has non-integer --stop-timeout %q: %v", rel, m[1], err)
+				}
+				got := time.Duration(secs) * time.Second
+				if got < requiredBudget() {
+					t.Errorf("%s passes --stop-timeout %s; the worst-case staged drain is %s and the budget must "+
+						"be at least %s (drain + %s headroom). Raise it in %s.",
+						rel, got, worstCaseDrain(), requiredBudget(), shutdownBudgetHeadroom, rel)
+				}
+			}
+		})
 	}
 }
 

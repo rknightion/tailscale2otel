@@ -99,3 +99,59 @@ func TestChartAppVersionMatchesRelease(t *testing.T) {
 			"it — check the x-release-please-version annotation in Chart.yaml.", got, want)
 	}
 }
+
+var (
+	alloyComposeImageRe = regexp.MustCompile(`(?m)^\s*image:\s*grafana/alloy:(v\d+\.\d+\.\d+)\b`)
+	alloyImageRefRe     = regexp.MustCompile(`grafana/alloy:(v\d+\.\d+\.\d+)\b`)
+	alloyPinnedProseRe  = regexp.MustCompile(`pinned to \*\*(v\d+\.\d+\.\d+)\*\*`)
+)
+
+// TestAlloyImageTagMatchesConfigAndDocs stops deploy/alloy/docker-compose.yaml's
+// pinned grafana/alloy tag from drifting away from the validation commands and
+// claims in deploy/alloy/config.alloy and deploy/alloy/README.md.
+func TestAlloyImageTagMatchesConfigAndDocs(t *testing.T) {
+	root := filepath.Join("..", "..")
+	composeRaw, err := os.ReadFile(filepath.Join(root, "deploy", "alloy", "docker-compose.yaml"))
+	if err != nil {
+		t.Fatalf("read deploy/alloy/docker-compose.yaml: %v", err)
+	}
+	m := alloyComposeImageRe.FindSubmatch(composeRaw)
+	if m == nil {
+		t.Fatal("deploy/alloy/docker-compose.yaml has no pinned `image: grafana/alloy:vX.Y.Z` line")
+	}
+	want := string(m[1])
+
+	for _, rel := range []string{
+		filepath.Join("deploy", "alloy", "config.alloy"),
+		filepath.Join("deploy", "alloy", "README.md"),
+	} {
+		t.Run(filepath.ToSlash(rel), func(t *testing.T) {
+			raw, err := os.ReadFile(filepath.Join(root, rel))
+			if err != nil {
+				t.Fatalf("read %s: %v", rel, err)
+			}
+			matches := alloyImageRefRe.FindAllSubmatch(raw, -1)
+			if len(matches) == 0 {
+				t.Fatalf("%s references no `grafana/alloy:vX.Y.Z` tag; refusing a vacuous pass", rel)
+			}
+			for _, ref := range matches {
+				if got := string(ref[1]); got != want {
+					t.Errorf("%s references grafana/alloy:%s, but deploy/alloy/docker-compose.yaml pins %s. "+
+						"Validate config.alloy against grafana/alloy:%s and update the claim.", rel, got, want, want)
+				}
+			}
+		})
+	}
+
+	readmeRaw, err := os.ReadFile(filepath.Join(root, "deploy", "alloy", "README.md"))
+	if err != nil {
+		t.Fatalf("read deploy/alloy/README.md: %v", err)
+	}
+	pm := alloyPinnedProseRe.FindSubmatch(readmeRaw)
+	if pm == nil {
+		t.Fatal("deploy/alloy/README.md has no `pinned to **vX.Y.Z**` claim")
+	}
+	if got := string(pm[1]); got != want {
+		t.Errorf("deploy/alloy/README.md claims `pinned to **%s**`, but deploy/alloy/docker-compose.yaml pins %s", got, want)
+	}
+}
