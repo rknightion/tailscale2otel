@@ -5,7 +5,7 @@
     ".agents/skills/audit-performance/LICENSE": "653bb41fb060605c0e01fd72e6e6be72bffef192e0ab6ae8b0cd4abf9ba8d040",
     ".agents/skills/audit-performance/SKILL.md": "4904d5c24de53f4341fc9d36e87781cad34b2106f3679ede1584bc6ffceba08c",
     ".agents/skills/audit-tests/LICENSE": "653bb41fb060605c0e01fd72e6e6be72bffef192e0ab6ae8b0cd4abf9ba8d040",
-    ".agents/skills/audit-tests/SKILL.md": "25cf914e1acfcf4b7c5199bc5e38dfe50400c6b7af987fd47142e21d070916b2",
+    ".agents/skills/audit-tests/SKILL.md": "f6669995da031d2dd79ed5b386c219182195940aad44f5b7971df22f54b5974b",
     ".agents/skills/commit-and-pr/LICENSE": "96e78a9ce85795b117c8929887bdb78f88bf23f7b85a31f0872cde4dff7e92cd",
     ".agents/skills/commit-and-pr/SKILL.md": "85a270e7b507807cd018a6a0305a1dbf379255234de336964bf04dcb04b841c4",
     ".agents/skills/diagnosing-bugs/LICENSE": "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5",
@@ -34,10 +34,12 @@
     ".grafana/Dockerfile": "fb75885e209be2eb96ff6d138bf877df8fd4594979aef5b31ebf44eb1a1ba10c",
     "AGENTS.md": "15447fae05461a694010aef1e7efb723e08ba0f1b0ac36712313bdae916ec1f4",
     "CONTRIBUTING.md": "3836339ee70c24b0385eb67ca7df6e6d70c2d4ae2ca8c5953e29a2baeba670fb",
-    "DESIGN.md": "e31e7a05e717e5665330bfffec5b166866b7689a99f1fc917c597242e639c1b6"
+    "DESIGN.md": "e31e7a05e717e5665330bfffec5b166866b7689a99f1fc917c597242e639c1b6",
+    "scripts/grafana-prune-rules.py": "6cbf256ea732b37f23866798dcb694a48f2ab2823b2b9e1e98f5488ca542219a",
+    "scripts/test_grafana_prune_rules.py": "70bedf7dc0220abb85465ddf50a9b5624c8c127be63af21959112c7054e4dc9d"
   },
   "ref": "main",
   "schema": 1,
-  "sha": "43ae150aec39e78042ae49111ae2dec94494efae",
+  "sha": "72f0d75f6b9487b51ac391922f3288a73c966082",
   "source": "rknightion/.github"
 }
