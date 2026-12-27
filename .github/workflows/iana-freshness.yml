@@ -45,7 +45,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: rknightion/.github/.github/actions/setup-go@2a7445a6d28b0e02e7cc315ec42d1e670746f35e # v1.68.0
+      - uses: rknightion/.github/.github/actions/setup-go@3d77032df47706a708540206e0ed9b9fabe2661a # v1.68.1
         with:
           scope: test
 
