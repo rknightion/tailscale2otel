@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.1.2](https://github.com/rknightion/tailscale2otel/compare/v6.1.1...v6.1.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **cli,config:** exit 0 on -h/-help and accept http/protobuf OTLP protocol alias ([#1786](https://github.com/rknightion/tailscale2otel/issues/1786)) ([57fa4a5](https://github.com/rknightion/tailscale2otel/commit/57fa4a53ecee836db9c85be1b26f2e011413564f))
+* **statushtml:** reapply active table filters after device and cardinality rebuilds ([#1782](https://github.com/rknightion/tailscale2otel/issues/1782)) ([5c1f9c6](https://github.com/rknightion/tailscale2otel/commit/5c1f9c6919b5946d86b17951a2c79d6277cc545f))
+
 ## [6.1.1](https://github.com/rknightion/tailscale2otel/compare/v6.1.0...v6.1.1) (2026-12-26)
 
 
