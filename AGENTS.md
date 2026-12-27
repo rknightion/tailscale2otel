@@ -50,7 +50,7 @@ instance. Aggregate counts, timings and structural findings are fine.
 
 `just check` is the gate; `just semconv-check` validates the Weaver registry and generated semconv;
 `just ci` adds goreleaser cross-compile and image + smoke legs. `just --list` is the authoritative
-recipe list (including the `gen` group). Hosted CI installs current Helm (now 4) for chart NOTES
+recipe list (including the `gen` group). Hosted CI installs pinned Helm (`v4.3.3`) for chart NOTES
 tests.
 
 - Run `just setup` once per clone to install pinned tools and `.githooks`. `just lint`, `just vuln`
