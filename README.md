@@ -18,15 +18,7 @@ own work.
 [Getting started](https://m7kni.io/tailscale2otel/getting-started/) ·
 [Installation](https://m7kni.io/tailscale2otel/installation/) ·
 [Configuration](https://m7kni.io/tailscale2otel/configuration/) ·
-[Metrics catalog](https://m7kni.io/tailscale2otel/metrics/)
-
-| | |
-|---|---|
-| **382** metrics + **36** log-event types | across **18** collectors |
-| **20** Tailscale API endpoints consumed | polled, streamed, or webhook-driven |
-| **149** shipped rules | **126** alert + **23** recording, Grafana-managed |
-| **2** Grafana dashboards | tailnet + exporter health, v2 dynamic (Grafana 13+) |
-| **OTLP** push (gRPC/HTTP) | **and/or** a Prometheus pull endpoint |
+[Metrics catalogue](https://m7kni.io/tailscale2otel/metrics/)
 
 ## Architecture
 
@@ -42,7 +34,7 @@ flowchart LR
     end
 
     subgraph Pipeline ["tailscale2otel (single Go binary)"]
-        COL["18 collectors + device, GeoIP and rDNS enrichment"]
+        COL["Scheduled collectors + device, GeoIP and rDNS enrichment"]
         PROC["Top-N flow rollup, audit/webhook processors, PII controls"]
         PROV["telemetry.ProviderSet"]
     end
@@ -172,31 +164,13 @@ the number of flow metric series.
 
 ## Collectors
 
-| Collector | Cadence | Emits |
-|---|---|---|
-| `devices` | 60s | online/last-seen/key-expiry/update gauges, NAT & connectivity quality, per-DERP latency, subnet routes, tailnet lock, fleet hygiene roll-ups. **Feeds the enrichment cache** |
-| `flowlogs` | 60s | aggregated traffic counters + per-connection flow logs |
-| `auditlogs` | 60s | audit-event logs + a categorized change counter |
-| `k8s_audit` | 60s | **(opt-in)** tsrecorder Kubernetes API requests and terminal sessions from object storage |
-| `users` | 300s | user/role/status counts, per-user device & connection gauges, outstanding invites |
-| `keys` | 300s | expiry gauges and counts across auth keys, OAuth clients and API tokens |
-| `oauth_apps` | 300s | OAuth-application inventory (alpha API; idles silently where unavailable) |
-| `settings` | 600s | tailnet feature-toggle gauges |
-| `acl` | 600s | ACL size, change detection (by ETag), structural risk scoring |
-| `dns` | 600s | nameserver / search-path / split-zone counts, MagicDNS flag |
-| `contacts` | 600s | contact verification status (the email itself is never emitted) |
-| `webhooks` | 600s | webhook-endpoint inventory + per-endpoint subscription counts |
-| `posture_integrations` | 600s | MDM/EDR integration counts, sync health, matched devices |
-| `log_stream` | 600s | Tailscale's own SIEM-sink delivery health + delivery counters |
-| `services` | 600s | Tailscale Services (VIP) inventory - counts, ports, opt-in backing hosts |
-| `pam` | 600s inventory / 60s sessions | **(opt-in)** Border0 PAM inventory, configuration and session telemetry; see [PAM](https://m7kni.io/tailscale2otel/pam/) |
-| `node_metrics` | 60s | **(opt-in)** scrapes `tailscaled` `/metrics` endpoints; see above |
+Choose the sources you need and set their intervals in the [collector configuration](docs/configuration.md).
+See the [metrics catalogue](docs/metrics.md) for what each source emits and the
+[provider guide](docs/architecture.md#control-plane-providers-tailscale-or-headscale) for the
+collector set available on Headscale.
 
-Each can be disabled or re-tuned. Under `provider: headscale` the Tailscale-only collectors
-auto-disable and a reduced set (devices, users, keys, ACL, node-metrics) runs.
-
-**Device enrichment depends on the `devices` collector** - flow/audit IP→name resolution silently
-degrades to `unknown`/`external` without it.
+Keep the `devices` collector enabled if you want flow and audit logs enriched with device names.
+Without it, address-to-name resolution falls back to `unknown` or `external`.
 
 ### Logs: poll, stream *or* object store - pick one
 
@@ -252,12 +226,9 @@ receiver auth, object-gap handling, and `auto_configure` are in
   nothing, and 11.5 rejects it with the misleading `Dashboard title cannot be empty`. This
   repository publishes them through GitSync; other deployments can import or provision the two JSON
   resources. See [Dashboards](https://m7kni.io/tailscale2otel/dashboards/).
-- **Alerts** - [`deploy/alerts/grafana-managed/`](./deploy/alerts/grafana-managed/) ships **126 alert
-  rules and 23 recording rules** (149 total) as `rules.alerting.grafana.app` manifests, one JSON per
-  rule. Push them with `gcx resources push -p deploy/alerts/grafana-managed`. Every alert carries a
-  `runbook_url`, and 119 of 126 link a canonical dashboard panel. See
-  [Alerts](https://m7kni.io/tailscale2otel/alerts/) and
-  [Runbooks](https://m7kni.io/tailscale2otel/runbooks/).
+- **Alerts** - [Grafana-managed alerts and recording rules](./deploy/alerts/grafana-managed/)
+  cover tailnet and exporter health. See the [alert deployment guide](https://m7kni.io/tailscale2otel/alerts/)
+  and [runbooks](https://m7kni.io/tailscale2otel/runbooks/).
 - **Admin status page** - on by default at `127.0.0.1:9091`. Liveness/readiness probes at `/healthz` and
   `/readyz` (never auth-gated), a live status page at `/`, and the same snapshot at
   `/api/status.json`: per-collector health, **active-series cardinality** with per-label breakdown,
@@ -309,7 +280,7 @@ reference](https://m7kni.io/tailscale2otel/configuration/#reload-classifications
 | [Getting started](https://m7kni.io/tailscale2otel/getting-started/) | First telemetry through OTLP, Prometheus or stdout |
 | [Installation](https://m7kni.io/tailscale2otel/installation/) | Docker, Helm, compose, binaries |
 | [Configuration](https://m7kni.io/tailscale2otel/configuration/) | Every key, default and gotcha |
-| [Metrics catalog](https://m7kni.io/tailscale2otel/metrics/) | All 382 metrics and 36 log events |
+| [Metrics catalogue](https://m7kni.io/tailscale2otel/metrics/) | Metric names and structured log events |
 | [Node metrics](https://m7kni.io/tailscale2otel/node-metrics/) | Central `tailscaled` scraping |
 | [Streaming & webhooks](https://m7kni.io/tailscale2otel/streaming-webhooks/) | HEC receiver and webhooks |
 | [Architecture](https://m7kni.io/tailscale2otel/architecture/) | How it fits together |
