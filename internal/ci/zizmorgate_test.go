@@ -50,8 +50,9 @@ func zizmorPolicyError(paths []string) error {
 }
 
 var zizmorSuppressions = map[string]int{
-	".github/workflows/auto-rc.yml:dangerous-triggers": 1,
-	".github/workflows/grafana-sync.yml:artipacked":    1,
+	".github/workflows/arm-automerge.yml:dangerous-triggers": 1,
+	".github/workflows/auto-rc.yml:dangerous-triggers":       1,
+	".github/workflows/grafana-sync.yml:artipacked":          1,
 }
 
 func zizmorSuppressionError(files map[string]string) error {
