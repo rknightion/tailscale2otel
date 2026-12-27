@@ -71,6 +71,10 @@ func oneOf(v string, allowed ...string) bool {
 	return slices.Contains(allowed, v)
 }
 
+func isOTLPHTTPProtocol(p string) bool {
+	return p == "http" || p == "http/protobuf"
+}
+
 var kubernetesDNS1123Label = regexp.MustCompile(`^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`)
 
 // validKubernetesLeasePart accepts the DNS-1123 label form Kubernetes permits
@@ -1233,7 +1237,65 @@ func (c *Config) validationChecks() []configCheck {
 	// info in cmd/tailscale2otel.parseLevel (the mismatch #106 flagged).
 	addEnum("log_level", c.LogLevel, "debug", "info", "warn", "error")
 
-	addEnum("otlp.protocol", c.OTLP.Protocol, "grpc", "http", "stdout")
+	addEnum("otlp.protocol", c.OTLP.Protocol, "grpc", "http", "http/protobuf", "stdout")
+	for _, signal := range []struct {
+		name string
+		cfg  OTLPSignalConfig
+	}{
+		{"metrics", c.OTLP.Metrics},
+		{"logs", c.OTLP.Logs},
+		{"traces", c.OTLP.Traces},
+	} {
+		sigName, sigCfg := signal.name, signal.cfg
+		protoKey := "otlp." + sigName + ".protocol"
+		add(protoKey, oneOfRemediation(protoKey, "grpc", "http", "http/protobuf", "stdout"), func() error {
+			if sigCfg.Protocol != "" && !oneOf(sigCfg.Protocol, "grpc", "http", "http/protobuf", "stdout") {
+				return fmt.Errorf("%s %q invalid: must be one of grpc, http, http/protobuf, stdout", protoKey, sigCfg.Protocol)
+			}
+			return nil
+		})
+
+		endpointKey := "otlp." + sigName + ".endpoint"
+		add(endpointKey, fmt.Sprintf("Match %s (or inherited otlp.endpoint) to the effective protocol for %s.", endpointKey, sigName), func() error {
+			if sigCfg.Enabled != nil && !*sigCfg.Enabled {
+				return nil
+			}
+			if c.PrometheusOnly() && sigCfg.Endpoint == "" {
+				return nil
+			}
+			if sigCfg.Protocol == "" && sigCfg.Endpoint == "" {
+				return nil
+			}
+			effProto := sigCfg.Protocol
+			if effProto == "" {
+				effProto = c.OTLP.Protocol
+			}
+			if !oneOf(effProto, "grpc", "http", "http/protobuf", "stdout") {
+				return nil
+			}
+			effEndpoint := sigCfg.Endpoint
+			if effEndpoint == "" {
+				effEndpoint = c.OTLP.Endpoint
+			}
+			switch {
+			case effProto == "grpc" && effEndpoint != "":
+				if strings.Contains(effEndpoint, "://") || strings.Contains(effEndpoint, "/") {
+					return fmt.Errorf("%s invalid for effective protocol grpc: use a host:port "+
+						"address with no scheme or path (e.g. otlp-gateway-prod-us-central-0.grafana.net:443); "+
+						"a full URL is only valid for protocol=http or http/protobuf", endpointKey)
+				}
+			case isOTLPHTTPProtocol(effProto):
+				u, err := url.Parse(effEndpoint)
+				if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+					return fmt.Errorf("%s invalid for effective protocol %s: use a full URL with "+
+						"an http:// or https:// scheme and a host (e.g. "+
+						"https://otlp-gateway-prod-us-central-0.grafana.net/otlp); a scheme-less host:port "+
+						"is only valid for protocol=grpc", endpointKey, effProto)
+				}
+			}
+			return nil
+		})
+	}
 	add("delivery.log_max_record_age", "Set delivery.log_max_record_age above each enabled poll collector lag; 0 disables the log horizon.", func() error {
 		age := c.Delivery.LogMaxRecordAge
 		if age < 0 {
@@ -1285,23 +1347,23 @@ func (c *Config) validationChecks() []configCheck {
 			if strings.Contains(c.OTLP.Endpoint, "://") || strings.Contains(c.OTLP.Endpoint, "/") {
 				return fmt.Errorf("otlp.endpoint invalid for otlp.protocol=grpc: use a host:port " +
 					"address with no scheme or path (e.g. otlp-gateway-prod-us-central-0.grafana.net:443); " +
-					"a full URL is only valid for protocol=http")
+					"a full URL is only valid for protocol=http or http/protobuf")
 			}
 		}
 		return nil
 	})
-	// The http OTLP exporter dials a full URL. A scheme-less host:port (the grpc
-	// shape) parses to an empty host and silently zeroes the endpoint at runtime
-	// rather than failing at load; require an http/https scheme and a host so the
-	// mismatch is caught here (#52b).
-	add("otlp.endpoint", "Use a full http:// or https:// URL with a host for otlp.protocol=http.", func() error {
-		if c.OTLP.Protocol == "http" {
+	// The http / http/protobuf OTLP exporter dials a full URL. A scheme-less
+	// host:port (the grpc shape) parses to an empty host and silently zeroes
+	// the endpoint at runtime rather than failing at load; require an
+	// http/https scheme and a host so the mismatch is caught here (#52b).
+	add("otlp.endpoint", "Use a full http:// or https:// URL with a host for otlp.protocol=http or http/protobuf.", func() error {
+		if isOTLPHTTPProtocol(c.OTLP.Protocol) {
 			u, err := url.Parse(c.OTLP.Endpoint)
 			if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-				return fmt.Errorf("otlp.endpoint invalid for otlp.protocol=http: use a full URL with " +
-					"an http:// or https:// scheme and a host (e.g. " +
-					"https://otlp-gateway-prod-us-central-0.grafana.net/otlp); a scheme-less host:port " +
-					"is only valid for protocol=grpc")
+				return fmt.Errorf("otlp.endpoint invalid for otlp.protocol=%s: use a full URL with "+
+					"an http:// or https:// scheme and a host (e.g. "+
+					"https://otlp-gateway-prod-us-central-0.grafana.net/otlp); a scheme-less host:port "+
+					"is only valid for protocol=grpc", c.OTLP.Protocol)
 			}
 		}
 		return nil

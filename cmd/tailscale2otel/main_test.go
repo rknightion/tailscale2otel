@@ -185,10 +185,54 @@ func TestRun_ValidateJSON(t *testing.T) {
 }
 
 func TestRun_UnknownFlag(t *testing.T) {
+	for _, flag := range []string{"-bogus", "--bogus"} {
+		t.Run(flag, func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+			code := run([]string{flag}, &stdout, &stderr)
+			if code != 2 {
+				t.Fatalf("exit code = %d, want 2; stderr=%s", code, stderr.String())
+			}
+		})
+	}
+}
+
+func TestRun_HelpExitsZero(t *testing.T) {
+	for _, flag := range []string{"-h", "-help", "--help"} {
+		t.Run(flag, func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+			code := run([]string{flag}, &stdout, &stderr)
+			if code != 0 {
+				t.Fatalf("exit code = %d, want 0; stderr=%s", code, stderr.String())
+			}
+			if stdout.Len() != 0 {
+				t.Errorf("stdout = %q, want empty", stdout.String())
+			}
+			if !strings.Contains(stderr.String(), "Usage of tailscale2otel:") {
+				t.Errorf("stderr = %q, want usage text", stderr.String())
+			}
+		})
+	}
+}
+
+func TestRun_ValidateHTTPProtobufAlias(t *testing.T) {
+	const y = `
+tailscale:
+  tailnet: "acme.org"
+  auth:
+    method: oauth
+    oauth:
+      client_id: "cid"
+      client_secret: "csecret"
+otlp:
+  protocol: http/protobuf
+  metrics:
+    protocol: http/protobuf
+`
+	path := writeTempConfig(t, y)
 	var stdout, stderr bytes.Buffer
-	code := run([]string{"-bogus"}, &stdout, &stderr)
-	if code != 2 {
-		t.Fatalf("exit code = %d, want 2", code)
+	code := run([]string{"-validate", "-config", path}, &stdout, &stderr)
+	if code != 0 {
+		t.Fatalf("exit code = %d, want 0; stdout=%s stderr=%s", code, stdout.String(), stderr.String())
 	}
 }
 

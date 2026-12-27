@@ -2629,7 +2629,14 @@
             },
             "protocol": {
               "default": "",
-              "description": "empty inherits otlp.protocol",
+              "description": "empty inherits otlp.protocol (http | http/protobuf | grpc | stdout)",
+              "enum": [
+                "",
+                "grpc",
+                "http",
+                "http/protobuf",
+                "stdout"
+              ],
               "type": "string"
             },
             "retry": {
@@ -2791,7 +2798,14 @@
             },
             "protocol": {
               "default": "",
-              "description": "empty inherits otlp.protocol",
+              "description": "empty inherits otlp.protocol (http | http/protobuf | grpc | stdout)",
+              "enum": [
+                "",
+                "grpc",
+                "http",
+                "http/protobuf",
+                "stdout"
+              ],
               "type": "string"
             },
             "retry": {
@@ -2892,10 +2906,11 @@
         },
         "protocol": {
           "default": "http",
-          "description": "http | grpc | stdout (stdout = print signals to the console for local debug, no backend)",
+          "description": "http | http/protobuf | grpc | stdout (http/protobuf is an alias for http; stdout = print signals to the console for local debug, no backend)",
           "enum": [
             "grpc",
             "http",
+            "http/protobuf",
             "stdout"
           ],
           "type": "string"
@@ -3044,7 +3059,14 @@
             },
             "protocol": {
               "default": "",
-              "description": "empty inherits otlp.protocol",
+              "description": "empty inherits otlp.protocol (http | http/protobuf | grpc | stdout)",
+              "enum": [
+                "",
+                "grpc",
+                "http",
+                "http/protobuf",
+                "stdout"
+              ],
               "type": "string"
             },
             "retry": {

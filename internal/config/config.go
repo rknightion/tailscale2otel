@@ -842,7 +842,7 @@ type OTLPConfig struct {
 	// under an ingest limit is metric_export_batch_size above.
 	MaxRequestSize int `yaml:"max_request_size" reload:"restart"`
 	// GRPCReconnectionPeriod forces a fresh gRPC connection attempt after this
-	// long. gRPC only; ignored for http and stdout.
+	// long. gRPC only; ignored for http, http/protobuf, and stdout.
 	GRPCReconnectionPeriod Duration `yaml:"grpc_reconnection_period" reload:"restart"`
 	// Retry is the exporter's retry policy. Zero leaves the exporter default.
 	Retry OTLPRetryConfig `yaml:"retry"`

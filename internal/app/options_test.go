@@ -463,3 +463,39 @@ func TestInstanceForPseudonymizesTailnet(t *testing.T) {
 		t.Errorf("single mode: instanceFor = %q, want host", single)
 	}
 }
+
+func TestTelemetryOptions_HTTPProtobufAlias(t *testing.T) {
+	var hits atomic.Int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		hits.Add(1)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	cfg := config.Default()
+	cfg.OTLP.Protocol = "http/protobuf"
+	cfg.OTLP.Endpoint = srv.URL
+	cfg.OTLP.Metrics.Protocol = "http/protobuf"
+
+	opts := telemetryOptions(cfg, "v1")
+	if opts.Protocol != "http/protobuf" {
+		t.Fatalf("opts.Protocol = %q, want http/protobuf", opts.Protocol)
+	}
+	if opts.Signals.Metrics == nil || opts.Signals.Metrics.Protocol != "http/protobuf" {
+		t.Fatalf("opts.Signals.Metrics.Protocol = %+v, want http/protobuf", opts.Signals.Metrics)
+	}
+	p, err := telemetry.NewProvider(context.Background(), opts)
+	if err != nil {
+		t.Fatalf("NewProvider: %v", err)
+	}
+	p.Emitter().Counter("tailscale.test.counter", "1", "test", 1, nil)
+	if err := p.ForceFlush(context.Background()); err != nil {
+		t.Fatalf("ForceFlush: %v", err)
+	}
+	if err := p.Shutdown(context.Background()); err != nil {
+		t.Fatalf("Shutdown: %v", err)
+	}
+	if hits.Load() == 0 {
+		t.Fatal("expected OTLP HTTP hits via http/protobuf alias")
+	}
+}

@@ -297,12 +297,14 @@ func TestValidateRejectsBadProtocol(t *testing.T) {
 }
 
 func TestValidateAcceptsAllProtocols(t *testing.T) {
-	// grpc requires a host:port endpoint (no scheme/path); http keeps the default
-	// URL endpoint; stdout ignores the endpoint.
+	// grpc requires a host:port endpoint (no scheme/path); http and its
+	// http/protobuf alias keep the default URL endpoint; stdout ignores the
+	// endpoint.
 	cases := map[string]string{
-		"http":   "otlp:\n  protocol: http\n",
-		"grpc":   "otlp:\n  protocol: grpc\n  endpoint: \"otlp-gateway-prod-us-central-0.grafana.net:443\"\n",
-		"stdout": "otlp:\n  protocol: stdout\n",
+		"http":          "otlp:\n  protocol: http\n",
+		"http/protobuf": "otlp:\n  protocol: http/protobuf\n",
+		"grpc":          "otlp:\n  protocol: grpc\n  endpoint: \"otlp-gateway-prod-us-central-0.grafana.net:443\"\n",
+		"stdout":        "otlp:\n  protocol: stdout\n",
 	}
 	for proto, y := range cases {
 		if err := loadErr(t, y); err != nil {
@@ -334,9 +336,11 @@ func TestValidateRejectsGRPCURLEndpoint(t *testing.T) {
 	if err := loadErr(t, "otlp:\n  protocol: grpc\n  endpoint: \"example.test:4317\"\n"); err != nil {
 		t.Errorf("grpc with host:port endpoint should be valid: %v", err)
 	}
-	// The same URL endpoint is valid for http (unchanged behavior).
-	if err := loadErr(t, "otlp:\n  protocol: http\n  endpoint: \"https://example.test/otlp\"\n"); err != nil {
-		t.Errorf("http with URL endpoint should be valid: %v", err)
+	// The same URL endpoint is valid for http and http/protobuf.
+	for _, proto := range []string{"http", "http/protobuf"} {
+		if err := loadErr(t, "otlp:\n  protocol: "+proto+"\n  endpoint: \"https://example.test/otlp\"\n"); err != nil {
+			t.Errorf("%s with URL endpoint should be valid: %v", proto, err)
+		}
 	}
 }
 
@@ -1313,23 +1317,113 @@ func TestValidate_StreamSourceNeedsStreaming(t *testing.T) {
 	}
 }
 
-// TestValidate_OTLPHTTPEndpointShape pins #52(b): under protocol: http a
-// scheme-less host:port endpoint silently zeroes the exporter, so it must be
-// rejected the way the grpc shape is.
+// TestValidate_OTLPHTTPEndpointShape pins #52(b): under protocol: http or
+// http/protobuf a scheme-less host:port endpoint silently zeroes the exporter,
+// so it must be rejected the way the grpc shape is.
 func TestValidate_OTLPHTTPEndpointShape(t *testing.T) {
-	c := config.Default()
-	c.OTLP.Protocol = "http"
-	c.OTLP.Endpoint = "otlp-gateway-prod-us-central-0.grafana.net:443" // grpc shape
-	if err := c.Validate(); err == nil || !strings.Contains(err.Error(), "otlp.endpoint") {
-		t.Fatalf("grpc-shaped endpoint under http: want otlp.endpoint error, got %v", err)
+	for _, proto := range []string{"http", "http/protobuf"} {
+		t.Run(proto, func(t *testing.T) {
+			c := config.Default()
+			c.OTLP.Protocol = proto
+			c.OTLP.Endpoint = "otlp-gateway-prod-us-central-0.grafana.net:443" // grpc shape
+			if err := c.Validate(); err == nil || !strings.Contains(err.Error(), "otlp.endpoint") {
+				t.Fatalf("grpc-shaped endpoint under %s: want otlp.endpoint error, got %v", proto, err)
+			}
+			c.OTLP.Endpoint = "https://otlp-gateway-prod-us-central-0.grafana.net/otlp"
+			if err := c.Validate(); err != nil {
+				t.Errorf("valid %s URL endpoint: unexpected error %v", proto, err)
+			}
+			c.OTLP.Endpoint = ""
+			if err := c.Validate(); err == nil {
+				t.Errorf("empty endpoint under %s: want error, got nil", proto)
+			}
+		})
 	}
-	c.OTLP.Endpoint = "https://otlp-gateway-prod-us-central-0.grafana.net/otlp"
-	if err := c.Validate(); err != nil {
-		t.Errorf("valid http URL endpoint: unexpected error %v", err)
+}
+
+func TestValidate_PerSignalOTLPProtocolAndEndpoint(t *testing.T) {
+	signals := []struct {
+		name string
+		get  func(*config.Config) *config.OTLPSignalConfig
+	}{
+		{"metrics", func(c *config.Config) *config.OTLPSignalConfig { return &c.OTLP.Metrics }},
+		{"logs", func(c *config.Config) *config.OTLPSignalConfig { return &c.OTLP.Logs }},
+		{"traces", func(c *config.Config) *config.OTLPSignalConfig { return &c.OTLP.Traces }},
 	}
-	c.OTLP.Endpoint = ""
-	if err := c.Validate(); err == nil {
-		t.Errorf("empty endpoint under http: want error, got nil")
+
+	for _, sig := range signals {
+		t.Run(sig.name, func(t *testing.T) {
+			t.Run("accepts http/protobuf inheriting valid URL endpoint", func(t *testing.T) {
+				c := config.Default()
+				sig.get(c).Protocol = "http/protobuf"
+				if err := c.Validate(); err != nil {
+					t.Fatalf("unexpected error: %v", err)
+				}
+			})
+
+			t.Run("accepts http/protobuf over grpc global when signal sets URL endpoint", func(t *testing.T) {
+				c := config.Default()
+				c.OTLP.Protocol = "grpc"
+				c.OTLP.Endpoint = "collector.example.invalid:4317"
+				s := sig.get(c)
+				s.Protocol = "http/protobuf"
+				s.Endpoint = "https://signal.example.invalid/otlp"
+				if err := c.Validate(); err != nil {
+					t.Fatalf("unexpected error: %v", err)
+				}
+			})
+
+			t.Run("rejects unknown per-signal protocol", func(t *testing.T) {
+				c := config.Default()
+				sig.get(c).Protocol = "carrier-pigeon"
+				err := c.Validate()
+				if err == nil || !strings.Contains(err.Error(), "otlp."+sig.name+".protocol") {
+					t.Fatalf("want otlp.%s.protocol error, got %v", sig.name, err)
+				}
+			})
+
+			t.Run("rejects grpc-shaped endpoint with http/protobuf", func(t *testing.T) {
+				c := config.Default()
+				s := sig.get(c)
+				s.Protocol = "http/protobuf"
+				s.Endpoint = "collector.example.invalid:4317"
+				err := c.Validate()
+				if err == nil || !strings.Contains(err.Error(), "otlp."+sig.name+".endpoint") {
+					t.Fatalf("want otlp.%s.endpoint error, got %v", sig.name, err)
+				}
+			})
+
+			t.Run("rejects inherited grpc endpoint with http/protobuf override", func(t *testing.T) {
+				c := config.Default()
+				c.OTLP.Protocol = "grpc"
+				c.OTLP.Endpoint = "collector.example.invalid:4317"
+				sig.get(c).Protocol = "http/protobuf"
+				err := c.Validate()
+				if err == nil || !strings.Contains(err.Error(), "otlp."+sig.name+".endpoint") {
+					t.Fatalf("want otlp.%s.endpoint error, got %v", sig.name, err)
+				}
+			})
+
+			t.Run("rejects URL endpoint with per-signal grpc override", func(t *testing.T) {
+				c := config.Default()
+				s := sig.get(c)
+				s.Protocol = "grpc"
+				s.Endpoint = "https://signal.example.invalid/otlp"
+				err := c.Validate()
+				if err == nil || !strings.Contains(err.Error(), "otlp."+sig.name+".endpoint") {
+					t.Fatalf("want otlp.%s.endpoint error, got %v", sig.name, err)
+				}
+			})
+
+			t.Run("rejects inherited URL endpoint with per-signal grpc override", func(t *testing.T) {
+				c := config.Default()
+				sig.get(c).Protocol = "grpc"
+				err := c.Validate()
+				if err == nil || !strings.Contains(err.Error(), "otlp."+sig.name+".endpoint") {
+					t.Fatalf("want otlp.%s.endpoint error, got %v", sig.name, err)
+				}
+			})
+		})
 	}
 }
 

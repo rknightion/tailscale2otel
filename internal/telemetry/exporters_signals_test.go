@@ -298,3 +298,74 @@ func assertNoHeaderLikeField(t *testing.T, label string, s telemetry.EffectiveSi
 		}
 	}
 }
+
+func TestHTTPProtobufAlias_GlobalAndPerSignal(t *testing.T) {
+	runCase := func(t *testing.T, configure func(endpoint string) telemetry.Options) {
+		t.Helper()
+		var mu sync.Mutex
+		hits := map[string]int{}
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			mu.Lock()
+			hits[r.URL.Path]++
+			mu.Unlock()
+			w.WriteHeader(http.StatusOK)
+		}))
+		defer srv.Close()
+
+		ctx := context.Background()
+		p, err := telemetry.NewProvider(ctx, configure(srv.URL))
+		if err != nil {
+			t.Fatalf("NewProvider: %v", err)
+		}
+
+		p.Emitter().Counter("tailscale.test.counter", "1", "", 1, telemetry.Attrs{})
+		p.Emitter().LogEvent(telemetry.Event{Name: "tailscale.test.log", Body: "hello"})
+		if err := telemetry.CollectAndFlushForTest(ctx, p); err != nil {
+			t.Fatalf("CollectAndFlushForTest: %v", err)
+		}
+		_, span := p.Tracer().Start(ctx, "test-span")
+		span.End()
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		if err := p.Shutdown(shutdownCtx); err != nil {
+			t.Fatalf("Shutdown: %v", err)
+		}
+
+		mu.Lock()
+		defer mu.Unlock()
+		for _, wantPath := range []string{"/v1/metrics", "/v1/logs", "/v1/traces"} {
+			if hits[wantPath] == 0 {
+				t.Errorf("%s got %d hits, want >= 1", wantPath, hits[wantPath])
+			}
+		}
+	}
+
+	t.Run("global http/protobuf", func(t *testing.T) {
+		runCase(t, func(endpoint string) telemetry.Options {
+			return telemetry.Options{
+				ServiceName:    "tailscale2otel",
+				Protocol:       "http/protobuf",
+				Endpoint:       endpoint,
+				MetricInterval: time.Hour,
+				TracingEnabled: true,
+			}
+		})
+	})
+
+	t.Run("per-signal http/protobuf overrides grpc global", func(t *testing.T) {
+		runCase(t, func(endpoint string) telemetry.Options {
+			return telemetry.Options{
+				ServiceName:    "tailscale2otel",
+				Protocol:       "grpc",
+				Endpoint:       "127.0.0.1:1",
+				MetricInterval: time.Hour,
+				TracingEnabled: true,
+				Signals: telemetry.SignalOptions{
+					Metrics: &telemetry.SignalOverride{Protocol: "http/protobuf", Endpoint: endpoint},
+					Logs:    &telemetry.SignalOverride{Protocol: "http/protobuf", Endpoint: endpoint},
+					Traces:  &telemetry.SignalOverride{Protocol: "http/protobuf", Endpoint: endpoint},
+				},
+			}
+		})
+	})
+}

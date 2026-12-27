@@ -153,7 +153,7 @@ export attempt.
 
 !!! note "Self-hosted Collector or Alloy"
     For a self-hosted OpenTelemetry Collector or Grafana Alloy, set `TS2OTEL_OTLP__PROTOCOL=grpc`
-    (or `http`) and point `TS2OTEL_OTLP__ENDPOINT` at your collector's OTLP receiver address - for
+    (or `http` / `http/protobuf`) and point `TS2OTEL_OTLP__ENDPOINT` at your collector's OTLP receiver address - for
     a gateway reachable as `alloy` on the same Docker network or as a Kubernetes Service:
 
     ```sh
