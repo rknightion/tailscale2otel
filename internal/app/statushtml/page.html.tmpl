@@ -695,7 +695,7 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
       {{end}}
 
       <h2 class="sub-h">Top metrics by series</h2>
-      <input class="filter" type="text" aria-label="Filter metrics" placeholder="Filter metrics…" oninput="filterTable(this,'cardTable')">
+      <input class="filter" type="text" aria-label="Filter metrics" placeholder="Filter metrics…" data-filter-table="cardTable" oninput="filterTable(this,'cardTable')">
       <div class="scroll" tabindex="0">
       <table id="cardTable">
         <thead><tr><th>Metric</th><th>Prometheus name</th><th class="num">Series</th></tr></thead>
@@ -728,7 +728,7 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
       {{if .Cardinality.Growth}}
       <h2 class="sub-h">Growth (change over retained window)</h2>
       {{if gt (len .Tailnets) 1}}<p class="note">Combined across all tailnets (global) — the retained-history trend is not tracked per tailnet.</p>{{end}}
-      <input class="filter" type="text" aria-label="Filter metrics" placeholder="Filter metrics…" oninput="filterTable(this,'growthTable')">
+      <input class="filter" type="text" aria-label="Filter metrics" placeholder="Filter metrics…" data-filter-table="growthTable" oninput="filterTable(this,'growthTable')">
       <div class="scroll" tabindex="0">
       <table id="growthTable">
         <thead><tr><th>Metric</th><th class="num">Current</th><th class="num">Change</th></tr></thead>
@@ -751,7 +751,7 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
   <section data-tab="inventory" id="panel-inventory" role="tabpanel" aria-labelledby="tab-inventory" tabindex="0">
     {{if .Devices}}
     <h2 class="sub-h">Devices (<span id="devCount">{{len .Devices}}</span>)</h2>
-    <input class="filter" type="text" aria-label="Filter devices" placeholder="Filter devices…" oninput="filterTable(this,'devTable')">
+    <input class="filter" type="text" aria-label="Filter devices" placeholder="Filter devices…" data-filter-table="devTable" oninput="filterTable(this,'devTable')">
     <div class="scroll" tabindex="0">
     <table id="devTable">
       <thead><tr><th>Name</th><th>OS</th><th>User</th><th>Addresses</th><th>Tags</th><th>External</th></tr></thead>
@@ -856,7 +856,7 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
     {{end}}
 
     <h2 class="sub-h">Metrics catalog ({{len .Metrics}})</h2>
-    <input class="filter" type="text" aria-label="Filter metrics" placeholder="Filter metrics…" oninput="filterTable(this,'metricsTable')">
+    <input class="filter" type="text" aria-label="Filter metrics" placeholder="Filter metrics…" data-filter-table="metricsTable" oninput="filterTable(this,'metricsTable')">
     <div class="scroll" tabindex="0">
     <table id="metricsTable">
       <thead><tr><th>Name</th><th>Prometheus name</th><th>Type</th><th>Unit</th><th>Group</th>{{if .Service.SelfObs}}<th class="num">Series</th>{{end}}<th>Attributes</th></tr></thead>
@@ -877,7 +877,7 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
     </div>
 
     <h2 class="sub-h">Log events ({{len .LogEvents}})</h2>
-    <input class="filter" type="text" aria-label="Filter log events" placeholder="Filter log events…" oninput="filterTable(this,'logsTable')">
+    <input class="filter" type="text" aria-label="Filter log events" placeholder="Filter log events…" data-filter-table="logsTable" oninput="filterTable(this,'logsTable')">
     <div class="scroll" tabindex="0">
     <table id="logsTable">
       <thead><tr><th>Event</th><th>Severity</th><th>Group</th><th>Attributes</th></tr></thead>
@@ -1197,6 +1197,11 @@ function toggleTheme(){
 
 // ── Small helpers ─────────────────────────────────────────────────────────
 function filterTable(input, tableId){
+  if(typeof input === 'string'){
+    tableId = input;
+    input = document.querySelector('input[data-filter-table="'+tableId+'"]');
+  }
+  if(!input) return;
   var q = input.value.toLowerCase();
   var rows = document.querySelectorAll('#'+tableId+' tbody tr');
   for (var i=0;i<rows.length;i++){
@@ -1795,6 +1800,7 @@ function rebuildDevices(rows){
     tr.appendChild(extTd);
     tb.appendChild(tr);
   });
+  filterTable('devTable');
 }
 
 // ── Cardinality tab — filtered by the tailnet selector ─────────────────────
@@ -1833,6 +1839,7 @@ function rebuildCardinality(info){
       tr.appendChild(cTd);
       seriesBody.appendChild(tr);
     });
+    filterTable('cardTable');
   }
 
   var labelsBody = document.getElementById('cardLabelsBody');
