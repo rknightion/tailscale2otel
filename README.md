@@ -20,6 +20,10 @@ own work.
 [Configuration](https://m7kni.io/tailscale2otel/configuration/) ·
 [Metrics catalogue](https://m7kni.io/tailscale2otel/metrics/)
 
+| Signals | Coverage |
+| --- | --- |
+| **382** metrics + **36** log-event types | across **18** collectors |
+
 ## Architecture
 
 ```mermaid
@@ -227,7 +231,9 @@ receiver auth, object-gap handling, and `auto_configure` are in
   repository publishes them through GitSync; other deployments can import or provision the two JSON
   resources. See [Dashboards](https://m7kni.io/tailscale2otel/dashboards/).
 - **Alerts** - [Grafana-managed alerts and recording rules](./deploy/alerts/grafana-managed/)
-  cover tailnet and exporter health. See the [alert deployment guide](https://m7kni.io/tailscale2otel/alerts/)
+  cover tailnet and exporter health. The bundle ships **126 alert rules and 23 recording rules**
+  (149 total). Every alert carries a runbook link, and 119 of 126 link a canonical dashboard panel.
+  See the [alert deployment guide](https://m7kni.io/tailscale2otel/alerts/)
   and [runbooks](https://m7kni.io/tailscale2otel/runbooks/).
 - **Admin status page** - on by default at `127.0.0.1:9091`. Liveness/readiness probes at `/healthz` and
   `/readyz` (never auth-gated), a live status page at `/`, and the same snapshot at
@@ -280,7 +286,7 @@ reference](https://m7kni.io/tailscale2otel/configuration/#reload-classifications
 | [Getting started](https://m7kni.io/tailscale2otel/getting-started/) | First telemetry through OTLP, Prometheus or stdout |
 | [Installation](https://m7kni.io/tailscale2otel/installation/) | Docker, Helm, compose, binaries |
 | [Configuration](https://m7kni.io/tailscale2otel/configuration/) | Every key, default and gotcha |
-| [Metrics catalogue](https://m7kni.io/tailscale2otel/metrics/) | Metric names and structured log events |
+| [Metrics catalogue](https://m7kni.io/tailscale2otel/metrics/) | All 382 metrics and 36 log events |
 | [Node metrics](https://m7kni.io/tailscale2otel/node-metrics/) | Central `tailscaled` scraping |
 | [Streaming & webhooks](https://m7kni.io/tailscale2otel/streaming-webhooks/) | HEC receiver and webhooks |
 | [Architecture](https://m7kni.io/tailscale2otel/architecture/) | How it fits together |
