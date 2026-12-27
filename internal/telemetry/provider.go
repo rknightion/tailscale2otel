@@ -39,8 +39,8 @@ type Options struct {
 	ServiceVersion  string
 	InstanceID      string
 
-	Protocol string // "grpc" | "http" | "stdout" (empty defaults to "http")
-	Endpoint string // full URL for http (incl. /otlp); host:port for grpc
+	Protocol string // "grpc" | "http" | "http/protobuf" | "stdout" (empty defaults to "http")
+	Endpoint string // full URL for http / http/protobuf (incl. /otlp); host:port for grpc
 	Headers  map[string]string
 
 	Insecure bool // plaintext: disable TLS entirely (h2c / http://) — NOT a cert-verify skip

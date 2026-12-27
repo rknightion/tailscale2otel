@@ -93,7 +93,7 @@ stop the duplicate scrape. See [Getting Started](getting-started.md#prometheus-p
 
 ### Bare gateway URL returns 404 silently
 
-**Cause.** When `otlp.protocol: http`, `tailscale2otel` calls `<endpoint>/v1/metrics`,
+**Cause.** When `otlp.protocol: http` (or `http/protobuf`), `tailscale2otel` calls `<endpoint>/v1/metrics`,
 `<endpoint>/v1/logs` and - when tracing is enabled - `<endpoint>/v1/traces`. It appends the
 per-signal paths for you. If you set `otlp.endpoint` to a bare gateway URL that does not end with
 `/otlp` (e.g. `https://otlp-gateway-prod-us-central-0.grafana.net` instead of `…/otlp`), those paths
@@ -127,7 +127,7 @@ them to a backend. This is correct for local debugging but will leave your metri
 
 ```yaml
 otlp:
-  protocol: http   # or grpc
+  protocol: http   # or http/protobuf, grpc
 ```
 
 !!! tip

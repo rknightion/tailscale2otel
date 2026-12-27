@@ -615,7 +615,7 @@ extraVolumeMounts:
 | config.otlp.compression | string | `""` | Request compression: gzip | none. Empty defers to OTEL_EXPORTER_OTLP[_<SIGNAL>]_COMPRESSION, then the exporter default. |
 | config.otlp.credential_reload.enabled | bool | `false` | Governs only the background poller; last-known-good validation is always retained for a configured file regardless of this flag. |
 | config.otlp.credential_reload.interval | string | `"30s"` | Poll period; minimum 5s. Ignored when enabled is false. |
-| config.otlp.endpoint | string | `"https://otlp-gateway-prod-us-central-0.grafana.net/otlp"` | OTLP endpoint base URL. For Grafana Cloud use the otlp-gateway URL for YOUR region (the /v1/metrics and /v1/logs paths are appended automatically on the http protocol). |
+| config.otlp.endpoint | string | `"https://otlp-gateway-prod-us-central-0.grafana.net/otlp"` | OTLP endpoint base URL. For Grafana Cloud use the otlp-gateway URL for YOUR region (the /v1/metrics and /v1/logs paths are appended automatically on the http and http/protobuf protocols). |
 | config.otlp.grafana_cloud.instance_id | string | `""` | Grafana Cloud instance/stack ID. Convenience: expands to an "Authorization: Basic <base64(instance_id:token)>" header. Set via TS2OTEL_OTLP__GRAFANA_CLOUD__INSTANCE_ID (secret). |
 | config.otlp.grafana_cloud.token | string | `""` | Grafana Cloud OTLP token paired with instance_id. Set via TS2OTEL_OTLP__GRAFANA_CLOUD__TOKEN (secret). |
 | config.otlp.grafana_cloud.token_file | string | `""` | Read the Grafana Cloud token from this path instead of an inline value. Set the value or the file, not both; the file's content is whitespace-trimmed. |
@@ -630,7 +630,7 @@ extraVolumeMounts:
 | config.otlp.logs.grpc_reconnection_period | string | `"0s"` | 0 inherits otlp.grpc_reconnection_period. |
 | config.otlp.logs.headers | object | `{}` | REPLACES otlp.headers for this signal rather than merging. |
 | config.otlp.logs.max_request_size | int | `0` | 0 inherits otlp.max_request_size. |
-| config.otlp.logs.protocol | string | `""` | Empty inherits otlp.protocol. |
+| config.otlp.logs.protocol | string | `""` | Empty inherits otlp.protocol (http | http/protobuf | grpc | stdout). |
 | config.otlp.logs.retry.enabled | string | `nil` | An untouched block inherits otlp.retry; setting ANY field overrides the whole policy for this signal. |
 | config.otlp.logs.timeout | string | `"0s"` | 0 inherits otlp.timeout. |
 | config.otlp.logs.tls.ca_file | string | `""` | Empty inherits otlp.tls.ca_file. |
@@ -649,7 +649,7 @@ extraVolumeMounts:
 | config.otlp.metrics.grpc_reconnection_period | string | `"0s"` | 0 inherits otlp.grpc_reconnection_period. |
 | config.otlp.metrics.headers | object | `{}` | REPLACES otlp.headers for this signal rather than merging. |
 | config.otlp.metrics.max_request_size | int | `0` | 0 inherits otlp.max_request_size. |
-| config.otlp.metrics.protocol | string | `""` | Empty inherits otlp.protocol. |
+| config.otlp.metrics.protocol | string | `""` | Empty inherits otlp.protocol (http | http/protobuf | grpc | stdout). |
 | config.otlp.metrics.retry.enabled | string | `nil` | An untouched block inherits otlp.retry; setting ANY field overrides the whole policy for this signal. |
 | config.otlp.metrics.timeout | string | `"0s"` | 0 inherits otlp.timeout. |
 | config.otlp.metrics.tls.ca_file | string | `""` | Empty inherits otlp.tls.ca_file. |
@@ -658,7 +658,7 @@ extraVolumeMounts:
 | config.otlp.metrics.tls.insecure_skip_verify | string | `nil` | null inherits; explicit true/false overrides. |
 | config.otlp.metrics.tls.key_file | string | `""` | Empty inherits otlp.tls.key_file. |
 | config.otlp.outage_summary_interval | string | `"5m"` | Re-summary cadence while an OTLP delivery outage continues. |
-| config.otlp.protocol | string | `"http"` | Export protocol: http | grpc | stdout (stdout = local debug). |
+| config.otlp.protocol | string | `"http"` | Export protocol: http | http/protobuf | grpc | stdout (http/protobuf is an alias for http; stdout = local debug). |
 | config.otlp.retry.enabled | string | `nil` | An explicit false genuinely disables retry (distinct from omitting this whole block, which keeps the exporter's own default of retry-on). Unset (null) here means "leave the exporter default". |
 | config.otlp.retry.initial_interval | string | `"5s"` | First backoff delay. |
 | config.otlp.retry.max_elapsed_time | string | `"1m"` | Give up after this long. |
@@ -678,7 +678,7 @@ extraVolumeMounts:
 | config.otlp.traces.grpc_reconnection_period | string | `"0s"` | 0 inherits otlp.grpc_reconnection_period. |
 | config.otlp.traces.headers | object | `{}` | REPLACES otlp.headers for this signal rather than merging. |
 | config.otlp.traces.max_request_size | int | `0` | 0 inherits otlp.max_request_size. |
-| config.otlp.traces.protocol | string | `""` | Empty inherits otlp.protocol. |
+| config.otlp.traces.protocol | string | `""` | Empty inherits otlp.protocol (http | http/protobuf | grpc | stdout). |
 | config.otlp.traces.retry.enabled | string | `nil` | An untouched block inherits otlp.retry; setting ANY field overrides the whole policy for this signal. |
 | config.otlp.traces.timeout | string | `"0s"` | 0 inherits otlp.timeout. |
 | config.otlp.traces.tls.ca_file | string | `""` | Empty inherits otlp.tls.ca_file. |

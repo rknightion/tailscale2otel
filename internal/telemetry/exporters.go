@@ -94,7 +94,7 @@ func newMetricExporter(ctx context.Context, opts Options) (sdkmetric.Exporter, e
 			return nil, err
 		}
 		return &stdoutMetricExporter{Exporter: inner, buf: buf, w: w}, nil
-	case "", "http":
+	case "", "http", "http/protobuf":
 		o := []otlpmetrichttp.Option{otlpmetrichttp.WithTemporalitySelector(metricTemporalitySelector(opts.MetricTemporality))}
 		if opts.Endpoint != "" {
 			o = append(o, otlpmetrichttp.WithEndpointURL(otlpHTTPURL(opts.Endpoint, "metrics")))
@@ -168,7 +168,7 @@ func newMetricExporter(ctx context.Context, opts Options) (sdkmetric.Exporter, e
 		}
 		return otlpmetricgrpc.New(ctx, o...)
 	default:
-		return nil, fmt.Errorf("unknown otlp protocol %q (want grpc, http, or stdout)", opts.Protocol)
+		return nil, fmt.Errorf("unknown otlp protocol %q (want grpc, http, http/protobuf, or stdout)", opts.Protocol)
 	}
 }
 
@@ -197,7 +197,7 @@ func newLogExporter(ctx context.Context, opts Options) (sdklog.Exporter, error) 
 			return nil, err
 		}
 		return &stdoutLogExporter{Exporter: inner, buf: buf, w: w}, nil
-	case "", "http":
+	case "", "http", "http/protobuf":
 		o := []otlploghttp.Option{}
 		if opts.Endpoint != "" {
 			o = append(o, otlploghttp.WithEndpointURL(otlpHTTPURL(opts.Endpoint, "logs")))
@@ -271,7 +271,7 @@ func newLogExporter(ctx context.Context, opts Options) (sdklog.Exporter, error) 
 		}
 		return otlploggrpc.New(ctx, o...)
 	default:
-		return nil, fmt.Errorf("unknown otlp protocol %q (want grpc, http, or stdout)", opts.Protocol)
+		return nil, fmt.Errorf("unknown otlp protocol %q (want grpc, http, http/protobuf, or stdout)", opts.Protocol)
 	}
 }
 
@@ -327,7 +327,7 @@ func newTraceExporter(ctx context.Context, opts Options) (sdktrace.SpanExporter,
 			to = append(to, stdouttrace.WithPrettyPrint())
 		}
 		return stdouttrace.New(to...)
-	case "", "http":
+	case "", "http", "http/protobuf":
 		o := []otlptracehttp.Option{}
 		if opts.Endpoint != "" {
 			o = append(o, otlptracehttp.WithEndpointURL(otlpHTTPURL(opts.Endpoint, "traces")))
@@ -404,7 +404,7 @@ func newTraceExporter(ctx context.Context, opts Options) (sdktrace.SpanExporter,
 		}
 		return otlptracegrpc.New(ctx, o...)
 	default:
-		return nil, fmt.Errorf("unknown otlp protocol %q (want grpc, http, or stdout)", opts.Protocol)
+		return nil, fmt.Errorf("unknown otlp protocol %q (want grpc, http, http/protobuf, or stdout)", opts.Protocol)
 	}
 }
 

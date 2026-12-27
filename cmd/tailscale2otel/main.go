@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -65,6 +66,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 	effectiveConfigProvenance := fs.Bool("print-effective-config-provenance", false, "with -print-effective-config, also report which layer (default, file, or env) produced each key's effective value — never a secret's content (#309)")
 	adoptFlowDB := fs.String("adopt-flow-db", "", "claim the named tailnet's pre-hardening flow database (flows-<slug>.db), stamp its tailnet identity, move it to the name the store reads, and exit; naming the tailnet is the ownership assertion the legacy filename cannot make")
 	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return 0
+		}
 		return 2
 	}
 

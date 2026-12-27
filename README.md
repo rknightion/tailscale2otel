@@ -156,7 +156,7 @@ the number of flow metric series.
 
 ## Where the telemetry goes
 
-- **OTLP push** (`otlp.protocol: grpc|http`) with Grafana Cloud authentication: set
+- **OTLP push** (`otlp.protocol: grpc|http|http/protobuf`) with Grafana Cloud authentication: set
   `otlp.grafana_cloud.{instance_id,token}` and the Basic-auth header is built for you. Full TLS/mTLS
   knobs. Metrics and logs always; **traces are opt-in** (`tracing.enabled`) for the exporter's own
   self-observability, with exemplars linking API-duration histograms to the originating span.
