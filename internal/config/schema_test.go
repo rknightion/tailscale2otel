@@ -223,11 +223,19 @@ func TestConfigSchemaFieldShapes(t *testing.T) {
 		t.Errorf("collectors.acl.snapshot_heartbeat pattern = %v, want %v", snapshotHeartbeat["pattern"], positiveDurationPattern)
 	}
 
-	// Enum: otlp.protocol must be exactly the set validate.go's oneOf enforces.
+	// Enum: otlp.protocol and per-signal overrides must match validate.go.
 	protocol := otlp["protocol"].(map[string]any)
-	wantEnum := []any{"grpc", "http", "stdout"}
+	wantEnum := []any{"grpc", "http", "http/protobuf", "stdout"}
 	if enum, ok := protocol["enum"].([]any); !ok || !equalAny(enum, wantEnum) {
 		t.Errorf("otlp.protocol enum = %#v, want %#v", protocol["enum"], wantEnum)
+	}
+	wantSigEnum := []any{"", "grpc", "http", "http/protobuf", "stdout"}
+	for _, sig := range []string{"metrics", "logs", "traces"} {
+		sigProps := otlp[sig].(map[string]any)["properties"].(map[string]any)
+		sigProto := sigProps["protocol"].(map[string]any)
+		if enum, ok := sigProto["enum"].([]any); !ok || !equalAny(enum, wantSigEnum) {
+			t.Errorf("otlp.%s.protocol enum = %#v, want %#v", sig, sigProto["enum"], wantSigEnum)
+		}
 	}
 
 	// Struct rejects unknown properties, mirroring unknownkeys.go.
@@ -363,9 +371,12 @@ var ruleApplications = []string{
 	"log_level",
 	"otlp.compression",
 	"otlp.credential_reload.interval",
+	"otlp.logs.protocol",
 	"otlp.metric_export_batch_size",
 	"otlp.metric_temporality",
+	"otlp.metrics.protocol",
 	"otlp.protocol",
+	"otlp.traces.protocol",
 	"profiling.pyroscope.credential_reload.interval",
 	"profiling.pyroscope.tailnet_label",
 	"prometheus.max_requests_in_flight",

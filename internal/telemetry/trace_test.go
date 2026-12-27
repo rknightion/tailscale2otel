@@ -8,7 +8,7 @@ import (
 )
 
 func TestNewTraceExporter_Protocols(t *testing.T) {
-	for _, proto := range []string{"", "http", "grpc", "stdout"} {
+	for _, proto := range []string{"", "http", "http/protobuf", "grpc", "stdout"} {
 		exp, err := newTraceExporter(context.Background(), Options{
 			Protocol:     proto,
 			Endpoint:     "http://localhost:4318",
