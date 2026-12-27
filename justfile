@@ -82,7 +82,7 @@ cloud-bootstrap:
       mkdir -p "$output"
       go build -C "$module" -mod=readonly -o "$output/" ./...
       # Discard the binaries to allow packages with the same test binary name.
-      go test -C "$module" -mod=readonly -race -c -o /dev/null ./...
+      CGO_ENABLED=1 go test -C "$module" -mod=readonly -race -c -o /dev/null ./...
     done
 
 # install the pinned promtool into GOPATH/bin, verified against the release's own sha256sums.txt (idempotent)
@@ -219,7 +219,7 @@ fast-path-guards:
 [group('check')]
 [no-exit-message]
 test filter="":
-    go test -race -run '{{ filter }}' ./...
+    CGO_ENABLED=1 go test -race -run '{{ filter }}' ./...
 
 # compare local synthetic WAL drain (finite) and sustained-arrival workloads; never contacts a real backend
 [group('dev')]
@@ -242,7 +242,7 @@ test-modules module="":
     for m in $targets; do
       echo "== go build + go test -race ($m)"
       go build -C "$m" ./...
-      go test -C "$m" -race ./...
+      CGO_ENABLED=1 go test -C "$m" -race ./...
     done
 
 # format the Python helpers in place
