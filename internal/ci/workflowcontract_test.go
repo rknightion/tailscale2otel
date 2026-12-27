@@ -1206,6 +1206,7 @@ var reusableCallJobs = map[string]bool{
 	"pr-metadata.yml/ac-evidence":         true, // reusable call: GitHub does not allow timeout-minutes on uses jobs
 	"ci.yml/privacy-sweep":                true, // reusable call: GitHub does not allow timeout-minutes on uses jobs
 	"arm-automerge.yml/arm":               true, // reusable call: GitHub does not allow timeout-minutes on uses jobs
+	"arm-automerge.yml/tag":               true, // reusable call: GitHub does not allow timeout-minutes on uses jobs
 	"auto-rc.yml/rc":                      true, // reusable call: GitHub does not allow timeout-minutes on uses jobs
 	"auto-rc.yml/publish":                 true, // local reusable call; the called workflow owns its job timeouts
 	"auto-rc.yml/binaries":                true, // reusable call: GitHub does not allow timeout-minutes on uses jobs

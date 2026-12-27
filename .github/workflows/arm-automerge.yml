@@ -6,20 +6,43 @@ name: arm-automerge
 on:
   pull_request:
     types: [labeled]
+  workflow_run: # zizmor: ignore[dangerous-triggers] no checkout and no input reaches a command line; only same-repo release branches pass the job gate
+    workflows: [CI, Helm]
+    types: [completed]
+    branches: ["release-please--**"]
 
 permissions:
   contents: read
 
 concurrency:
-  group: arm-automerge-${{ github.ref }}
+  group: arm-automerge-${{ github.event_name }}-${{ github.event.workflow_run.head_branch || github.ref }}
   cancel-in-progress: true
 
 jobs:
   arm:
-    # Quoted: the label text contains ": ", which YAML would otherwise parse as
-    # a nested mapping rather than part of the expression.
-    if: "github.event.label.name == 'release: ready'"
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.label.name == 'release: ready' &&
+      startsWith(github.event.pull_request.head.ref, 'release-please--') &&
+      github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: write      # enabling auto-merge writes the merge ref
       pull-requests: write # gh pr merge --auto operates on the PR
-    uses: rknightion/.github/.github/workflows/arm-automerge.yml@2d56b27a8290e60e5a4ed9d73e60895318e1c42a # v1.69.4
+      actions: write       # dispatch release-please if auto-merge lands immediately
+    uses: rknightion/.github/.github/workflows/arm-automerge.yml@cff40208a9ed509eeb4c02535f7557d5cfbc03c2 # v1.69.5
+    with:
+      dispatch-release-please: true
+
+  tag:
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      startsWith(github.event.workflow_run.head_branch, 'release-please--') &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    permissions:
+      pull-requests: read  # read the release PR's state, auto-merge and labels
+      actions: write       # dispatch release-please once auto-merge lands
+    uses: rknightion/.github/.github/workflows/arm-automerge.yml@cff40208a9ed509eeb4c02535f7557d5cfbc03c2 # v1.69.5
+    with:
+      dispatch-release-please: true

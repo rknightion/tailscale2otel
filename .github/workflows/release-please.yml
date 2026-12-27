@@ -30,6 +30,7 @@ on:
       - ".renovaterc"
       - ".renovaterc.json"
       - ".renovaterc.json5"
+  workflow_dispatch: {}
 
 # Least-privilege default; each job widens this as needed.
 permissions:
