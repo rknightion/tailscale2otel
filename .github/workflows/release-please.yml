@@ -69,7 +69,7 @@ jobs:
       # failure here is infrastructure, not the commit.
       - name: Mint a scoped release token
         id: bao
-        uses: rknightion/.github/.github/actions/broker-token@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
+        uses: rknightion/.github/.github/actions/broker-token@aa694ce8b827a464c2bde9e7ba7eafe85f2290d6 # v1.69.11
         with:
           permission-set: release-please-tailscale2otel
           tailscale-client-id: ${{ secrets.TS_WIF_BROKER_CLIENT_ID }}
@@ -153,7 +153,7 @@ jobs:
     # v1.5.0 is the first shared release containing the checksums-locate fix (the attest step was
     # nondeterministically handed the cosign .sigstore.json bundle instead of SHA256SUMS — #176),
     # so this is no longer pinned to a floating @main SHA. Renovate maintains the bump from here.
-    uses: rknightion/.github/.github/workflows/binaries.yml@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
+    uses: rknightion/.github/.github/workflows/binaries.yml@aa694ce8b827a464c2bde9e7ba7eafe85f2290d6 # v1.69.11
     with:
       release-tag: ${{ needs.release-please.outputs.tag_name }}
       install-cosign: true
@@ -192,7 +192,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: rknightion/.github/.github/actions/setup-uv@471c35488af9ce2b07b3efff63f94a9fe3d5a84d # v1.69.10
+      - uses: rknightion/.github/.github/actions/setup-uv@aa694ce8b827a464c2bde9e7ba7eafe85f2290d6 # v1.69.11
 
       # Uploads settle asynchronously after their jobs report success, so poll
       # rather than reading once. Bounded: five attempts, ~2.5 minutes total,
