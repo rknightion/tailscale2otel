@@ -2,6 +2,20 @@ name: CodeQL
 on:
   push:
     branches: [main]
+    paths:
+      - '**/*.go'
+      - 'go.mod'
+      - 'go.sum'
+      - '**/go.mod'
+      - '**/go.sum'
+      - '**/*.py'
+      - 'pyproject.toml'
+      - 'uv.lock'
+      - '**/requirements*.txt'
+      - '.github/workflows/**'
+      - '.github/actions/**'
+      - '**/action.yml'
+      - '**/action.yaml'
   schedule:
     - cron: '7 3 * * 2'
 permissions: {}
