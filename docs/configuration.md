@@ -868,7 +868,9 @@ own, whether by mounting it or by letting the downloader fetch it with your cred
 > env-set one apart. A name-keyed tailnet OAuth secret overlay reports `"env"` on the matching
 > `tailnets.<index>.auth.oauth.client_secret` row. If `collectors.flowlogs.replay_seen_capacity` is
 > `null` in YAML and has no non-blank environment override, its row reports `"default"` and the
-> effective value, adjusted for checkpoint sizing when applicable. There is no flag anywhere in
+> effective value, adjusted for checkpoint sizing when applicable. An explicit capacity reports
+> `"file"` or `"env"` even when it equals the nominal default; a non-blank environment override
+> reports `"env"` even when it matches the file value. There is no flag anywhere in
 > this command that disables redaction.
 
 > **`-adopt-flow-db <tailnet>` claims a pre-4.0.0 flow database and exits.** Databases written
