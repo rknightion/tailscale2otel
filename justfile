@@ -591,10 +591,10 @@ smoke tag="tailscale2otel:dev":
 coverage:
     go test -covermode=atomic -coverprofile=coverage.out ./...
 
-# validate GitHub Actions syntax and embedded shell with the installed actionlint
+# validate GitHub Actions syntax and embedded shell with the installed arbitre
 [group('check')]
 lint-workflows:
-    actionlint
+    arbitre --profile correctness
 
 # Verify configuration keys against the rendered reference, including negative controls.
 [group('check')]
