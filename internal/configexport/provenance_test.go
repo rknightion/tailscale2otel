@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -59,6 +60,67 @@ func TestBuildWithProvenance_MatchesBuildPlusSource(t *testing.T) {
 	}
 	if got := withProv["admin.enabled"].Provenance; got != config.SourceDefault {
 		t.Errorf("admin.enabled provenance = %q, want %q", got, config.SourceDefault)
+	}
+}
+
+func TestBuildWithProvenance_ReplayCapacity(t *testing.T) {
+	const base = `
+checkpoint:
+  store: kubernetes
+coordination:
+  mode: kubernetes
+tailscale:
+  tailnet: example.test
+collectors:
+  flowlogs:
+    enabled: true
+`
+	const capacityKey = "collectors.flowlogs.replay_seen_capacity"
+	const capacityEnv = "TS2OTEL_COLLECTORS__FLOWLOGS__REPLAY_SEEN_CAPACITY"
+	const nominal = 131072
+	value := strconv.Itoa(nominal)
+	fileSetting := "    replay_seen_capacity: " + value + "\n"
+
+	readCapacity := func(t *testing.T, fileSuffix, envValue string) configexport.FieldWithProvenance {
+		t.Helper()
+		t.Setenv(capacityEnv, envValue)
+		path := filepath.Join(t.TempDir(), "config.yaml")
+		if err := os.WriteFile(path, []byte(base+fileSuffix), 0o600); err != nil {
+			t.Fatalf("write config: %v", err)
+		}
+		cfg, err := config.Load(path)
+		if err != nil {
+			t.Fatalf("config.Load: %v", err)
+		}
+		fields, err := configexport.BuildWithProvenance(cfg, path)
+		if err != nil {
+			t.Fatalf("BuildWithProvenance: %v", err)
+		}
+		return fields[capacityKey]
+	}
+
+	omitted := readCapacity(t, "", "")
+	clamped, ok := omitted.Value.(int)
+	if omitted.Provenance != config.SourceDefault || !ok || clamped <= 0 || clamped >= nominal {
+		t.Fatalf("omitted capacity = %v/%s, want a positive checkpoint-adjusted default below %d", omitted.Value, omitted.Provenance, nominal)
+	}
+
+	for _, tc := range []struct {
+		name, file, env string
+		source          config.Source
+		capacity        int
+	}{
+		{name: "null_is_unset", file: "    replay_seen_capacity: null\n", source: config.SourceDefault, capacity: clamped},
+		{name: "file_at_nominal_default", file: fileSetting, source: config.SourceFile, capacity: nominal},
+		{name: "env_at_nominal_default", env: value, source: config.SourceEnv, capacity: nominal},
+		{name: "env_matches_file", file: fileSetting, env: value, source: config.SourceEnv, capacity: nominal},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := readCapacity(t, tc.file, tc.env)
+			if got.Value != tc.capacity || got.Provenance != tc.source {
+				t.Errorf("%s = %v/%s, want %v/%s", capacityKey, got.Value, got.Provenance, tc.capacity, tc.source)
+			}
+		})
 	}
 }
 
