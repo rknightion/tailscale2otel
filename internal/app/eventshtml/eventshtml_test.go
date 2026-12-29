@@ -94,15 +94,18 @@ func TestRender_ErrorAndTruncationBannersAreLiveRegions(t *testing.T) {
 	}
 }
 
-// TestRender_PauseButtonOnlyPresentWhenAutoRefreshEnabled asserts #pauseBtn
-// is rendered when RefreshMs > 0 and omitted when periodic refresh is disabled.
+// TestRender_PauseButtonOnlyPresentWhenAutoRefreshEnabled checks that #pauseBtn
+// is an action button when RefreshMs > 0 and absent otherwise.
 func TestRender_PauseButtonOnlyPresentWhenAutoRefreshEnabled(t *testing.T) {
 	var live bytes.Buffer
 	if err := eventshtml.Render(&live, eventsdata.Page{RefreshMs: 5000}); err != nil {
 		t.Fatalf("Render live: %v", err)
 	}
-	if !strings.Contains(live.String(), `<button class="ctl" id="pauseBtn" aria-pressed="false">Pause</button>`) {
-		t.Errorf("live rendered page missing #pauseBtn")
+	button := regexp.MustCompile(`<button\b[^>]*\sid="pauseBtn"[^>]*>Pause</button>`).FindString(live.String())
+	if button == "" {
+		t.Error("live rendered page missing #pauseBtn with Pause label")
+	} else if strings.Contains(button, "aria-pressed") {
+		t.Error("live #pauseBtn must not expose aria-pressed")
 	}
 
 	for _, disabledMs := range []int{0, -1} {

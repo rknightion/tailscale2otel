@@ -179,10 +179,10 @@ async function testLivePage() {
   assert.deepEqual(filterStatus._writes, []);
   nodes.get('fActor').value = '';
 
-  // 3. Pause stops periodic refresh and updates label + aria-pressed.
+  // 3. Pause stops periodic refresh and offers the Resume action.
   pauseBtn.click();
   assert.equal(pauseBtn.textContent, 'Resume');
-  assert.equal(pauseBtn.getAttribute('aria-pressed'), 'true');
+  assert.equal(pauseBtn.getAttribute('aria-pressed'), null, 'Resume must not expose a pressed state');
   assert.equal(pollTimers(timers).length, 0);
 
   // Returning to the tab while paused does NOT resume polling or fetch.
@@ -316,7 +316,7 @@ async function testLivePage() {
   filterStatus._writes.length = 0;
   pauseBtn.click();
   assert.equal(pauseBtn.textContent, 'Pause');
-  assert.equal(pauseBtn.getAttribute('aria-pressed'), 'false');
+  assert.equal(pauseBtn.getAttribute('aria-pressed'), null, 'Pause must not expose a pressed state');
   const resumeIdx = requests.length - 1;
   requests[resumeIdx].reply(payload(9));
   await new Promise(setImmediate);

@@ -351,7 +351,7 @@ td.details{max-width:420px;overflow-wrap:anywhere;font-size:var(--t2o-fs-xs);col
   <span class="spacer"></span>
   <a href="/">status &rarr;</a>
   <button class="ctl" id="themeToggle" title="Toggle light/dark theme" aria-label="Dark theme" aria-pressed="false">&#9686;</button>
-  {{if gt .RefreshMs 0}}<button class="ctl" id="pauseBtn" aria-pressed="false">Pause</button>{{end}}
+  {{if gt .RefreshMs 0}}<button class="ctl" id="pauseBtn">Pause</button>{{end}}
   <button type="button" class="ctl" id="refreshBtn" title="Fetch now">refresh</button>
 </header>
 <div id="errBanner" class="banner" role="alert"></div>
@@ -593,15 +593,9 @@ td.details{max-width:420px;overflow-wrap:anywhere;font-size:var(--t2o-fs-xs);col
     var btn = qs("pauseBtn");
     if (paused) {
       eventsPoller.stop();
-      if (btn) {
-        btn.textContent = "Resume";
-        btn.setAttribute("aria-pressed", "true");
-      }
+      if (btn) btn.textContent = "Resume";
     } else {
-      if (btn) {
-        btn.textContent = "Pause";
-        btn.setAttribute("aria-pressed", "false");
-      }
+      if (btn) btn.textContent = "Pause";
       eventsPoller.kick();
       eventsPoller.start();
     }
