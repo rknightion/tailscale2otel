@@ -294,7 +294,7 @@ func guardedHTTPClient(opts Options, signal string) (*http.Client, error) {
 	if err != nil {
 		return nil, errACKTLS
 	}
-	if config == nil && opts.DynamicTLSConfig == nil {
+	if !opts.Insecure && config == nil && opts.DynamicTLSConfig == nil {
 		config, err = ackEnvTLS(signal)
 		if err != nil {
 			return nil, err
