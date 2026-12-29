@@ -1,5 +1,21 @@
 # Changelog
 
+## [6.1.3](https://github.com/rknightion/tailscale2otel/compare/v6.1.2...v6.1.3) (2026-12-29)
+
+
+### Bug Fixes
+
+* align effective configuration provenance with loading ([#1818](https://github.com/rknightion/tailscale2otel/issues/1818)) ([227f197](https://github.com/rknightion/tailscale2otel/commit/227f19710165a890eba672bc7f0c5e5e692011a1))
+* ignore unused TLS configuration for plaintext OTLP over HTTP ([#1821](https://github.com/rknightion/tailscale2otel/issues/1821)) ([e2a5026](https://github.com/rknightion/tailscale2otel/commit/e2a50266623313c8aee09075dcca31a19c75fbce))
+* keep collector tooltips readable near the viewport edge ([#1826](https://github.com/rknightion/tailscale2otel/issues/1826)) ([421b8c5](https://github.com/rknightion/tailscale2otel/commit/421b8c54d1088bdbdaadd8ee85f9400b9c2165bc))
+* report the winning replay capacity configuration layer ([#1828](https://github.com/rknightion/tailscale2otel/issues/1828)) ([4b11f99](https://github.com/rknightion/tailscale2otel/commit/4b11f994bd970150f470203fa4ea52bcd57815a7))
+* size collector popovers to the viewport and clarify pause controls ([#1815](https://github.com/rknightion/tailscale2otel/issues/1815)) ([ab3f958](https://github.com/rknightion/tailscale2otel/commit/ab3f95868db9986a4aae77102af682d4aa8ee3ff))
+
+
+### Performance
+
+* use indexed time bounds for SQLite flow pages ([#1817](https://github.com/rknightion/tailscale2otel/issues/1817)) ([d2b2fa0](https://github.com/rknightion/tailscale2otel/commit/d2b2fa088d37328e3eb6fe8c4465c234fd10f1e8))
+
 ## [6.1.2](https://github.com/rknightion/tailscale2otel/compare/v6.1.1...v6.1.2) (2026-12-27)
 
 
