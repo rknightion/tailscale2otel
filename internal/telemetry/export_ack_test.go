@@ -371,6 +371,53 @@ func TestExportACKClientSettings(t *testing.T) {
 	}
 }
 
+func TestOTLPHTTPHalfPairedClientCertificate(t *testing.T) {
+	t.Setenv("OTEL_EXPORTER_OTLP_CERTIFICATE", "")
+	t.Setenv("OTEL_EXPORTER_OTLP_CLIENT_CERTIFICATE", "/nonexistent/synthetic.pem")
+	t.Setenv("OTEL_EXPORTER_OTLP_CLIENT_KEY", "")
+	for _, signal := range []string{SignalMetrics, SignalLogs, SignalTraces} {
+		t.Run(signal, func(t *testing.T) {
+			prefix := "OTEL_EXPORTER_OTLP_" + strings.ToUpper(signal) + "_"
+			for _, key := range []string{"CERTIFICATE", "CLIENT_CERTIFICATE", "CLIENT_KEY"} {
+				t.Setenv(prefix+key, "")
+			}
+			for _, tc := range []struct {
+				name, endpoint string
+				insecure       bool
+			}{
+				{name: "insecure", endpoint: "http://example.invalid", insecure: true},
+				{name: "secure", endpoint: "https://example.invalid"},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+					defer cancel()
+					opts := Options{Protocol: "http", Endpoint: tc.endpoint, Insecure: tc.insecure}
+					var exp interface{ Shutdown(context.Context) error }
+					var err error
+					switch signal {
+					case SignalMetrics:
+						exp, err = newMetricExporter(ctx, opts)
+					case SignalLogs:
+						exp, err = newLogExporter(ctx, opts)
+					case SignalTraces:
+						exp, err = newTraceExporter(ctx, opts)
+					}
+					if err == nil {
+						if shutdownErr := exp.Shutdown(ctx); shutdownErr != nil {
+							t.Errorf("exporter shutdown: %v", shutdownErr)
+						}
+					}
+					if tc.insecure && err != nil {
+						t.Errorf("insecure exporter startup: %v", err)
+					} else if !tc.insecure && !errors.Is(err, errACKTLS) {
+						t.Errorf("secure exporter startup error = %v, want %v", err, errACKTLS)
+					}
+				})
+			}
+		})
+	}
+}
+
 func TestExportACKUnknownLeafFailsClosed(t *testing.T) {
 	for _, err := range []error{errors.New("OTLP partial success: warning (0 logs rejected)"), context.DeadlineExceeded, errors.Join(errors.New("serialization"), context.Canceled)} {
 		if classifyExportResult(err, "logs").ack {
