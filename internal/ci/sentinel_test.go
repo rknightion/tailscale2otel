@@ -14,9 +14,10 @@ const verdictStepName = "Fail if an application suite was skipped without a verd
 var verdictExpression = regexp.MustCompile(`\$\{\{\s*([^}]*?)\s*\}\}`)
 
 // renderVerdictEnv expands the verdict step's env from synthetic job results. Only
-// needs.<job>.result and needs.changes.outputs.app are understood; anything else fails, so the
-// step cannot start reading an input this simulation does not model.
-func renderVerdictEnv(t *testing.T, env map[string]any, results map[string]string, app string) []string {
+// needs.<job>.result, needs.changes.outputs.app and tested_tree, and github.event_name are
+// understood; anything else fails, so the step cannot start reading an input this simulation does
+// not model.
+func renderVerdictEnv(t *testing.T, env map[string]any, results map[string]string, event, app, testedTree string) []string {
 	t.Helper()
 	var out []string
 	for key, raw := range env {
@@ -26,8 +27,13 @@ func renderVerdictEnv(t *testing.T, env map[string]any, results map[string]strin
 		}
 		rendered := verdictExpression.ReplaceAllStringFunc(value, func(expr string) string {
 			inner := strings.TrimSpace(verdictExpression.FindStringSubmatch(expr)[1])
-			if inner == "needs.changes.outputs.app" {
+			switch inner {
+			case "needs.changes.outputs.app":
 				return app
+			case "needs.changes.outputs.tested_tree":
+				return testedTree
+			case "github.event_name":
+				return event
 			}
 			if job, ok := strings.CutPrefix(inner, "needs."); ok {
 				if job, ok := strings.CutSuffix(job, ".result"); ok {
@@ -108,7 +114,7 @@ func TestSentinelGateScripts(t *testing.T) {
 			// check runs the gate and then the verdict step, as ci-success does: a step without an
 			// if runs only when the steps before it passed. app is changes' output; it is empty
 			// whenever changes did not succeed, as GitHub reports it.
-			check := func(t *testing.T, event, app string, overrides map[string]string, wantFail bool) {
+			checkTree := func(t *testing.T, event, app, testedTree string, overrides map[string]string, wantFail bool) {
 				t.Helper()
 				results := map[string]string{}
 				needsJSON := map[string]map[string]any{}
@@ -122,7 +128,7 @@ func TestSentinelGateScripts(t *testing.T) {
 					needsJSON[name] = map[string]any{"result": result, "outputs": map[string]string{}}
 				}
 				if results["changes"] != "success" {
-					app = ""
+					app, testedTree = "", ""
 				}
 				if _, ok := needsJSON["changes"]; ok {
 					needsJSON["changes"]["outputs"] = map[string]string{"app": app}
@@ -138,18 +144,18 @@ func TestSentinelGateScripts(t *testing.T) {
 				failed := gateFailed
 				if !gateFailed && verdict != nil {
 					cmd := exec.Command("bash", "-e", "-o", "pipefail", "-c", verdictScript)
-					cmd.Env = append(os.Environ(), renderVerdictEnv(t, verdictEnv, results, app)...)
+					cmd.Env = append(os.Environ(), renderVerdictEnv(t, verdictEnv, results, event, app, testedTree)...)
 					var verdictOutput []byte
 					verdictOutput, err = cmd.CombinedOutput()
 					output = append(output, verdictOutput...)
 					failed = err != nil
 				}
 				if failed != wantFail {
-					t.Fatalf("event %s app %q results %v: error %v output %s", event, app, results, err, output)
+					t.Fatalf("event %s app %q tested_tree %q results %v: error %v output %s", event, app, testedTree, results, err, output)
 				}
 				if wantFail && gateFailed {
 					for name, result := range overrides {
-						deferred := result == "skipped" && fastPath && (appSuites[name] || name == fastPathGuardJob)
+						deferred := result == "skipped" && fastPath && (appSuites[name] != "" || name == fastPathGuardJob)
 						if result != "success" && !deferred && !strings.Contains(string(output), name+"="+result) {
 							t.Errorf("missing failure %s=%s in %s", name, result, output)
 						}
@@ -158,6 +164,11 @@ func TestSentinelGateScripts(t *testing.T) {
 				if wantFail && !gateFailed && !strings.Contains(string(output), "::error::") {
 					t.Errorf("verdict failed without an error annotation: %s", output)
 				}
+			}
+			// check is a run whose tree was not already tested, which is every pull request.
+			check := func(t *testing.T, event, app string, overrides map[string]string, wantFail bool) {
+				t.Helper()
+				checkTree(t, event, app, "false", overrides, wantFail)
 			}
 			// The ordinary pull request and push: changes says app: 'true', so fast-path-guards is
 			// skipped and every suite runs.
@@ -185,6 +196,25 @@ func TestSentinelGateScripts(t *testing.T) {
 					guardsSkipped[name] = result
 				}
 				check(t, "pull_request", "false", guardsSkipped, true)
+				// A push of a tested tree: the suites gated on tested_tree skip and the rest run.
+				// The same skips fail on a pull request, on an untested push and on an unusable answer.
+				testedPush := map[string]string{}
+				testedSuites := map[string]string{fastPathGuardJob: "skipped"}
+				for name, result := range pushRun {
+					testedPush[name] = result
+				}
+				for name, condition := range appSuites {
+					if condition == testedGate {
+						testedPush[name] = "skipped"
+						testedSuites[name] = "skipped"
+					}
+				}
+				checkTree(t, "push", "true", "true", testedPush, false)
+				checkTree(t, "push", "true", "false", testedPush, true)
+				checkTree(t, "pull_request", "true", "true", testedSuites, true)
+				for _, testedTree := range []string{"", "maybe"} {
+					checkTree(t, "push", "true", testedTree, testedPush, true)
+				}
 				// changes passed but answered nothing usable.
 				for _, app := range []string{"", "maybe"} {
 					check(t, "pull_request", app, ordinary, true)
@@ -207,7 +237,7 @@ func TestSentinelGateScripts(t *testing.T) {
 						if tc.gate == "ci-success" && event == "push" && result == "skipped" && exceptions[name] != "" {
 							continue
 						}
-						if result == "skipped" && (appSuites[name] || name == fastPathGuardJob) && fastPath {
+						if result == "skipped" && (appSuites[name] != "" || name == fastPathGuardJob) && fastPath {
 							continue // covered above, with the verdict that decides it
 						}
 						base := ordinary

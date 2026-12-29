@@ -21,10 +21,14 @@ jobs:
   # skip on a Renovate pull request that only moves hub reusable workflow pins, a release-please pull
   # request and a vend-sync pull request; lint, govulncheck, privacy-sweep, actionlint,
   # dependency-review, zizmor and ci-success always run, and fast-path-guards runs in their place.
-  # On a push it answers app: 'true', so main always runs everything. internal/ci guards the shape.
+  # On a push it answers app: 'true'. tested_tree is 'true' only when the merged pull request already
+  # tested this exact tree; the suites then skip, except the snapshot (a push builds the full matrix),
+  # and build-test only compiles so that its build cache is still saved. internal/ci guards the shape.
   changes:
     permissions:
       contents: read
+      pull-requests: read # tested_tree: the pull request this push merged
+      checks: read # and that pull request's check runs
     uses: rknightion/.github/.github/workflows/changes.yml@5219cef42be4ef05913f17b3a601b6abf7e1f003 # v1.69.13
     with:
       version-files: |
@@ -41,6 +45,9 @@ jobs:
         .github/privacy/identifier-patterns.txt
         .grafana/Dockerfile
         .vended.json
+      tested-check: |
+        ci-success
+        build / vet / test
 
   # What a fast-path pull request still has to pass. internal/ci reads every workflow, so a hub pin
   # bump that breaks a workflow contract (the documented cosign identities, the zizmor gate, this
@@ -114,12 +121,20 @@ jobs:
       - name: Sync locked Python tooling
         run: uv sync --locked
 
+      # On a tested tree the tests skip. Compiling the packages under the race detector keeps the
+      # cache this job saves current for the next pull request.
+      - name: Warm the race build cache
+        if: needs.changes.outputs.tested_tree == 'true'
+        run: just warm-race-cache
+
       # No separate `go vet` or `go build` step: `go test -race` below compiles every package, and
       # the lint job runs golangci-lint, whose standard set includes govet.
       - name: go test -race
+        if: needs.changes.outputs.tested_tree != 'true'
         run: just test
 
       - name: Render configuration reference
+        if: needs.changes.outputs.tested_tree != 'true'
         run: just config-reference-render
 
       # The root module gets the same tidy-diff as the tool modules (#437): three
@@ -131,11 +146,13 @@ jobs:
         run: just tidy-check .
 
       - name: Set up Node
+        if: needs.changes.outputs.tested_tree != 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
 
       - name: Install pinned Quint
+        if: needs.changes.outputs.tested_tree != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -145,6 +162,7 @@ jobs:
           test "$actual_version" = "$expected_version" || { echo "Expected quint ${expected_version}, found ${actual_version}" >&2; exit 1; }
 
       - name: Run ingresswal Quint spec-check
+        if: needs.changes.outputs.tested_tree != 'true'
         run: just spec-check </dev/null
 
   # All five modules in one job (#1145). Every lint step runs after an earlier
@@ -254,7 +272,7 @@ jobs:
     timeout-minutes: 30
     name: verify (tool modules)
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.app == 'true' && needs.changes.outputs.tested_tree != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -327,7 +345,7 @@ jobs:
     timeout-minutes: 15
     name: docs/metrics.md and Weaver semconv are in sync
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.app == 'true' && needs.changes.outputs.tested_tree != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -376,7 +394,7 @@ jobs:
     timeout-minutes: 15
     name: generated dashboards and rules are in sync
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.app == 'true' && needs.changes.outputs.tested_tree != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -523,7 +541,7 @@ jobs:
     timeout-minutes: 25
     name: docker image builds
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.app == 'true' && needs.changes.outputs.tested_tree != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -667,11 +685,14 @@ jobs:
             exit 1
           fi
       # A skipped job reports success. It counts as a pass only when changes succeeded and said
-      # the application suites need not run; then fast-path-guards must have passed instead.
+      # the application suites need not run: app 'false', and then fast-path-guards must have passed
+      # instead, or a push with tested_tree 'true'.
       - name: Fail if an application suite was skipped without a verdict
         env:
+          EVENT: ${{ github.event_name }}
           CHANGES: ${{ needs.changes.result }}
           APP: ${{ needs.changes.outputs.app }}
+          TESTED: ${{ needs.changes.outputs.tested_tree }}
           SUITES: ${{ needs.build-test.result }} ${{ needs.module-verify.result }} ${{ needs.docs-catalog.result }} ${{ needs.dashboards-drift.result }} ${{ needs.goreleaser-snapshot.result }} ${{ needs.docker-build.result }}
           GUARDS: ${{ needs.fast-path-guards.result }}
         run: |
@@ -679,8 +700,16 @@ jobs:
             echo "::error::changes gave no verdict (result $CHANGES, app '$APP')"
             exit 1
           fi
+          if [[ "$TESTED" != true && "$TESTED" != false ]]; then
+            echo "::error::changes gave no tested_tree verdict ('$TESTED')"
+            exit 1
+          fi
+          must_run="$APP"
+          if [[ "$EVENT" == push && "$TESTED" == true ]]; then
+            must_run=false
+          fi
           for result in $SUITES; do
-            if [[ "$APP" == true && "$result" != success ]]; then
+            if [[ "$must_run" == true && "$result" != success ]]; then
               echo "::error::the application suites had to run, and one ended $result"
               exit 1
             fi

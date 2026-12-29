@@ -2,6 +2,7 @@ package ci_test
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 	"testing"
 )
@@ -26,16 +27,24 @@ func requiredSteps(t *testing.T, job map[string]any) []any {
 }
 
 // The fast path (rknightion/.github docs/changes/README.md). The changes job classifies a pull
-// request; these application suites run only when it answers app: 'true', and fast-path-guards
+// request; these application suites run only when it answers app: 'true' (each with the condition
+// given here), and fast-path-guards
 // runs only when it answers app: 'false'. Every other job ci-success needs takes no changes
 // condition, so lint, govulncheck, zizmor and the pull request checks always run.
-var appSuites = map[string]bool{
-	"build-test": true, "module-verify": true, "docs-catalog": true, "dashboards-drift": true,
-	"goreleaser-snapshot": true, "docker-build": true,
+//
+// On a push whose tree the merged pull request already tested (tested_tree 'true'), the suites the
+// pull request ran in full also skip. build-test runs to save its build cache and gates its test
+// steps instead; goreleaser-snapshot runs, because a push builds more targets than a pull request.
+var appSuites = map[string]string{
+	"build-test": appGate, "module-verify": testedGate, "docs-catalog": testedGate,
+	"dashboards-drift": testedGate, "goreleaser-snapshot": appGate, "docker-build": testedGate,
 }
 
 const (
 	appGate          = "needs.changes.outputs.app == 'true'"
+	testedGate       = appGate + " && " + notTested
+	notTested        = "needs.changes.outputs.tested_tree != 'true'"
+	tested           = "needs.changes.outputs.tested_tree == 'true'"
 	fastPathGate     = "needs.changes.outputs.app == 'false'"
 	fastPathGuardJob = "fast-path-guards"
 )
@@ -77,7 +86,7 @@ func gatingJobProblems(t *testing.T, doc map[string]any, sentinel string) []stri
 		if condition, exists := job["if"]; exists {
 			allowed := sentinel == "ci-success" && (name == "privacy-sweep" || name == "actionlint" || name == "dependency-review") && condition == "github.event_name == 'pull_request'"
 			if sentinel == "ci-success" && needsJob(job, "changes") {
-				allowed = allowed || (appSuites[name] && condition == appGate) || (name == fastPathGuardJob && condition == fastPathGate)
+				allowed = allowed || (appSuites[name] != "" && condition == appSuites[name]) || (name == fastPathGuardJob && condition == fastPathGate)
 			}
 			if !allowed {
 				problems = append(problems, name+" has job-level if")
@@ -161,6 +170,26 @@ func TestGatingJobsCannotBeSkippedOrSoftFailed(t *testing.T) {
 				t.Fatalf("mutation escaped guard: %v", problems)
 			}
 		})
+	}
+}
+
+// build-test is not skipped on a tested tree, so its steps are: each test step runs unless the tree
+// was tested, and the compile that keeps the saved cache current runs only when it was.
+func TestBuildTestOnATestedTreeOnlyCompiles(t *testing.T) {
+	conditions := map[string]string{}
+	for _, raw := range requiredSteps(t, requiredJob(t, readWorkflow(t, "ci.yml"), "build-test")) {
+		step := raw.(map[string]any)
+		if condition, ok := step["if"].(string); ok {
+			conditions[step["name"].(string)] = condition
+		}
+	}
+	want := map[string]string{
+		"Warm the race build cache": tested, "go test -race": notTested,
+		"Render configuration reference": notTested, "Set up Node": notTested,
+		"Install pinned Quint": notTested, "Run ingresswal Quint spec-check": notTested,
+	}
+	if !maps.Equal(conditions, want) {
+		t.Errorf("build-test step conditions = %v, want %v", conditions, want)
 	}
 }
 
