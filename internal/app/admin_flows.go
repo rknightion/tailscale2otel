@@ -316,7 +316,7 @@ func (a *App) handleFlowsJSON(w http.ResponseWriter, r *http.Request) {
 	// outside the returned page is still reachable via NextCursor, rather than
 	// invisible the way client-side filtering over one fixed page was (#296).
 	cursor, cursorTime := decodeFlowsCursor(q.Get("cursor"))
-	page := rt.flowStore.RecentPage(flowstore.RecentQuery{
+	page, stats := rt.flowStore.RecentPageWithStats(flowstore.RecentQuery{
 		Start:  end.Add(-window),
 		End:    end,
 		Limit:  recent,
@@ -330,7 +330,7 @@ func (a *App) handleFlowsJSON(w http.ResponseWriter, r *http.Request) {
 		Tailnets:        a.flowTailnets(),
 		Window:          window.String(),
 		Retention:       retention.String(),
-		Stats:           rt.flowStore.Stats(),
+		Stats:           stats,
 		Result:          result,
 		Recent:          page.Rows,
 		Policy:          policyInfo(rt.policy),

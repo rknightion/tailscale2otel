@@ -185,7 +185,7 @@ var benchResultSink struct {
 }
 
 // BenchmarkFlowsRequest200k times the three SQLite store calls that serve one
-// /api/flows.json request (Query + RecentPage + Stats) over 200k representative rows.
+// /api/flows.json request over 200k representative rows.
 func BenchmarkFlowsRequest200k(b *testing.B) {
 	end := time.Date(2025, 6, 1, 12, 0, 0, 0, time.UTC)
 	now := func() time.Time { return end }
@@ -227,8 +227,7 @@ func BenchmarkFlowsRequest200k(b *testing.B) {
 			b.ReportAllocs()
 			for b.Loop() {
 				benchResultSink.res = s.Query(q)
-				benchResultSink.page = s.RecentPage(rq)
-				benchResultSink.st = s.Stats()
+				benchResultSink.page, benchResultSink.st = s.RecentPageWithStats(rq)
 			}
 
 			// Check the aggregate, rows, cursor and stats match across revisions

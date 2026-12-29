@@ -27,6 +27,9 @@ type Store interface {
 	RecordResult(o Observation) Admission
 	Query(q Query) Result
 	RecentPage(q RecentQuery) RecentPage
+	// RecentPageWithStats returns a page and store-wide stats. Backends can
+	// share work needed by both results.
+	RecentPageWithStats(q RecentQuery) (RecentPage, Stats)
 	Stats() Stats
 	Limits() Limits
 	Close() error
@@ -84,6 +87,11 @@ type Backend struct {
 // the composition root selects a backend by config, and a missing method should
 // fail the build, not the first request to /flows.
 var _ Store = (*Memory)(nil)
+
+// RecentPageWithStats returns the recent page and store-wide stats.
+func (m *Memory) RecentPageWithStats(q RecentQuery) (RecentPage, Stats) {
+	return m.RecentPage(q), m.Stats()
+}
 
 // Close implements Store. The in-memory ring owns no file handle, goroutine or
 // connection, so there is nothing to release and nothing that can fail — it is
