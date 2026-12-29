@@ -497,8 +497,8 @@ right, behind the same auth. [Flow view JSON API](api/flows.md) lists its parame
 
 ### Filtering and pagination
 
-The filter parameters run server-side against the whole retained connection ring and apply to the recent
-connections list only. See [filtering and pagination](api/flows.md#filtering-and-pagination) for the limits,
+The filter parameters run server-side against retained connections in the selected window and apply to
+the recent connections list only. See [filtering and pagination](api/flows.md#filtering-and-pagination) for the limits,
 the page cursor and the counters.
 
 ### Shareable links

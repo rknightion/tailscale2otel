@@ -34,11 +34,9 @@ published, versioned contract - see [`docs/api/compatibility.md`](compatibility.
 
 ## Filtering and pagination
 
-The seven filter parameters run **server-side against the whole retained connection ring**, not
-against the page a request happened to return. Before #296 the browser filtered only the rows the
-API had already sent, so a connection matching your search but sitting outside the returned tail was
-invisible - and the page gave no sign of it. Filters combine with AND, and apply to `recent` only;
-the ranked aggregates always describe the unfiltered window.
+The seven filter parameters run server-side against the retained connections in the selected
+window, including those outside the returned page. Filters combine with AND, and apply to `recent`
+only; the ranked aggregates always describe the unfiltered window.
 
 Each filter value is capped at 128 bytes. A longer one is rejected with `400 Bad Request` naming the
 parameter rather than being truncated: a truncated filter matches **more** than you asked for, and
@@ -55,11 +53,11 @@ Four counters describe what you are looking at, and they are not interchangeable
 |---|---|
 | `recent_matched` | Rows in the window satisfying the filter, ignoring pagination. |
 | `recent_returned` | Rows in **this** response. |
-| `recent_retained` | Rows the ring currently holds, ignoring both window and filter. |
-| `recent_truncated` | The ring is at capacity, so a matching connection older than the oldest row shown may already have been evicted. |
+| `recent_retained` | Rows the store currently holds, ignoring both window and filter. |
+| `recent_truncated` | The memory ring is at capacity, or the SQLite store has at least `flows.store.max_rows` rows. Older connections may have been evicted. |
 
-`recent_truncated` is the one that matters when a search comes back empty: it distinguishes "nothing
-matched" from "the ring no longer goes back that far".
+`recent_truncated: false` does not guarantee complete history: retention can also remove older
+connections.
 
 Alongside the ranked lists, `result` carries `tag_matrix`, `user_matrix` and `os_matrix` - each an
 array of `{src, dst, counts}` cells ranked by bytes and capped at 400. Entries in `recent` carry the
