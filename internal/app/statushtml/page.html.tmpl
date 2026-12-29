@@ -373,7 +373,7 @@ button.collector-info{display:inline-flex;align-items:center;justify-content:cen
 button.collector-info:hover,button.collector-info:focus{color:var(--accent)}
 button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offset:2px;color:var(--accent);border-radius:3px}
 .cinfo-tip{position:fixed;left:0;top:0;z-index:50;display:none;width:360px;
-  max-height:340px;overflow:auto;background:var(--panel2);
+  max-width:calc(100% - 16px);max-height:340px;overflow:auto;background:var(--panel2);
   border:1px solid var(--line);border-radius:8px;padding:10px 12px;
   box-shadow:0 8px 24px rgba(0,0,0,.5);
   font-weight:400;text-transform:none;letter-spacing:normal;white-space:normal;
@@ -1430,10 +1430,9 @@ function wireCollectorTooltip(wrap, btn, tip){
   collectorTooltips.push(st);
 
   function place(){
-    var r=btn.getBoundingClientRect(), w=360, left=r.left, top=Math.floor(r.bottom);
-    if(window.innerWidth && left+w > window.innerWidth-8) left=window.innerWidth-8-w;
-    if(left<8) left=8;
-    tip.style.left=Math.round(left)+'px'; tip.style.top=top+'px';
+    var r=btn.getBoundingClientRect(), w=tip.getBoundingClientRect().width;
+    var left=Math.min(r.left, document.documentElement.clientWidth-8-w);
+    tip.style.left=Math.max(8, Math.floor(left))+'px'; tip.style.top=Math.floor(r.bottom)+'px';
   }
   function setOpen(on){
     st.open=!!on;
@@ -2111,6 +2110,9 @@ function tickFreshness(){
   syncThemeToggle();
   wireInitialCollectorTooltips();
   document.addEventListener('keydown', handleTooltipEscape);
+  window.addEventListener('resize', function(){
+    collectorTooltips.forEach(function(st){ if(st.open) st.place(); });
+  });
   document.addEventListener('keydown', function(ev){
     if((ev.key==='Escape' || ev.key==='Esc') && activeChartReadout) activeChartReadout.dismiss();
   });
