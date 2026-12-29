@@ -865,7 +865,11 @@ own, whether by mounting it or by letting the downloader fetch it with your cred
 > its origin; note this can only ever report `"value"`-style ambiguity as `"file"` or `"env"`
 > specifically, which is strictly more precise than the admin status page's own secret `source`
 > field (`"unset"` / `"value"` / `"file"`), where `"value"` cannot tell a YAML-set secret from an
-> env-set one apart. There is no flag anywhere in this command that disables redaction.
+> env-set one apart. A name-keyed tailnet OAuth secret overlay reports `"env"` on the matching
+> `tailnets.<index>.auth.oauth.client_secret` row. If `collectors.flowlogs.replay_seen_capacity` is
+> `null` in YAML and has no non-blank environment override, its row reports `"default"` and the
+> effective value, adjusted for checkpoint sizing when applicable. There is no flag anywhere in
+> this command that disables redaction.
 
 > **`-adopt-flow-db <tailnet>` claims a pre-4.0.0 flow database and exits.** Databases written
 > before 4.0.0 are named `flows-<tailnet>.db` and carry no tailnet identity row, so the service
