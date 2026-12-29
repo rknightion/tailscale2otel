@@ -192,6 +192,7 @@ async function run() {
 
   const timers = new Set();
   const requests = [];
+  const resizeListeners = [];
   const browser = {
     document: doc,
     URLSearchParams,
@@ -200,7 +201,7 @@ async function run() {
     location: {search: '', pathname: '/', hash: ''},
     history: {replaceState(){}, pushState(){}},
     getComputedStyle: () => ({getPropertyValue: () => ''}),
-    addEventListener(){},
+    addEventListener(name, fn) { if (name === 'resize') resizeListeners.push(fn); },
     setInterval(){},
     clearTimeout: t => timers.delete(t),
     setTimeout(fn, ms) { const t = {fn, ms}; timers.add(t); return t; },
@@ -211,6 +212,7 @@ async function run() {
     },
   };
   browser.window = browser;
+  doc.documentElement.clientWidth = browser.innerWidth;
 
   vm.createContext(browser);
   for (const [, script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) vm.runInContext(script, browser);
@@ -231,8 +233,18 @@ async function run() {
   assert.equal(initialBtn.getAttribute('aria-label'), 'About devices');
   const initialTip = doc.getElementById(initialBtn.getAttribute('aria-describedby'));
   assert.equal(initialTip.getAttribute('role'), 'tooltip');
+  initialBtn.getBoundingClientRect = () => ({left: doc.documentElement.clientWidth - 100, bottom: 96});
+  // Supply layout measurements; the real browser check covers CSS sizing.
+  let tipWidth = 340;
+  initialTip.getBoundingClientRect = () => ({width: tipWidth});
   initialBtn.focus();
   assert.equal(initialBtn.parentNode.classList.contains('open'), true, 'initial button opens on focus');
+  assert.equal(parseFloat(initialTip.style.left) + tipWidth, 1272, 'open tooltip keeps the right margin using its rendered width');
+
+  doc.documentElement.clientWidth = browser.innerWidth = 320;
+  tipWidth = 304;
+  for (const onResize of resizeListeners) onResize();
+  assert.equal(parseFloat(initialTip.style.left), 8, 'open tooltip fits between both margins after resizing to 320px');
   doc.dispatch('keydown', {key: 'Escape'});
   assert.equal(initialBtn.parentNode.classList.contains('open'), false, 'Escape closes initial tooltip');
   assert.equal(doc.activeElement, initialBtn, 'Escape preserves focus on initial trigger');
