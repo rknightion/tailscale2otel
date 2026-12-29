@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"log/slog"
@@ -520,6 +521,51 @@ func TestFlowsJSON_FilterReachesBeyondTheFirstPage(t *testing.T) {
 	}
 	if got.Filters.Device != "needle-device" {
 		t.Errorf("Filters.Device = %q, want the applied filter echoed back", got.Filters.Device)
+	}
+}
+
+func TestFlowsJSON_PersistentPageStats(t *testing.T) {
+	dir := t.TempDir()
+	a := flowsTestApp(t, func(cfg *config.Config) {
+		cfg.Flows.Store.Directory = dir
+		cfg.Flows.Store.MaxRows = 4
+	})
+	store := a.runtimes[0].flowStore
+	if store == nil {
+		t.Fatal("persistent flow store failed to open")
+	}
+	t.Cleanup(func() { _ = store.Close() })
+	end := time.Now().UTC().Truncate(time.Second)
+	oldest, first, second, latest := end.Add(-2*time.Hour), end.Add(-3*time.Minute), end.Add(-2*time.Minute), end.Add(-time.Minute)
+	db, err := sql.Open("sqlite", store.Stats().Backend.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.Exec("INSERT INTO flows (time, src_node) VALUES (?, 'match'), (?, 'match'), (?, 'match'), (?, 'other')",
+		oldest.UnixNano(), first.UnixNano(), second.UnixNano(), latest.UnixNano()); err != nil {
+		t.Fatal(err)
+	}
+
+	query := "?window=1h&recent=1&device=match&end=" + end.Format(time.RFC3339)
+	var cursor string
+	for i, wantTime := range []time.Time{second, first} {
+		w, got := getFlows(t, a, query+"&cursor="+cursor)
+		if w.Code != http.StatusOK {
+			t.Fatalf("page %d: GET = %d: %s", i+1, w.Code, w.Body.String())
+		}
+		if !got.Stats.Backend.Healthy || got.Stats.Backend.Rows != 4 || !got.Stats.Earliest.Equal(oldest) || !got.Stats.Latest.Equal(latest) {
+			t.Errorf("page %d: Stats = %+v, want four retained rows with full coverage", i+1, got.Stats)
+		}
+		if got.RecentRetained != 4 || !got.RecentTruncated || got.RecentMatched != 2 || got.RecentReturned != 1 ||
+			len(got.Recent) != 1 || !got.Recent[0].Time.Equal(wantTime) {
+			t.Errorf("page %d: recent=%+v retained=%d matched=%d returned=%d truncated=%t",
+				i+1, got.Recent, got.RecentRetained, got.RecentMatched, got.RecentReturned, got.RecentTruncated)
+		}
+		if (got.NextCursor != "") != (i == 0) {
+			t.Fatalf("page %d: unexpected cursor %q", i+1, got.NextCursor)
+		}
+		cursor = got.NextCursor
 	}
 }
 

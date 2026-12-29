@@ -360,10 +360,25 @@ func (s *Store) sweep(ctx context.Context) (err error) {
 	return nil
 }
 
+type retainedCount struct {
+	rows int64
+	err  error
+}
+
+func (s *Store) countRetained(ctx context.Context) retainedCount {
+	var rows int64
+	err := s.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM flows").Scan(&rows)
+	return retainedCount{rows: rows, err: err}
+}
+
 // Stats implements flowstore.Store. It must never panic: a read failure here
 // degrades to an unhealthy Backend rather than propagating an error, because
 // the admin status page must still render around a broken backend.
 func (s *Store) Stats() flowstore.Stats {
+	return s.stats(nil)
+}
+
+func (s *Store) stats(retained *retainedCount) flowstore.Stats {
 	s.mu.Lock()
 	recorded, drops, failure := s.recorded, s.drops, s.failure
 	if failure == nil {
@@ -390,18 +405,23 @@ func (s *Store) Stats() flowstore.Stats {
 	ctx, cancel := s.queryCtx()
 	defer cancel()
 
-	var rows int64
-	if err := s.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM flows").Scan(&rows); err != nil {
+	if retained == nil {
+		count := s.countRetained(ctx)
+		retained = &count
+	}
+	if retained.err != nil {
 		backend.Healthy = false
 		if backend.Error == "" {
-			backend.Error = err.Error()
+			backend.Error = retained.err.Error()
 		}
 	} else {
-		backend.Rows = rows
+		backend.Rows = retained.rows
 	}
 
+	// Each scalar subquery can read one endpoint of the time index. Putting
+	// both aggregates in the same SELECT would scan the whole index.
 	var minTime, maxTime sql.NullInt64
-	if err := s.db.QueryRowContext(ctx, "SELECT MIN(time), MAX(time) FROM flows").Scan(&minTime, &maxTime); err != nil {
+	if err := s.db.QueryRowContext(ctx, "SELECT (SELECT MIN(time) FROM flows), (SELECT MAX(time) FROM flows)").Scan(&minTime, &maxTime); err != nil {
 		backend.Healthy = false
 		if backend.Error == "" {
 			backend.Error = err.Error()

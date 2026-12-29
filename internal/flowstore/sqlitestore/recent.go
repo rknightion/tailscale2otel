@@ -112,24 +112,37 @@ type scannedRecent struct {
 // zero/partial page is returned so the admin page keeps rendering whatever
 // it already has.
 func (s *Store) RecentPage(q flowstore.RecentQuery) flowstore.RecentPage {
+	page, _ := s.recentPage(q)
+	return page
+}
+
+// RecentPageWithStats returns the page and store-wide stats, counting the
+// retained rows only once even if the filtered part of the page fails.
+func (s *Store) RecentPageWithStats(q flowstore.RecentQuery) (flowstore.RecentPage, flowstore.Stats) {
+	page, retained := s.recentPage(q)
+	return page, s.stats(&retained)
+}
+
+func (s *Store) recentPage(q flowstore.RecentQuery) (flowstore.RecentPage, retainedCount) {
 	ctx, cancel := s.queryCtx()
 	defer cancel()
 
-	now := s.opts.Now()
-	where, args := recentPredicate(q, now)
+	where, args := recentPredicate(q, s.opts.Now())
 
-	var page flowstore.RecentPage
-
-	if err := s.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM flows").Scan(&page.Retained); err != nil {
-		s.failRead(ctx, err)
-		return flowstore.RecentPage{}
+	retained := s.countRetained(ctx)
+	if retained.err != nil {
+		s.failRead(ctx, retained.err)
+		return flowstore.RecentPage{}, retained
 	}
-	page.Truncated = int64(page.Retained) >= s.opts.MaxRows
+	page := flowstore.RecentPage{
+		Retained:  int(retained.rows),
+		Truncated: retained.rows >= s.opts.MaxRows,
+	}
 
 	matchedSQL := "SELECT COUNT(*) FROM flows WHERE " + where
 	if err := s.db.QueryRowContext(ctx, matchedSQL, args...).Scan(&page.Matched); err != nil {
 		s.failRead(ctx, err)
-		return flowstore.RecentPage{}
+		return flowstore.RecentPage{}, retained
 	}
 
 	limit := q.Limit
@@ -138,7 +151,7 @@ func (s *Store) RecentPage(q flowstore.RecentQuery) flowstore.RecentPage {
 		// caller is always a UI page size, and defaulting an unset one to "all"
 		// is the wrong direction to fail in), but Matched/Retained are still
 		// meaningful and already computed above.
-		return page
+		return page, retained
 	}
 	if limit > s.opts.MaxExportRows {
 		limit = s.opts.MaxExportRows
@@ -167,7 +180,7 @@ func (s *Store) RecentPage(q flowstore.RecentQuery) flowstore.RecentPage {
 	rows, err := s.db.QueryContext(ctx, pageSQL, pageArgs...)
 	if err != nil {
 		s.failRead(ctx, err)
-		return page
+		return page, retained
 	}
 	defer func() { _ = rows.Close() }()
 
@@ -176,13 +189,13 @@ func (s *Store) RecentPage(q flowstore.RecentQuery) flowstore.RecentPage {
 		r, seq, err := scanRecent(rows)
 		if err != nil {
 			s.failRead(ctx, err)
-			return page
+			return page, retained
 		}
 		scanned = append(scanned, scannedRecent{rec: r, seq: seq})
 	}
 	if err := rows.Err(); err != nil {
 		s.failRead(ctx, err)
-		return page
+		return page, retained
 	}
 
 	haveMore := len(scanned) > limit
@@ -198,7 +211,7 @@ func (s *Store) RecentPage(q flowstore.RecentQuery) flowstore.RecentPage {
 		page.NextCursor = scanned[len(scanned)-1].seq
 		page.NextCursorTime = scanned[len(scanned)-1].rec.Time
 	}
-	return page
+	return page, retained
 }
 
 // rowScanner is the subset of *sql.Rows scanRecent needs, so it stays

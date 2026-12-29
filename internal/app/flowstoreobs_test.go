@@ -19,6 +19,9 @@ func (s *flowStoreObsStub) Query(flowstore.Query) flowstore.Result { return flow
 func (s *flowStoreObsStub) RecentPage(flowstore.RecentQuery) flowstore.RecentPage {
 	return flowstore.RecentPage{}
 }
+func (s *flowStoreObsStub) RecentPageWithStats(q flowstore.RecentQuery) (flowstore.RecentPage, flowstore.Stats) {
+	return s.RecentPage(q), s.Stats()
+}
 func (s *flowStoreObsStub) Stats() flowstore.Stats   { return flowstore.Stats{Backend: s.backend} }
 func (s *flowStoreObsStub) Limits() flowstore.Limits { return flowstore.Limits{} }
 func (s *flowStoreObsStub) Close() error             { return nil }
