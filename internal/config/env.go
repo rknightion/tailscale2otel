@@ -76,7 +76,7 @@ const (
 	tailnetOAuthSecretEnvSuffix = "__AUTH__OAUTH__CLIENT_SECRET"
 )
 
-// applyTailnetEnvOverlays applies the deliberately narrow name-keyed escape
+// visitTailnetEnvOverlays resolves the deliberately narrow name-keyed escape
 // hatch for credentials inside tailnets[]. A flat environment variable cannot
 // address a list element by index safely, but an operator can provide an OAuth
 // client secret for a named configured tailnet as:
@@ -88,7 +88,7 @@ const (
 // normalization collision is a Load error rather than a silently unused
 // secret. These overlays run after file decoding, so they have the same
 // environment-wins precedence as ordinary TS2OTEL_* keys.
-func applyTailnetEnvOverlays(cfg *Config) error {
+func visitTailnetEnvOverlays(tailnets []TailnetConfig, visit func(int, string)) error {
 	for _, kv := range os.Environ() {
 		name, value, ok := strings.Cut(kv, "=")
 		if !ok || !strings.HasPrefix(name, tailnetEnvPrefix) {
@@ -103,14 +103,14 @@ func applyTailnetEnvOverlays(cfg *Config) error {
 		}
 
 		matches := make([]int, 0, 1)
-		for i := range cfg.Tailnets {
-			if tailnetEnvName(cfg.Tailnets[i].Name) == key {
+		for i := range tailnets {
+			if tailnetEnvName(tailnets[i].Name) == key {
 				matches = append(matches, i)
 			}
 		}
 		switch len(matches) {
 		case 1:
-			cfg.Tailnets[matches[0]].Auth.OAuth.ClientSecret = Secret(value)
+			visit(matches[0], value)
 		case 0:
 			return fmt.Errorf("%s: no configured tailnet matches normalized name %q", name, key)
 		default:
@@ -252,6 +252,10 @@ func blankTypedEnvAdvisories(skipped []string, accepted map[string]bool) []blank
 // newEnvTransform converts names and splits lists, skipping blank typed scalars.
 func newEnvTransform(typed map[string]bool, skipped *[]string, accepted map[string]bool) func(string, string) (string, any) {
 	return func(name, value string) (string, any) {
+		// Name-keyed tailnet overlays are resolved separately against the decoded list.
+		if strings.HasPrefix(name, tailnetEnvPrefix) {
+			return "", nil
+		}
 		key := envKey(name)
 		if typed[key] && strings.TrimSpace(value) == "" {
 			if skipped != nil {

@@ -51,14 +51,10 @@ const (
 // either). Recording provenance therefore has to happen while the layers are
 // still distinguishable, which means walking the same layers Load does.
 //
-// Provenance is NOT a guess reconstructed from Load's *output* — it mirrors
-// Load's own steps 1-3 (defaults, optional file, environment) using the
-// IDENTICAL koanf providers, prefix, delimiter and env transform Load uses,
-// snapshotting the merged view after each stage and diffing consecutive
-// snapshots. Given the same inputs (the same file content and the same
-// environment) it produces exactly the layer assignment Load's own merge
-// would have made — it just does the diffing Load itself has no reason to
-// keep.
+// Provenance mirrors Load's layering using the same koanf providers and env
+// transform. It compares snapshots between layers, treats a null flow replay
+// capacity as unset, and records name-keyed tailnet overlays using the same
+// matching rules as Load.
 //
 // Two things this deliberately does NOT attempt, both out of scope for a
 // second, read-only pass and both already handled elsewhere:
@@ -110,11 +106,23 @@ func Provenance(path string) (map[string]Source, error) {
 		switch {
 		case !valuesEqual(envVal, afterFile[key]):
 			out[key] = SourceEnv
+		case key == flowReplayCapacityPath && afterFile[key] == nil:
+			// Load treats YAML null as unset and uses its checkpoint-adjusted default.
+			out[key] = SourceDefault
 		case !valuesEqual(afterFile[key], afterDefaults[key]):
 			out[key] = SourceFile
 		default:
 			out[key] = SourceDefault
 		}
+	}
+	var tailnets []TailnetConfig
+	if err := decodeConfigAt(k, "tailnets", &tailnets); err != nil {
+		return nil, fmt.Errorf("decode tailnets: %w", err)
+	}
+	if err := visitTailnetEnvOverlays(tailnets, func(i int, _ string) {
+		out[fmt.Sprintf("tailnets.%d.auth.oauth.client_secret", i)] = SourceEnv
+	}); err != nil {
+		return nil, err
 	}
 	return out, nil
 }
@@ -124,10 +132,8 @@ func Provenance(path string) (map[string]Source, error) {
 // from structs.Provider walking the real, typed *Config (so a leaf can be a
 // config.Secret or a config.Duration, or a real []string), while the
 // file/env snapshots come from koanf's YAML/env parsing (always an
-// untyped string, float64/int, bool, or []interface{}) — decoding into the
-// typed struct only happens later, in Load's own mapstructure step, which
-// Provenance deliberately does not repeat (see Provenance's doc comment).
-// Comparing those directly makes a file that writes the SAME value as the
+// untyped string, float64/int, bool, or []interface{}). Comparing those
+// directly makes a file that writes the SAME value as the
 // default (e.g. this repo's own config.example.yaml writing admin.auth.token:
 // "" over a default of "", or status_refresh_interval: 5s over a default of
 // 5s) look like a change:

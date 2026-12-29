@@ -1986,14 +1986,7 @@ func Load(path string) (*Config, error) {
 	}
 
 	var cfg Config
-	if err := k.UnmarshalWithConf("", &cfg, koanf.UnmarshalConf{
-		Tag: "yaml",
-		DecoderConfig: &mapstructure.DecoderConfig{
-			Result:           &cfg,
-			WeaklyTypedInput: true, // env values are strings ("60s", "true", "10")
-			DecodeHook:       durationDecodeHook(),
-		},
-	}); err != nil {
+	if err := decodeConfigAt(k, "", &cfg); err != nil {
 		return nil, fmt.Errorf("decode config: %w", err)
 	}
 	if _, set := envKeys["version_checks.devices.enabled"]; set {
@@ -2005,7 +1998,9 @@ func Load(path string) (*Config, error) {
 		// explicit true or false from YAML/environment as the operator's choice.
 		cfg.VersionChecks.Devices.Enabled = false
 	}
-	if err := applyTailnetEnvOverlays(&cfg); err != nil {
+	if err := visitTailnetEnvOverlays(cfg.Tailnets, func(i int, value string) {
+		cfg.Tailnets[i].Auth.OAuth.ClientSecret = Secret(value)
+	}); err != nil {
 		return nil, err
 	}
 	if !flowReplayCapacityExplicit && !envKeys[flowReplayCapacityPath] {
@@ -2048,6 +2043,16 @@ func Load(path string) (*Config, error) {
 		return &cfg, err
 	}
 	return &cfg, nil
+}
+
+func decodeConfigAt(k *koanf.Koanf, path string, dst any) error {
+	return k.UnmarshalWithConf(path, dst, koanf.UnmarshalConf{
+		Tag: "yaml",
+		DecoderConfig: &mapstructure.DecoderConfig{
+			WeaklyTypedInput: true, // env values are strings ("60s", "true", "10")
+			DecodeHook:       durationDecodeHook(),
+		},
+	})
 }
 
 // PublicDERPConfig opts into a process-wide anonymous inventory download.
