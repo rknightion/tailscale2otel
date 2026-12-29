@@ -108,6 +108,78 @@ func TestRun_PrintEffectiveConfigProvenance(t *testing.T) {
 	}
 }
 
+func TestRun_PrintEffectiveConfigProvenanceLoadParity(t *testing.T) {
+	const base = `
+tailnets:
+  - name: fleet-a
+    auth:
+      method: oauth
+      oauth:
+        client_id: fixture-a
+        client_secret: fixture-file-value
+  - name: fleet.b
+    auth:
+      method: oauth
+      oauth:
+        client_id: fixture-b
+`
+	const nullCapacity = "collectors:\n  flowlogs:\n    replay_seen_capacity: null\n"
+	const capacityKey = "collectors.flowlogs.replay_seen_capacity"
+	const capacityEnv = "TS2OTEL_COLLECTORS__FLOWLOGS__REPLAY_SEEN_CAPACITY"
+	t.Setenv(capacityEnv, "")
+	t.Setenv("TS2OTEL_TAILNET_FLEET_A__AUTH__OAUTH__CLIENT_SECRET", "fixture-overlay-a")
+	t.Setenv("TS2OTEL_TAILNET_FLEET_B__AUTH__OAUTH__CLIENT_SECRET", "fixture-overlay-b")
+
+	readEntries := func(path string) map[string]effectiveConfigEntry {
+		t.Helper()
+		var stdout, stderr bytes.Buffer
+		if code := run([]string{"-print-effective-config", "-print-effective-config-provenance", "-config", path}, &stdout, &stderr); code != 0 {
+			t.Fatalf("exit code = %d, want 0; stderr=%s", code, stderr.String())
+		}
+		var entries []effectiveConfigEntry
+		if err := json.Unmarshal(stdout.Bytes(), &entries); err != nil {
+			t.Fatalf("stdout is not a JSON array: %v", err)
+		}
+		byKey := make(map[string]effectiveConfigEntry, len(entries))
+		for _, e := range entries {
+			byKey[e.Key] = e
+		}
+		return byKey
+	}
+
+	omitted := readEntries(writeTempConfig(t, base))[capacityKey]
+	path := writeTempConfig(t, base+nullCapacity)
+	entries := readEntries(path)
+	if got := entries[capacityKey]; got.Provenance != "default" || got.Value != omitted.Value {
+		t.Errorf("%s: null gives provenance %q and value %v, want default and omitted value %v", capacityKey, got.Provenance, got.Value, omitted.Value)
+	}
+
+	cfg, err := config.Load(path)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	for i, tc := range []struct{ key, value string }{
+		{"tailnets.0.auth.oauth.client_secret", "fixture-overlay-a"},
+		{"tailnets.1.auth.oauth.client_secret", "fixture-overlay-b"},
+	} {
+		if cfg.Tailnets[i].Auth.OAuth.ClientSecret.Reveal() != tc.value {
+			t.Errorf("%s: Load did not apply the named overlay", tc.key)
+		}
+		e := entries[tc.key]
+		if !e.Secret || !e.Set || e.Value != nil {
+			t.Errorf("%s: want a set, redacted secret", tc.key)
+		}
+		if e.Provenance != "env" {
+			t.Errorf("%s: provenance = %q, want env", tc.key, e.Provenance)
+		}
+	}
+
+	t.Setenv(capacityEnv, "1234")
+	if got := readEntries(path)[capacityKey]; got.Provenance != "env" || got.Value != float64(1234) {
+		t.Errorf("%s: override gives provenance %q and value %v, want env and 1234", capacityKey, got.Provenance, got.Value)
+	}
+}
+
 // TestRun_PrintEffectiveConfigYAML asserts the -print-effective-config-format
 // yaml path produces valid, parseable YAML with the same content.
 func TestRun_PrintEffectiveConfigYAML(t *testing.T) {
