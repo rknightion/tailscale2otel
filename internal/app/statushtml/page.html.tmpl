@@ -1430,9 +1430,21 @@ function wireCollectorTooltip(wrap, btn, tip){
   collectorTooltips.push(st);
 
   function place(){
-    var r=btn.getBoundingClientRect(), w=tip.getBoundingClientRect().width;
-    var left=Math.min(r.left, document.documentElement.clientWidth-8-w);
-    tip.style.left=Math.max(8, Math.floor(left))+'px'; tip.style.top=Math.floor(r.bottom)+'px';
+    tip.style.maxHeight='';
+    var r=btn.getBoundingClientRect(), box=tip.getBoundingClientRect();
+    var viewport=document.documentElement;
+    var left=Math.min(r.left, viewport.clientWidth-8-box.width);
+    tip.style.left=Math.max(8, Math.floor(left))+'px';
+
+    var below=viewport.clientHeight-8-r.bottom, above=r.top-8;
+    var height=box.height, flip=height>below && above>below;
+    var room=Math.max(0, flip ? above : below);
+    // If neither side fits, keep the tooltip on the roomier side and let it scroll.
+    if(height>room){
+      tip.style.maxHeight=room+'px';
+      height=tip.getBoundingClientRect().height;
+    }
+    tip.style.top=(flip ? r.top-height : r.bottom)+'px';
   }
   function setOpen(on){
     st.open=!!on;
