@@ -52,8 +52,8 @@ const (
 // still distinguishable, which means walking the same layers Load does.
 //
 // Provenance mirrors Load's layering using the same koanf providers and env
-// transform. It compares snapshots between layers, treats a null flow replay
-// capacity as unset, and records name-keyed tailnet overlays using the same
+// transform. It compares snapshots between layers, tracks explicit flow replay
+// capacity overrides, and records name-keyed tailnet overlays using the same
 // matching rules as Load.
 //
 // Two things this deliberately does NOT attempt, both out of scope for a
@@ -86,29 +86,42 @@ func Provenance(path string) (map[string]Source, error) {
 	afterDefaults := snapshotKeys(k)
 	typedKeys := typedScalarKeys(k)
 
+	// An explicit replay capacity bypasses the checkpoint-adjusted default
+	// even when it equals the nominal default. Track presence before merging.
+	replayCapacitySource := SourceDefault
 	if path != "" {
-		if err := k.Load(file.Provider(path), yaml.Parser()); err != nil {
+		fk := koanf.New(keyDelim)
+		if err := fk.Load(file.Provider(path), yaml.Parser()); err != nil {
 			return nil, fmt.Errorf("read config %s: %w", path, err)
+		}
+		if fk.Get(flowReplayCapacityPath) != nil {
+			replayCapacitySource = SourceFile
+		}
+		if err := k.Merge(fk); err != nil {
+			return nil, fmt.Errorf("merge config %s: %w", path, err)
 		}
 	}
 	afterFile := snapshotKeys(k)
 
+	envKeys := make(map[string]bool)
 	if err := k.Load(env.Provider(keyDelim, env.Opt{
 		Prefix:        EnvPrefix,
-		TransformFunc: newEnvTransform(typedKeys, nil, nil),
+		TransformFunc: newEnvTransform(typedKeys, nil, envKeys),
 	}), nil); err != nil {
 		return nil, fmt.Errorf("load environment: %w", err)
+	}
+	if envKeys[flowReplayCapacityPath] {
+		replayCapacitySource = SourceEnv
 	}
 	afterEnv := snapshotKeys(k)
 
 	out := make(map[string]Source, len(afterEnv))
 	for key, envVal := range afterEnv {
 		switch {
+		case key == flowReplayCapacityPath:
+			out[key] = replayCapacitySource
 		case !valuesEqual(envVal, afterFile[key]):
 			out[key] = SourceEnv
-		case key == flowReplayCapacityPath && afterFile[key] == nil:
-			// Load treats YAML null as unset and uses its checkpoint-adjusted default.
-			out[key] = SourceDefault
 		case !valuesEqual(afterFile[key], afterDefaults[key]):
 			out[key] = SourceFile
 		default:
