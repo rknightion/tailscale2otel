@@ -1,6 +1,8 @@
 package sqlitestore
 
 import (
+	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
@@ -213,14 +215,31 @@ func BenchmarkFlowsRequest200k(b *testing.B) {
 		Limit: 200,
 	}
 
-	b.ReportAllocs()
-	b.ResetTimer()
-	for b.Loop() {
-		res := s.Query(q)
-		page := s.RecentPage(rq)
-		st := s.Stats()
-		benchResultSink.res = res
-		benchResultSink.page = page
-		benchResultSink.st = st
+	for _, tc := range []struct {
+		name   string
+		filter flowstore.RecentFilter
+	}{
+		{name: "unfiltered"},
+		{name: "filtered", filter: flowstore.RecentFilter{Device: "node-07"}},
+	} {
+		b.Run(tc.name, func(b *testing.B) {
+			rq.Filter = tc.filter
+			b.ReportAllocs()
+			for b.Loop() {
+				benchResultSink.res = s.Query(q)
+				benchResultSink.page = s.RecentPage(rq)
+				benchResultSink.st = s.Stats()
+			}
+
+			// Check the aggregate, rows, cursor and stats match across revisions
+			// without including the per-run temporary path in the comparison.
+			st := benchResultSink.st
+			st.Backend.Path = ""
+			payload, err := json.Marshal([]any{benchResultSink.res, benchResultSink.page, st})
+			if err != nil {
+				b.Fatal(err)
+			}
+			b.Logf("response=%x matched=%d retained=%d", sha256.Sum256(payload), benchResultSink.page.Matched, benchResultSink.page.Retained)
+		})
 	}
 }
