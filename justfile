@@ -746,3 +746,8 @@ tracker *args:
 [group('tracker')]
 issue id:
     TRACKER_REPO=rknightion/tailscale2otel tracker legacy {{ quote(id) }}
+
+# Compile the packages under the race detector so CI can save the race build cache when the tests are skipped.
+[group('build')]
+warm-race-cache:
+    CGO_ENABLED=1 go build -race ./...
