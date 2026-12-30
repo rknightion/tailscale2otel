@@ -104,5 +104,6 @@ changelog:
       - "Merge branch"
 
 release:
-  draft: false
+  draft: true
+  use_existing_draft: true
   prerelease: auto
