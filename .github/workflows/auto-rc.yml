@@ -50,7 +50,7 @@ jobs:
       # `if:` is evaluated. The reusable keeps wait-for-ci for push-triggered
       # callers, so dropping this here is a startup_failure with zero jobs.
       checks: read
-    uses: rknightion/.github/.github/workflows/auto-rc.yml@5219cef42be4ef05913f17b3a601b6abf7e1f003 # v1.69.13
+    uses: rknightion/.github/.github/workflows/auto-rc.yml@a37844e40995d68bfcbe040c026960ef7bf65179 # v1.70.2
     with:
       # Under workflow_run, github.sha is the DEFAULT BRANCH HEAD, not the
       # commit CI ran on — it races ahead on rapid pushes. head_sha is the
@@ -148,7 +148,7 @@ jobs:
       id-token: write     # cosign keyless signing
       packages: write     # goreleaser reads the registry for existing artifacts
       attestations: write # SLSA build provenance on the archives
-    uses: rknightion/.github/.github/workflows/binaries.yml@5219cef42be4ef05913f17b3a601b6abf7e1f003 # v1.69.13
+    uses: rknightion/.github/.github/workflows/binaries.yml@a37844e40995d68bfcbe040c026960ef7bf65179 # v1.70.2
     with:
       release-tag: ${{ needs.rc.outputs.tag }}
       require-draft: true
@@ -162,7 +162,7 @@ jobs:
     if: success() && needs.rc.outputs.tag != '' && needs.publish.result == 'success' && needs.binaries.result == 'success'
     permissions:
       contents: write
-    uses: rknightion/.github/.github/workflows/finalise-release.yml@5219cef42be4ef05913f17b3a601b6abf7e1f003 # v1.69.13
+    uses: rknightion/.github/.github/workflows/finalise-release.yml@a37844e40995d68bfcbe040c026960ef7bf65179 # v1.70.2
     with:
       release-tag: ${{ needs.rc.outputs.tag }}
       publisher-results: ${{ needs.publish.result }},${{ needs.binaries.result }}
