@@ -29,10 +29,26 @@ jobs:
       pull-requests: read
     uses: rknightion/.github/.github/workflows/ac-evidence.yml@1a6fe37f1b24cacad3349a65e7731cae6e196542 # v1.72.0
 
+  pr-metadata:
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    uses: rknightion/.github/.github/workflows/pr-metadata.yml@1a6fe37f1b24cacad3349a65e7731cae6e196542 # v1.72.0
+    with:
+      runs-on: ubuntu-latest
+      skip-docs-only-lint: true
+      skip-actionlint-without-workflow-changes: true
+      check-acceptance: false
+      check-privacy: true
+      check-actionlint: true
+      check-zizmor: true
+      check-dependency-review: true
+
   # The check a ruleset requires. A skipped or cancelled dependency fails it.
   pr-metadata-success:
     name: pr-metadata-success
-    needs: [ac-evidence]
+    needs: [ac-evidence, pr-metadata]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -41,8 +57,9 @@ jobs:
       - name: Require every job to succeed
         env:
           EVIDENCE: ${{ needs.ac-evidence.result }}
+          METADATA: ${{ needs.pr-metadata.result }}
         run: |
-          if [ "$EVIDENCE" != "success" ]; then
-            echo "ac-evidence: $EVIDENCE (must succeed)"
+          if [ "$EVIDENCE" != "success" ] || [ "$METADATA" != "success" ]; then
+            echo "ac-evidence: $EVIDENCE, pr-metadata: $METADATA (both must succeed)"
             exit 1
           fi

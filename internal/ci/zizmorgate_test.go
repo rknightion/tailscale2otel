@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-func zizmorGateError(doc map[string]any) error {
+func zizmorGateError(doc, prMetaDoc map[string]any) error {
 	jobs, ok := doc["jobs"].(map[string]any)
 	if !ok {
 		return fmt.Errorf("missing jobs")
@@ -24,20 +24,51 @@ func zizmorGateError(doc map[string]any) error {
 	if with["enforce"] != true {
 		return fmt.Errorf("zizmor must enforce")
 	}
-	if _, exists := job["if"]; exists {
-		return fmt.Errorf("zizmor must not be conditional")
+	if job["if"] != "github.event_name == 'push'" {
+		return fmt.Errorf("zizmor must be push only")
 	}
 	gate, ok := jobs["ci-success"].(map[string]any)
 	if !ok {
 		return fmt.Errorf("missing ci-success")
 	}
 	needs, _ := gate["needs"].([]any)
+	foundCI := false
 	for _, need := range needs {
 		if need == "zizmor" {
+			foundCI = true
+			break
+		}
+	}
+	if !foundCI {
+		return fmt.Errorf("ci-success must require zizmor")
+	}
+
+	prJobs, ok := prMetaDoc["jobs"].(map[string]any)
+	if !ok {
+		return fmt.Errorf("missing pr-metadata jobs")
+	}
+	prJob, ok := prJobs["pr-metadata"].(map[string]any)
+	if !ok {
+		return fmt.Errorf("missing pr-metadata job")
+	}
+	prWith, _ := prJob["with"].(map[string]any)
+	if prWith["check-zizmor"] != true {
+		return fmt.Errorf("pr-metadata must enable check-zizmor")
+	}
+	if _, exists := prJob["if"]; exists {
+		return fmt.Errorf("pr-metadata must not be conditional")
+	}
+	prGate, ok := prJobs["pr-metadata-success"].(map[string]any)
+	if !ok {
+		return fmt.Errorf("missing pr-metadata-success")
+	}
+	prNeeds, _ := prGate["needs"].([]any)
+	for _, need := range prNeeds {
+		if need == "pr-metadata" {
 			return nil
 		}
 	}
-	return fmt.Errorf("ci-success must require zizmor")
+	return fmt.Errorf("pr-metadata-success must require pr-metadata")
 }
 
 func zizmorPolicyError(paths []string) error {
@@ -72,7 +103,7 @@ func zizmorSuppressionError(files map[string]string) error {
 }
 
 func TestZizmorGateIsEnforcing(t *testing.T) {
-	if err := zizmorGateError(readWorkflow(t, "ci.yml")); err != nil {
+	if err := zizmorGateError(readWorkflow(t, "ci.yml"), readWorkflow(t, "pr-metadata.yml")); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -155,8 +186,36 @@ func TestZizmorChecksRejectViolations(t *testing.T) {
 				}
 				gate["needs"] = filtered
 			}
-			if zizmorGateError(doc) == nil {
+			if zizmorGateError(doc, readWorkflow(t, "pr-metadata.yml")) == nil {
 				t.Fatal("gate mutation escaped check")
+			}
+		})
+	}
+	for _, mutation := range []string{"missing pr-metadata", "check-zizmor", "condition", "needs"} {
+		t.Run("pr-metadata/"+mutation, func(t *testing.T) {
+			prDoc := readWorkflow(t, "pr-metadata.yml")
+			jobs := prDoc["jobs"].(map[string]any)
+			job := jobs["pr-metadata"].(map[string]any)
+			switch mutation {
+			case "missing pr-metadata":
+				delete(jobs, "pr-metadata")
+			case "check-zizmor":
+				job["with"].(map[string]any)["check-zizmor"] = false
+			case "condition":
+				job["if"] = "false"
+			case "needs":
+				gate := jobs["pr-metadata-success"].(map[string]any)
+				needs := gate["needs"].([]any)
+				var filtered []any
+				for _, need := range needs {
+					if need != "pr-metadata" {
+						filtered = append(filtered, need)
+					}
+				}
+				gate["needs"] = filtered
+			}
+			if zizmorGateError(readWorkflow(t, "ci.yml"), prDoc) == nil {
+				t.Fatal("pr-metadata gate mutation escaped check")
 			}
 		})
 	}
