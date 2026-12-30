@@ -111,7 +111,7 @@ jobs:
         with:
           just-version: '1.60.0'
 
-      - uses: rknightion/.github/.github/actions/setup-go@a37844e40995d68bfcbe040c026960ef7bf65179 # v1.70.2
+      - uses: rknightion/.github/.github/actions/setup-go@1e8d0545db8143b484dcd2bf2b153211f92e4796 # v1.71.0
         with:
           scope: test
 
@@ -129,7 +129,7 @@ jobs:
     name: helm schema validate (kubeconform)
     permissions:
       contents: read
-    uses: rknightion/.github/.github/workflows/helm-validate.yml@a37844e40995d68bfcbe040c026960ef7bf65179 # v1.70.2
+    uses: rknightion/.github/.github/workflows/helm-validate.yml@1e8d0545db8143b484dcd2bf2b153211f92e4796 # v1.71.0
     with:
       # This chart renders CRD kinds (ServiceMonitor) that kubeconform has no
       # built-in schema for. Give it the schema rather than reaching for
