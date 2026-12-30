@@ -213,7 +213,7 @@ jobs:
           echo "::error::Draft ${TAG} is incomplete. Repair the draft and re-run the failed jobs before publishing."
           exit 1
 
-  finalise:
+  promote:
     needs: [release-please, publish, binaries, verify-release]
     if: >-
       success() && needs.release-please.outputs.release_created == 'true' &&

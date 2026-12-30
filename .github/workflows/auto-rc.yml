@@ -157,7 +157,7 @@ jobs:
       pre-cmd: "bash scripts/wait-for-module-proxy.sh '${{ needs.rc.outputs.tag }}' && go install github.com/anchore/syft/cmd/syft@v1.18.1"
 
   # A proxy skip leaves the RC in draft until binaries can be built.
-  finalise:
+  promote:
     needs: [rc, publish, binaries]
     if: success() && needs.rc.outputs.tag != '' && needs.publish.result == 'success' && needs.binaries.result == 'success'
     permissions:
