@@ -19,8 +19,9 @@ jobs:
   # Classifies the pull request (rknightion/.github docs/changes/README.md). The application suites
   # (build-test, module-verify, docs-catalog, dashboards-drift, goreleaser-snapshot, docker-build)
   # skip on a Renovate pull request that only moves hub reusable workflow pins, a release-please pull
-  # request and a vend-sync pull request; lint, govulncheck, privacy-sweep, actionlint,
-  # dependency-review, zizmor and ci-success always run, and fast-path-guards runs in their place.
+  # request and a vend-sync pull request; lint, govulncheck and ci-success always run (zizmor runs
+  # on push; pull requests run privacy-sweep, actionlint, dependency-review and enforcing zizmor in
+  # pr-metadata.yml), and fast-path-guards runs in their place.
   # On a push it answers app: 'true'. tested_tree is 'true' only when the merged pull request already
   # tested this exact tree; the suites then skip, except the snapshot (a push builds the full matrix),
   # and build-test only compiles so that its build cache is still saved. internal/ci guards the shape.
@@ -621,29 +622,10 @@ jobs:
       - name: Compose stack starts healthy with file-based secrets
         run: just smoke tailscale2otel:ci
 
-  # The lines a pull request adds carry no identifier, email address, public address or credential
-  # shape. Pull requests only. Check run: `privacy-sweep / Privacy sweep`.
-  privacy-sweep:
-    if: github.event_name == 'pull_request'
-    permissions:
-      contents: read
-    uses: rknightion/.github/.github/workflows/privacy-sweep.yml@1a6fe37f1b24cacad3349a65e7731cae6e196542 # v1.72.0
-
-  actionlint:
-    if: github.event_name == 'pull_request'
-    permissions:
-      contents: read
-    uses: rknightion/.github/.github/workflows/actionlint.yml@1a6fe37f1b24cacad3349a65e7731cae6e196542 # v1.72.0
-
-  dependency-review:
-    if: github.event_name == 'pull_request'
-    permissions:
-      contents: read
-      pull-requests: write
-    uses: rknightion/.github/.github/workflows/dependency-review.yml@1a6fe37f1b24cacad3349a65e7731cae6e196542 # v1.72.0
-
-  # zizmor fails a pull request on any finding (enforce); push runs upload SARIF instead.
+  # Pull requests run enforcing Zizmor with annotations inside pr-metadata.yml; keep this
+  # push caller on main so Code Scanning continues receiving Zizmor SARIF uploads.
   zizmor:
+    if: github.event_name == 'push'
     permissions:
       contents: read
       security-events: write
@@ -663,7 +645,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read # backlog freeze step reads the pull request file list
-    needs: [changes, fast-path-guards, build-test, lint, module-verify, docs-catalog, dashboards-drift, govulncheck, goreleaser-snapshot, docker-build, privacy-sweep, actionlint, dependency-review, zizmor]
+    needs: [changes, fast-path-guards, build-test, lint, module-verify, docs-catalog, dashboards-drift, govulncheck, goreleaser-snapshot, docker-build, zizmor]
     steps:
       - name: Fail unless every required job succeeded
         id: gate
@@ -676,7 +658,7 @@ jobs:
           failures=$(jq -r --arg event "$EVENT_NAME" '
             to_entries[]
             | select(.value.result != "success" and (.value.result != "skipped" or (
-                ($event == "pull_request" or (.key != "privacy-sweep" and .key != "actionlint" and .key != "dependency-review"))
+                ($event == "push" or .key != "zizmor")
                 and (.key | IN("fast-path-guards", "build-test", "module-verify", "docs-catalog", "dashboards-drift", "goreleaser-snapshot", "docker-build") | not))))
             | "\(.key)=\(.value.result)"
           ' <<< "$NEEDS_JSON")

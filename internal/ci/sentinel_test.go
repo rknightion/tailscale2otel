@@ -181,14 +181,14 @@ func TestSentinelGateScripts(t *testing.T) {
 				}
 			}
 			check(t, "pull_request", "true", ordinary, false)
-			exceptions := map[string]string{"privacy-sweep": "skipped", "actionlint": "skipped", "dependency-review": "skipped"}
+			exceptions := map[string]string{"zizmor": "skipped"}
 			if fastPath {
-				pushRun := map[string]string{fastPathGuardJob: "skipped"}
+				pullRun := map[string]string{fastPathGuardJob: "skipped"}
 				for name, result := range exceptions {
-					pushRun[name] = result
+					pullRun[name] = result
 				}
-				check(t, "push", "true", pushRun, false)
-				check(t, "pull_request", "true", pushRun, true)
+				check(t, "pull_request", "true", pullRun, false)
+				check(t, "push", "true", pullRun, true)
 				// A fast-path pull request: every suite skipped, fast-path-guards passed.
 				check(t, "pull_request", "false", fastPathRun, false)
 				guardsSkipped := map[string]string{fastPathGuardJob: "skipped"}
@@ -196,13 +196,10 @@ func TestSentinelGateScripts(t *testing.T) {
 					guardsSkipped[name] = result
 				}
 				check(t, "pull_request", "false", guardsSkipped, true)
-				// A push of a tested tree: the suites gated on tested_tree skip and the rest run.
+				// A push of a tested tree: the suites gated on tested_tree skip and the rest (including zizmor) run.
 				// The same skips fail on a pull request, on an untested push and on an unusable answer.
 				testedPush := map[string]string{}
-				testedSuites := map[string]string{fastPathGuardJob: "skipped"}
-				for name, result := range pushRun {
-					testedPush[name] = result
-				}
+				testedSuites := map[string]string{fastPathGuardJob: "skipped", "zizmor": "skipped"}
 				for name, condition := range appSuites {
 					if condition == testedGate {
 						testedPush[name] = "skipped"
@@ -234,7 +231,7 @@ func TestSentinelGateScripts(t *testing.T) {
 				name := raw.(string)
 				for _, result := range []string{"skipped", "failure", "cancelled"} { //nolint:misspell // GitHub Actions uses the result enum cancelled.
 					for _, event := range []string{"pull_request", "push"} {
-						if tc.gate == "ci-success" && event == "push" && result == "skipped" && exceptions[name] != "" {
+						if tc.gate == "ci-success" && event == "pull_request" && result == "skipped" && exceptions[name] != "" {
 							continue
 						}
 						if result == "skipped" && (appSuites[name] != "" || name == fastPathGuardJob) && fastPath {

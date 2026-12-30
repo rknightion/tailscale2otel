@@ -80,11 +80,11 @@ func gatingJobProblems(t *testing.T, doc map[string]any, sentinel string) []stri
 			}
 			continue
 		}
-		if sentinel == "ci-success" && name == "dependency-review" && job["if"] != "github.event_name == 'pull_request'" {
-			problems = append(problems, name+" must be pull request only")
+		if sentinel == "ci-success" && name == "zizmor" && job["if"] != "github.event_name == 'push'" {
+			problems = append(problems, name+" must be push only")
 		}
 		if condition, exists := job["if"]; exists {
-			allowed := sentinel == "ci-success" && (name == "privacy-sweep" || name == "actionlint" || name == "dependency-review") && condition == "github.event_name == 'pull_request'"
+			allowed := sentinel == "ci-success" && name == "zizmor" && condition == "github.event_name == 'push'"
 			if sentinel == "ci-success" && needsJob(job, "changes") {
 				allowed = allowed || (appSuites[name] != "" && condition == appSuites[name]) || (name == fastPathGuardJob && condition == fastPathGate)
 			}
@@ -110,15 +110,15 @@ func gatingJobProblems(t *testing.T, doc map[string]any, sentinel string) []stri
 }
 
 func TestGatingJobsCannotBeSkippedOrSoftFailed(t *testing.T) {
-	for _, tc := range []struct{ file, gate string }{{"ci.yml", "ci-success"}, {"helm.yml", "helm-success"}} {
+	for _, tc := range []struct{ file, gate string }{{"ci.yml", "ci-success"}, {"helm.yml", "helm-success"}, {"pr-metadata.yml", "pr-metadata-success"}} {
 		if problems := gatingJobProblems(t, readWorkflow(t, tc.file), tc.gate); len(problems) > 0 {
 			t.Errorf("%s: %v", tc.file, problems)
 		}
 	}
-	t.Run("dependency review condition removed", func(t *testing.T) {
+	t.Run("zizmor push condition removed", func(t *testing.T) {
 		doc := readWorkflow(t, "ci.yml")
-		delete(requiredJob(t, doc, "dependency-review"), "if")
-		if problems := gatingJobProblems(t, doc, "ci-success"); !strings.Contains(strings.Join(problems, "\n"), "dependency-review") {
+		delete(requiredJob(t, doc, "zizmor"), "if")
+		if problems := gatingJobProblems(t, doc, "ci-success"); !strings.Contains(strings.Join(problems, "\n"), "zizmor") {
 			t.Fatalf("condition removal escaped guard: %v", problems)
 		}
 	})
@@ -152,9 +152,7 @@ func TestGatingJobsCannotBeSkippedOrSoftFailed(t *testing.T) {
 	}{
 		{"build condition", "ci.yml", "ci-success", "build-test", false},
 		{"build soft failure", "ci.yml", "ci-success", "build-test", true},
-		{"privacy condition", "ci.yml", "ci-success", "privacy-sweep", false},
-		{"dependency review condition", "ci.yml", "ci-success", "dependency-review", false},
-		{"actionlint condition", "ci.yml", "ci-success", "actionlint", false},
+		{"pr-metadata condition", "pr-metadata.yml", "pr-metadata-success", "pr-metadata", false},
 		{"helm condition", "helm.yml", "helm-success", "lint-template", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

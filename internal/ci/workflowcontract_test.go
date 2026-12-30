@@ -1168,22 +1168,29 @@ func jobsOf(t *testing.T, doc map[string]any, name string) map[string]any {
 	return jobs
 }
 
-// TestWorkflowLintAndDependencyReviewGateMerges guards the required CI boundary.
+// TestWorkflowLintAndDependencyReviewGateMerges guards the required PR metadata boundary.
 func TestWorkflowLintAndDependencyReviewGateMerges(t *testing.T) {
-	doc := readWorkflow(t, "ci.yml")
-	jobs := jobsOf(t, doc, "ci.yml")
-	needs := requiredJob(t, doc, "ci-success")["needs"].([]any)
-	for _, name := range []string{"actionlint", "dependency-review"} {
-		if _, ok := jobs[name].(map[string]any); !ok {
-			t.Errorf("ci.yml missing %s job", name)
+	doc := readWorkflow(t, "pr-metadata.yml")
+	job := requiredJob(t, doc, "pr-metadata")
+	needs := requiredJob(t, doc, "pr-metadata-success")["needs"].([]any)
+	found := false
+	for _, need := range needs {
+		found = found || need == "pr-metadata"
+	}
+	if !found {
+		t.Error("pr-metadata-success does not require pr-metadata")
+	}
+	uses, _ := job["uses"].(string)
+	if !strings.HasPrefix(uses, "rknightion/.github/.github/workflows/pr-metadata.yml@") {
+		t.Errorf("pr-metadata uses %q, want rknightion/.github pr-metadata.yml", uses)
+	}
+	with, _ := job["with"].(map[string]any)
+	for _, flag := range []string{"check-privacy", "check-actionlint", "check-zizmor", "check-dependency-review"} {
+		if with[flag] != true {
+			t.Errorf("pr-metadata %s = %v, want true", flag, with[flag])
 		}
-		found := false
-		for _, need := range needs {
-			found = found || need == name
-		}
-		if !found {
-			t.Errorf("ci-success does not require %s", name)
-		}
+	}
+	for _, name := range []string{"privacy-sweep", "actionlint", "dependency-review"} {
 		if _, err := os.Stat(filepath.Join(workflowDir, name+".yml")); !errors.Is(err, os.ErrNotExist) {
 			t.Errorf("standalone %s workflow must be absent: %v", name, err)
 		}
@@ -1201,10 +1208,9 @@ func TestWorkflowLintAndDependencyReviewGateMerges(t *testing.T) {
 // exemption's only justification, and TestExemptionsAreOnlyForReusableCallJobs
 // below fails in that direction too.
 var reusableCallJobs = map[string]bool{
-	"ci.yml/actionlint":                   true, // reusable call: GitHub does not allow timeout-minutes on uses jobs
 	"ci.yml/changes":                      true, // reusable call to rknightion/.github changes.yml, which bounds its own job at 5 minutes
 	"pr-metadata.yml/ac-evidence":         true, // reusable call: GitHub does not allow timeout-minutes on uses jobs
-	"ci.yml/privacy-sweep":                true, // reusable call: GitHub does not allow timeout-minutes on uses jobs
+	"pr-metadata.yml/pr-metadata":         true, // reusable call: GitHub does not allow timeout-minutes on uses jobs
 	"arm-automerge.yml/arm":               true, // reusable call: GitHub does not allow timeout-minutes on uses jobs
 	"arm-automerge.yml/tag":               true, // reusable call: GitHub does not allow timeout-minutes on uses jobs
 	"auto-rc.yml/promote":                 true, // reusable call: the release workflow bounds its own job
@@ -1212,7 +1218,6 @@ var reusableCallJobs = map[string]bool{
 	"auto-rc.yml/publish":                 true, // local reusable call; the called workflow owns its job timeouts
 	"auto-rc.yml/binaries":                true, // reusable call: GitHub does not allow timeout-minutes on uses jobs
 	"codeql.yml/codeql":                   true,
-	"ci.yml/dependency-review":            true, // reusable call: GitHub does not allow timeout-minutes on uses jobs
 	"docker-security.yml/docker-security": true,
 	"ghcr-cleanup.yml/prune":              true, // reusable call: GitHub does not allow timeout-minutes on uses jobs
 	"helm.yml/helm-schema-validate":       true, // reusable call to rknightion/.github: GitHub does not allow timeout-minutes on uses jobs
