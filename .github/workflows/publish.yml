@@ -2,7 +2,7 @@
 # container-publish reusable (native amd64+arm64 matrix, cosign signing, provenance,
 # syft SPDX+CycloneDX SBOM, Trivy, OCI Helm chart publish). Called by release-please.yml
 # when a release is created (release_tag set). Also workflow_dispatch-able: leave
-# release_tag empty for an edge (:main) test build, or set it to re-publish a tag.
+# release_tag empty for an edge (:main) test build, or set it to repair a draft.
 name: publish
 
 on:
@@ -39,6 +39,7 @@ jobs:
     uses: rknightion/.github/.github/workflows/container-publish.yml@5219cef42be4ef05913f17b3a601b6abf7e1f003 # v1.69.13
     with:
       release-tag: ${{ inputs.release_tag }}
+      require-draft: ${{ inputs.release_tag != '' }}
       trivy-ignore-unfixed: true
       dockerfile: deploy/Dockerfile
       helm-chart-path: deploy/helm/tailscale2otel
@@ -70,4 +71,5 @@ jobs:
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           bash scripts/notices.sh
+          test "$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)" = true
           gh release upload "${RELEASE_TAG}" THIRD_PARTY_NOTICES.md --clobber

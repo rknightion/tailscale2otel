@@ -55,6 +55,7 @@ jobs:
       # Under workflow_run, github.sha is the DEFAULT BRANCH HEAD, not the
       # commit CI ran on — it races ahead on rapid pushes. head_sha is the
       # commit the triggering run actually tested.
+      draft: true
       sha: ${{ github.event.workflow_run.head_sha }}
       image-ref: ghcr.io/rknightion/tailscale2otel
 
@@ -150,6 +151,21 @@ jobs:
     uses: rknightion/.github/.github/workflows/binaries.yml@5219cef42be4ef05913f17b3a601b6abf7e1f003 # v1.69.13
     with:
       release-tag: ${{ needs.rc.outputs.tag }}
+      require-draft: true
       install-cosign: true
       goreleaser-args: "release --clean --skip=docker"
       pre-cmd: "bash scripts/wait-for-module-proxy.sh '${{ needs.rc.outputs.tag }}' && go install github.com/anchore/syft/cmd/syft@v1.18.1"
+
+  # A proxy skip leaves the RC in draft until binaries can be built.
+  finalise:
+    needs: [rc, publish, binaries]
+    if: success() && needs.rc.outputs.tag != '' && needs.publish.result == 'success' && needs.binaries.result == 'success'
+    permissions:
+      contents: write
+    uses: rknightion/.github/.github/workflows/finalise-release.yml@5219cef42be4ef05913f17b3a601b6abf7e1f003 # v1.69.13
+    with:
+      release-tag: ${{ needs.rc.outputs.tag }}
+      publisher-results: ${{ needs.publish.result }},${{ needs.binaries.result }}
+      registry-paths: |
+        ghcr.io/${{ github.repository }}
+        ghcr.io/${{ github.repository_owner }}/charts/tailscale2otel

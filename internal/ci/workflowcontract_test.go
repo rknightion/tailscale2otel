@@ -1207,6 +1207,7 @@ var reusableCallJobs = map[string]bool{
 	"ci.yml/privacy-sweep":                true, // reusable call: GitHub does not allow timeout-minutes on uses jobs
 	"arm-automerge.yml/arm":               true, // reusable call: GitHub does not allow timeout-minutes on uses jobs
 	"arm-automerge.yml/tag":               true, // reusable call: GitHub does not allow timeout-minutes on uses jobs
+	"auto-rc.yml/finalise":                true, // reusable call: finalise-release bounds its own job
 	"auto-rc.yml/rc":                      true, // reusable call: GitHub does not allow timeout-minutes on uses jobs
 	"auto-rc.yml/publish":                 true, // local reusable call; the called workflow owns its job timeouts
 	"auto-rc.yml/binaries":                true, // reusable call: GitHub does not allow timeout-minutes on uses jobs
@@ -1217,6 +1218,7 @@ var reusableCallJobs = map[string]bool{
 	"helm.yml/helm-schema-validate":       true, // reusable call to rknightion/.github: GitHub does not allow timeout-minutes on uses jobs
 	"publish.yml/image":                   true,
 	"release-please.yml/publish":          true,
+	"release-please.yml/finalise":         true, // reusable call: finalise-release bounds its own job
 	"release-please.yml/edge":             true,
 	"release-please.yml/binaries":         true,
 	"scorecard.yml/scorecard":             true,

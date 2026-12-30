@@ -3,7 +3,7 @@ name: Release
 # Releases are driven by release-please from Conventional Commits (the repo's
 # commit convention). On every push to main, the `release-please` job maintains
 # a "release PR" that accumulates the changelog + the next version. Merging that
-# PR makes release-please create the GitHub Release + a `vX.Y.Z` tag and sets
+# PR makes release-please create a draft + a `vX.Y.Z` tag and sets
 # `release_created=true`, which unlocks the GoReleaser + Helm jobs below.
 #
 # Everything runs in ONE workflow gated on that output, so the default
@@ -85,7 +85,7 @@ jobs:
   publish:
     name: publish (image + helm)
     needs: release-please
-    if: needs.release-please.outputs.release_created == 'true'
+    if: needs.release-please.outputs.release_created == 'true' && needs.release-please.outputs.tag_name != ''
     uses: ./.github/workflows/publish.yml
     permissions:
       contents: write        # attach SBOMs + third-party notices to the GitHub Release
@@ -143,7 +143,7 @@ jobs:
   # tag 40s old and failed the release (#254); a re-run minutes later was green, unchanged.
   binaries:
     needs: release-please
-    if: needs.release-please.outputs.release_created == 'true'
+    if: needs.release-please.outputs.release_created == 'true' && needs.release-please.outputs.tag_name != ''
     permissions:
       contents: write # upload release assets
       id-token: write # keyless cosign signing
@@ -156,6 +156,7 @@ jobs:
     uses: rknightion/.github/.github/workflows/binaries.yml@5219cef42be4ef05913f17b3a601b6abf7e1f003 # v1.69.13
     with:
       release-tag: ${{ needs.release-please.outputs.tag_name }}
+      require-draft: true
       install-cosign: true
       goreleaser-args: "release --clean --skip=docker"
       # The tag is passed explicitly rather than left to the script's `git describe` fallback:
@@ -163,7 +164,7 @@ jobs:
       # no-ops is worse than no guard. Same value already passed as release-tag above.
       pre-cmd: "bash scripts/wait-for-module-proxy.sh '${{ needs.release-please.outputs.tag_name }}' && go install github.com/anchore/syft/cmd/syft@v1.18.1"
 
-  # Read the published release back and say whether it is actually complete (#442).
+  # Check the draft before making the release public (#442).
   #
   # `publish` and `binaries` have no ordering between them and neither reads its
   # own result, so an actor that fails outright leaves a permanently incomplete
@@ -176,17 +177,13 @@ jobs:
   # success(): a failed uploader is precisely when the completeness of the
   # release most needs reporting, and a gate that only runs when everything
   # already worked verifies nothing.
-  #
-  # This cannot make the release atomic — GitHub has no all-or-nothing publish
-  # and the uploading jobs live in another repository — but it converts silent
-  # incompleteness into a failed run.
   verify-release:
     timeout-minutes: 10
     needs: [release-please, publish, binaries]
     if: always() && needs.release-please.outputs.release_created == 'true'
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write # GitHub only shows drafts to users with push access
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -197,13 +194,14 @@ jobs:
       # Uploads settle asynchronously after their jobs report success, so poll
       # rather than reading once. Bounded: five attempts, ~2.5 minutes total,
       # then report whatever is actually there.
-      - name: Verify the published asset manifest
+      - name: Verify the draft asset manifest
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.release-please.outputs.version }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
         run: |
-          set -uo pipefail
+          set -euo pipefail
+          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
           for attempt in 1 2 3 4 5; do
             if uv run --locked python scripts/check_release_assets.py --version "$VERSION" --tag "$TAG"; then
               exit 0
@@ -212,6 +210,21 @@ jobs:
             echo "attempt ${attempt}/5: release not complete yet, waiting 30s" >&2
             sleep 30
           done
-          echo "::error::Release ${TAG} is incomplete. Re-run the failed publishing job, or" \
-               "delete and re-cut the release — do NOT leave it published in this state."
+          echo "::error::Draft ${TAG} is incomplete. Repair the draft and re-run the failed jobs before publishing."
           exit 1
+
+  finalise:
+    needs: [release-please, publish, binaries, verify-release]
+    if: >-
+      success() && needs.release-please.outputs.release_created == 'true' &&
+      needs.release-please.outputs.tag_name != '' && needs.publish.result == 'success' &&
+      needs.binaries.result == 'success' && needs.verify-release.result == 'success'
+    permissions:
+      contents: write
+    uses: rknightion/.github/.github/workflows/finalise-release.yml@5219cef42be4ef05913f17b3a601b6abf7e1f003 # v1.69.13
+    with:
+      release-tag: ${{ needs.release-please.outputs.tag_name }}
+      publisher-results: ${{ needs.publish.result }},${{ needs.binaries.result }}
+      registry-paths: |
+        ghcr.io/${{ github.repository }}
+        ghcr.io/${{ github.repository_owner }}/charts/tailscale2otel
