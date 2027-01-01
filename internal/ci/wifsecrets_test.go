@@ -15,9 +15,9 @@ import (
 // secrets.TS_WIF_* named ONE identity while two groups of workflows needed
 // mutually exclusive ones:
 //
-//   - the broker-token consumers (release-please, trigger-docs-sync,
-//     grafana-sync) JOIN THE TAILNET, which needs a federated identity with the
-//     auth_keys scope and a tag;
+//   - the broker-token consumers (release-please, grafana-sync and the since
+//     retired docs sync workflow) JOIN THE TAILNET, which needs a federated
+//     identity with the auth_keys scope and a tag;
 //   - live-contract.yml calls the Tailscale API directly, which needs all:read.
 //
 // A federated identity cannot hold both scope sets, so whichever group was
