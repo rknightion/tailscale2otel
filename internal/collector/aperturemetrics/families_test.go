@@ -125,7 +125,7 @@ func TestGatewayMetricsFamilies(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = p.Shutdown(ctx) }()
-	c := New(gw.URL + "/metrics")
+	c := New(gw.URL+"/metrics", nil)
 	pool := x509.NewCertPool()
 	pool.AddCert(gw.Certificate())
 	c.client.Transport.(*http.Transport).TLSClientConfig = &tls.Config{RootCAs: pool}
@@ -210,7 +210,7 @@ func TestGatewayMetricsModelCap(t *testing.T) {
 		_, _ = io.WriteString(w, body.String())
 	}))
 	defer gw.Close()
-	c := New(gw.URL + "/metrics")
+	c := New(gw.URL+"/metrics", nil)
 	pool := x509.NewCertPool()
 	pool.AddCert(gw.Certificate())
 	c.client.Transport.(*http.Transport).TLSClientConfig = &tls.Config{RootCAs: pool}
@@ -227,4 +227,22 @@ func TestGatewayMetricsModelCap(t *testing.T) {
 		t.Fatalf("models=%d total=%g, want 64 admitted plus other and a total of 100", len(models), total)
 	}
 	telemetrytest.AssertCatalogAttrs(t, rec, Catalog(), nil)
+}
+
+func TestModelRestriction(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		models []string
+		want   string
+	}{
+		{"unset admits any valid name", nil, "private-alias"},
+		{"listed name passes", []string{"private-alias"}, "private-alias"},
+		{"unlisted name is hidden", []string{"public-model"}, "other"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := New("", tc.models).bound(modelAttr, "private-alias"); got != tc.want {
+				t.Errorf("model = %q, want %q", got, tc.want)
+			}
+		})
+	}
 }

@@ -55,7 +55,7 @@ func TestGatewayMetricsSnapshots(t *testing.T) {
 		_, _ = io.WriteString(w, tick.body)
 	}))
 	defer gw.Close()
-	c := New(gw.URL + "/metrics")
+	c := New(gw.URL+"/metrics", nil)
 	pool := x509.NewCertPool()
 	pool.AddCert(gw.Certificate())
 	c.client.Transport.(*http.Transport).TLSClientConfig = &tls.Config{RootCAs: pool}

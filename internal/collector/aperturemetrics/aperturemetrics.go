@@ -26,17 +26,21 @@ type Collector struct {
 	endpoint string
 	client   *http.Client
 
+	// models, when non-empty, restricts the exported model names.
+	models []string
+
 	// Owned by the scheduler's single Collect goroutine.
 	seen     map[string]map[string]bool
 	previous map[string]baseline
 }
 
 // New uses the exporter's network identity to read the configured HTTPS /metrics endpoint.
-func New(endpoint string) *Collector {
+// When models is non-empty, any other model name is exported as "other".
+func New(endpoint string, models []string) *Collector {
 	if !aperturehttp.ValidEndpoint(endpoint, "/metrics") {
 		endpoint = ""
 	}
-	return &Collector{endpoint: endpoint, client: aperturehttp.NewClient(endpoint), seen: map[string]map[string]bool{}}
+	return &Collector{endpoint: endpoint, client: aperturehttp.NewClient(endpoint), models: models, seen: map[string]map[string]bool{}}
 }
 
 // Name identifies this source in scrape health.

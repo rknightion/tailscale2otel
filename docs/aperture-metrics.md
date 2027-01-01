@@ -77,6 +77,6 @@ HTTP request buckets are not forwarded.
 
 Instance, node, domain name and pricing revision labels are dropped, as are the build commit and the full
 upstream model ID. Model names are checked for length and characters, and at most 64 distinct names are kept
-for the life of the exporter. A route must look like a template, without query strings or identifiers, and at
+for the life of the exporter. Set `aperture.models` to export only the names you list. A route must look like a template, without query strings or identifiers, and at
 most 100 are kept. Other label values are limited to 32 distinct short names each. Anything rejected
 becomes `other`. No prompts, replies, tool arguments, user names or quota names are read into telemetry.

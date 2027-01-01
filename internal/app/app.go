@@ -1596,7 +1596,7 @@ func (a *App) processCollectors(interval time.Duration) *collector.Registry {
 		return registry
 	}
 	if a.cfg.Aperture.MetricsURL != "" {
-		registry.Register(aperturemetrics.New(a.cfg.Aperture.MetricsURL), interval)
+		registry.Register(aperturemetrics.New(a.cfg.Aperture.MetricsURL, a.cfg.Aperture.Models), interval)
 	}
 	if a.cfg.Aperture.QuotasURL != "" {
 		registry.Register(aperturequota.New(a.cfg.Aperture.QuotasURL), interval)

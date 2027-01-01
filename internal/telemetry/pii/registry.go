@@ -167,7 +167,8 @@ var nonIdentifier = map[string]bool{
 	// the collector, and none names a person, node or address.
 	"announcement": true, "surface": true, "sandbox_provider": true,
 	"cost_basis": true, "cost_basis_source": true, "gen_ai.tool.name": true,
-	// Both labels require explicit public identifier allowlists and fall back to other.
+	// Model service identifiers, validated and capped. The aperture.providers and
+	// aperture.models lists restrict them when set; the rest fall back to other.
 	"gen_ai.provider.name": true, "gen_ai.request.model": true,
 	// Aperture usage uses four fixed token classes and numeric usage and cost.
 	"token_type": true, "estimated_dollars": true,
