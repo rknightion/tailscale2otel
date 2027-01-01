@@ -30,12 +30,12 @@ models and clients appear on their first call.
 | `user_agent.name` | First product in the user agent, without its version. `example-cli/2.7.0` becomes `example-cli`. |
 | `user.name` | Caller login or tag. Only with `aperture.caller_dimension: true`. |
 
-`tailscale.aperture.model.requests` counts the same requests by provider and model alone.
+`tailscale.aperture.model.requests` counts requests with a cost estimate by provider and model alone.
 An absent or unusable value becomes `other` on its own label. Provider and model
-names can have up to 128 printable characters and client names up to 64.
+names can have up to 128 bytes of printable text and client names up to 64 ASCII characters.
 
-`aperture.combination_limit` caps the distinct combinations for the process. Once 1,000
-exist, a new one becomes `other` on every label while known ones keep counting, so
+`aperture.combination_limit` caps the distinct combinations for the process. Once the configured
+limit is reached, a new one becomes `other` on every enabled label while known ones keep counting, so
 totals stay correct. Tokens have four types, so the default allows about 4,000 token
 series. A restart clears the set.
 
