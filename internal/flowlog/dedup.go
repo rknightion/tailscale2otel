@@ -1,8 +1,8 @@
 package flowlog
 
 import (
+	"crypto/sha256"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/rknightion/tailscale2otel/v6/internal/dedup"
@@ -30,27 +30,41 @@ const (
 // is scoped by the reporting node, UTC window, traffic class, protocol and
 // endpoints, so identical tuples in separate traffic classes remain distinct.
 func ConnectionKey(fl FlowLog, trafficType string, cc ConnectionCounts) string {
-	var b strings.Builder
-	b.WriteString(fl.NodeID)
-	b.WriteByte('|')
-	b.WriteString(fl.Start.UTC().Format(time.RFC3339Nano))
-	b.WriteByte('|')
-	b.WriteString(fl.End.UTC().Format(time.RFC3339Nano))
-	b.WriteByte('|')
-	b.WriteString(boundedTrafficType(trafficType))
-	b.WriteByte('|')
-	b.WriteString(strconv.Itoa(cc.Proto))
-	b.WriteByte('|')
-	b.WriteString(cc.Src)
-	b.WriteByte('|')
-	b.WriteString(cc.Dst)
-	return b.String()
+	return string(AppendConnectionKey(nil, ConnectionKeyPrefix(fl), trafficType, cc))
+}
+
+// ConnectionKeyPrefix returns the leading part of ConnectionKey that every
+// connection in one record shares, so a caller can format it once per record.
+func ConnectionKeyPrefix(fl FlowLog) string {
+	return fl.NodeID + "|" + fl.Start.UTC().Format(time.RFC3339Nano) + "|" +
+		fl.End.UTC().Format(time.RFC3339Nano) + "|"
+}
+
+// AppendConnectionKey appends the ConnectionKey bytes to dst, given the
+// record's ConnectionKeyPrefix.
+func AppendConnectionKey(dst []byte, prefix, trafficType string, cc ConnectionCounts) []byte {
+	dst = append(dst, prefix...)
+	dst = append(dst, boundedTrafficType(trafficType)...)
+	dst = append(dst, '|')
+	dst = strconv.AppendInt(dst, int64(cc.Proto), 10)
+	dst = append(dst, '|')
+	dst = append(dst, cc.Src...)
+	dst = append(dst, '|')
+	return append(dst, cc.Dst...)
 }
 
 // CompareConnection records a connection's first counter values and reports
 // whether a later observation is exact or conflicts with them.
 func CompareConnection(seen *dedup.Set, fl FlowLog, trafficType string, cc ConnectionCounts) DuplicateResult {
-	switch seen.CompareAndAdd(ConnectionKey(fl, trafficType, cc), connectionFingerprint(cc)) {
+	key := AppendConnectionKey(nil, ConnectionKeyPrefix(fl), trafficType, cc)
+	return CompareConnectionDigest(seen, sha256.Sum256(key), cc)
+}
+
+// CompareConnectionDigest is CompareConnection for a caller that has already
+// computed the SHA-256 digest of the connection's ConnectionKey.
+func CompareConnectionDigest(seen *dedup.Set, key [sha256.Size]byte, cc ConnectionCounts) DuplicateResult {
+	var buf [96]byte // four int64 values and three separators
+	switch seen.CompareAndAddDigest(key, sha256.Sum256(appendFingerprint(buf[:0], cc))) {
 	case dedup.ResultNew:
 		return DuplicateNew
 	case dedup.ResultExact:
@@ -79,9 +93,12 @@ func boundedTrafficType(trafficType string) string {
 	}
 }
 
-func connectionFingerprint(cc ConnectionCounts) string {
-	return strconv.FormatInt(cc.TxBytes, 10) + "|" +
-		strconv.FormatInt(cc.RxBytes, 10) + "|" +
-		strconv.FormatInt(cc.TxPkts, 10) + "|" +
-		strconv.FormatInt(cc.RxPkts, 10)
+func appendFingerprint(dst []byte, cc ConnectionCounts) []byte {
+	dst = strconv.AppendInt(dst, cc.TxBytes, 10)
+	dst = append(dst, '|')
+	dst = strconv.AppendInt(dst, cc.RxBytes, 10)
+	dst = append(dst, '|')
+	dst = strconv.AppendInt(dst, cc.TxPkts, 10)
+	dst = append(dst, '|')
+	return strconv.AppendInt(dst, cc.RxPkts, 10)
 }
