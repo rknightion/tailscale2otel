@@ -446,6 +446,36 @@ tbody tr.pick:hover{background:var(--t2o-hover)}tbody tr.sel{background:var(--t2
 @media (prefers-reduced-motion: reduce){
   *{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 }
+@media (forced-colors: active){
+  button.ctl,#refreshBtn{border:1px solid ButtonText}
+  button.ctl:disabled{border-color:GrayText}
+  #liveBtn[aria-pressed="true"]{border-inline-start-width:4px}
+  /* none: otherwise the text backplate hides HighlightText on Highlight. */
+  .seg button[aria-pressed="true"]{forced-color-adjust:none;background:Highlight;color:HighlightText}
+  .seg button[aria-pressed="true"]:focus-visible{outline-color:HighlightText}
+  .pill{border:1px solid currentColor}
+  /* Forced colors drop fills and shadows: repaint them with system colors. */
+  tr.bad>td:first-child{border-inline-start:3px solid CanvasText}
+  tbody tr.sel>td:first-child{border-inline-start:4px solid Highlight}
+  .cell:not(.zero){border:1px solid CanvasText}
+  .cell.sel{border:3px solid Highlight;box-shadow:none}
+  .bar .bt{border:1px solid CanvasText}
+  .bar .bf,.vlegend .sw,.legend-notes .sw,.legend .lg:not(:last-child) .sw{background:CanvasText!important}
+  .vstrip{border:1px solid CanvasText}
+  /* Segments keep the legend's order; a Canvas gap separates them. */
+  .vstrip>div{background:CanvasText!important;border-inline-end:2px solid Canvas}
+  /* SVG paint is not forced, so theme colors can vanish on the system canvas. */
+  #timeline text{fill:CanvasText}
+  #timeline path{stroke:CanvasText}
+  #timeline line{stroke:GrayText}
+  #timeline rect{fill:Highlight;stroke:Highlight}
+  #topo .edge{stroke:CanvasText}
+  #topo .edge.hi{stroke:Highlight}
+  #topo .node{fill:CanvasText;stroke:Canvas}
+  #topo .node.ext{fill:GrayText}
+  #topo .node.sel{stroke:Highlight}
+  #topo .lbl{fill:CanvasText;stroke:Canvas}
+}
 </style>
 <noscript><style>
   main>section{display:none}

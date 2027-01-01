@@ -423,6 +423,22 @@ button.collector-info:focus-visible{outline:2px solid var(--accent);outline-offs
   .controls{flex-wrap:wrap;margin:0}
 }
 @media (prefers-reduced-motion: reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+@media (forced-colors: active){
+  .tab-btn,button.ctl,#refreshNow,a.cta{border:1px solid ButtonText}
+  .tab-btn[aria-selected="true"]{border:2px solid Highlight;border-inline-start-width:6px}
+  button.ctl:disabled{border-color:GrayText}
+  .badge{border:1px solid currentColor}
+  /* Forced colors drop fills and inset shadows: repaint them with system colors. */
+  tr.bad>td:first-child{border-inline-start:3px solid CanvasText}
+  .outcome i,#healthBadge:not(.pending)::before{background:CanvasText}
+  .outcome i.f{background:Canvas;border:1px solid CanvasText}
+  /* SVG paint is not forced, so theme colors can vanish on the system canvas. */
+  svg.spark polyline,svg.chart polyline{stroke:CanvasText}
+  svg.chart polygon,svg.chart circle{fill:CanvasText}
+  svg.chart line{stroke:GrayText}
+  svg.chart text{fill:CanvasText}
+  svg.chart polyline:nth-of-type(2){stroke-dasharray:4 3}
+}
 </style>
 <script>
   // Apply the persisted theme BEFORE first paint to avoid a flash of the wrong
