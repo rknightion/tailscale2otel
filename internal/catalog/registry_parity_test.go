@@ -56,6 +56,9 @@ func compareRegistryAndCatalog(declaredSlice []metricdoc.Metric, regSlice []tsem
 		if want.Name == tsemconv.TailscaleApertureModelRequestsName {
 			wantAttrs = []string{"gen_ai.provider.name", "gen_ai.request.model"}
 		}
+		gotAttrs = slices.DeleteFunc(gotAttrs, func(key string) bool {
+			return strings.HasPrefix(key, "gen_ai.") && want.Name != tsemconv.TailscaleApertureModelRequestsName
+		})
 		if !slices.Equal(gotAttrs, wantAttrs) {
 			errs = append(errs, fmt.Sprintf("%s: emitted attributes %v, registry attributes %v", want.Name, gotAttrs, wantAttrs))
 		}

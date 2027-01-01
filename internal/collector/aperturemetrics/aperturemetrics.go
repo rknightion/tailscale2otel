@@ -25,6 +25,10 @@ var errTooLarge = errors.New("metrics response from Aperture exceeds 1 MiB")
 type Collector struct {
 	endpoint string
 	client   *http.Client
+
+	// Owned by the scheduler's single Collect goroutine.
+	seen     map[string]map[string]bool
+	previous map[string]baseline
 }
 
 // New uses the exporter's network identity to read the configured HTTPS /metrics endpoint.
@@ -32,7 +36,7 @@ func New(endpoint string) *Collector {
 	if !aperturehttp.ValidEndpoint(endpoint, "/metrics") {
 		endpoint = ""
 	}
-	return &Collector{endpoint: endpoint, client: aperturehttp.NewClient(endpoint)}
+	return &Collector{endpoint: endpoint, client: aperturehttp.NewClient(endpoint), seen: map[string]map[string]bool{}}
 }
 
 // Name identifies this source in scrape health.
@@ -45,7 +49,7 @@ func (*Collector) DefaultInterval() time.Duration { return time.Minute }
 func (c *Collector) Collect(ctx context.Context, emitter telemetry.Emitter) error {
 	families, err := c.read(ctx)
 	apistate.Observe(emitter, nil, c.Name(), "aperture_metrics", apistate.Disposition{}, err, time.Now())
-	families.emit(emitter)
+	c.emit(families, emitter)
 	return err
 }
 

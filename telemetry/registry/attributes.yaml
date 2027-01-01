@@ -116,6 +116,10 @@ groups:
               value: "reasoning"
               brief: "Reported reasoning tokens, which may overlap output."
               stability: development
+            - id: cache_read
+              value: "cache_read"
+              brief: "Input tokens the Aperture gateway read from a provider cache."
+              stability: development
         stability: development
         brief: Aperture webhook token counter category.
       - id: component
@@ -437,6 +441,31 @@ groups:
         stability: development
         brief: "Bounded schema-drift observation status indicating whether an enum value is known."
         examples: ["known"]
+      - id: announcement
+        type: string
+        stability: development
+        brief: "Product announcement name reported by the Aperture gateway."
+        examples: ["example"]
+      - id: surface
+        type: string
+        stability: development
+        brief: "User interface where the Aperture gateway shows an announcement."
+        examples: ["chat"]
+      - id: sandbox_provider
+        type: string
+        stability: development
+        brief: "Sandbox virtual machine provider reported by the Aperture gateway."
+        examples: ["example"]
+      - id: cost_basis
+        type: string
+        stability: development
+        brief: "Pricing basis configured on the Aperture gateway."
+        examples: ["example"]
+      - id: cost_basis_source
+        type: string
+        stability: development
+        brief: "How the Aperture gateway chose the pricing basis."
+        examples: ["inferred"]
       - id: status_class
         type: string
         stability: development

@@ -21,24 +21,62 @@ The TLS connection still verifies the gateway hostname against the system trust 
 The same transport is used for quota polling.
 
 The collector reads Prometheus text once per minute with a ten-second timeout and a 1 MiB response limit.
-It reports the number of metric families and data points in the latest successful scrape.
+Only the source families listed below are mapped. Every other family is ignored and counts only towards
+the reported number of families and data points.
 A histogram or summary counts as one data point per label set.
-Raw metric names and labels are never promoted into exporter telemetry.
-A failed scrape clears the aggregate snapshot.
-Use the `aperturemetrics` scrape success and freshness alongside the counts.
+A failed scrape clears the gauge snapshots. A family that is missing or has the wrong type is omitted.
 
 ## Gateway signals
 
-The exporter maps verified native families into fixed gauges for in-flight requests,
-active users, unknown model pricing and database and write-ahead log sizes.
-Response and hook call totals are grouped as `2xx`, `3xx`, `4xx`, `429`, `5xx` or
-`other`. HTTP 429 has its own band and is excluded from `4xx`.
-A present status family supplies zero for any absent status band.
-Failure totals distinguish authentication, routing, quota, SQLite lock and usage reporting failures.
+Names below follow `tailscale.aperture.gateway.`. The [metrics catalogue](metrics.md) lists units and attributes.
 
-Duration snapshots pair a sum in seconds with an observation count for each of
-`llm` and `hook`. Divide the sum by a positive count for the gateway's lifetime mean.
-The totals are gauges that reflect the gateway's current lifetime counters.
-They can decrease when the gateway restarts or stops exporting part of a family.
-A family that is missing or has the wrong type is omitted from that scrape.
-Raw IDs, quota names, pricing revisions and model names are not exported.
+| Metrics | Contents |
+| --- | --- |
+| `inflight`, `users`, `unknown_models`, `storage`, `grants`, `connector.authorizations` | Gateway activity and inventory |
+| `responses.lifetime`, `hook_calls.lifetime`, `failures.lifetime` | Outcomes. Responses also carry `gen_ai.request.model` |
+| `response.duration`, `duration.lifetime_sum`, `duration.lifetime_count` | Model response and hook latency |
+| `generation_tokens.lifetime`, `tokens.lifetime` | Token totals by type |
+| `info`, `start_time` | Build version and instance start time |
+| `capture.size`, `captured_requests.lifetime`, `header_rows_dropped.lifetime` | Captures and dropped header rows |
+| `http.requests.lifetime`, `http.duration.lifetime_sum` | Requests and time by route template, method and status code |
+| `chat.*`, `sandbox.*` | Chat and sandbox aggregates |
+| `file_store.*`, `model_discovery_cache.size`, `announcement.users`, `pricing.*` | Files, discovery cache, announcements and pricing |
+
+### Status classes
+
+HTTP statuses are grouped as `2xx`, `3xx`, `4xx`, `429` and `5xx`. HTTP 429 is excluded from `4xx`.
+Model responses also report `client_canceled`, `other_error` and `upstream_transport_error`.
+Hook calls also report `timed_out`. Anything else is `other`.
+A present status family supplies zero for absent HTTP bands, for each model.
+Summing over model and status gives the gateway's total.
+
+### Token totals
+
+The gateway publishes two views. `generation_tokens.lifetime` is the persisted record: `input`,
+`cache_read`, `output` and `reasoning` are disjoint, so their sum is the total.
+`tokens.lifetime` counts request usage as `input`, `output` and `cache_read`, where `input` includes
+cache reads and `output` includes reasoning. Do not add its types or add the two metrics together.
+
+### Latency percentiles
+
+`response.duration`, the pricing estimate histogram and the chat histograms keep the gateway's buckets.
+Like forwarded node histograms, they hold the observations made between two successful scrapes: the first
+scrape, and the first sight of a model, only record a baseline. A gateway restart is detected when a bucket
+falls, and the new distribution is taken as it stands.
+The response buckets are 0.1, 1, 5 and 30 seconds, so p50 and p95 are approximate. A percentile above
+30 seconds reads as 30.
+
+### Totals and restarts
+
+`*.lifetime` metrics and the lifetime duration pair are gauges holding the gateway's own counters. They can
+fall when the gateway restarts, so they do not produce false rate spikes in the exporter.
+Divide a positive duration count into its sum for the lifetime mean.
+HTTP request buckets are not forwarded.
+
+## Label limits
+
+Instance, node, domain name and pricing revision labels are dropped, as are the build commit and the full
+upstream model ID. Model names are checked for length and characters, and at most 64 distinct names are kept
+for the life of the exporter. A route must look like a template, without query strings or identifiers, and at
+most 100 are kept. Other label values are limited to 32 distinct short names each. Anything rejected
+becomes `other`. No prompts, replies, tool arguments, user names or quota names are read into telemetry.

@@ -233,6 +233,345 @@ groups:
       - ref: tailscale.pam.session.type
         requirement_level: required
   # --- Aperture ---
+  - id: metric.tailscale.aperture.gateway.response.duration
+    type: metric
+    metric_name: tailscale.aperture.gateway.response.duration
+    stability: development
+    brief: "Aperture model response and hook durations observed between gateway scrapes."
+    instrument: histogram
+    unit: "s"
+    attributes:
+      - ref: source
+        requirement_level: required
+  - id: metric.tailscale.aperture.gateway.tokens.lifetime
+    type: metric
+    metric_name: tailscale.aperture.gateway.tokens.lifetime
+    stability: development
+    brief: "Cumulative LLM tokens reported by the Aperture gateway. Input includes cache reads and output includes reasoning, so do not add types."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: token_type
+        requirement_level: required
+  - id: metric.tailscale.aperture.gateway.generation_tokens.lifetime
+    type: metric
+    metric_name: tailscale.aperture.gateway.generation_tokens.lifetime
+    stability: development
+    brief: "Cumulative persisted generation tokens reported by the Aperture gateway. Types are disjoint and add up to the total."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: token_type
+        requirement_level: required
+  - id: metric.tailscale.aperture.gateway.info
+    type: metric
+    metric_name: tailscale.aperture.gateway.info
+    stability: development
+    brief: "Aperture build running on the gateway. The value is always 1."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: version
+        requirement_level: required
+  - id: metric.tailscale.aperture.gateway.start_time
+    type: metric
+    metric_name: tailscale.aperture.gateway.start_time
+    stability: development
+    brief: "Unix time at which the Aperture gateway instance started."
+    instrument: gauge
+    unit: "s"
+  - id: metric.tailscale.aperture.gateway.capture.size
+    type: metric
+    metric_name: tailscale.aperture.gateway.capture.size
+    stability: development
+    brief: "Bytes of request and response capture data stored by the Aperture gateway, by encoding."
+    instrument: gauge
+    unit: "By"
+    attributes:
+      - ref: storage
+        requirement_level: required
+  - id: metric.tailscale.aperture.gateway.captured_requests.lifetime
+    type: metric
+    metric_name: tailscale.aperture.gateway.captured_requests.lifetime
+    stability: development
+    brief: "LLM requests the Aperture gateway has ever captured."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.aperture.gateway.header_rows_dropped.lifetime
+    type: metric
+    metric_name: tailscale.aperture.gateway.header_rows_dropped.lifetime
+    stability: development
+    brief: "Header rows the Aperture gateway dropped because its write queue was full."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.aperture.gateway.http.requests.lifetime
+    type: metric
+    metric_name: tailscale.aperture.gateway.http.requests.lifetime
+    stability: development
+    brief: "Cumulative HTTP requests served by the Aperture gateway, by route template, method and status code."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: http.route
+        requirement_level: required
+      - ref: http.request.method
+        requirement_level: required
+      - ref: http.response.status_code
+        requirement_level: required
+  - id: metric.tailscale.aperture.gateway.http.duration.lifetime_sum
+    type: metric
+    metric_name: tailscale.aperture.gateway.http.duration.lifetime_sum
+    stability: development
+    brief: "Cumulative HTTP request duration on the Aperture gateway, by route template, method and status code."
+    instrument: gauge
+    unit: "s"
+    attributes:
+      - ref: http.route
+        requirement_level: required
+      - ref: http.request.method
+        requirement_level: required
+      - ref: http.response.status_code
+        requirement_level: required
+  - id: metric.tailscale.aperture.gateway.chat.users
+    type: metric
+    metric_name: tailscale.aperture.gateway.chat.users
+    stability: development
+    brief: "Distinct Aperture chat users in the gateway's rolling seven day window."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.aperture.gateway.chat.turns_active
+    type: metric
+    metric_name: tailscale.aperture.gateway.chat.turns_active
+    stability: development
+    brief: "Aperture chat assistant turns running now."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.aperture.gateway.chat.conversations.lifetime
+    type: metric
+    metric_name: tailscale.aperture.gateway.chat.conversations.lifetime
+    stability: development
+    brief: "Aperture chat conversations ever created."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.aperture.gateway.chat.messages.lifetime
+    type: metric
+    metric_name: tailscale.aperture.gateway.chat.messages.lifetime
+    stability: development
+    brief: "Aperture chat messages ever created, by role."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: type
+        requirement_level: required
+  - id: metric.tailscale.aperture.gateway.chat.events.lifetime
+    type: metric
+    metric_name: tailscale.aperture.gateway.chat.events.lifetime
+    stability: development
+    brief: "Cumulative Aperture chat and sandbox events, by type. Tool drift also carries a reason."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: type
+        requirement_level: required
+      - ref: reason
+        requirement_level: required
+  - id: metric.tailscale.aperture.gateway.chat.data.lifetime
+    type: metric
+    metric_name: tailscale.aperture.gateway.chat.data.lifetime
+    stability: development
+    brief: "Cumulative bytes moved by Aperture chat and sandbox operations, by type."
+    instrument: gauge
+    unit: "By"
+    attributes:
+      - ref: type
+        requirement_level: required
+  - id: metric.tailscale.aperture.gateway.chat.web_tool_calls.lifetime
+    type: metric
+    metric_name: tailscale.aperture.gateway.chat.web_tool_calls.lifetime
+    stability: development
+    brief: "Aperture chat web tool executions, by tool."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.aperture.gateway.chat.flags
+    type: metric
+    metric_name: tailscale.aperture.gateway.chat.flags
+    stability: development
+    brief: "Aperture chat feature and safety switches. 1 is enabled."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: type
+        requirement_level: required
+  - id: metric.tailscale.aperture.gateway.chat.recovery.pending
+    type: metric
+    metric_name: tailscale.aperture.gateway.chat.recovery.pending
+    stability: development
+    brief: "Unfinished Aperture chat turns awaiting recovery."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.aperture.gateway.chat.recovery.oldest_checkpoint_age
+    type: metric
+    metric_name: tailscale.aperture.gateway.chat.recovery.oldest_checkpoint_age
+    stability: development
+    brief: "Age of the oldest pending Aperture chat checkpoint."
+    instrument: gauge
+    unit: "s"
+  - id: metric.tailscale.aperture.gateway.chat.recovery.last_scan_timestamp
+    type: metric
+    metric_name: tailscale.aperture.gateway.chat.recovery.last_scan_timestamp
+    stability: development
+    brief: "Unix time of the last successful Aperture chat recovery scan, or 0 before the first."
+    instrument: gauge
+    unit: "s"
+  - id: metric.tailscale.aperture.gateway.sandbox.vms
+    type: metric
+    metric_name: tailscale.aperture.gateway.sandbox.vms
+    stability: development
+    brief: "Aperture sandbox virtual machines, by state and provider."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: state
+        requirement_level: required
+      - ref: sandbox_provider
+        requirement_level: required
+  - id: metric.tailscale.aperture.gateway.sandbox.probes.lifetime
+    type: metric
+    metric_name: tailscale.aperture.gateway.sandbox.probes.lifetime
+    stability: development
+    brief: "Aperture sandbox health probes since process start, by outcome and provider."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: outcome
+        requirement_level: required
+      - ref: sandbox_provider
+        requirement_level: required
+  - id: metric.tailscale.aperture.gateway.chat.turn.envelope.size
+    type: metric
+    metric_name: tailscale.aperture.gateway.chat.turn.envelope.size
+    stability: development
+    brief: "Compressed size of the envelope written when an Aperture chat turn starts."
+    instrument: histogram
+    unit: "By"
+  - id: metric.tailscale.aperture.gateway.chat.turn.gap
+    type: metric
+    metric_name: tailscale.aperture.gateway.chat.turn.gap
+    stability: development
+    brief: "Idle time between Aperture chat turns in one conversation."
+    instrument: histogram
+    unit: "s"
+  - id: metric.tailscale.aperture.gateway.chat.turn.recovery_delay
+    type: metric
+    metric_name: tailscale.aperture.gateway.chat.turn.recovery_delay
+    stability: development
+    brief: "Time from an Aperture chat turn's last checkpoint to its resumption."
+    instrument: histogram
+    unit: "s"
+  - id: metric.tailscale.aperture.gateway.connector.authorizations
+    type: metric
+    metric_name: tailscale.aperture.gateway.connector.authorizations
+    stability: development
+    brief: "Active connector authorizations on the Aperture gateway."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.aperture.gateway.file_store.size
+    type: metric
+    metric_name: tailscale.aperture.gateway.file_store.size
+    stability: development
+    brief: "Bytes of file content stored by the Aperture gateway, by store and location."
+    instrument: gauge
+    unit: "By"
+    attributes:
+      - ref: component
+        requirement_level: required
+      - ref: storage
+        requirement_level: required
+  - id: metric.tailscale.aperture.gateway.file_store.orphan_blobs_removed.lifetime
+    type: metric
+    metric_name: tailscale.aperture.gateway.file_store.orphan_blobs_removed.lifetime
+    stability: development
+    brief: "Orphaned blobs removed by the Aperture gateway."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.aperture.gateway.announcement.users
+    type: metric
+    metric_name: tailscale.aperture.gateway.announcement.users
+    stability: development
+    brief: "Aperture users by state for each product announcement."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: announcement
+        requirement_level: required
+      - ref: surface
+        requirement_level: required
+      - ref: state
+        requirement_level: required
+  - id: metric.tailscale.aperture.gateway.pricing.revision
+    type: metric
+    metric_name: tailscale.aperture.gateway.pricing.revision
+    stability: development
+    brief: "Pricing publication revision in use on the Aperture gateway."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.aperture.gateway.pricing.published_timestamp
+    type: metric
+    metric_name: tailscale.aperture.gateway.pricing.published_timestamp
+    stability: development
+    brief: "Unix time the Aperture gateway's pricing revision was published."
+    instrument: gauge
+    unit: "s"
+  - id: metric.tailscale.aperture.gateway.pricing.resolver_construction
+    type: metric
+    metric_name: tailscale.aperture.gateway.pricing.resolver_construction
+    stability: development
+    brief: "Time the Aperture gateway took to build its pricing resolver."
+    instrument: gauge
+    unit: "s"
+  - id: metric.tailscale.aperture.gateway.pricing.unknown_model
+    type: metric
+    metric_name: tailscale.aperture.gateway.pricing.unknown_model
+    stability: development
+    brief: "Models without usable pricing on the Aperture gateway. The value is always 1."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: cost_basis
+        requirement_level: required
+      - ref: cost_basis_source
+        requirement_level: required
+  - id: metric.tailscale.aperture.gateway.pricing.has_unknown
+    type: metric
+    metric_name: tailscale.aperture.gateway.pricing.has_unknown
+    stability: development
+    brief: "1 when the Aperture gateway has at least one model without pricing data."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.aperture.gateway.pricing.resolve.duration
+    type: metric
+    metric_name: tailscale.aperture.gateway.pricing.resolve.duration
+    stability: development
+    brief: "Time the Aperture gateway spent estimating request cost."
+    instrument: histogram
+    unit: "s"
+    attributes:
+      - ref: cost_basis
+        requirement_level: required
+  - id: metric.tailscale.aperture.gateway.grants
+    type: metric
+    metric_name: tailscale.aperture.gateway.grants
+    stability: development
+    brief: "Grants defined in the Aperture gateway configuration."
+    instrument: gauge
+    unit: "1"
+  - id: metric.tailscale.aperture.gateway.model_discovery_cache.size
+    type: metric
+    metric_name: tailscale.aperture.gateway.model_discovery_cache.size
+    stability: development
+    brief: "Bytes on disk of the Aperture model discovery snapshot."
+    instrument: gauge
+    unit: "By"
   - id: metric.tailscale.aperture.gateway.duration.lifetime_count
     type: metric
     metric_name: tailscale.aperture.gateway.duration.lifetime_count
@@ -284,7 +623,7 @@ groups:
     type: metric
     metric_name: tailscale.aperture.gateway.responses.lifetime
     stability: development
-    brief: "Cumulative response totals reported by the Aperture gateway at scrape time, grouped by status class."
+    brief: "Cumulative response totals reported by the Aperture gateway at scrape time, grouped by status class and model."
     instrument: gauge
     unit: "1"
     attributes:

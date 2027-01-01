@@ -52,7 +52,9 @@ DASHBOARDS = [
 # actually carries. A per-file budget would be satisfiable by moving panels to the
 # other dashboard, which is not a saving.
 #
-MAX_QUERIES_TOTAL = 640
+# Raised from 640 for the native Aperture gateway rows: 16 panels and 24 queries
+# over the gateway families the exporter now forwards (664 measured).
+MAX_QUERIES_TOTAL = 690
 MAX_SENTINELS = 70  # the fixed per-load cost — see the module docstring
 MAX_QUERIES_PER_TAB = 130
 

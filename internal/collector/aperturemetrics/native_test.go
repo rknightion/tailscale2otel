@@ -97,6 +97,11 @@ func TestGatewayMetricsNativeAggregates(t *testing.T) {
 		points := rec.MetricPoints(prefix + want.name)
 		for _, point := range points {
 			group := ""
+			// Responses also carry the model; summing it away must give the
+			// same totals as before.
+			if want.name == "responses.lifetime" {
+				delete(point.Attrs, "gen_ai.request.model")
+			}
 			if want.attr == "" {
 				if len(point.Attrs) != 0 {
 					t.Errorf("%s carries unexpected labels: %+v", want.name, point.Attrs)
@@ -110,9 +115,9 @@ func TestGatewayMetricsNativeAggregates(t *testing.T) {
 			if point.Kind != "gauge" || point.Unit != want.unit {
 				t.Errorf("%s should be a gauge with unit %s: %+v", want.name, want.unit, point)
 			}
-			actual[group] = point.Value
+			actual[group] += point.Value
 		}
-		if len(points) != len(want.points) || !maps.Equal(want.points, actual) {
+		if !maps.Equal(want.points, actual) {
 			t.Errorf("%s = %v, want %v", want.name, actual, want.points)
 		}
 	}
