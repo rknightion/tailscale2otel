@@ -169,12 +169,15 @@ func TestWeaverFeatureMetricsMatchCatalog(t *testing.T) {
 		{tsemconv.TailscaleApertureRejectedName, tsemconv.TailscaleApertureRejectedUnit, metricdoc.Counter, []string{string(tsemconv.ReasonKey)}},
 		{tsemconv.TailscaleApertureDuplicatesName, tsemconv.TailscaleApertureDuplicatesUnit, metricdoc.Counter, nil},
 		{tsemconv.TailscaleApertureLastReceivedTimestampName, tsemconv.TailscaleApertureLastReceivedTimestampUnit, metricdoc.Gauge, nil},
-		{tsemconv.TailscaleApertureRequestsName, tsemconv.TailscaleApertureRequestsUnit, metricdoc.Counter, nil},
-		// These names belong to the separate GenAI registry. No local Weaver
+		{tsemconv.TailscaleApertureQuotaRemainingName, tsemconv.TailscaleApertureQuotaRemainingUnit, metricdoc.Gauge, []string{string(tsemconv.TailscaleApertureQuotaNameKey)}},
+		{tsemconv.TailscaleApertureQuotaCapacityName, tsemconv.TailscaleApertureQuotaCapacityUnit, metricdoc.Gauge, []string{string(tsemconv.TailscaleApertureQuotaNameKey)}},
+		// The gen_ai names belong to the separate GenAI registry. No local Weaver
 		// copies exist, so pin the external keys on the emitted descriptor.
 		{tsemconv.TailscaleApertureModelRequestsName, tsemconv.TailscaleApertureModelRequestsUnit, metricdoc.Counter, []string{"gen_ai.provider.name", "gen_ai.request.model"}},
-		{tsemconv.TailscaleApertureTokensName, tsemconv.TailscaleApertureTokensUnit, metricdoc.Counter, []string{string(tsemconv.TokenTypeKey)}},
-		{tsemconv.TailscaleApertureEstimatedCostName, tsemconv.TailscaleApertureEstimatedCostUnit, metricdoc.Counter, nil},
+		{tsemconv.TailscaleApertureRequestsName, tsemconv.TailscaleApertureRequestsUnit, metricdoc.Counter, []string{"gen_ai.provider.name", "gen_ai.request.model", "user_agent.name", "user.name"}},
+		{tsemconv.TailscaleApertureNoCostReportedName, tsemconv.TailscaleApertureNoCostReportedUnit, metricdoc.Counter, []string{"gen_ai.provider.name", "gen_ai.request.model", "user_agent.name", "user.name"}},
+		{tsemconv.TailscaleApertureTokensName, tsemconv.TailscaleApertureTokensUnit, metricdoc.Counter, []string{string(tsemconv.TokenTypeKey), "gen_ai.provider.name", "gen_ai.request.model", "user_agent.name", "user.name"}},
+		{tsemconv.TailscaleApertureEstimatedCostName, tsemconv.TailscaleApertureEstimatedCostUnit, metricdoc.Counter, []string{"gen_ai.provider.name", "gen_ai.request.model", "user_agent.name", "user.name"}},
 	}
 	for _, want := range tests {
 		got, ok := byName[want.name]

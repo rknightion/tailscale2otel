@@ -44,6 +44,12 @@
 - key: aperture.agent_observability
   value: false
   provenance: default
+- key: aperture.caller_dimension
+  value: false
+  provenance: default
+- key: aperture.combination_limit
+  value: 1000
+  provenance: default
 - key: aperture.enabled
   value: false
   provenance: default

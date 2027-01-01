@@ -283,6 +283,9 @@ const TailscaleAclSharingKindKey = attribute.Key("tailscale.acl.sharing_kind")
 // TailscaleActorTypeKey is tailscale.actor.type: Bounded actor type on curated configuration audit changes.
 const TailscaleActorTypeKey = attribute.Key("tailscale.actor.type")
 
+// TailscaleApertureQuotaNameKey is tailscale.aperture.quota.name: Aperture quota bucket name. A per-person bucket can contain an email address.
+const TailscaleApertureQuotaNameKey = attribute.Key("tailscale.aperture.quota.name")
+
 // TailscaleAPIOperationKey is tailscale.api.operation: Upstream OpenAPI operationId probed by a collector.
 const TailscaleAPIOperationKey = attribute.Key("tailscale.api.operation")
 

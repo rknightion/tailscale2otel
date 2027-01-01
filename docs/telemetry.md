@@ -38,7 +38,7 @@ attribute below is a bounded enum or a configured low-cardinality name, so each 
 | `tailscale.acl.validation.warnings` | gauge | `1` |  | Count of validation warnings on the last policy check (e.g. a group not syncing from SCIM). |
 | `tailscale.acl.wildcard_rules` | gauge | `1` | `tailscale.acl.position`, `tailscale.acl.section` | Number of non-deny ACL/grant rules with a wildcard (`*`) source or destination, per section and position. |
 | `tailscale.aperture.duplicates` | counter | `{request}` |  | Aperture replays acknowledged without counting another completion. |
-| `tailscale.aperture.estimated_cost` | counter | `{USD}` |  | Estimated Aperture cost in US dollars when reported. |
+| `tailscale.aperture.estimated_cost` | counter | `{USD}` | `user.name`, `user_agent.name` | Estimated Aperture cost in US dollars when reported. `gen_ai.provider.name` and `gen_ai.request.model` are also set and come from the external GenAI 0.1.0 development registry. |
 | `tailscale.aperture.gateway.announcement.users` | gauge | `1` | `announcement`, `state`, `surface` | Aperture users by state for each product announcement. |
 | `tailscale.aperture.gateway.capture.size` | gauge | `By` | `storage` | Bytes of request and response capture data stored by the Aperture gateway, by encoding. |
 | `tailscale.aperture.gateway.captured_requests.lifetime` | gauge | `1` |  | LLM requests the Aperture gateway has ever captured. |
@@ -90,13 +90,16 @@ attribute below is a bounded enum or a configured low-cardinality name, so each 
 | `tailscale.aperture.gateway.users` | gauge | `1` |  | Active users reported by the Aperture gateway. |
 | `tailscale.aperture.inflight` | updowncounter | `{request}` |  | HTTP requests currently being handled at the Aperture endpoint. |
 | `tailscale.aperture.last_received_timestamp` | gauge | `s` |  | Unix time of the last unique completion accepted by this process. |
-| `tailscale.aperture.model.requests` | counter | `{request}` |  | Unique Aperture completions by configured `gen_ai.provider.name` and `gen_ai.request.model`. Unmatched values use `other`. These attributes come from the external GenAI 0.1.0 development registry. |
+| `tailscale.aperture.model.requests` | counter | `{request}` |  | Unique Aperture completions with a cost estimate, by `gen_ai.provider.name` and `gen_ai.request.model`. Values outside a configured allowlist or the combination limit use `other`. These attributes come from the external GenAI 0.1.0 development registry. |
+| `tailscale.aperture.no_cost_reported` | counter | `{request}` | `user.name`, `user_agent.name` | Completed Aperture requests with no cost reported. The upstream call can have failed or the model can be unpriced. `gen_ai.provider.name` and `gen_ai.request.model` are also set and come from the external GenAI 0.1.0 development registry. |
 | `tailscale.aperture.quota.buckets` | gauge | `1` | `balance_band` | Aperture quota buckets by remaining balance band. |
+| `tailscale.aperture.quota.capacity` | gauge | `{USD}` | `tailscale.aperture.quota.name` | Latest capacity of an Aperture quota bucket in US dollars, as reported with a completion. |
 | `tailscale.aperture.quota.paused` | gauge | `1` |  | Aperture quota buckets reported as paused. |
-| `tailscale.aperture.rejected` | counter | `{request}` | `reason` | Aperture HTTP requests rejected by the receiver, by bounded reason. |
+| `tailscale.aperture.quota.remaining` | gauge | `{USD}` | `tailscale.aperture.quota.name` | Latest remaining balance of an Aperture quota bucket in US dollars, as reported with a completion. |
+| `tailscale.aperture.rejected` | counter | `{request}` | `reason` | Aperture HTTP requests rejected by the receiver, by the admission check that failed. |
 | `tailscale.aperture.request.duration` | histogram | `s` |  | Time spent handling each Aperture delivery, including rejections and replays. |
-| `tailscale.aperture.requests` | counter | `{request}` |  | Completed Aperture requests accepted after replay suppression. |
-| `tailscale.aperture.tokens` | counter | `{token}` | `token_type` | Reported Aperture tokens by type. The reported types can overlap. |
+| `tailscale.aperture.requests` | counter | `{request}` | `user.name`, `user_agent.name` | Completed Aperture requests with a cost estimate, accepted after replay suppression. `gen_ai.provider.name` and `gen_ai.request.model` are also set and come from the external GenAI 0.1.0 development registry. |
+| `tailscale.aperture.tokens` | counter | `{token}` | `token_type`, `user.name`, `user_agent.name` | Reported Aperture tokens by type. The reported types can overlap. `gen_ai.provider.name` and `gen_ai.request.model` are also set and come from the external GenAI 0.1.0 development registry. |
 | `tailscale.app_connector.apps` | gauge | `1` | `online_candidates` | Configured app connector entries by number of distinct online local devices carrying a connector tag. |
 | `tailscale.config.audit.changes` | counter | `{event}` | `tailscale.actor.type`, `tailscale.audit.action`, `tailscale.audit.change` | Curated security- and lifecycle-relevant configuration-audit changes, by change category, action, and actor type. |
 | `tailscale.config.audit.deferred.delay` | histogram | `s` |  | Distribution of time Tailscale deferred configuration-audit records before logging them, in seconds. Emitted only when both eventTime and deferredAt are present and ordered. |
@@ -922,6 +925,11 @@ Type `string`, for example `external_grants`.
 
 Bounded actor type on curated configuration audit changes.
 Type `string`, for example `user`.
+
+### `tailscale.aperture.quota.name`
+
+Aperture quota bucket name. A per-person bucket can contain an email address.
+Type `string`, for example `daily:alice@example.com`.
 
 ### `tailscale.api.operation`
 

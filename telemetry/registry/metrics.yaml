@@ -58,7 +58,7 @@ groups:
     type: metric
     metric_name: tailscale.aperture.rejected
     stability: development
-    brief: "Aperture HTTP requests rejected by the receiver, by bounded reason."
+    brief: "Aperture HTTP requests rejected by the receiver, by the admission check that failed."
     instrument: counter
     unit: "{request}"
     attributes:
@@ -82,14 +82,31 @@ groups:
     type: metric
     metric_name: tailscale.aperture.requests
     stability: development
-    brief: "Completed Aperture requests accepted after replay suppression."
+    brief: "Completed Aperture requests with a cost estimate, accepted after replay suppression. `gen_ai.provider.name` and `gen_ai.request.model` are also set and come from the external GenAI 0.1.0 development registry."
     instrument: counter
     unit: "{request}"
+    attributes:
+      - ref: user_agent.name
+        requirement_level: required
+      - ref: user.name
+        requirement_level: opt_in
+  - id: metric.tailscale.aperture.no_cost_reported
+    type: metric
+    metric_name: tailscale.aperture.no_cost_reported
+    stability: development
+    brief: "Completed Aperture requests with no cost reported. The upstream call can have failed or the model can be unpriced. `gen_ai.provider.name` and `gen_ai.request.model` are also set and come from the external GenAI 0.1.0 development registry."
+    instrument: counter
+    unit: "{request}"
+    attributes:
+      - ref: user_agent.name
+        requirement_level: required
+      - ref: user.name
+        requirement_level: opt_in
   - id: metric.tailscale.aperture.model.requests
     type: metric
     metric_name: tailscale.aperture.model.requests
     stability: development
-    brief: "Unique Aperture completions by configured `gen_ai.provider.name` and `gen_ai.request.model`. Unmatched values use `other`. These attributes come from the external GenAI 0.1.0 development registry."
+    brief: "Unique Aperture completions with a cost estimate, by `gen_ai.provider.name` and `gen_ai.request.model`. Values outside a configured allowlist or the combination limit use `other`. These attributes come from the external GenAI 0.1.0 development registry."
     instrument: counter
     unit: "{request}"
     # The pinned Weaver cannot load the external registry. The catalog
@@ -98,19 +115,48 @@ groups:
     type: metric
     metric_name: tailscale.aperture.tokens
     stability: development
-    brief: "Reported Aperture tokens by type. The reported types can overlap."
+    brief: "Reported Aperture tokens by type. The reported types can overlap. `gen_ai.provider.name` and `gen_ai.request.model` are also set and come from the external GenAI 0.1.0 development registry."
     instrument: counter
     unit: "{token}"
     attributes:
       - ref: token_type
         requirement_level: required
+      - ref: user_agent.name
+        requirement_level: required
+      - ref: user.name
+        requirement_level: opt_in
   - id: metric.tailscale.aperture.estimated_cost
     type: metric
     metric_name: tailscale.aperture.estimated_cost
     stability: development
-    brief: "Estimated Aperture cost in US dollars when reported."
+    brief: "Estimated Aperture cost in US dollars when reported. `gen_ai.provider.name` and `gen_ai.request.model` are also set and come from the external GenAI 0.1.0 development registry."
     instrument: counter
     unit: "{USD}"
+    attributes:
+      - ref: user_agent.name
+        requirement_level: required
+      - ref: user.name
+        requirement_level: opt_in
+  - id: metric.tailscale.aperture.quota.remaining
+    type: metric
+    metric_name: tailscale.aperture.quota.remaining
+    stability: development
+    brief: "Latest remaining balance of an Aperture quota bucket in US dollars, as reported with a completion."
+    instrument: gauge
+    unit: "{USD}"
+    attributes:
+      - ref: tailscale.aperture.quota.name
+        requirement_level: required
+  - id: metric.tailscale.aperture.quota.capacity
+    type: metric
+    metric_name: tailscale.aperture.quota.capacity
+    stability: development
+    brief: "Latest capacity of an Aperture quota bucket in US dollars, as reported with a completion."
+    instrument: gauge
+    unit: "{USD}"
+    attributes:
+      - ref: tailscale.aperture.quota.name
+        requirement_level: required
   # --- internal/telemetry self-observability metrics ---
   - id: metric.tailscale2otel.build_info
     type: metric

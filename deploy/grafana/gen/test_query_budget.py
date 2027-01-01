@@ -54,6 +54,8 @@ DASHBOARDS = [
 #
 # Raised from 640 for the native Aperture gateway rows: 16 panels and 24 queries
 # over the gateway families the exporter now forwards (664 measured).
+# The usage tab then added twelve for model, client, caller, no-cost and quota panels,
+# which fits inside the same budget.
 MAX_QUERIES_TOTAL = 690
 MAX_SENTINELS = 70  # the fixed per-load cost — see the module docstring
 MAX_QUERIES_PER_TAB = 130

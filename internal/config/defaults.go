@@ -372,6 +372,7 @@ func Default() *Config {
 		SelfObservability: SelfObservabilityConfig{
 			Enabled: true,
 		},
+		Aperture: ApertureConfig{CombinationLimit: 1000},
 		PIIFilter: PIIFilterConfig{
 			Emails: true, UserDisplayNames: true, UserIDs: true, Hostnames: true, NodeIDs: true,
 			TailscaleIPs: true, InternalIPs: true, ExternalIPs: true, ServiceAddrs: true,

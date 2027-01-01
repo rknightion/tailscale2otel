@@ -2507,15 +2507,22 @@ func (c *Config) validationChecks() []configCheck {
 		}
 		return nil
 	})
-	add("aperture.providers", "Set both aperture.providers and aperture.models, or leave both empty.", func() error {
-		providers, models := len(c.Aperture.Providers), len(c.Aperture.Models)
-		if (providers == 0) != (models == 0) || (c.Aperture.AgentObservability && providers == 0) {
-			return fmt.Errorf("aperture.providers and aperture.models must both be set for a model breakdown or Agent Observability")
+	add("aperture.providers", "Use distinct bounded provider identifiers. Agent Observability also needs aperture.models.", func() error {
+		if c.Aperture.AgentObservability && (len(c.Aperture.Providers) == 0 || len(c.Aperture.Models) == 0) {
+			return fmt.Errorf("aperture.providers and aperture.models must both be set for Agent Observability")
 		}
 		return validateApertureAllowlist("aperture.providers", c.Aperture.Providers)
 	})
 	add("aperture.models", "Use distinct bounded model identifiers and reserve other for the fallback.", func() error {
 		return validateApertureAllowlist("aperture.models", c.Aperture.Models)
+	})
+	add("aperture.combination_limit", "Set a limit from 1 to 2500. The default is 1000.", func() error {
+		// Each combination can use four token series, and the default
+		// cardinality.metric_limit is 10000.
+		if n := c.Aperture.CombinationLimit; n < 1 || n > 2500 {
+			return fmt.Errorf("aperture.combination_limit must be between 1 and 2500, got %d", n)
+		}
+		return nil
 	})
 	add("aperture.quotas_url", "Use an HTTPS endpoint ending in /api/quotas with any required access granted to the exporter identity.", func() error {
 		if c.Aperture.QuotasURL != "" && !validApertureGatewayURL(c.Aperture.QuotasURL, "/api/quotas") {

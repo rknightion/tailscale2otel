@@ -2369,6 +2369,14 @@
                 "type": "string"
               }
             },
+            "caller_dimension": {
+              "type": "boolean"
+            },
+            "combination_limit": {
+              "type": "integer",
+              "maximum": 2500,
+              "minimum": 1
+            },
             "quotas_url": {
               "type": "string"
             },

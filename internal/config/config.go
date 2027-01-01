@@ -158,8 +158,13 @@ type ApertureConfig struct {
 	AgentObservability bool     `yaml:"agent_observability" reload:"restart"`
 	Providers          []string `yaml:"providers" reload:"restart"`
 	Models             []string `yaml:"models" reload:"restart"`
-	QuotasURL          string   `yaml:"quotas_url" reload:"restart"`
-	MetricsURL         string   `yaml:"metrics_url" reload:"restart"`
+	// CallerDimension adds the caller's login to the usage counters. It is off
+	// by default because a login can be an email address.
+	CallerDimension bool `yaml:"caller_dimension" reload:"restart"`
+	// CombinationLimit caps the distinct usage label combinations per process.
+	CombinationLimit int    `yaml:"combination_limit" reload:"restart"`
+	QuotasURL        string `yaml:"quotas_url" reload:"restart"`
+	MetricsURL       string `yaml:"metrics_url" reload:"restart"`
 }
 
 // AdminConfig configures the optional always-on admin HTTP server that exposes

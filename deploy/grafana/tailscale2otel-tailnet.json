@@ -3694,12 +3694,95 @@
           }
         }
       },
+      "panel-10041": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10041,
+          "title": "Aperture calls with no cost reported per minute",
+          "description": "Accepted completions that carried no cost estimate. The gateway does not say why. Compare with its response status panel: the upstream call can have failed, or the model can be unpriced. Completions per minute excludes these calls.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "60 * sum by (gen_ai_provider_name, gen_ai_request_model) (rate(tailscale_aperture_no_cost_reported_total{tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "{{gen_ai_provider_name}} / {{gen_ai_request_model}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true,
+                  "calcs": []
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                },
+                "annotations": {
+                  "lines": {
+                    "width": 0
+                  },
+                  "regions": {
+                    "opacity": 0
+                  }
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "noValue": "No calls without a cost",
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 1,
+                    "fillOpacity": 15,
+                    "showPoints": "never",
+                    "gradientMode": "opacity",
+                    "axisPlacement": "auto"
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
       "panel-10035": {
         "kind": "Panel",
         "spec": {
           "id": 10035,
           "title": "Aperture completions by provider and model (this range)",
-          "description": "Estimated completions by configured provider and model. Unrecognised values appear as other. Top N limits the number of combinations.",
+          "description": "Estimated completions by provider and model. Values outside a configured allowlist or the combination limit appear as other. Top N limits the bars.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -4010,12 +4093,100 @@
           }
         }
       },
+      "panel-10042": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10042,
+          "title": "Aperture quota balance and capacity by bucket",
+          "description": "Latest state of each bucket that applied to a recent call, in US dollars. A bucket changes here only when a call uses it, so a refill shows on the next call.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "topk($topn, max by (tailscale_aperture_quota_name) (tailscale_aperture_quota_remaining{tailscale2otel_provider=~\"$provider\"}))",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "{{tailscale_aperture_quota_name}} remaining",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "B",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "topk($topn, max by (tailscale_aperture_quota_name) (tailscale_aperture_quota_capacity{tailscale2otel_provider=~\"$provider\"}))",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "{{tailscale_aperture_quota_name}} capacity",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "orientation": "horizontal",
+                "displayMode": "gradient",
+                "showUnfilled": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "currencyUSD",
+                  "noValue": "No quota state received"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
       "panel-10039": {
         "kind": "Panel",
         "spec": {
           "id": 10039,
           "title": "Aperture completion logs (summary)",
-          "description": "Up to 100 recent completion records across exporters. Expand a record for reported token counts and estimated cost.",
+          "description": "Up to 100 recent completion records across exporters, with or without a cost. Expand a record for the session, node, request ID, token counts and cost basis.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -4034,7 +4205,7 @@
                         "name": "${ds_loki}"
                       },
                       "spec": {
-                        "expr": "{service_name=\"tailscale2otel\"} | tailscale2otel_provider=~\"$provider\" | event_name=`tailscale.aperture.completed` |~ `$log_filter`",
+                        "expr": "{service_name=\"tailscale2otel\"} | tailscale2otel_provider=~\"$provider\" | event_name=~`tailscale.aperture.completed|tailscale.aperture.no_cost_reported` | line_format `{{ __line__ }}{{ if .gen_ai_request_model }} \u00b7 {{ .gen_ai_provider_name }} / {{ .gen_ai_request_model }}{{ end }}{{ if .user_agent_name }} \u00b7 {{ .user_agent_name }}{{ end }}{{ if .user_name }} \u00b7 {{ .user_name }}{{ end }}{{ if .url_path }} \u00b7 {{ .url_path }}{{ end }}{{ if .estimated_dollars }} \u00b7 {{ .estimated_dollars }} USD{{ end }}` |~ `$log_filter`",
                         "queryType": "range",
                         "maxLines": 100,
                         "legendFormat": ""
@@ -4063,6 +4234,609 @@
               },
               "fieldConfig": {
                 "defaults": {},
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-10043": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10043,
+          "title": "Aperture spend by model (this range)",
+          "description": "Estimated spend in US dollars, from counter increases. The first call of a new combination needs a second sample before it counts. Top N limits the bars.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "topk($topn, label_replace(sum by (gen_ai_request_model) (increase(tailscale_aperture_estimated_cost_total{tailscale2otel_provider=~\"$provider\"}[$__range])), \"gen_ai_request_model\", \"not recorded\", \"gen_ai_request_model\", \"\"))",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "{{gen_ai_request_model}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "orientation": "horizontal",
+                "displayMode": "gradient",
+                "showUnfilled": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "currencyUSD",
+                  "min": 0,
+                  "noValue": "No Aperture completions counted in this range"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-10044": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10044,
+          "title": "Aperture tokens by model (this range)",
+          "description": "Input plus output tokens, from counter increases. The first call of a new combination needs a second sample before it counts. Top N limits the bars.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "topk($topn, label_replace(sum by (gen_ai_request_model) (increase(tailscale_aperture_tokens_total{token_type=~\"input|output\", tailscale2otel_provider=~\"$provider\"}[$__range])), \"gen_ai_request_model\", \"not recorded\", \"gen_ai_request_model\", \"\"))",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "{{gen_ai_request_model}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "orientation": "horizontal",
+                "displayMode": "gradient",
+                "showUnfilled": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "min": 0,
+                  "noValue": "No Aperture completions counted in this range"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-10045": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10045,
+          "title": "Aperture calls by model (this range)",
+          "description": "Calls with a cost estimate, from counter increases. The first call of a new combination needs a second sample before it counts. Top N limits the bars.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "topk($topn, label_replace(sum by (gen_ai_request_model) (increase(tailscale_aperture_requests_total{tailscale2otel_provider=~\"$provider\"}[$__range])), \"gen_ai_request_model\", \"not recorded\", \"gen_ai_request_model\", \"\"))",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "{{gen_ai_request_model}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "orientation": "horizontal",
+                "displayMode": "gradient",
+                "showUnfilled": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "min": 0,
+                  "noValue": "No Aperture completions counted in this range"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-10046": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10046,
+          "title": "Aperture spend by client (this range)",
+          "description": "Estimated spend in US dollars, from counter increases. The first call of a new combination needs a second sample before it counts. Top N limits the bars.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "topk($topn, label_replace(sum by (user_agent_name) (increase(tailscale_aperture_estimated_cost_total{tailscale2otel_provider=~\"$provider\"}[$__range])), \"user_agent_name\", \"not recorded\", \"user_agent_name\", \"\"))",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "{{user_agent_name}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "orientation": "horizontal",
+                "displayMode": "gradient",
+                "showUnfilled": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "currencyUSD",
+                  "min": 0,
+                  "noValue": "No Aperture completions counted in this range"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-10047": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10047,
+          "title": "Aperture tokens by client (this range)",
+          "description": "Input plus output tokens, from counter increases. The first call of a new combination needs a second sample before it counts. Top N limits the bars.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "topk($topn, label_replace(sum by (user_agent_name) (increase(tailscale_aperture_tokens_total{token_type=~\"input|output\", tailscale2otel_provider=~\"$provider\"}[$__range])), \"user_agent_name\", \"not recorded\", \"user_agent_name\", \"\"))",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "{{user_agent_name}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "orientation": "horizontal",
+                "displayMode": "gradient",
+                "showUnfilled": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "min": 0,
+                  "noValue": "No Aperture completions counted in this range"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-10048": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10048,
+          "title": "Aperture calls by client (this range)",
+          "description": "Calls with a cost estimate, from counter increases. The first call of a new combination needs a second sample before it counts. Top N limits the bars.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "topk($topn, label_replace(sum by (user_agent_name) (increase(tailscale_aperture_requests_total{tailscale2otel_provider=~\"$provider\"}[$__range])), \"user_agent_name\", \"not recorded\", \"user_agent_name\", \"\"))",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "{{user_agent_name}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "orientation": "horizontal",
+                "displayMode": "gradient",
+                "showUnfilled": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "min": 0,
+                  "noValue": "No Aperture completions counted in this range"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-10049": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10049,
+          "title": "Aperture spend by caller (this range)",
+          "description": "Estimated spend in US dollars, from counter increases. The first call of a new combination needs a second sample before it counts. Top N limits the bars.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "topk($topn, label_replace(sum by (user_name) (increase(tailscale_aperture_estimated_cost_total{user_name!=\"\", tailscale2otel_provider=~\"$provider\"}[$__range])), \"user_name\", \"not recorded\", \"user_name\", \"\"))",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "{{user_name}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "orientation": "horizontal",
+                "displayMode": "gradient",
+                "showUnfilled": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "currencyUSD",
+                  "min": 0,
+                  "noValue": "No Aperture completions counted in this range"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-10050": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10050,
+          "title": "Aperture tokens by caller (this range)",
+          "description": "Input plus output tokens, from counter increases. The first call of a new combination needs a second sample before it counts. Top N limits the bars.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "topk($topn, label_replace(sum by (user_name) (increase(tailscale_aperture_tokens_total{token_type=~\"input|output\", user_name!=\"\", tailscale2otel_provider=~\"$provider\"}[$__range])), \"user_name\", \"not recorded\", \"user_name\", \"\"))",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "{{user_name}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "orientation": "horizontal",
+                "displayMode": "gradient",
+                "showUnfilled": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "min": 0,
+                  "noValue": "No Aperture completions counted in this range"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-10051": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10051,
+          "title": "Aperture calls by caller (this range)",
+          "description": "Calls with a cost estimate, from counter increases. The first call of a new combination needs a second sample before it counts. Top N limits the bars.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "topk($topn, label_replace(sum by (user_name) (increase(tailscale_aperture_requests_total{user_name!=\"\", tailscale2otel_provider=~\"$provider\"}[$__range])), \"user_name\", \"not recorded\", \"user_name\", \"\"))",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "{{user_name}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "orientation": "horizontal",
+                "displayMode": "gradient",
+                "showUnfilled": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "min": 0,
+                  "noValue": "No Aperture completions counted in this range"
+                },
                 "overrides": []
               }
             }
@@ -33057,12 +33831,201 @@
                                 "spec": {
                                   "x": 0,
                                   "y": 0,
-                                  "width": 24,
+                                  "width": 12,
                                   "height": 7,
                                   "element": {
                                     "kind": "ElementReference",
                                     "name": "panel-10034"
                                   }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 12,
+                                  "y": 0,
+                                  "width": 12,
+                                  "height": 7,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-10041"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "kind": "RowsLayoutRow",
+                      "spec": {
+                        "title": "Aperture usage by model",
+                        "collapse": false,
+                        "layout": {
+                          "kind": "GridLayout",
+                          "spec": {
+                            "items": [
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 0,
+                                  "y": 0,
+                                  "width": 8,
+                                  "height": 7,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-10043"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 8,
+                                  "y": 0,
+                                  "width": 8,
+                                  "height": 7,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-10044"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 16,
+                                  "y": 0,
+                                  "width": 8,
+                                  "height": 7,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-10045"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "kind": "RowsLayoutRow",
+                      "spec": {
+                        "title": "Aperture usage by client",
+                        "collapse": false,
+                        "layout": {
+                          "kind": "GridLayout",
+                          "spec": {
+                            "items": [
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 0,
+                                  "y": 0,
+                                  "width": 8,
+                                  "height": 7,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-10046"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 8,
+                                  "y": 0,
+                                  "width": 8,
+                                  "height": 7,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-10047"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 16,
+                                  "y": 0,
+                                  "width": 8,
+                                  "height": 7,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-10048"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "kind": "RowsLayoutRow",
+                      "spec": {
+                        "title": "Aperture usage by caller",
+                        "collapse": false,
+                        "layout": {
+                          "kind": "GridLayout",
+                          "spec": {
+                            "items": [
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 0,
+                                  "y": 0,
+                                  "width": 8,
+                                  "height": 7,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-10049"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 8,
+                                  "y": 0,
+                                  "width": 8,
+                                  "height": 7,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-10050"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 16,
+                                  "y": 0,
+                                  "width": 8,
+                                  "height": 7,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-10051"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        "conditionalRendering": {
+                          "kind": "ConditionalRenderingGroup",
+                          "spec": {
+                            "visibility": "show",
+                            "condition": "and",
+                            "items": [
+                              {
+                                "kind": "ConditionalRenderingVariable",
+                                "spec": {
+                                  "variable": "has_usage_caller",
+                                  "operator": "matches",
+                                  "value": ".+"
                                 }
                               }
                             ]
@@ -33218,6 +34181,50 @@
                     {
                       "kind": "RowsLayoutRow",
                       "spec": {
+                        "title": "Aperture quota balances",
+                        "collapse": false,
+                        "layout": {
+                          "kind": "GridLayout",
+                          "spec": {
+                            "items": [
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 0,
+                                  "y": 0,
+                                  "width": 24,
+                                  "height": 7,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-10042"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        "conditionalRendering": {
+                          "kind": "ConditionalRenderingGroup",
+                          "spec": {
+                            "visibility": "show",
+                            "condition": "and",
+                            "items": [
+                              {
+                                "kind": "ConditionalRenderingVariable",
+                                "spec": {
+                                  "variable": "has_usage_balance",
+                                  "operator": "matches",
+                                  "value": ".+"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "kind": "RowsLayoutRow",
+                      "spec": {
                         "title": "Recent Aperture completions",
                         "collapse": false,
                         "layout": {
@@ -33326,6 +34333,70 @@
                       "spec": {
                         "query": "label_values(tailscale_aperture_quota_buckets_ratio{tailscale2otel_provider=~\"$provider\"}, __name__)",
                         "refId": "has_usage_quota"
+                      }
+                    },
+                    "current": {
+                      "text": "",
+                      "value": ""
+                    },
+                    "options": [],
+                    "multi": false,
+                    "includeAll": false,
+                    "allowCustomValue": false,
+                    "refresh": "onDashboardLoad",
+                    "regex": "",
+                    "skipUrlSync": true,
+                    "sort": "disabled"
+                  }
+                },
+                {
+                  "kind": "QueryVariable",
+                  "spec": {
+                    "name": "has_usage_caller",
+                    "label": "has_usage_caller",
+                    "hide": "hideVariable",
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "query": "label_values(tailscale_aperture_requests_total{user_name!=\"\", tailscale2otel_provider=~\"$provider\"}, __name__)",
+                        "refId": "has_usage_caller"
+                      }
+                    },
+                    "current": {
+                      "text": "",
+                      "value": ""
+                    },
+                    "options": [],
+                    "multi": false,
+                    "includeAll": false,
+                    "allowCustomValue": false,
+                    "refresh": "onDashboardLoad",
+                    "regex": "",
+                    "skipUrlSync": true,
+                    "sort": "disabled"
+                  }
+                },
+                {
+                  "kind": "QueryVariable",
+                  "spec": {
+                    "name": "has_usage_balance",
+                    "label": "has_usage_balance",
+                    "hide": "hideVariable",
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "query": "label_values(tailscale_aperture_quota_remaining{tailscale2otel_provider=~\"$provider\"}, __name__)",
+                        "refId": "has_usage_balance"
                       }
                     },
                     "current": {

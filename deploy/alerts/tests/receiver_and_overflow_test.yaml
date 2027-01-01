@@ -7,7 +7,7 @@ tests:
   - name: Aperture alone records rejections and fires the receiver alert
     interval: 1m
     input_series:
-      - series: 'tailscale_aperture_rejected_total{job="tailscale2otel",reason="invalid_body"}'
+      - series: 'tailscale_aperture_rejected_total{job="tailscale2otel",reason="invalid_json"}'
         values: '0+60x20'
     promql_expr_test:
       - expr: 'tailscale2otel:ingest_rejected:rate5m'

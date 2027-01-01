@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"maps"
+	"math"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -68,10 +69,8 @@ func TestApertureCompletion(t *testing.T) {
 		strings.Replace(body, "post_complete", "pre_request", 1),
 		strings.Replace(body, "entire_request", "tool_call_entire_request", 1),
 		strings.Replace(body, "private-id", "", 1),
-		strings.Replace(body, "estimated_cost", "unreported", 1),
 		strings.Replace(body, "0.0342", "-1", 1),
 		strings.Replace(body, "123", "-1", 1),
-		strings.Replace(body, "123", "1.5", 1),
 	} {
 		send("POST", auth, bad, 400)
 	}
@@ -85,16 +84,22 @@ func TestApertureCompletion(t *testing.T) {
 	assertCounters := func(count, cost float64, wantTokens map[string]float64) {
 		t.Helper()
 		for name, value := range map[string]float64{"tailscale.aperture.requests": count, "tailscale.aperture.estimated_cost": cost} {
-			points := rec.MetricPoints(name)
-			if len(points) != 1 || points[0].Value != value || len(points[0].Attrs) != 0 {
-				t.Errorf("%s: %+v, want %v with no labels", name, points, value)
+			var sum float64
+			for _, p := range rec.MetricPoints(name) {
+				sum += p.Value
+				if _, found := p.Attrs["user.name"]; found {
+					t.Errorf("%s carries the caller without opt-in: %v", name, p.Attrs)
+				}
+			}
+			if math.Abs(sum-value) > 1e-9 {
+				t.Errorf("%s sums to %v, want %v", name, sum, value)
 			}
 		}
 		got := map[string]float64{}
 		for _, p := range rec.MetricPoints("tailscale.aperture.tokens") {
-			got[p.Attrs["token_type"]] = p.Value
+			got[p.Attrs["token_type"]] += p.Value
 		}
-		if !maps.Equal(got, wantTokens) || len(rec.MetricNames()) != 3 {
+		if !maps.Equal(got, wantTokens) || len(rec.MetricNames()) != 4 {
 			t.Fatalf("unexpected counters: %v %v", got, rec.MetricNames())
 		}
 	}
@@ -102,9 +107,14 @@ func TestApertureCompletion(t *testing.T) {
 	send("POST", auth, nested, 204)
 	send("POST", auth, strings.Replace(body, "private-id", "nested", 1), 204)
 	logs := rec.LogRecords()
-	want := map[string]string{"estimated_dollars": "0.0342", "input_tokens": "123", "output_tokens": "45", "cached_tokens": "7", "reasoning_tokens": "0"}
-	wantNested := map[string]string{"estimated_dollars": "0.125", "input_tokens": "3", "output_tokens": "4", "cached_tokens": "1", "reasoning_tokens": "2"}
-	if len(logs) != 3 || !maps.Equal(logs[0].Attrs, want) || len(logs[1].Attrs) != 0 || !maps.Equal(logs[2].Attrs, wantNested) {
+	want := map[string]string{
+		"estimated_dollars": "0.0342", "input_tokens": "123", "output_tokens": "45", "cached_tokens": "7", "reasoning_tokens": "0",
+		"gen_ai.provider.name": "private-provider", "gen_ai.request.model": "private-model", "user.name": "private-login",
+		"url.path": "private-url", "tailscale.aperture.request.id": "private-id", "tailscale.aperture.cost_basis": "private-basis",
+	}
+	wantSecond := map[string]string{"tailscale.aperture.request.id": "second"}
+	wantNested := map[string]string{"tailscale.aperture.request.id": "nested", "estimated_dollars": "0.125", "input_tokens": "3", "output_tokens": "4", "cached_tokens": "1", "reasoning_tokens": "2"}
+	if len(logs) != 3 || !maps.Equal(logs[0].Attrs, want) || !maps.Equal(logs[1].Attrs, wantSecond) || !maps.Equal(logs[2].Attrs, wantNested) {
 		t.Fatalf("completion fields or replay mismatch: %+v", logs)
 	}
 	for _, l := range logs {
@@ -153,7 +163,7 @@ func TestApertureIngestion(t *testing.T) {
 	send("POST", "Bearer private-token", apertureDelivery, 401)
 	send("POST", auth, strings.Repeat(" ", 65537), 413)
 	send("POST", auth, "private-malformed", 400)
-	want := map[string]float64{"method": 1, "unauthorized": 1, "too_large": 1, "invalid_body": 1}
+	want := map[string]float64{"method": 1, "unauthorized": 1, "too_large": 1, "invalid_json": 1}
 	got := map[string]float64{}
 	for _, p := range rec.MetricPoints("tailscale.aperture.rejected") {
 		if len(p.Attrs) != 1 {

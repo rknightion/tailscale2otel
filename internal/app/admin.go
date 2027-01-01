@@ -437,6 +437,9 @@ func (a *App) buildAdminServer() *http.Server {
 				Tracer: a.tracer, RemoteParent: a.cfg.Tracing.RemoteParent,
 				Providers: a.cfg.Aperture.Providers, Models: a.cfg.Aperture.Models,
 				AgentObservability: a.cfg.Aperture.AgentObservability,
+				// A redacted caller must not use up label combinations.
+				CallerDimension:  a.cfg.Aperture.CallerDimension && a.cfg.PIIFilter.Emails,
+				CombinationLimit: a.cfg.Aperture.CombinationLimit,
 			}))
 	}
 	registerProbes(mux, a.readyz)

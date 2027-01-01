@@ -70,8 +70,9 @@ For a device, network or policy question, open the group and choose its tab.
 completion logs cover the exporter as a whole. Selecting one tailnet leaves these figures
 unchanged. The completion count uses records delivered to Loki in the selected range.
 Prometheus estimates token counts, spend and the [model breakdown](aperture-tracing.md#break-down-requests-by-model)
-from counter increases. A new counter needs two samples. Costs exclude completions without a
-reported cost. Token types can overlap, so avoid adding them together.
+from counter increases, along with breakdowns by model, client and, when enabled, caller. A new
+counter needs two samples. Calls with no cost reported have their own panel and stay out of the
+completion and cost totals. Token types can overlap, so avoid adding them together.
 
 The [completion webhook](configuration.md#aperture-asynchronous-ai-request-completions),
 [gateway metrics](aperture-metrics.md) and [quota poll](aperture-quotas.md) work independently.

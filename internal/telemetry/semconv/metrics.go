@@ -31,7 +31,7 @@ var Metrics = []Metric{
 	{Name: "tailscale.acl.validation.warnings", Unit: "1", Instrument: "gauge"},
 	{Name: "tailscale.acl.wildcard_rules", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.acl.position", "tailscale.acl.section"}},
 	{Name: "tailscale.aperture.duplicates", Unit: "{request}", Instrument: "counter"},
-	{Name: "tailscale.aperture.estimated_cost", Unit: "{USD}", Instrument: "counter"},
+	{Name: "tailscale.aperture.estimated_cost", Unit: "{USD}", Instrument: "counter", Attributes: []string{"user.name", "user_agent.name"}},
 	{Name: "tailscale.aperture.gateway.announcement.users", Unit: "1", Instrument: "gauge", Attributes: []string{"announcement", "state", "surface"}},
 	{Name: "tailscale.aperture.gateway.capture.size", Unit: "By", Instrument: "gauge", Attributes: []string{"storage"}},
 	{Name: "tailscale.aperture.gateway.captured_requests.lifetime", Unit: "1", Instrument: "gauge"},
@@ -84,12 +84,15 @@ var Metrics = []Metric{
 	{Name: "tailscale.aperture.inflight", Unit: "{request}", Instrument: "updowncounter"},
 	{Name: "tailscale.aperture.last_received_timestamp", Unit: "s", Instrument: "gauge"},
 	{Name: "tailscale.aperture.model.requests", Unit: "{request}", Instrument: "counter"},
+	{Name: "tailscale.aperture.no_cost_reported", Unit: "{request}", Instrument: "counter", Attributes: []string{"user.name", "user_agent.name"}},
 	{Name: "tailscale.aperture.quota.buckets", Unit: "1", Instrument: "gauge", Attributes: []string{"balance_band"}},
+	{Name: "tailscale.aperture.quota.capacity", Unit: "{USD}", Instrument: "gauge", Attributes: []string{"tailscale.aperture.quota.name"}},
 	{Name: "tailscale.aperture.quota.paused", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.aperture.quota.remaining", Unit: "{USD}", Instrument: "gauge", Attributes: []string{"tailscale.aperture.quota.name"}},
 	{Name: "tailscale.aperture.rejected", Unit: "{request}", Instrument: "counter", Attributes: []string{"reason"}},
 	{Name: "tailscale.aperture.request.duration", Unit: "s", Instrument: "histogram"},
-	{Name: "tailscale.aperture.requests", Unit: "{request}", Instrument: "counter"},
-	{Name: "tailscale.aperture.tokens", Unit: "{token}", Instrument: "counter", Attributes: []string{"token_type"}},
+	{Name: "tailscale.aperture.requests", Unit: "{request}", Instrument: "counter", Attributes: []string{"user.name", "user_agent.name"}},
+	{Name: "tailscale.aperture.tokens", Unit: "{token}", Instrument: "counter", Attributes: []string{"token_type", "user.name", "user_agent.name"}},
 	{Name: "tailscale.app_connector.apps", Unit: "1", Instrument: "gauge", Attributes: []string{"online_candidates"}},
 	{Name: "tailscale.config.audit.changes", Unit: "{event}", Instrument: "counter", Attributes: []string{"tailscale.actor.type", "tailscale.audit.action", "tailscale.audit.change"}},
 	{Name: "tailscale.config.audit.deferred.delay", Unit: "s", Instrument: "histogram"},
@@ -583,11 +586,12 @@ const (
 	TailscaleApertureDuplicatesDescription = "Aperture replays acknowledged without counting another completion."
 )
 
-// TailscaleApertureEstimatedCost is the counter tailscale.aperture.estimated_cost: Estimated Aperture cost in US dollars when reported.
+// TailscaleApertureEstimatedCost is the counter tailscale.aperture.estimated_cost: Estimated Aperture cost in US dollars when reported. `gen_ai.provider.name` and `gen_ai.request.model` are also set and come from the external GenAI 0.1.0 development registry.
+// Attributes: user.name, user_agent.name.
 const (
 	TailscaleApertureEstimatedCostName        = "tailscale.aperture.estimated_cost"
 	TailscaleApertureEstimatedCostUnit        = "{USD}"
-	TailscaleApertureEstimatedCostDescription = "Estimated Aperture cost in US dollars when reported."
+	TailscaleApertureEstimatedCostDescription = "Estimated Aperture cost in US dollars when reported. `gen_ai.provider.name` and `gen_ai.request.model` are also set and come from the external GenAI 0.1.0 development registry."
 )
 
 // TailscaleApertureGatewayAnnouncementUsers is the gauge tailscale.aperture.gateway.announcement.users: Aperture users by state for each product announcement.
@@ -970,11 +974,19 @@ const (
 	TailscaleApertureLastReceivedTimestampDescription = "Unix time of the last unique completion accepted by this process."
 )
 
-// TailscaleApertureModelRequests is the counter tailscale.aperture.model.requests: Unique Aperture completions by configured `gen_ai.provider.name` and `gen_ai.request.model`. Unmatched values use `other`. These attributes come from the external GenAI 0.1.0 development registry.
+// TailscaleApertureModelRequests is the counter tailscale.aperture.model.requests: Unique Aperture completions with a cost estimate, by `gen_ai.provider.name` and `gen_ai.request.model`. Values outside a configured allowlist or the combination limit use `other`. These attributes come from the external GenAI 0.1.0 development registry.
 const (
 	TailscaleApertureModelRequestsName        = "tailscale.aperture.model.requests"
 	TailscaleApertureModelRequestsUnit        = "{request}"
-	TailscaleApertureModelRequestsDescription = "Unique Aperture completions by configured `gen_ai.provider.name` and `gen_ai.request.model`. Unmatched values use `other`. These attributes come from the external GenAI 0.1.0 development registry."
+	TailscaleApertureModelRequestsDescription = "Unique Aperture completions with a cost estimate, by `gen_ai.provider.name` and `gen_ai.request.model`. Values outside a configured allowlist or the combination limit use `other`. These attributes come from the external GenAI 0.1.0 development registry."
+)
+
+// TailscaleApertureNoCostReported is the counter tailscale.aperture.no_cost_reported: Completed Aperture requests with no cost reported. The upstream call can have failed or the model can be unpriced. `gen_ai.provider.name` and `gen_ai.request.model` are also set and come from the external GenAI 0.1.0 development registry.
+// Attributes: user.name, user_agent.name.
+const (
+	TailscaleApertureNoCostReportedName        = "tailscale.aperture.no_cost_reported"
+	TailscaleApertureNoCostReportedUnit        = "{request}"
+	TailscaleApertureNoCostReportedDescription = "Completed Aperture requests with no cost reported. The upstream call can have failed or the model can be unpriced. `gen_ai.provider.name` and `gen_ai.request.model` are also set and come from the external GenAI 0.1.0 development registry."
 )
 
 // TailscaleApertureQuotaBuckets is the gauge tailscale.aperture.quota.buckets: Aperture quota buckets by remaining balance band.
@@ -985,6 +997,14 @@ const (
 	TailscaleApertureQuotaBucketsDescription = "Aperture quota buckets by remaining balance band."
 )
 
+// TailscaleApertureQuotaCapacity is the gauge tailscale.aperture.quota.capacity: Latest capacity of an Aperture quota bucket in US dollars, as reported with a completion.
+// Attributes: tailscale.aperture.quota.name.
+const (
+	TailscaleApertureQuotaCapacityName        = "tailscale.aperture.quota.capacity"
+	TailscaleApertureQuotaCapacityUnit        = "{USD}"
+	TailscaleApertureQuotaCapacityDescription = "Latest capacity of an Aperture quota bucket in US dollars, as reported with a completion."
+)
+
 // TailscaleApertureQuotaPaused is the gauge tailscale.aperture.quota.paused: Aperture quota buckets reported as paused.
 const (
 	TailscaleApertureQuotaPausedName        = "tailscale.aperture.quota.paused"
@@ -992,12 +1012,20 @@ const (
 	TailscaleApertureQuotaPausedDescription = "Aperture quota buckets reported as paused."
 )
 
-// TailscaleApertureRejected is the counter tailscale.aperture.rejected: Aperture HTTP requests rejected by the receiver, by bounded reason.
+// TailscaleApertureQuotaRemaining is the gauge tailscale.aperture.quota.remaining: Latest remaining balance of an Aperture quota bucket in US dollars, as reported with a completion.
+// Attributes: tailscale.aperture.quota.name.
+const (
+	TailscaleApertureQuotaRemainingName        = "tailscale.aperture.quota.remaining"
+	TailscaleApertureQuotaRemainingUnit        = "{USD}"
+	TailscaleApertureQuotaRemainingDescription = "Latest remaining balance of an Aperture quota bucket in US dollars, as reported with a completion."
+)
+
+// TailscaleApertureRejected is the counter tailscale.aperture.rejected: Aperture HTTP requests rejected by the receiver, by the admission check that failed.
 // Attributes: reason.
 const (
 	TailscaleApertureRejectedName        = "tailscale.aperture.rejected"
 	TailscaleApertureRejectedUnit        = "{request}"
-	TailscaleApertureRejectedDescription = "Aperture HTTP requests rejected by the receiver, by bounded reason."
+	TailscaleApertureRejectedDescription = "Aperture HTTP requests rejected by the receiver, by the admission check that failed."
 )
 
 // TailscaleApertureRequestDuration is the histogram tailscale.aperture.request.duration: Time spent handling each Aperture delivery, including rejections and replays.
@@ -1007,19 +1035,20 @@ const (
 	TailscaleApertureRequestDurationDescription = "Time spent handling each Aperture delivery, including rejections and replays."
 )
 
-// TailscaleApertureRequests is the counter tailscale.aperture.requests: Completed Aperture requests accepted after replay suppression.
+// TailscaleApertureRequests is the counter tailscale.aperture.requests: Completed Aperture requests with a cost estimate, accepted after replay suppression. `gen_ai.provider.name` and `gen_ai.request.model` are also set and come from the external GenAI 0.1.0 development registry.
+// Attributes: user.name, user_agent.name.
 const (
 	TailscaleApertureRequestsName        = "tailscale.aperture.requests"
 	TailscaleApertureRequestsUnit        = "{request}"
-	TailscaleApertureRequestsDescription = "Completed Aperture requests accepted after replay suppression."
+	TailscaleApertureRequestsDescription = "Completed Aperture requests with a cost estimate, accepted after replay suppression. `gen_ai.provider.name` and `gen_ai.request.model` are also set and come from the external GenAI 0.1.0 development registry."
 )
 
-// TailscaleApertureTokens is the counter tailscale.aperture.tokens: Reported Aperture tokens by type. The reported types can overlap.
-// Attributes: token_type.
+// TailscaleApertureTokens is the counter tailscale.aperture.tokens: Reported Aperture tokens by type. The reported types can overlap. `gen_ai.provider.name` and `gen_ai.request.model` are also set and come from the external GenAI 0.1.0 development registry.
+// Attributes: token_type, user.name, user_agent.name.
 const (
 	TailscaleApertureTokensName        = "tailscale.aperture.tokens"
 	TailscaleApertureTokensUnit        = "{token}"
-	TailscaleApertureTokensDescription = "Reported Aperture tokens by type. The reported types can overlap."
+	TailscaleApertureTokensDescription = "Reported Aperture tokens by type. The reported types can overlap. `gen_ai.provider.name` and `gen_ai.request.model` are also set and come from the external GenAI 0.1.0 development registry."
 )
 
 // TailscaleAppConnectorApps is the gauge tailscale.app_connector.apps: Configured app connector entries by number of distinct online local devices carrying a connector tag.

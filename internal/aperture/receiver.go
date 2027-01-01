@@ -2,13 +2,11 @@
 package aperture
 
 import (
-	"context"
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
-	"strings"
 	"sync"
 	"time"
 
@@ -20,39 +18,20 @@ import (
 	"github.com/rknightion/tailscale2otel/v6/internal/telemetry"
 )
 
-// Only decode the fields used for admission, replay suppression and accounting.
-// Optional dimensions and timings never affect admission of the core payload.
-type completion struct {
-	Metadata struct {
-		Stage     string          `json:"stage"`
-		Events    []string        `json:"events"`
-		RequestID string          `json:"request_id"`
-		Provider  json.RawMessage `json:"provider"`
-		Model     json.RawMessage `json:"model"`
-		Cost      *estimate       `json:"estimated_cost"`
-	} `json:"metadata"`
-	Inference json.RawMessage `json:"inference"`
-	Cost      *estimate       `json:"estimated_cost"`
-}
-
-type estimate struct {
-	Dollars *float64 `json:"dollars"`
-	Usage   struct {
-		Input     *int64 `json:"input_tokens"`
-		Output    *int64 `json:"output_tokens"`
-		Cached    *int64 `json:"cached_tokens"`
-		Reasoning *int64 `json:"reasoning_tokens"`
-	} `json:"usage"`
-}
-
 var durationBounds = []float64{0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10}
 
-// Options binds the owning process tracer and optional exact-match allowlists.
+// Options binds the owning process tracer and the usage dimensions.
 type Options struct {
-	Tracer             trace.Tracer
-	RemoteParent       string
+	Tracer       trace.Tracer
+	RemoteParent string
+	// Providers and Models restrict their dimension to exact values. Empty
+	// accepts every reported value.
 	Providers, Models  []string
 	AgentObservability bool
+	// CallerDimension adds the caller's login to the usage counters.
+	CallerDimension bool
+	// CombinationLimit caps the distinct label combinations for the process.
+	CombinationLimit int
 }
 
 // New returns a process-wide receiver with its own bearer credential and replay window.
@@ -62,6 +41,10 @@ type Options struct {
 func New(token string, emitter telemetry.Emitter, admit func(func()) bool, onIngest func(source, signal string, records, bytes int), opts Options) http.Handler {
 	if opts.Tracer == nil {
 		opts.Tracer = noop.NewTracerProvider().Tracer("aperture")
+	}
+	usage := &accounting{
+		emitter: emitter, opts: opts,
+		combinations: map[dimensions]struct{}{}, quotas: map[string]quotaBucket{},
 	}
 	seen := dedup.New(4096)
 	slots := make(chan struct{}, 16)
@@ -120,19 +103,29 @@ func New(token string, emitter telemetry.Emitter, admit func(func()) bool, onIng
 			return
 		}
 		var event completion
-		if json.Unmarshal(body, &event) != nil || !event.normalizeAndValidate() {
-			reject(http.StatusBadRequest, "invalid_body")
+		if json.Unmarshal(body, &event) != nil {
+			reject(http.StatusBadRequest, "invalid_json")
 			return
 		}
+		if reason := event.admit(); reason != "" {
+			reject(http.StatusBadRequest, reason)
+			return
+		}
+		// A no-cost delivery reserves its request ID separately, so it can never
+		// suppress the spend of a priced delivery for the same request.
+		replayKey := event.Metadata.value.RequestID.value
+		if !event.Cost.ok {
+			replayKey = "no cost\x00" + replayKey
+		}
 		if !admit(func() {
-			if !seen.Add(event.Metadata.RequestID) {
+			if !seen.Add(replayKey) {
 				if onIngest != nil {
 					emitter.Counter(duplicates.Name, duplicates.Unit, duplicates.Description, 1, nil)
 				}
 				return
 			}
 			if onIngest == nil {
-				event.emit(ctx, emitter, opts, time.Now())
+				usage.record(ctx, &event, time.Now())
 				return
 			}
 			// Serialize the timestamp and its publication so simultaneous deliveries
@@ -143,62 +136,12 @@ func New(token string, emitter telemetry.Emitter, admit func(func()) bool, onIng
 				[]telemetry.GaugePoint{{Value: float64(received.Unix())}})
 			receiptMu.Unlock()
 			onIngest(semconv.IngestSourceAperture, semconv.IngestSignalCompletion, 1, len(body))
-			event.emit(ctx, emitter, opts, received)
+			usage.record(ctx, &event, received)
 		}) {
 			reject(http.StatusServiceUnavailable, "inactive")
 			return
 		}
 		telemetry.SetHTTPServerStatus(span, http.StatusNoContent)
 		w.WriteHeader(http.StatusNoContent)
-	})
-}
-
-// The webhook guide puts the estimate beside metadata, while the configuration
-// reference nests it inside metadata. Reject competing estimates before dedup.
-func (c *completion) normalizeAndValidate() bool {
-	m := c.Metadata
-	if m.Cost != nil {
-		if c.Cost != nil {
-			return false
-		}
-		c.Cost = m.Cost
-	}
-	if m.Stage != "post_complete" || len(m.Events) != 1 || m.Events[0] != "entire_request" ||
-		strings.TrimSpace(m.RequestID) == "" || c.Cost == nil {
-		return false
-	}
-	if d := c.Cost.Dollars; d != nil && *d < 0 {
-		return false
-	}
-	for _, n := range c.tokens() {
-		if n != nil && *n < 0 {
-			return false
-		}
-	}
-	return true
-}
-
-func (c completion) tokens() map[string]*int64 {
-	u := c.Cost.Usage
-	return map[string]*int64{"input": u.Input, "output": u.Output, "cached": u.Cached, "reasoning": u.Reasoning}
-}
-
-func (c completion) emit(ctx context.Context, e telemetry.Emitter, opts Options, received time.Time) {
-	c.observeModel(ctx, e, opts, received)
-	attrs := telemetry.Attrs{}
-	e.Counter(requests.Name, requests.Unit, requests.Description, 1, nil)
-	for kind, n := range c.tokens() {
-		if n != nil {
-			attrs[kind+"_tokens"] = *n
-			e.Counter(tokens.Name, tokens.Unit, tokens.Description, float64(*n), telemetry.Attrs{"token_type": kind})
-		}
-	}
-	if d := c.Cost.Dollars; d != nil {
-		attrs["estimated_dollars"] = *d
-		e.Counter(cost.Name, cost.Unit, cost.Description, *d, nil)
-	}
-	e.LogEventCtx(ctx, telemetry.Event{
-		Name: completed.Name, Body: "Aperture request completed", Severity: telemetry.SeverityInfo,
-		Timestamp: received, ObservedTimestamp: received, Attrs: attrs,
 	})
 }

@@ -400,3 +400,19 @@ func TestRedactKeyMappedRepresentationsCannotBypass(t *testing.T) {
 		}
 	}
 }
+
+func TestQuotaNameFollowsEmailsAndNodeIDs(t *testing.T) {
+	in := map[string]any{"tailscale.aperture.quota.name": "daily:n0000example"}
+	for _, off := range []Category{CatEmails, CatNodeIDs} {
+		c := allOn()
+		c[off] = false
+		if _, suppress := New(c).Identity(in); !suppress {
+			t.Errorf("%s off: the quota gauge should be suppressed", off)
+		}
+	}
+	c := allOn()
+	c[CatHostnames] = false
+	if out, suppress := New(c).Identity(in); suppress || len(out) != 1 {
+		t.Error("an unrelated category must not redact the quota name")
+	}
+}
