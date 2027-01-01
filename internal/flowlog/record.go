@@ -5,9 +5,11 @@
 package flowlog
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
+	json "encoding/json/v2"
 	"net/netip"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/rknightion/tailscale2otel/v6/internal/enrich"
@@ -183,35 +185,42 @@ type ConnectionCounts struct {
 	protoPresent bool
 }
 
-// UnmarshalJSON preserves protocol-field presence without changing the public
+// UnmarshalJSONFrom preserves protocol-field presence without changing the public
 // numeric surface. Protocol 0 is a valid IANA value, so treating Proto == 0 as
 // synonymous with omission would make observed-completeness telemetry lie.
-func (c *ConnectionCounts) UnmarshalJSON(data []byte) error {
-	var wire struct {
-		Proto   *int   `json:"proto"`
-		Src     string `json:"src"`
-		Dst     string `json:"dst"`
-		TxPkts  int64  `json:"txPkts"`
-		TxBytes int64  `json:"txBytes"`
-		RxPkts  int64  `json:"rxPkts"`
-		RxBytes int64  `json:"rxBytes"`
-	}
-	if err := json.Unmarshal(data, &wire); err != nil {
-		return err
-	}
-	*c = ConnectionCounts{
-		Src:     wire.Src,
-		Dst:     wire.Dst,
-		TxPkts:  wire.TxPkts,
-		TxBytes: wire.TxBytes,
-		RxPkts:  wire.RxPkts,
-		RxBytes: wire.RxBytes,
-	}
-	if wire.Proto != nil {
-		c.Proto = *wire.Proto
-		c.protoPresent = true
-	}
-	return nil
+//
+// A polled batch holds tens of thousands of connections, so this reads from the
+// caller's decoder (implementing json.Unmarshaler would parse each one a second
+// time) and pools the wire struct rather than allocating one per connection.
+func (c *ConnectionCounts) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	*c = ConnectionCounts{}
+	wire := wirePool.Get().(*connectionWire)
+	defer wirePool.Put(wire)
+	*wire = connectionWire{connectionFields: (*connectionFields)(c)}
+	err := json.UnmarshalDecode(dec, wire)
+	c.Proto, c.protoPresent = wire.Proto.value, wire.Proto.present
+	wire.connectionFields = nil
+	return err
+}
+
+// connectionFields has ConnectionCounts' fields and none of its methods.
+type connectionFields ConnectionCounts
+
+type connectionWire struct {
+	*connectionFields
+	Proto protoField `json:"proto"` // shadows connectionFields.Proto
+}
+
+var wirePool = sync.Pool{New: func() any { return new(connectionWire) }}
+
+type protoField struct {
+	value   int
+	present bool
+}
+
+func (p *protoField) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	*p = protoField{present: dec.PeekKind() != 'n'}
+	return json.UnmarshalDecode(dec, &p.value)
 }
 
 func (c ConnectionCounts) protocolPresent() bool {
