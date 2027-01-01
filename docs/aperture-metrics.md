@@ -60,9 +60,10 @@ cache reads and `output` includes reasoning. Do not add its types or add the two
 ### Latency percentiles
 
 `response.duration`, the pricing estimate histogram and the chat histograms keep the gateway's buckets.
-Like forwarded node histograms, they hold the observations made between two successful scrapes: the first
-scrape, and the first sight of a model, only record a baseline. A gateway restart is detected when a bucket
-falls, and the new distribution is taken as it stands.
+They hold observations made between successful scrapes. The first successful scrape only records
+baselines; a series first seen on a later scrape contributes its full distribution. After a successful
+scrape, baselines for series absent for more than one hour are discarded. A gateway restart is detected
+when a bucket falls, and the new distribution is taken as it stands.
 The response buckets are 0.1, 1, 5 and 30 seconds, so p50 and p95 are approximate. A percentile above
 30 seconds reads as 30.
 
