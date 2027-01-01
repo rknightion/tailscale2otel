@@ -50,7 +50,7 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 
 | surface | signals | visualized | alertable | recorded | drives a variable |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| operational | 308 | 307 | 73 | 12 | 73 |
+| operational | 346 | 345 | 73 | 12 | 73 |
 | self_obs | 110 | 110 | 44 | 10 | 13 |
 
 ## Operational signals
@@ -107,15 +107,53 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale.acl.wildcard_rules` | metric | `tailscale_acl_wildcard_rules_ratio` | visualized |  |
 | `tailscale.aperture.duplicates` | metric | `tailscale_aperture_duplicates_total` | visualized |  |
 | `tailscale.aperture.estimated_cost` | metric | `tailscale_aperture_estimated_cost_total` | visualized |  |
+| `tailscale.aperture.gateway.announcement.users` | metric | `tailscale_aperture_gateway_announcement_users_ratio` | visualized |  |
+| `tailscale.aperture.gateway.capture.size` | metric | `tailscale_aperture_gateway_capture_size_bytes` | visualized |  |
+| `tailscale.aperture.gateway.captured_requests.lifetime` | metric | `tailscale_aperture_gateway_captured_requests_lifetime_ratio` | visualized |  |
+| `tailscale.aperture.gateway.chat.conversations.lifetime` | metric | `tailscale_aperture_gateway_chat_conversations_lifetime_ratio` | visualized |  |
+| `tailscale.aperture.gateway.chat.data.lifetime` | metric | `tailscale_aperture_gateway_chat_data_lifetime_bytes` | visualized |  |
+| `tailscale.aperture.gateway.chat.events.lifetime` | metric | `tailscale_aperture_gateway_chat_events_lifetime_ratio` | visualized |  |
+| `tailscale.aperture.gateway.chat.flags` | metric | `tailscale_aperture_gateway_chat_flags_ratio` | visualized |  |
+| `tailscale.aperture.gateway.chat.messages.lifetime` | metric | `tailscale_aperture_gateway_chat_messages_lifetime_ratio` | visualized |  |
+| `tailscale.aperture.gateway.chat.recovery.last_scan_timestamp` | metric | `tailscale_aperture_gateway_chat_recovery_last_scan_timestamp_seconds` | visualized |  |
+| `tailscale.aperture.gateway.chat.recovery.oldest_checkpoint_age` | metric | `tailscale_aperture_gateway_chat_recovery_oldest_checkpoint_age_seconds` | visualized |  |
+| `tailscale.aperture.gateway.chat.recovery.pending` | metric | `tailscale_aperture_gateway_chat_recovery_pending_ratio` | visualized |  |
+| `tailscale.aperture.gateway.chat.turn.envelope.size` | metric | `tailscale_aperture_gateway_chat_turn_envelope_size_bytes` | visualized |  |
+| `tailscale.aperture.gateway.chat.turn.gap` | metric | `tailscale_aperture_gateway_chat_turn_gap_seconds` | visualized |  |
+| `tailscale.aperture.gateway.chat.turn.recovery_delay` | metric | `tailscale_aperture_gateway_chat_turn_recovery_delay_seconds` | visualized |  |
+| `tailscale.aperture.gateway.chat.turns_active` | metric | `tailscale_aperture_gateway_chat_turns_active_ratio` | visualized |  |
+| `tailscale.aperture.gateway.chat.users` | metric | `tailscale_aperture_gateway_chat_users_ratio` | visualized |  |
+| `tailscale.aperture.gateway.chat.web_tool_calls.lifetime` | metric | `tailscale_aperture_gateway_chat_web_tool_calls_lifetime_ratio` | visualized |  |
+| `tailscale.aperture.gateway.connector.authorizations` | metric | `tailscale_aperture_gateway_connector_authorizations_ratio` | visualized |  |
 | `tailscale.aperture.gateway.duration.lifetime_count` | metric | `tailscale_aperture_gateway_duration_lifetime_count_ratio` | visualized |  |
 | `tailscale.aperture.gateway.duration.lifetime_sum` | metric | `tailscale_aperture_gateway_duration_lifetime_sum_seconds` | visualized |  |
 | `tailscale.aperture.gateway.failures.lifetime` | metric | `tailscale_aperture_gateway_failures_lifetime_ratio` | visualized |  |
 | `tailscale.aperture.gateway.families` | metric | `tailscale_aperture_gateway_families_ratio` | visualized |  |
+| `tailscale.aperture.gateway.file_store.orphan_blobs_removed.lifetime` | metric | `tailscale_aperture_gateway_file_store_orphan_blobs_removed_lifetime_ratio` | visualized |  |
+| `tailscale.aperture.gateway.file_store.size` | metric | `tailscale_aperture_gateway_file_store_size_bytes` | visualized |  |
+| `tailscale.aperture.gateway.generation_tokens.lifetime` | metric | `tailscale_aperture_gateway_generation_tokens_lifetime_ratio` | visualized |  |
+| `tailscale.aperture.gateway.grants` | metric | `tailscale_aperture_gateway_grants_ratio` | visualized |  |
+| `tailscale.aperture.gateway.header_rows_dropped.lifetime` | metric | `tailscale_aperture_gateway_header_rows_dropped_lifetime_ratio` | visualized |  |
 | `tailscale.aperture.gateway.hook_calls.lifetime` | metric | `tailscale_aperture_gateway_hook_calls_lifetime_ratio` | visualized |  |
+| `tailscale.aperture.gateway.http.duration.lifetime_sum` | metric | `tailscale_aperture_gateway_http_duration_lifetime_sum_seconds` | visualized |  |
+| `tailscale.aperture.gateway.http.requests.lifetime` | metric | `tailscale_aperture_gateway_http_requests_lifetime_ratio` | visualized |  |
 | `tailscale.aperture.gateway.inflight` | metric | `tailscale_aperture_gateway_inflight_ratio` | visualized |  |
+| `tailscale.aperture.gateway.info` | metric | `tailscale_aperture_gateway_info_ratio` | visualized |  |
+| `tailscale.aperture.gateway.model_discovery_cache.size` | metric | `tailscale_aperture_gateway_model_discovery_cache_size_bytes` | visualized |  |
+| `tailscale.aperture.gateway.pricing.has_unknown` | metric | `tailscale_aperture_gateway_pricing_has_unknown_ratio` | visualized |  |
+| `tailscale.aperture.gateway.pricing.published_timestamp` | metric | `tailscale_aperture_gateway_pricing_published_timestamp_seconds` | visualized |  |
+| `tailscale.aperture.gateway.pricing.resolve.duration` | metric | `tailscale_aperture_gateway_pricing_resolve_duration_seconds` | visualized |  |
+| `tailscale.aperture.gateway.pricing.resolver_construction` | metric | `tailscale_aperture_gateway_pricing_resolver_construction_seconds` | visualized |  |
+| `tailscale.aperture.gateway.pricing.revision` | metric | `tailscale_aperture_gateway_pricing_revision_ratio` | visualized |  |
+| `tailscale.aperture.gateway.pricing.unknown_model` | metric | `tailscale_aperture_gateway_pricing_unknown_model_ratio` | visualized |  |
+| `tailscale.aperture.gateway.response.duration` | metric | `tailscale_aperture_gateway_response_duration_seconds` | visualized |  |
 | `tailscale.aperture.gateway.responses.lifetime` | metric | `tailscale_aperture_gateway_responses_lifetime_ratio` | visualized |  |
 | `tailscale.aperture.gateway.samples` | metric | `tailscale_aperture_gateway_samples_ratio` | visualized |  |
+| `tailscale.aperture.gateway.sandbox.probes.lifetime` | metric | `tailscale_aperture_gateway_sandbox_probes_lifetime_ratio` | visualized |  |
+| `tailscale.aperture.gateway.sandbox.vms` | metric | `tailscale_aperture_gateway_sandbox_vms_ratio` | visualized |  |
+| `tailscale.aperture.gateway.start_time` | metric | `tailscale_aperture_gateway_start_time_seconds` | visualized |  |
 | `tailscale.aperture.gateway.storage` | metric | `tailscale_aperture_gateway_storage_bytes` | visualized |  |
+| `tailscale.aperture.gateway.tokens.lifetime` | metric | `tailscale_aperture_gateway_tokens_lifetime_ratio` | visualized |  |
 | `tailscale.aperture.gateway.unknown_models` | metric | `tailscale_aperture_gateway_unknown_models_ratio` | visualized |  |
 | `tailscale.aperture.gateway.users` | metric | `tailscale_aperture_gateway_users_ratio` | visualized |  |
 | `tailscale.aperture.inflight` | metric | `tailscale_aperture_inflight` | visualized, drives_a_variable |  |

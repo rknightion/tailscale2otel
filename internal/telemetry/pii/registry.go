@@ -163,6 +163,10 @@ var nonIdentifier = map[string]bool{
 	// App connector counts and gateway summaries use fixed buckets.
 	"online_candidates": true, "balance_band": true,
 	"storage": true, "status_class": true, "failure_kind": true,
+	// Native Aperture gateway metrics: every value is validated and capped by
+	// the collector, and none names a person, node or address.
+	"announcement": true, "surface": true, "sandbox_provider": true,
+	"cost_basis": true, "cost_basis_source": true, "gen_ai.tool.name": true,
 	// Both labels require explicit public identifier allowlists and fall back to other.
 	"gen_ai.provider.name": true, "gen_ai.request.model": true,
 	// Aperture usage uses four fixed token classes and numeric usage and cost.

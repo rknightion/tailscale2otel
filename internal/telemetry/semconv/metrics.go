@@ -32,15 +32,53 @@ var Metrics = []Metric{
 	{Name: "tailscale.acl.wildcard_rules", Unit: "1", Instrument: "gauge", Attributes: []string{"tailscale.acl.position", "tailscale.acl.section"}},
 	{Name: "tailscale.aperture.duplicates", Unit: "{request}", Instrument: "counter"},
 	{Name: "tailscale.aperture.estimated_cost", Unit: "{USD}", Instrument: "counter"},
+	{Name: "tailscale.aperture.gateway.announcement.users", Unit: "1", Instrument: "gauge", Attributes: []string{"announcement", "state", "surface"}},
+	{Name: "tailscale.aperture.gateway.capture.size", Unit: "By", Instrument: "gauge", Attributes: []string{"storage"}},
+	{Name: "tailscale.aperture.gateway.captured_requests.lifetime", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.aperture.gateway.chat.conversations.lifetime", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.aperture.gateway.chat.data.lifetime", Unit: "By", Instrument: "gauge", Attributes: []string{"type"}},
+	{Name: "tailscale.aperture.gateway.chat.events.lifetime", Unit: "1", Instrument: "gauge", Attributes: []string{"reason", "type"}},
+	{Name: "tailscale.aperture.gateway.chat.flags", Unit: "1", Instrument: "gauge", Attributes: []string{"type"}},
+	{Name: "tailscale.aperture.gateway.chat.messages.lifetime", Unit: "1", Instrument: "gauge", Attributes: []string{"type"}},
+	{Name: "tailscale.aperture.gateway.chat.recovery.last_scan_timestamp", Unit: "s", Instrument: "gauge"},
+	{Name: "tailscale.aperture.gateway.chat.recovery.oldest_checkpoint_age", Unit: "s", Instrument: "gauge"},
+	{Name: "tailscale.aperture.gateway.chat.recovery.pending", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.aperture.gateway.chat.turn.envelope.size", Unit: "By", Instrument: "histogram"},
+	{Name: "tailscale.aperture.gateway.chat.turn.gap", Unit: "s", Instrument: "histogram"},
+	{Name: "tailscale.aperture.gateway.chat.turn.recovery_delay", Unit: "s", Instrument: "histogram"},
+	{Name: "tailscale.aperture.gateway.chat.turns_active", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.aperture.gateway.chat.users", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.aperture.gateway.chat.web_tool_calls.lifetime", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.aperture.gateway.connector.authorizations", Unit: "1", Instrument: "gauge"},
 	{Name: "tailscale.aperture.gateway.duration.lifetime_count", Unit: "1", Instrument: "gauge", Attributes: []string{"source"}},
 	{Name: "tailscale.aperture.gateway.duration.lifetime_sum", Unit: "s", Instrument: "gauge", Attributes: []string{"source"}},
 	{Name: "tailscale.aperture.gateway.failures.lifetime", Unit: "1", Instrument: "gauge", Attributes: []string{"failure_kind"}},
 	{Name: "tailscale.aperture.gateway.families", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.aperture.gateway.file_store.orphan_blobs_removed.lifetime", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.aperture.gateway.file_store.size", Unit: "By", Instrument: "gauge", Attributes: []string{"component", "storage"}},
+	{Name: "tailscale.aperture.gateway.generation_tokens.lifetime", Unit: "1", Instrument: "gauge", Attributes: []string{"token_type"}},
+	{Name: "tailscale.aperture.gateway.grants", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.aperture.gateway.header_rows_dropped.lifetime", Unit: "1", Instrument: "gauge"},
 	{Name: "tailscale.aperture.gateway.hook_calls.lifetime", Unit: "1", Instrument: "gauge", Attributes: []string{"status_class"}},
+	{Name: "tailscale.aperture.gateway.http.duration.lifetime_sum", Unit: "s", Instrument: "gauge", Attributes: []string{"http.request.method", "http.response.status_code", "http.route"}},
+	{Name: "tailscale.aperture.gateway.http.requests.lifetime", Unit: "1", Instrument: "gauge", Attributes: []string{"http.request.method", "http.response.status_code", "http.route"}},
 	{Name: "tailscale.aperture.gateway.inflight", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.aperture.gateway.info", Unit: "1", Instrument: "gauge", Attributes: []string{"version"}},
+	{Name: "tailscale.aperture.gateway.model_discovery_cache.size", Unit: "By", Instrument: "gauge"},
+	{Name: "tailscale.aperture.gateway.pricing.has_unknown", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.aperture.gateway.pricing.published_timestamp", Unit: "s", Instrument: "gauge"},
+	{Name: "tailscale.aperture.gateway.pricing.resolve.duration", Unit: "s", Instrument: "histogram", Attributes: []string{"cost_basis"}},
+	{Name: "tailscale.aperture.gateway.pricing.resolver_construction", Unit: "s", Instrument: "gauge"},
+	{Name: "tailscale.aperture.gateway.pricing.revision", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.aperture.gateway.pricing.unknown_model", Unit: "1", Instrument: "gauge", Attributes: []string{"cost_basis", "cost_basis_source"}},
+	{Name: "tailscale.aperture.gateway.response.duration", Unit: "s", Instrument: "histogram", Attributes: []string{"source"}},
 	{Name: "tailscale.aperture.gateway.responses.lifetime", Unit: "1", Instrument: "gauge", Attributes: []string{"status_class"}},
 	{Name: "tailscale.aperture.gateway.samples", Unit: "1", Instrument: "gauge"},
+	{Name: "tailscale.aperture.gateway.sandbox.probes.lifetime", Unit: "1", Instrument: "gauge", Attributes: []string{"outcome", "sandbox_provider"}},
+	{Name: "tailscale.aperture.gateway.sandbox.vms", Unit: "1", Instrument: "gauge", Attributes: []string{"sandbox_provider", "state"}},
+	{Name: "tailscale.aperture.gateway.start_time", Unit: "s", Instrument: "gauge"},
 	{Name: "tailscale.aperture.gateway.storage", Unit: "By", Instrument: "gauge", Attributes: []string{"storage"}},
+	{Name: "tailscale.aperture.gateway.tokens.lifetime", Unit: "1", Instrument: "gauge", Attributes: []string{"token_type"}},
 	{Name: "tailscale.aperture.gateway.unknown_models", Unit: "1", Instrument: "gauge"},
 	{Name: "tailscale.aperture.gateway.users", Unit: "1", Instrument: "gauge"},
 	{Name: "tailscale.aperture.inflight", Unit: "{request}", Instrument: "updowncounter"},
@@ -552,6 +590,138 @@ const (
 	TailscaleApertureEstimatedCostDescription = "Estimated Aperture cost in US dollars when reported."
 )
 
+// TailscaleApertureGatewayAnnouncementUsers is the gauge tailscale.aperture.gateway.announcement.users: Aperture users by state for each product announcement.
+// Attributes: announcement, state, surface.
+const (
+	TailscaleApertureGatewayAnnouncementUsersName        = "tailscale.aperture.gateway.announcement.users"
+	TailscaleApertureGatewayAnnouncementUsersUnit        = "1"
+	TailscaleApertureGatewayAnnouncementUsersDescription = "Aperture users by state for each product announcement."
+)
+
+// TailscaleApertureGatewayCaptureSize is the gauge tailscale.aperture.gateway.capture.size: Bytes of request and response capture data stored by the Aperture gateway, by encoding.
+// Attributes: storage.
+const (
+	TailscaleApertureGatewayCaptureSizeName        = "tailscale.aperture.gateway.capture.size"
+	TailscaleApertureGatewayCaptureSizeUnit        = "By"
+	TailscaleApertureGatewayCaptureSizeDescription = "Bytes of request and response capture data stored by the Aperture gateway, by encoding."
+)
+
+// TailscaleApertureGatewayCapturedRequestsLifetime is the gauge tailscale.aperture.gateway.captured_requests.lifetime: LLM requests the Aperture gateway has ever captured.
+const (
+	TailscaleApertureGatewayCapturedRequestsLifetimeName        = "tailscale.aperture.gateway.captured_requests.lifetime"
+	TailscaleApertureGatewayCapturedRequestsLifetimeUnit        = "1"
+	TailscaleApertureGatewayCapturedRequestsLifetimeDescription = "LLM requests the Aperture gateway has ever captured."
+)
+
+// TailscaleApertureGatewayChatConversationsLifetime is the gauge tailscale.aperture.gateway.chat.conversations.lifetime: Aperture chat conversations ever created.
+const (
+	TailscaleApertureGatewayChatConversationsLifetimeName        = "tailscale.aperture.gateway.chat.conversations.lifetime"
+	TailscaleApertureGatewayChatConversationsLifetimeUnit        = "1"
+	TailscaleApertureGatewayChatConversationsLifetimeDescription = "Aperture chat conversations ever created."
+)
+
+// TailscaleApertureGatewayChatDataLifetime is the gauge tailscale.aperture.gateway.chat.data.lifetime: Cumulative bytes moved by Aperture chat and sandbox operations, by type.
+// Attributes: type.
+const (
+	TailscaleApertureGatewayChatDataLifetimeName        = "tailscale.aperture.gateway.chat.data.lifetime"
+	TailscaleApertureGatewayChatDataLifetimeUnit        = "By"
+	TailscaleApertureGatewayChatDataLifetimeDescription = "Cumulative bytes moved by Aperture chat and sandbox operations, by type."
+)
+
+// TailscaleApertureGatewayChatEventsLifetime is the gauge tailscale.aperture.gateway.chat.events.lifetime: Cumulative Aperture chat and sandbox events, by type. Tool drift also carries a reason.
+// Attributes: reason, type.
+const (
+	TailscaleApertureGatewayChatEventsLifetimeName        = "tailscale.aperture.gateway.chat.events.lifetime"
+	TailscaleApertureGatewayChatEventsLifetimeUnit        = "1"
+	TailscaleApertureGatewayChatEventsLifetimeDescription = "Cumulative Aperture chat and sandbox events, by type. Tool drift also carries a reason."
+)
+
+// TailscaleApertureGatewayChatFlags is the gauge tailscale.aperture.gateway.chat.flags: Aperture chat feature and safety switches. 1 is enabled.
+// Attributes: type.
+const (
+	TailscaleApertureGatewayChatFlagsName        = "tailscale.aperture.gateway.chat.flags"
+	TailscaleApertureGatewayChatFlagsUnit        = "1"
+	TailscaleApertureGatewayChatFlagsDescription = "Aperture chat feature and safety switches. 1 is enabled."
+)
+
+// TailscaleApertureGatewayChatMessagesLifetime is the gauge tailscale.aperture.gateway.chat.messages.lifetime: Aperture chat messages ever created, by role.
+// Attributes: type.
+const (
+	TailscaleApertureGatewayChatMessagesLifetimeName        = "tailscale.aperture.gateway.chat.messages.lifetime"
+	TailscaleApertureGatewayChatMessagesLifetimeUnit        = "1"
+	TailscaleApertureGatewayChatMessagesLifetimeDescription = "Aperture chat messages ever created, by role."
+)
+
+// TailscaleApertureGatewayChatRecoveryLastScanTimestamp is the gauge tailscale.aperture.gateway.chat.recovery.last_scan_timestamp: Unix time of the last successful Aperture chat recovery scan, or 0 before the first.
+const (
+	TailscaleApertureGatewayChatRecoveryLastScanTimestampName        = "tailscale.aperture.gateway.chat.recovery.last_scan_timestamp"
+	TailscaleApertureGatewayChatRecoveryLastScanTimestampUnit        = "s"
+	TailscaleApertureGatewayChatRecoveryLastScanTimestampDescription = "Unix time of the last successful Aperture chat recovery scan, or 0 before the first."
+)
+
+// TailscaleApertureGatewayChatRecoveryOldestCheckpointAge is the gauge tailscale.aperture.gateway.chat.recovery.oldest_checkpoint_age: Age of the oldest pending Aperture chat checkpoint.
+const (
+	TailscaleApertureGatewayChatRecoveryOldestCheckpointAgeName        = "tailscale.aperture.gateway.chat.recovery.oldest_checkpoint_age"
+	TailscaleApertureGatewayChatRecoveryOldestCheckpointAgeUnit        = "s"
+	TailscaleApertureGatewayChatRecoveryOldestCheckpointAgeDescription = "Age of the oldest pending Aperture chat checkpoint."
+)
+
+// TailscaleApertureGatewayChatRecoveryPending is the gauge tailscale.aperture.gateway.chat.recovery.pending: Unfinished Aperture chat turns awaiting recovery.
+const (
+	TailscaleApertureGatewayChatRecoveryPendingName        = "tailscale.aperture.gateway.chat.recovery.pending"
+	TailscaleApertureGatewayChatRecoveryPendingUnit        = "1"
+	TailscaleApertureGatewayChatRecoveryPendingDescription = "Unfinished Aperture chat turns awaiting recovery."
+)
+
+// TailscaleApertureGatewayChatTurnEnvelopeSize is the histogram tailscale.aperture.gateway.chat.turn.envelope.size: Compressed size of the envelope written when an Aperture chat turn starts.
+const (
+	TailscaleApertureGatewayChatTurnEnvelopeSizeName        = "tailscale.aperture.gateway.chat.turn.envelope.size"
+	TailscaleApertureGatewayChatTurnEnvelopeSizeUnit        = "By"
+	TailscaleApertureGatewayChatTurnEnvelopeSizeDescription = "Compressed size of the envelope written when an Aperture chat turn starts."
+)
+
+// TailscaleApertureGatewayChatTurnGap is the histogram tailscale.aperture.gateway.chat.turn.gap: Idle time between Aperture chat turns in one conversation.
+const (
+	TailscaleApertureGatewayChatTurnGapName        = "tailscale.aperture.gateway.chat.turn.gap"
+	TailscaleApertureGatewayChatTurnGapUnit        = "s"
+	TailscaleApertureGatewayChatTurnGapDescription = "Idle time between Aperture chat turns in one conversation."
+)
+
+// TailscaleApertureGatewayChatTurnRecoveryDelay is the histogram tailscale.aperture.gateway.chat.turn.recovery_delay: Time from an Aperture chat turn's last checkpoint to its resumption.
+const (
+	TailscaleApertureGatewayChatTurnRecoveryDelayName        = "tailscale.aperture.gateway.chat.turn.recovery_delay"
+	TailscaleApertureGatewayChatTurnRecoveryDelayUnit        = "s"
+	TailscaleApertureGatewayChatTurnRecoveryDelayDescription = "Time from an Aperture chat turn\u0027s last checkpoint to its resumption."
+)
+
+// TailscaleApertureGatewayChatTurnsActive is the gauge tailscale.aperture.gateway.chat.turns_active: Aperture chat assistant turns running now.
+const (
+	TailscaleApertureGatewayChatTurnsActiveName        = "tailscale.aperture.gateway.chat.turns_active"
+	TailscaleApertureGatewayChatTurnsActiveUnit        = "1"
+	TailscaleApertureGatewayChatTurnsActiveDescription = "Aperture chat assistant turns running now."
+)
+
+// TailscaleApertureGatewayChatUsers is the gauge tailscale.aperture.gateway.chat.users: Distinct Aperture chat users in the gateway's rolling seven day window.
+const (
+	TailscaleApertureGatewayChatUsersName        = "tailscale.aperture.gateway.chat.users"
+	TailscaleApertureGatewayChatUsersUnit        = "1"
+	TailscaleApertureGatewayChatUsersDescription = "Distinct Aperture chat users in the gateway\u0027s rolling seven day window."
+)
+
+// TailscaleApertureGatewayChatWebToolCallsLifetime is the gauge tailscale.aperture.gateway.chat.web_tool_calls.lifetime: Aperture chat web tool executions, by tool.
+const (
+	TailscaleApertureGatewayChatWebToolCallsLifetimeName        = "tailscale.aperture.gateway.chat.web_tool_calls.lifetime"
+	TailscaleApertureGatewayChatWebToolCallsLifetimeUnit        = "1"
+	TailscaleApertureGatewayChatWebToolCallsLifetimeDescription = "Aperture chat web tool executions, by tool."
+)
+
+// TailscaleApertureGatewayConnectorAuthorizations is the gauge tailscale.aperture.gateway.connector.authorizations: Active connector authorizations on the Aperture gateway.
+const (
+	TailscaleApertureGatewayConnectorAuthorizationsName        = "tailscale.aperture.gateway.connector.authorizations"
+	TailscaleApertureGatewayConnectorAuthorizationsUnit        = "1"
+	TailscaleApertureGatewayConnectorAuthorizationsDescription = "Active connector authorizations on the Aperture gateway."
+)
+
 // TailscaleApertureGatewayDurationLifetimeCount is the gauge tailscale.aperture.gateway.duration.lifetime_count: Cumulative number of duration observations reported by the Aperture gateway at scrape time.
 // Attributes: source.
 const (
@@ -583,12 +753,65 @@ const (
 	TailscaleApertureGatewayFamiliesDescription = "Metric families parsed from the latest Aperture gateway metrics scrape."
 )
 
+// TailscaleApertureGatewayFileStoreOrphanBlobsRemovedLifetime is the gauge tailscale.aperture.gateway.file_store.orphan_blobs_removed.lifetime: Orphaned blobs removed by the Aperture gateway.
+const (
+	TailscaleApertureGatewayFileStoreOrphanBlobsRemovedLifetimeName        = "tailscale.aperture.gateway.file_store.orphan_blobs_removed.lifetime"
+	TailscaleApertureGatewayFileStoreOrphanBlobsRemovedLifetimeUnit        = "1"
+	TailscaleApertureGatewayFileStoreOrphanBlobsRemovedLifetimeDescription = "Orphaned blobs removed by the Aperture gateway."
+)
+
+// TailscaleApertureGatewayFileStoreSize is the gauge tailscale.aperture.gateway.file_store.size: Bytes of file content stored by the Aperture gateway, by store and location.
+// Attributes: component, storage.
+const (
+	TailscaleApertureGatewayFileStoreSizeName        = "tailscale.aperture.gateway.file_store.size"
+	TailscaleApertureGatewayFileStoreSizeUnit        = "By"
+	TailscaleApertureGatewayFileStoreSizeDescription = "Bytes of file content stored by the Aperture gateway, by store and location."
+)
+
+// TailscaleApertureGatewayGenerationTokensLifetime is the gauge tailscale.aperture.gateway.generation_tokens.lifetime: Cumulative persisted generation tokens reported by the Aperture gateway. Types are disjoint and add up to the total.
+// Attributes: token_type.
+const (
+	TailscaleApertureGatewayGenerationTokensLifetimeName        = "tailscale.aperture.gateway.generation_tokens.lifetime"
+	TailscaleApertureGatewayGenerationTokensLifetimeUnit        = "1"
+	TailscaleApertureGatewayGenerationTokensLifetimeDescription = "Cumulative persisted generation tokens reported by the Aperture gateway. Types are disjoint and add up to the total."
+)
+
+// TailscaleApertureGatewayGrants is the gauge tailscale.aperture.gateway.grants: Grants defined in the Aperture gateway configuration.
+const (
+	TailscaleApertureGatewayGrantsName        = "tailscale.aperture.gateway.grants"
+	TailscaleApertureGatewayGrantsUnit        = "1"
+	TailscaleApertureGatewayGrantsDescription = "Grants defined in the Aperture gateway configuration."
+)
+
+// TailscaleApertureGatewayHeaderRowsDroppedLifetime is the gauge tailscale.aperture.gateway.header_rows_dropped.lifetime: Header rows the Aperture gateway dropped because its write queue was full.
+const (
+	TailscaleApertureGatewayHeaderRowsDroppedLifetimeName        = "tailscale.aperture.gateway.header_rows_dropped.lifetime"
+	TailscaleApertureGatewayHeaderRowsDroppedLifetimeUnit        = "1"
+	TailscaleApertureGatewayHeaderRowsDroppedLifetimeDescription = "Header rows the Aperture gateway dropped because its write queue was full."
+)
+
 // TailscaleApertureGatewayHookCallsLifetime is the gauge tailscale.aperture.gateway.hook_calls.lifetime: Cumulative hook call totals reported by the Aperture gateway at scrape time, grouped by status class.
 // Attributes: status_class.
 const (
 	TailscaleApertureGatewayHookCallsLifetimeName        = "tailscale.aperture.gateway.hook_calls.lifetime"
 	TailscaleApertureGatewayHookCallsLifetimeUnit        = "1"
 	TailscaleApertureGatewayHookCallsLifetimeDescription = "Cumulative hook call totals reported by the Aperture gateway at scrape time, grouped by status class."
+)
+
+// TailscaleApertureGatewayHTTPDurationLifetimeSum is the gauge tailscale.aperture.gateway.http.duration.lifetime_sum: Cumulative HTTP request duration on the Aperture gateway, by route template, method and status code.
+// Attributes: http.request.method, http.response.status_code, http.route.
+const (
+	TailscaleApertureGatewayHTTPDurationLifetimeSumName        = "tailscale.aperture.gateway.http.duration.lifetime_sum"
+	TailscaleApertureGatewayHTTPDurationLifetimeSumUnit        = "s"
+	TailscaleApertureGatewayHTTPDurationLifetimeSumDescription = "Cumulative HTTP request duration on the Aperture gateway, by route template, method and status code."
+)
+
+// TailscaleApertureGatewayHTTPRequestsLifetime is the gauge tailscale.aperture.gateway.http.requests.lifetime: Cumulative HTTP requests served by the Aperture gateway, by route template, method and status code.
+// Attributes: http.request.method, http.response.status_code, http.route.
+const (
+	TailscaleApertureGatewayHTTPRequestsLifetimeName        = "tailscale.aperture.gateway.http.requests.lifetime"
+	TailscaleApertureGatewayHTTPRequestsLifetimeUnit        = "1"
+	TailscaleApertureGatewayHTTPRequestsLifetimeDescription = "Cumulative HTTP requests served by the Aperture gateway, by route template, method and status code."
 )
 
 // TailscaleApertureGatewayInflight is the gauge tailscale.aperture.gateway.inflight: Requests currently in flight on the Aperture gateway.
@@ -598,12 +821,79 @@ const (
 	TailscaleApertureGatewayInflightDescription = "Requests currently in flight on the Aperture gateway."
 )
 
-// TailscaleApertureGatewayResponsesLifetime is the gauge tailscale.aperture.gateway.responses.lifetime: Cumulative response totals reported by the Aperture gateway at scrape time, grouped by status class.
+// TailscaleApertureGatewayInfo is the gauge tailscale.aperture.gateway.info: Aperture build running on the gateway. The value is always 1.
+// Attributes: version.
+const (
+	TailscaleApertureGatewayInfoName        = "tailscale.aperture.gateway.info"
+	TailscaleApertureGatewayInfoUnit        = "1"
+	TailscaleApertureGatewayInfoDescription = "Aperture build running on the gateway. The value is always 1."
+)
+
+// TailscaleApertureGatewayModelDiscoveryCacheSize is the gauge tailscale.aperture.gateway.model_discovery_cache.size: Bytes on disk of the Aperture model discovery snapshot.
+const (
+	TailscaleApertureGatewayModelDiscoveryCacheSizeName        = "tailscale.aperture.gateway.model_discovery_cache.size"
+	TailscaleApertureGatewayModelDiscoveryCacheSizeUnit        = "By"
+	TailscaleApertureGatewayModelDiscoveryCacheSizeDescription = "Bytes on disk of the Aperture model discovery snapshot."
+)
+
+// TailscaleApertureGatewayPricingHasUnknown is the gauge tailscale.aperture.gateway.pricing.has_unknown: 1 when the Aperture gateway has at least one model without pricing data.
+const (
+	TailscaleApertureGatewayPricingHasUnknownName        = "tailscale.aperture.gateway.pricing.has_unknown"
+	TailscaleApertureGatewayPricingHasUnknownUnit        = "1"
+	TailscaleApertureGatewayPricingHasUnknownDescription = "1 when the Aperture gateway has at least one model without pricing data."
+)
+
+// TailscaleApertureGatewayPricingPublishedTimestamp is the gauge tailscale.aperture.gateway.pricing.published_timestamp: Unix time the Aperture gateway's pricing revision was published.
+const (
+	TailscaleApertureGatewayPricingPublishedTimestampName        = "tailscale.aperture.gateway.pricing.published_timestamp"
+	TailscaleApertureGatewayPricingPublishedTimestampUnit        = "s"
+	TailscaleApertureGatewayPricingPublishedTimestampDescription = "Unix time the Aperture gateway\u0027s pricing revision was published."
+)
+
+// TailscaleApertureGatewayPricingResolveDuration is the histogram tailscale.aperture.gateway.pricing.resolve.duration: Time the Aperture gateway spent estimating request cost.
+// Attributes: cost_basis.
+const (
+	TailscaleApertureGatewayPricingResolveDurationName        = "tailscale.aperture.gateway.pricing.resolve.duration"
+	TailscaleApertureGatewayPricingResolveDurationUnit        = "s"
+	TailscaleApertureGatewayPricingResolveDurationDescription = "Time the Aperture gateway spent estimating request cost."
+)
+
+// TailscaleApertureGatewayPricingResolverConstruction is the gauge tailscale.aperture.gateway.pricing.resolver_construction: Time the Aperture gateway took to build its pricing resolver.
+const (
+	TailscaleApertureGatewayPricingResolverConstructionName        = "tailscale.aperture.gateway.pricing.resolver_construction"
+	TailscaleApertureGatewayPricingResolverConstructionUnit        = "s"
+	TailscaleApertureGatewayPricingResolverConstructionDescription = "Time the Aperture gateway took to build its pricing resolver."
+)
+
+// TailscaleApertureGatewayPricingRevision is the gauge tailscale.aperture.gateway.pricing.revision: Pricing publication revision in use on the Aperture gateway.
+const (
+	TailscaleApertureGatewayPricingRevisionName        = "tailscale.aperture.gateway.pricing.revision"
+	TailscaleApertureGatewayPricingRevisionUnit        = "1"
+	TailscaleApertureGatewayPricingRevisionDescription = "Pricing publication revision in use on the Aperture gateway."
+)
+
+// TailscaleApertureGatewayPricingUnknownModel is the gauge tailscale.aperture.gateway.pricing.unknown_model: Models without usable pricing on the Aperture gateway. The value is always 1.
+// Attributes: cost_basis, cost_basis_source.
+const (
+	TailscaleApertureGatewayPricingUnknownModelName        = "tailscale.aperture.gateway.pricing.unknown_model"
+	TailscaleApertureGatewayPricingUnknownModelUnit        = "1"
+	TailscaleApertureGatewayPricingUnknownModelDescription = "Models without usable pricing on the Aperture gateway. The value is always 1."
+)
+
+// TailscaleApertureGatewayResponseDuration is the histogram tailscale.aperture.gateway.response.duration: Aperture model response and hook durations observed between gateway scrapes.
+// Attributes: source.
+const (
+	TailscaleApertureGatewayResponseDurationName        = "tailscale.aperture.gateway.response.duration"
+	TailscaleApertureGatewayResponseDurationUnit        = "s"
+	TailscaleApertureGatewayResponseDurationDescription = "Aperture model response and hook durations observed between gateway scrapes."
+)
+
+// TailscaleApertureGatewayResponsesLifetime is the gauge tailscale.aperture.gateway.responses.lifetime: Cumulative response totals reported by the Aperture gateway at scrape time, grouped by status class and model.
 // Attributes: status_class.
 const (
 	TailscaleApertureGatewayResponsesLifetimeName        = "tailscale.aperture.gateway.responses.lifetime"
 	TailscaleApertureGatewayResponsesLifetimeUnit        = "1"
-	TailscaleApertureGatewayResponsesLifetimeDescription = "Cumulative response totals reported by the Aperture gateway at scrape time, grouped by status class."
+	TailscaleApertureGatewayResponsesLifetimeDescription = "Cumulative response totals reported by the Aperture gateway at scrape time, grouped by status class and model."
 )
 
 // TailscaleApertureGatewaySamples is the gauge tailscale.aperture.gateway.samples: Data points parsed from the latest Aperture gateway metrics scrape.
@@ -613,12 +903,43 @@ const (
 	TailscaleApertureGatewaySamplesDescription = "Data points parsed from the latest Aperture gateway metrics scrape."
 )
 
+// TailscaleApertureGatewaySandboxProbesLifetime is the gauge tailscale.aperture.gateway.sandbox.probes.lifetime: Aperture sandbox health probes since process start, by outcome and provider.
+// Attributes: outcome, sandbox_provider.
+const (
+	TailscaleApertureGatewaySandboxProbesLifetimeName        = "tailscale.aperture.gateway.sandbox.probes.lifetime"
+	TailscaleApertureGatewaySandboxProbesLifetimeUnit        = "1"
+	TailscaleApertureGatewaySandboxProbesLifetimeDescription = "Aperture sandbox health probes since process start, by outcome and provider."
+)
+
+// TailscaleApertureGatewaySandboxVms is the gauge tailscale.aperture.gateway.sandbox.vms: Aperture sandbox virtual machines, by state and provider.
+// Attributes: sandbox_provider, state.
+const (
+	TailscaleApertureGatewaySandboxVmsName        = "tailscale.aperture.gateway.sandbox.vms"
+	TailscaleApertureGatewaySandboxVmsUnit        = "1"
+	TailscaleApertureGatewaySandboxVmsDescription = "Aperture sandbox virtual machines, by state and provider."
+)
+
+// TailscaleApertureGatewayStartTime is the gauge tailscale.aperture.gateway.start_time: Unix time at which the Aperture gateway instance started.
+const (
+	TailscaleApertureGatewayStartTimeName        = "tailscale.aperture.gateway.start_time"
+	TailscaleApertureGatewayStartTimeUnit        = "s"
+	TailscaleApertureGatewayStartTimeDescription = "Unix time at which the Aperture gateway instance started."
+)
+
 // TailscaleApertureGatewayStorage is the gauge tailscale.aperture.gateway.storage: Aperture database and write-ahead log size.
 // Attributes: storage.
 const (
 	TailscaleApertureGatewayStorageName        = "tailscale.aperture.gateway.storage"
 	TailscaleApertureGatewayStorageUnit        = "By"
 	TailscaleApertureGatewayStorageDescription = "Aperture database and write-ahead log size."
+)
+
+// TailscaleApertureGatewayTokensLifetime is the gauge tailscale.aperture.gateway.tokens.lifetime: Cumulative LLM tokens reported by the Aperture gateway. Input includes cache reads and output includes reasoning, so do not add types.
+// Attributes: token_type.
+const (
+	TailscaleApertureGatewayTokensLifetimeName        = "tailscale.aperture.gateway.tokens.lifetime"
+	TailscaleApertureGatewayTokensLifetimeUnit        = "1"
+	TailscaleApertureGatewayTokensLifetimeDescription = "Cumulative LLM tokens reported by the Aperture gateway. Input includes cache reads and output includes reasoning, so do not add types."
 )
 
 // TailscaleApertureGatewayUnknownModels is the gauge tailscale.aperture.gateway.unknown_models: Models with unknown pricing on the Aperture gateway.

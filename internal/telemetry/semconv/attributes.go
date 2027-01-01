@@ -9,6 +9,9 @@ import "go.opentelemetry.io/otel/attribute"
 // Agento11yRecordKey is agento11y.record: Grafana Agent Observability opt-in flag, set to true only on eligible inference spans.
 const Agento11yRecordKey = attribute.Key("agento11y.record")
 
+// AnnouncementKey is announcement: Product announcement name reported by the Aperture gateway.
+const AnnouncementKey = attribute.Key("announcement")
+
 // AttributeKey is attribute: Namespaced device posture attribute key.
 const AttributeKey = attribute.Key("attribute")
 
@@ -72,6 +75,12 @@ const CoordinationNamespaceKey = attribute.Key("coordination.namespace")
 
 // CoordinationStateKey is coordination.state: Current Lease leadership state of this exporter process.
 const CoordinationStateKey = attribute.Key("coordination.state")
+
+// CostBasisKey is cost_basis: Pricing basis configured on the Aperture gateway.
+const CostBasisKey = attribute.Key("cost_basis")
+
+// CostBasisSourceKey is cost_basis_source: How the Aperture gateway chose the pricing basis.
+const CostBasisSourceKey = attribute.Key("cost_basis_source")
 
 // DedupSetKey is dedup.set: De-duplication set name on dedup self-observability metrics.
 const DedupSetKey = attribute.Key("dedup.set")
@@ -189,6 +198,9 @@ const ReleaseSourceKey = attribute.Key("release.source")
 // ResultKey is result: Bounded lookup, query, download, or refresh outcome.
 const ResultKey = attribute.Key("result")
 
+// SandboxProviderKey is sandbox_provider: Sandbox virtual machine provider reported by the Aperture gateway.
+const SandboxProviderKey = attribute.Key("sandbox_provider")
+
 // ScopeKey is scope: Scope where a duplicate flow counter conflict was observed.
 const ScopeKey = attribute.Key("scope")
 
@@ -249,6 +261,9 @@ const StatusClassKey = attribute.Key("status_class")
 
 // StorageKey is storage: Aperture gateway storage component.
 const StorageKey = attribute.Key("storage")
+
+// SurfaceKey is surface: User interface where the Aperture gateway shows an announcement.
+const SurfaceKey = attribute.Key("surface")
 
 // TailscaleAclAutoapproverKindKey is tailscale.acl.autoapprover_kind: Kind of ACL auto-approver entry (routes, exit_node, or services).
 const TailscaleAclAutoapproverKindKey = attribute.Key("tailscale.acl.autoapprover_kind")
@@ -795,6 +810,8 @@ var (
 	TokenTypeCached = TokenTypeKey.String("cached")
 	// TokenTypeReasoning is the value "reasoning": Reported reasoning tokens, which may overlap output.
 	TokenTypeReasoning = TokenTypeKey.String("reasoning")
+	// TokenTypeCacheRead is the value "cache_read": Input tokens the Aperture gateway read from a provider cache.
+	TokenTypeCacheRead = TokenTypeKey.String("cache_read")
 )
 
 // TrackKey is track: Tailscale client release track reported in posture attributes.

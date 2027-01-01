@@ -39,15 +39,53 @@ attribute below is a bounded enum or a configured low-cardinality name, so each 
 | `tailscale.acl.wildcard_rules` | gauge | `1` | `tailscale.acl.position`, `tailscale.acl.section` | Number of non-deny ACL/grant rules with a wildcard (`*`) source or destination, per section and position. |
 | `tailscale.aperture.duplicates` | counter | `{request}` |  | Aperture replays acknowledged without counting another completion. |
 | `tailscale.aperture.estimated_cost` | counter | `{USD}` |  | Estimated Aperture cost in US dollars when reported. |
+| `tailscale.aperture.gateway.announcement.users` | gauge | `1` | `announcement`, `state`, `surface` | Aperture users by state for each product announcement. |
+| `tailscale.aperture.gateway.capture.size` | gauge | `By` | `storage` | Bytes of request and response capture data stored by the Aperture gateway, by encoding. |
+| `tailscale.aperture.gateway.captured_requests.lifetime` | gauge | `1` |  | LLM requests the Aperture gateway has ever captured. |
+| `tailscale.aperture.gateway.chat.conversations.lifetime` | gauge | `1` |  | Aperture chat conversations ever created. |
+| `tailscale.aperture.gateway.chat.data.lifetime` | gauge | `By` | `type` | Cumulative bytes moved by Aperture chat and sandbox operations, by type. |
+| `tailscale.aperture.gateway.chat.events.lifetime` | gauge | `1` | `reason`, `type` | Cumulative Aperture chat and sandbox events, by type. Tool drift also carries a reason. |
+| `tailscale.aperture.gateway.chat.flags` | gauge | `1` | `type` | Aperture chat feature and safety switches. 1 is enabled. |
+| `tailscale.aperture.gateway.chat.messages.lifetime` | gauge | `1` | `type` | Aperture chat messages ever created, by role. |
+| `tailscale.aperture.gateway.chat.recovery.last_scan_timestamp` | gauge | `s` |  | Unix time of the last successful Aperture chat recovery scan, or 0 before the first. |
+| `tailscale.aperture.gateway.chat.recovery.oldest_checkpoint_age` | gauge | `s` |  | Age of the oldest pending Aperture chat checkpoint. |
+| `tailscale.aperture.gateway.chat.recovery.pending` | gauge | `1` |  | Unfinished Aperture chat turns awaiting recovery. |
+| `tailscale.aperture.gateway.chat.turn.envelope.size` | histogram | `By` |  | Compressed size of the envelope written when an Aperture chat turn starts. |
+| `tailscale.aperture.gateway.chat.turn.gap` | histogram | `s` |  | Idle time between Aperture chat turns in one conversation. |
+| `tailscale.aperture.gateway.chat.turn.recovery_delay` | histogram | `s` |  | Time from an Aperture chat turn's last checkpoint to its resumption. |
+| `tailscale.aperture.gateway.chat.turns_active` | gauge | `1` |  | Aperture chat assistant turns running now. |
+| `tailscale.aperture.gateway.chat.users` | gauge | `1` |  | Distinct Aperture chat users in the gateway's rolling seven day window. |
+| `tailscale.aperture.gateway.chat.web_tool_calls.lifetime` | gauge | `1` |  | Aperture chat web tool executions, by tool. |
+| `tailscale.aperture.gateway.connector.authorizations` | gauge | `1` |  | Active connector authorizations on the Aperture gateway. |
 | `tailscale.aperture.gateway.duration.lifetime_count` | gauge | `1` | `source` | Cumulative number of duration observations reported by the Aperture gateway at scrape time. |
 | `tailscale.aperture.gateway.duration.lifetime_sum` | gauge | `s` | `source` | Cumulative request or hook response duration reported by the Aperture gateway at scrape time. |
 | `tailscale.aperture.gateway.failures.lifetime` | gauge | `1` | `failure_kind` | Cumulative failures reported by the Aperture gateway at scrape time, grouped by failure kind. |
 | `tailscale.aperture.gateway.families` | gauge | `1` |  | Metric families parsed from the latest Aperture gateway metrics scrape. |
+| `tailscale.aperture.gateway.file_store.orphan_blobs_removed.lifetime` | gauge | `1` |  | Orphaned blobs removed by the Aperture gateway. |
+| `tailscale.aperture.gateway.file_store.size` | gauge | `By` | `component`, `storage` | Bytes of file content stored by the Aperture gateway, by store and location. |
+| `tailscale.aperture.gateway.generation_tokens.lifetime` | gauge | `1` | `token_type` | Cumulative persisted generation tokens reported by the Aperture gateway. Types are disjoint and add up to the total. |
+| `tailscale.aperture.gateway.grants` | gauge | `1` |  | Grants defined in the Aperture gateway configuration. |
+| `tailscale.aperture.gateway.header_rows_dropped.lifetime` | gauge | `1` |  | Header rows the Aperture gateway dropped because its write queue was full. |
 | `tailscale.aperture.gateway.hook_calls.lifetime` | gauge | `1` | `status_class` | Cumulative hook call totals reported by the Aperture gateway at scrape time, grouped by status class. |
+| `tailscale.aperture.gateway.http.duration.lifetime_sum` | gauge | `s` | `http.request.method`, `http.response.status_code`, `http.route` | Cumulative HTTP request duration on the Aperture gateway, by route template, method and status code. |
+| `tailscale.aperture.gateway.http.requests.lifetime` | gauge | `1` | `http.request.method`, `http.response.status_code`, `http.route` | Cumulative HTTP requests served by the Aperture gateway, by route template, method and status code. |
 | `tailscale.aperture.gateway.inflight` | gauge | `1` |  | Requests currently in flight on the Aperture gateway. |
-| `tailscale.aperture.gateway.responses.lifetime` | gauge | `1` | `status_class` | Cumulative response totals reported by the Aperture gateway at scrape time, grouped by status class. |
+| `tailscale.aperture.gateway.info` | gauge | `1` | `version` | Aperture build running on the gateway. The value is always 1. |
+| `tailscale.aperture.gateway.model_discovery_cache.size` | gauge | `By` |  | Bytes on disk of the Aperture model discovery snapshot. |
+| `tailscale.aperture.gateway.pricing.has_unknown` | gauge | `1` |  | 1 when the Aperture gateway has at least one model without pricing data. |
+| `tailscale.aperture.gateway.pricing.published_timestamp` | gauge | `s` |  | Unix time the Aperture gateway's pricing revision was published. |
+| `tailscale.aperture.gateway.pricing.resolve.duration` | histogram | `s` | `cost_basis` | Time the Aperture gateway spent estimating request cost. |
+| `tailscale.aperture.gateway.pricing.resolver_construction` | gauge | `s` |  | Time the Aperture gateway took to build its pricing resolver. |
+| `tailscale.aperture.gateway.pricing.revision` | gauge | `1` |  | Pricing publication revision in use on the Aperture gateway. |
+| `tailscale.aperture.gateway.pricing.unknown_model` | gauge | `1` | `cost_basis`, `cost_basis_source` | Models without usable pricing on the Aperture gateway. The value is always 1. |
+| `tailscale.aperture.gateway.response.duration` | histogram | `s` | `source` | Aperture model response and hook durations observed between gateway scrapes. |
+| `tailscale.aperture.gateway.responses.lifetime` | gauge | `1` | `status_class` | Cumulative response totals reported by the Aperture gateway at scrape time, grouped by status class and model. |
 | `tailscale.aperture.gateway.samples` | gauge | `1` |  | Data points parsed from the latest Aperture gateway metrics scrape. |
+| `tailscale.aperture.gateway.sandbox.probes.lifetime` | gauge | `1` | `outcome`, `sandbox_provider` | Aperture sandbox health probes since process start, by outcome and provider. |
+| `tailscale.aperture.gateway.sandbox.vms` | gauge | `1` | `sandbox_provider`, `state` | Aperture sandbox virtual machines, by state and provider. |
+| `tailscale.aperture.gateway.start_time` | gauge | `s` |  | Unix time at which the Aperture gateway instance started. |
 | `tailscale.aperture.gateway.storage` | gauge | `By` | `storage` | Aperture database and write-ahead log size. |
+| `tailscale.aperture.gateway.tokens.lifetime` | gauge | `1` | `token_type` | Cumulative LLM tokens reported by the Aperture gateway. Input includes cache reads and output includes reasoning, so do not add types. |
 | `tailscale.aperture.gateway.unknown_models` | gauge | `1` |  | Models with unknown pricing on the Aperture gateway. |
 | `tailscale.aperture.gateway.users` | gauge | `1` |  | Active users reported by the Aperture gateway. |
 | `tailscale.aperture.inflight` | updowncounter | `{request}` |  | HTTP requests currently being handled at the Aperture endpoint. |
@@ -545,6 +583,11 @@ Inbound Tailscale webhook HTTP batch handling. The name uses the HTTP method and
 
 Grafana Agent Observability opt-in flag, set to true only on eligible inference spans.
 
+### `announcement`
+
+Product announcement name reported by the Aperture gateway.
+Type `string`, for example `example`.
+
 ### `attribute`
 
 Namespaced device posture attribute key.
@@ -618,6 +661,16 @@ Type `string`, for example `default`.
 
 Current Lease leadership state of this exporter process.
 Type `string`, for example `leader`.
+
+### `cost_basis`
+
+Pricing basis configured on the Aperture gateway.
+Type `string`, for example `example`.
+
+### `cost_basis_source`
+
+How the Aperture gateway chose the pricing basis.
+Type `string`, for example `inferred`.
 
 ### `dedup.set`
 
@@ -768,6 +821,11 @@ Type `string`, for example `tailscale2otel`.
 Bounded lookup, query, download, or refresh outcome.
 Type `string`, for example `hit`.
 
+### `sandbox_provider`
+
+Sandbox virtual machine provider reported by the Aperture gateway.
+Type `string`, for example `example`.
+
 ### `scope`
 
 Scope where a duplicate flow counter conflict was observed.
@@ -829,6 +887,11 @@ Type `string`, for example `2xx`.
 
 Aperture gateway storage component.
 Type `string`, for example `database`.
+
+### `surface`
+
+User interface where the Aperture gateway shows an announcement.
+Type `string`, for example `chat`.
 
 ### `tailscale.acl.autoapprover_kind`
 
@@ -1587,6 +1650,7 @@ Aperture webhook token counter category.
 | `output` | Reported output tokens. |
 | `cached` | Reported cached tokens, which may overlap input. |
 | `reasoning` | Reported reasoning tokens, which may overlap output. |
+| `cache_read` | Input tokens the Aperture gateway read from a provider cache. |
 
 ### `track`
 

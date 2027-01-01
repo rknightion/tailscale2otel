@@ -243,6 +243,22 @@ class DenseAnnotationLegibilityTest(unittest.TestCase):
             "Aperture gateway responses & hooks by status": 24,
             "Aperture gateway failures by kind": 25,
             "Aperture gateway & receiver mean duration": 26,
+            "Aperture gateway latency by model (p50 / p95)": 70,
+            "Aperture gateway responses by model & status": 71,
+            "Aperture hook timeouts": 72,
+            "Aperture gateway tokens by type": 73,
+            "Aperture gateway uptime & pricing age": 74,
+            "Aperture capture & stored file size": 75,
+            "Aperture captured requests, drops & inventory": 76,
+            "Aperture gateway HTTP requests by route": 77,
+            "Aperture gateway mean HTTP duration by route": 78,
+            "Aperture pricing state": 79,
+            "Aperture pricing estimate latency (p50 / p95)": 80,
+            "Aperture chat activity": 81,
+            "Aperture chat events & sandboxes": 82,
+            "Aperture chat bytes moved": 83,
+            "Aperture chat turn gaps & recovery": 84,
+            "Aperture chat turn envelope size (p50 / p95)": 85,
         }
         for title, slot in reserved.items():
             ids = [e["spec"]["id"] for e in health.values() if e["spec"]["title"] == title]
