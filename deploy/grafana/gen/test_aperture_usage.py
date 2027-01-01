@@ -1,6 +1,7 @@
 """Aperture activity is discoverable independently of exporter diagnostics."""
 
 import json
+import re
 import unittest
 
 import build
@@ -51,6 +52,21 @@ class ApertureUsageTest(unittest.TestCase):
         # Only the caller is opt-in, so only its row depends on the label.
         self.assertIn("has_usage_caller", json.dumps(rows["Aperture usage by caller"]))
         self.assertNotIn("conditionalRendering", rows["Aperture usage by client"])
+
+    def test_range_counts_include_a_series_first_sample(self):
+        """increase() alone reads zero for a model whose calls all precede its second sample."""
+        exprs = [
+            q["spec"]["query"]["spec"]["expr"]
+            for ref in _refs(self.usage["layout"])
+            for q in self.doc["elements"][ref]["spec"]["data"]["spec"]["queries"]
+        ]
+        ranged = [
+            e for e in exprs if "_total{" in e and "[$__range]" in e and "count_over_time" not in e
+        ]
+        self.assertGreaterEqual(len(ranged), 13)
+        for expr in ranged:
+            new = r"max_over_time\([^\[]+\[\$__range\]\) unless max_over_time\([^\[]+\[1d\] offset \$__range\)"
+            self.assertEqual(len(re.findall(new, expr)), expr.count("increase("), expr)
 
     def test_logs_and_quota_balances_are_scoped_to_the_process(self):
         queries = [

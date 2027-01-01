@@ -200,6 +200,62 @@ func TestGatewayMetricsFamilies(t *testing.T) {
 	}
 }
 
+// A model first called between two scrapes must not lose those calls' durations.
+func TestGatewayMetricsNewModelDurations(t *testing.T) {
+	scrapes := []map[string]int{
+		{"fixture-old": 4},
+		{"fixture-old": 5, "fixture-new": 3},
+		{"fixture-old": 5},
+		{"fixture-old": 5, "fixture-new": 4},
+	}
+	next := 0
+	gw := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		const name = "aperture_llm_response_duration_seconds"
+		_, _ = fmt.Fprintf(w, "# TYPE %s histogram\n", name)
+		for model, n := range scrapes[next] {
+			_, _ = fmt.Fprintf(w, "%[1]s_bucket{model=%[2]q,le=\"+Inf\"} %[3]d\n%[1]s_sum{model=%[2]q} %[3]d\n%[1]s_count{model=%[2]q} %[3]d\n", name, model, n)
+		}
+		next++
+	}))
+	defer gw.Close()
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	p, err := telemetry.NewProvider(ctx, telemetry.Options{ServiceName: "synthetic", Protocol: "stdout", MetricInterval: time.Hour, PrometheusEnabled: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = p.Shutdown(ctx) }()
+	c := New(gw.URL+"/metrics", nil)
+	pool := x509.NewCertPool()
+	pool.AddCert(gw.Certificate())
+	c.client.Transport.(*http.Transport).TLSClientConfig = &tls.Config{RootCAs: pool}
+	for range scrapes {
+		if err := c.Collect(ctx, p.Emitter()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := series(gather(t, p)["tailscale_aperture_gateway_response_duration_seconds"])
+	want := []string{"gen_ai_request_model=fixture-new,source=llm 4", "gen_ai_request_model=fixture-old,source=llm 1"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("durations = %q, want %q", got, want)
+	}
+
+	// A series the gateway stopped exposing long ago must not hold memory.
+	for key, b := range c.previous {
+		if strings.Contains(key, "fixture-new") {
+			b.at = b.at.Add(-2 * baselineTTL)
+			c.previous[key] = b
+		}
+	}
+	scrapes = append(scrapes, map[string]int{"fixture-old": 5})
+	if err := c.Collect(ctx, p.Emitter()); err != nil {
+		t.Fatal(err)
+	}
+	if len(c.previous) != 1 {
+		t.Fatalf("kept %d baselines, want 1", len(c.previous))
+	}
+}
+
 func TestGatewayMetricsModelCap(t *testing.T) {
 	var body strings.Builder
 	body.WriteString("# TYPE aperture_llm_responses_total counter\n")
