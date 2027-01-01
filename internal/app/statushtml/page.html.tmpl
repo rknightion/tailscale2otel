@@ -352,6 +352,7 @@ details[open]>summary{border-bottom:1px solid var(--line)}
   color:var(--warn);font-size:13px;border-bottom:1px solid var(--line)}
 #staleBanner.show{display:block}
 svg.spark{width:80px;height:22px;vertical-align:middle;display:inline-block}
+svg.spark polyline{stroke:var(--accent)}
 /* Full charts */
 .chart{width:100%;height:150px;display:block}
 svg.spark.card{width:100%;height:36px;display:block;margin-top:8px}
@@ -1226,7 +1227,7 @@ function relMs(ms){
 }
 
 // ── Sparklines (dense tables) ─────────────────────────────────────────────
-function drawSpark(svg, arr, color, label){
+function drawSpark(svg, arr, label){
   if(!svg) return;
   while(svg.firstChild) svg.removeChild(svg.firstChild);
   if(!arr || arr.length < 2) return;
@@ -1244,7 +1245,7 @@ function drawSpark(svg, arr, color, label){
   var latest=arr[n-1];
   svg.setAttribute('aria-label', (label?label+': ':'')+'latest '+latest+'ms, range '+mn+'ms to '+mx+'ms over '+n+' samples');
   var pl=document.createElementNS(SVGNS,'polyline');
-  pl.setAttribute('fill','none'); pl.setAttribute('stroke', color || cssVar('--accent'));
+  pl.setAttribute('fill','none'); // stroke is CSS, so it follows the theme
   pl.setAttribute('stroke-width','1.5'); pl.setAttribute('vector-effect','non-scaling-stroke');
   pl.setAttribute('points', pts);
   svg.appendChild(pl);
@@ -1589,7 +1590,7 @@ function rebuildCollectors(rows){
     tr.appendChild(el('td',{'class':'num'}, c.has_run ? (c.next_run_in_seconds<=0?'due':c.next_run_in) : '—'));
     var durTd=el('td',{'class':'num'});
     durTd.appendChild(document.createTextNode(c.has_run ? c.last_duration_ms+'ms ' : '— '));
-    if(c.duration_ms_series && c.duration_ms_series.length>1){ var sp=newSpark(); durTd.appendChild(sp); drawSpark(sp, c.duration_ms_series, null, c.name+' duration'); }
+    if(c.duration_ms_series && c.duration_ms_series.length>1){ var sp=newSpark(); durTd.appendChild(sp); drawSpark(sp, c.duration_ms_series, c.name+' duration'); }
     tr.appendChild(durTd);
     var recTd=el('td'); recTd.appendChild(outcomeStrip(c.outcome_series)); tr.appendChild(recTd);
     var errTd=el('td',{'class':'mono'});
@@ -1763,7 +1764,7 @@ function rebuildAPI(info){
       var latTd=el('td',{'class':'num'});
       var s=e2.duration_ms_series;
       if(s && s.length){ latTd.appendChild(document.createTextNode(s[s.length-1]+'ms ')); } else { latTd.appendChild(el('span',{'class':'muted'},'—')); }
-      if(s && s.length>1){ var sp=newSpark(); latTd.appendChild(sp); drawSpark(sp, s, null, e2.endpoint+' latency'); }
+      if(s && s.length>1){ var sp=newSpark(); latTd.appendChild(sp); drawSpark(sp, s, e2.endpoint+' latency'); }
       tr.appendChild(latTd);
       var errTd=el('td',{'class':'mono'});
       if(e2.last_error){ errTd.textContent=e2.last_error; } else { errTd.appendChild(el('span',{'class':'muted'},'—')); }
