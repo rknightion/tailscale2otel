@@ -27,18 +27,18 @@ _ALL_COMPLETIONS = (
 )
 
 
-def _counted(metric, by, selector=""):
-    """Counter growth over the range, including a series' first sample.
+def _counted(metric, by, selector="", window="$__range"):
+    """Counter growth over the window, including a series' first sample.
 
     increase() cannot see a counter's first value, so a model's first calls would
-    read as zero. Add that value for each series that began inside the range.
+    read as zero. Add that value for each series that began inside the window.
     """
     series = f"tailscale_aperture_{metric}_total{{{selector}}}"
     grouping = f" by ({', '.join(by)}) " if by else ""
-    grown = f"sum{grouping}(increase({series}[$__range]))"
+    grown = f"sum{grouping}(increase({series}[{window}]))"
     first = (
-        f"sum{grouping}(min_over_time({series}[$__range]) "
-        f"unless max_over_time({series}[1h] offset $__range))"
+        f"sum{grouping}(min_over_time({series}[{window}]) "
+        f"unless max_over_time({series}[1h] offset {window}))"
     )
     return f"({grown} + ({first} or 0 * {grown}))"
 
@@ -249,9 +249,9 @@ def tab_aperture_usage(scope):
                 "timeseries",
                 [
                     prom_t(
-                        "sum by (gen_ai_request_model) "
-                        f"(rate(tailscale_aperture_tokens_total{{{output}}}[{RI}])) "
-                        f"/ (sum by (gen_ai_request_model) (rate({duration}{{{timed}}}[{RI}])) > 0) > 0",
+                        _counted("tokens", ["gen_ai_request_model"], output, "10m")
+                        + " / (sum by (gen_ai_request_model) "
+                        f"(increase({duration}{{{timed}}}[10m])) > 0) > 0",
                         legend="{{gen_ai_request_model}}",
                     )
                 ],
@@ -260,7 +260,7 @@ def tab_aperture_usage(scope):
                 custom=ts_custom(),
                 options=ts_opts(placement="right"),
                 novalue="No timed completions in view",
-                desc=speed_desc,
+                desc=speed_desc + " Each point covers ten minutes.",
                 late_slot=52,
             ),
             16,
