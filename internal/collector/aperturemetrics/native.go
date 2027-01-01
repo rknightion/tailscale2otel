@@ -63,6 +63,9 @@ func (c *Collector) bound(attr, value string) string {
 	switch attr {
 	case modelAttr:
 		pattern, limit = modelPattern, 64
+		if len(c.models) > 0 && !slices.Contains(c.models, value) {
+			return overflow
+		}
 	case routeAttr:
 		pattern, limit = routePattern, 100
 		if len(value) > 128 || idPattern.MatchString(value) {
