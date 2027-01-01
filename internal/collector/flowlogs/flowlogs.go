@@ -336,10 +336,11 @@ func (c *Collector) dedupe(resp flowlog.NetworkResponse, e telemetry.Emitter) (f
 	for i := range resp.Logs {
 		fl := resp.Logs[i]
 		filtered := fl
-		filtered.VirtualTraffic = c.keepNew(fl, semconv.TrafficVirtual, fl.VirtualTraffic, e, additions)
-		filtered.SubnetTraffic = c.keepNew(fl, semconv.TrafficSubnet, fl.SubnetTraffic, e, additions)
-		filtered.ExitTraffic = c.keepNew(fl, semconv.TrafficExit, fl.ExitTraffic, e, additions)
-		filtered.PhysicalTraffic = c.keepNew(fl, semconv.TrafficPhysical, fl.PhysicalTraffic, e, additions)
+		prefix := flowlog.ConnectionKeyPrefix(fl)
+		filtered.VirtualTraffic = c.keepNew(prefix, semconv.TrafficVirtual, fl.VirtualTraffic, e, additions)
+		filtered.SubnetTraffic = c.keepNew(prefix, semconv.TrafficSubnet, fl.SubnetTraffic, e, additions)
+		filtered.ExitTraffic = c.keepNew(prefix, semconv.TrafficExit, fl.ExitTraffic, e, additions)
+		filtered.PhysicalTraffic = c.keepNew(prefix, semconv.TrafficPhysical, fl.PhysicalTraffic, e, additions)
 		if len(filtered.VirtualTraffic)+len(filtered.SubnetTraffic)+
 			len(filtered.ExitTraffic)+len(filtered.PhysicalTraffic) == 0 {
 			continue
@@ -351,13 +352,19 @@ func (c *Collector) dedupe(resp flowlog.NetworkResponse, e telemetry.Emitter) (f
 
 // keepNew returns the subset of counts whose connection key has not been seen
 // before, marking each kept connection as seen.
-func (c *Collector) keepNew(fl flowlog.FlowLog, trafficType string, counts []flowlog.ConnectionCounts, e telemetry.Emitter, additions map[string]struct{}) []flowlog.ConnectionCounts {
+func (c *Collector) keepNew(prefix, trafficType string, counts []flowlog.ConnectionCounts, e telemetry.Emitter, additions map[string]struct{}) []flowlog.ConnectionCounts {
 	if len(counts) == 0 {
 		return nil
 	}
 	kept := make([]flowlog.ConnectionCounts, 0, len(counts))
+	var identity []byte
 	for i := range counts {
-		digest := replayDigest(flowlog.ConnectionKey(fl, trafficType, counts[i]))
+		identity = flowlog.AppendConnectionKey(identity[:0], prefix, trafficType, counts[i])
+		key := sha256.Sum256(identity)
+		var digest string // hex form, only needed for durable replay
+		if c.replayEnabled() {
+			digest = hex.EncodeToString(key[:])
+		}
 		if c.replayEnabled() && c.replayContains(digest) {
 			// Across a restart only the connection identity is durable, not
 			// counters. Suppress any replay of that identity intentionally and
@@ -365,7 +372,7 @@ func (c *Collector) keepNew(fl flowlog.FlowLog, trafficType string, counts []flo
 			// not emitted in this process.
 			continue
 		}
-		result := flowlog.CompareConnection(c.seen, fl, trafficType, counts[i])
+		result := flowlog.CompareConnectionDigest(c.seen, key, counts[i])
 		switch result {
 		case flowlog.DuplicateNew:
 			kept = append(kept, counts[i])
@@ -384,11 +391,6 @@ func (c *Collector) keepNew(fl flowlog.FlowLog, trafficType string, counts []flo
 
 func (c *Collector) replayEnabled() bool {
 	return c.replayStore != nil && c.replayOverlap > 0 && c.replayCapacity > 0 && c.replaySeen != nil
-}
-
-func replayDigest(identity string) string {
-	sum := sha256.Sum256([]byte(identity))
-	return hex.EncodeToString(sum[:])
 }
 
 func replayKey(digest string) string { return replayKeyPrefix + digest }

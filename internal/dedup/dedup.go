@@ -102,8 +102,12 @@ const (
 // the same bounded FIFO retention and duplicate-hit accounting as Add. A
 // conflicting value never replaces the first observed value.
 func (s *Set) CompareAndAdd(key, value string) Result {
-	keyDigest := sha256.Sum256([]byte(key))
-	valueDigest := sha256.Sum256([]byte(value))
+	return s.CompareAndAddDigest(sha256.Sum256([]byte(key)), sha256.Sum256([]byte(value)))
+}
+
+// CompareAndAddDigest is CompareAndAdd for a caller that has already computed
+// the SHA-256 digests of the key and value.
+func (s *Set) CompareAndAddDigest(keyDigest, valueDigest [sha256.Size]byte) Result {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
