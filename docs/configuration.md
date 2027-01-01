@@ -1887,7 +1887,8 @@ Each accepted completion with an estimate adds to `tailscale.aperture.requests`.
 Types can overlap. A completion without an `estimated_cost` object adds to
 `tailscale.aperture.no_cost_reported` instead and writes a log of the same name. The
 hook has no status field, so this can mean a failed upstream call or a successful call
-to an unpriced model. The `tailscale.aperture.completed` log at receipt time preserves
+to an unpriced model. With gateway v0.0.102, a request the provider rejected with HTTP 400 and
+a stream the client cancelled both arrived without an estimate. The `tailscale.aperture.completed` log at receipt time preserves
 reported zeroes and omits missing or null numbers. These are process-wide totals
 across senders. Select All for tailnet and provider on **Exporter health > Aperture**.
 These counters carry the provider, model and client, so new ones appear without a
