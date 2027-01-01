@@ -197,14 +197,18 @@ func (c *Collector) emit(s scrape, emitter telemetry.Emitter) {
 }
 
 // emitHistograms forwards the observations made since the previous successful
-// scrape, as nodemetrics does. The first sight of a source series only records
-// its baseline. A failed scrape keeps the baselines.
+// scrape. The first successful scrape only records baselines. A series that
+// appears later started from zero, so all its observations count. Baselines
+// outlive a failed scrape and a scrape that omits their series.
 func (c *Collector) emitHistograms(s scrape, emitter telemetry.Emitter) {
 	sink, ok := emitter.(telemetry.HistogramSink)
 	if s == nil || !ok {
 		return
 	}
-	now, next := time.Now(), map[string]baseline{}
+	now, first := time.Now(), c.previous == nil
+	if first {
+		c.previous = map[string]baseline{}
+	}
 	for _, row := range histograms {
 		for _, metric := range s[row.family].GetMetric() {
 			current, ok := distribution(metric.GetHistogram())
@@ -218,9 +222,12 @@ func (c *Collector) emitHistograms(s scrape, emitter telemetry.Emitter) {
 				key.WriteString("\x00" + l.GetName() + "\x00" + l.GetValue())
 			}
 			old, seen := c.previous[key.String()]
-			next[key.String()] = current
-			if !seen || !slices.Equal(old.bounds, current.bounds) {
+			c.previous[key.String()] = current
+			if first || seen && !slices.Equal(old.bounds, current.bounds) {
 				continue
+			}
+			if !seen {
+				old.at = c.scraped
 			}
 			counts, sum := slices.Clone(current.counts), current.sum-old.sum
 			for i, n := range old.counts {
@@ -236,7 +243,7 @@ func (c *Collector) emitHistograms(s scrape, emitter telemetry.Emitter) {
 			})
 		}
 	}
-	c.previous = next
+	c.scraped = now
 }
 
 // baseline is one source histogram with disjoint bucket counts.

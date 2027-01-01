@@ -27,20 +27,21 @@ _ALL_COMPLETIONS = (
 )
 
 
-def _counted(metric, by, selector="", window="$__range"):
-    """Counter growth over the window, including a series' first sample.
+def _counted(series, by, window="$__range", lookback="1d"):
+    """Counter growth over the window, including calls before a series' first sample.
 
     increase() cannot see a counter's first value, so a model's first calls would
-    read as zero. Add that value for each series that began inside the window.
+    read as zero. A series that began inside the window grew from zero, so its
+    highest value is its growth unless the exporter restarted, when increase() is
+    larger. The lookback separates a new series from one that returns after a gap.
     """
-    series = f"tailscale_aperture_{metric}_total{{{selector}}}"
     grouping = f" by ({', '.join(by)}) " if by else ""
-    grown = f"sum{grouping}(increase({series}[{window}]))"
-    first = (
-        f"sum{grouping}(min_over_time({series}[{window}]) "
-        f"unless max_over_time({series}[1h] offset {window}))"
+    grown = f"increase({series}[{window}])"
+    new = (
+        f"(max_over_time({series}[{window}]) "
+        f"unless max_over_time({series}[{lookback}] offset {window}))"
     )
-    return f"({grown} + ({first} or 0 * {grown}))"
+    return f"sum{grouping}({new} > {grown} or {grown} or {new})"
 
 
 def _usage_by(what, labels, late_slot, selector=""):
@@ -54,7 +55,7 @@ def _usage_by(what, labels, late_slot, selector=""):
     panels = []
     for offset, (name, metric, matcher, unit, desc) in enumerate(measures):
         matchers = ", ".join(m for m in (matcher, selector) if m)
-        expr = _counted(metric, labels, matchers)
+        expr = _counted(f"tailscale_aperture_{metric}_total{{{matchers}}}", labels)
         for label in labels:
             # Samples from before this breakdown existed have no such label.
             expr = f'label_replace({expr}, "{label}", "not recorded", "{label}", "")'
@@ -121,7 +122,7 @@ def tab_aperture_usage(scope):
                 "stat",
                 [
                     prom_t(
-                        _counted("tokens", ["token_type"]),
+                        _counted("tailscale_aperture_tokens_total", ["token_type"]),
                         legend="{{token_type}}",
                         instant=True,
                     )
@@ -142,7 +143,7 @@ def tab_aperture_usage(scope):
                 "stat",
                 [
                     prom_t(
-                        _counted("estimated_cost", []),
+                        _counted("tailscale_aperture_estimated_cost_total", []),
                         instant=True,
                     )
                 ],
@@ -219,7 +220,10 @@ def tab_aperture_usage(scope):
         [
             prom_t(
                 "topk($topn, "
-                + _counted("model_requests", ["gen_ai_provider_name", "gen_ai_request_model"])
+                + _counted(
+                    "tailscale_aperture_model_requests_total",
+                    ["gen_ai_provider_name", "gen_ai_request_model"],
+                )
                 + ")",
                 legend="{{gen_ai_provider_name}} / {{gen_ai_request_model}}",
                 instant=True,
@@ -233,10 +237,19 @@ def tab_aperture_usage(scope):
         "allowlist or the combination limit appear as other. Top N limits the bars.",
         late_slot=35,
     )
+
     # The webhook has tokens and the gateway has durations, so this needs both.
-    output = 'token_type="output", gen_ai_request_model!=""'
-    timed = 'source="llm", gen_ai_request_model!=""'
+    output = 'tailscale_aperture_tokens_total{token_type="output", gen_ai_request_model!=""}'
     duration = "tailscale_aperture_gateway_response_duration_seconds_sum"
+    duration += '{source="llm", gen_ai_request_model!=""}'
+
+    def tokens_per_second(window, lookback):
+        tokens, seconds = (
+            _counted(series, ["gen_ai_request_model"], window, lookback)
+            for series in (output, duration)
+        )
+        return f"{tokens} / ({seconds} > 0) > 0"
+
     speed_desc = (
         "Output tokens, including reasoning, divided by the time the gateway spent on the "
         "model's responses. The time includes the wait for the first token and failed calls, so "
@@ -249,9 +262,7 @@ def tab_aperture_usage(scope):
                 "timeseries",
                 [
                     prom_t(
-                        _counted("tokens", ["gen_ai_request_model"], output, "10m")
-                        + " / (sum by (gen_ai_request_model) "
-                        f"(increase({duration}{{{timed}}}[10m])) > 0) > 0",
+                        tokens_per_second("10m", "1h"),
                         legend="{{gen_ai_request_model}}",
                     )
                 ],
@@ -272,9 +283,7 @@ def tab_aperture_usage(scope):
                 "bargauge",
                 [
                     prom_t(
-                        f"topk($topn, {_counted('tokens', ['gen_ai_request_model'], output)} "
-                        "/ (sum by (gen_ai_request_model) "
-                        f"(increase({duration}{{{timed}}}[$__range])) > 0) > 0)",
+                        f"topk($topn, {tokens_per_second('$__range', '1d')})",
                         legend="{{gen_ai_request_model}}",
                         instant=True,
                     )

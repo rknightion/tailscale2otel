@@ -32,6 +32,7 @@ type Collector struct {
 	// Owned by the scheduler's single Collect goroutine.
 	seen     map[string]map[string]bool
 	previous map[string]baseline
+	scraped  time.Time // the last scrape that updated previous
 }
 
 // New uses the exporter's network identity to read the configured HTTPS /metrics endpoint.
