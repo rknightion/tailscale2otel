@@ -3829,13 +3829,34 @@
                   "values": false
                 },
                 "orientation": "horizontal",
-                "displayMode": "gradient",
+                "displayMode": "basic",
                 "showUnfilled": true
               },
               "fieldConfig": {
                 "defaults": {
                   "unit": "short",
                   "min": 0,
+                  "mappings": [
+                    {
+                      "type": "special",
+                      "options": {
+                        "match": "null",
+                        "result": {
+                          "text": "No model counts in range",
+                          "color": "gray"
+                        }
+                      }
+                    }
+                  ],
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": null,
+                        "color": "green"
+                      }
+                    ]
+                  },
                   "noValue": "No model counts in range"
                 },
                 "overrides": []
@@ -3849,7 +3870,7 @@
         "spec": {
           "id": 10052,
           "title": "Aperture output tokens per second by model",
-          "description": "Output tokens, including reasoning, divided by the time the gateway spent on the model's responses. The time includes the wait for the first token and failed calls, so the model writes faster than this. Short replies read lower. Each point covers ten minutes.",
+          "description": "Output tokens, including reasoning, divided by the time the gateway spent on the model's responses. The time includes the wait for the first token and failed calls, so the model writes faster than this. Short replies read lower. Each point covers ten minutes. A gap means calls are still being timed.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -3868,7 +3889,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "sum by (gen_ai_request_model) ((max_over_time(tailscale_aperture_tokens_total{token_type=\"output\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[10m]) unless max_over_time(tailscale_aperture_tokens_total{token_type=\"output\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[1h] offset 10m)) > increase(tailscale_aperture_tokens_total{token_type=\"output\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[10m]) or increase(tailscale_aperture_tokens_total{token_type=\"output\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[10m]) or (max_over_time(tailscale_aperture_tokens_total{token_type=\"output\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[10m]) unless max_over_time(tailscale_aperture_tokens_total{token_type=\"output\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[1h] offset 10m))) / (sum by (gen_ai_request_model) ((max_over_time(tailscale_aperture_gateway_response_duration_seconds_sum{source=\"llm\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[10m]) unless max_over_time(tailscale_aperture_gateway_response_duration_seconds_sum{source=\"llm\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[1h] offset 10m)) > increase(tailscale_aperture_gateway_response_duration_seconds_sum{source=\"llm\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[10m]) or increase(tailscale_aperture_gateway_response_duration_seconds_sum{source=\"llm\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[10m]) or (max_over_time(tailscale_aperture_gateway_response_duration_seconds_sum{source=\"llm\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[10m]) unless max_over_time(tailscale_aperture_gateway_response_duration_seconds_sum{source=\"llm\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[1h] offset 10m))) > 0) > 0",
+                        "expr": "(sum by (gen_ai_request_model) ((max_over_time(tailscale_aperture_tokens_total{token_type=\"output\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[10m]) unless max_over_time(tailscale_aperture_tokens_total{token_type=\"output\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[1h] offset 10m)) > increase(tailscale_aperture_tokens_total{token_type=\"output\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[10m]) or increase(tailscale_aperture_tokens_total{token_type=\"output\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[10m]) or (max_over_time(tailscale_aperture_tokens_total{token_type=\"output\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[10m]) unless max_over_time(tailscale_aperture_tokens_total{token_type=\"output\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[1h] offset 10m))) / (sum by (gen_ai_request_model) ((max_over_time(tailscale_aperture_gateway_response_duration_seconds_sum{source=\"llm\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[10m]) unless max_over_time(tailscale_aperture_gateway_response_duration_seconds_sum{source=\"llm\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[1h] offset 10m)) > increase(tailscale_aperture_gateway_response_duration_seconds_sum{source=\"llm\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[10m]) or increase(tailscale_aperture_gateway_response_duration_seconds_sum{source=\"llm\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[10m]) or (max_over_time(tailscale_aperture_gateway_response_duration_seconds_sum{source=\"llm\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[10m]) unless max_over_time(tailscale_aperture_gateway_response_duration_seconds_sum{source=\"llm\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[1h] offset 10m))) > 0) > 0) and sum by (gen_ai_request_model) (increase(tailscale_aperture_gateway_response_duration_seconds_count{source=\"llm\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[10m])) >= 0.9 * sum by (gen_ai_request_model) (increase(tailscale_aperture_model_requests_total{gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[10m]))",
                         "instant": false,
                         "range": true,
                         "legendFormat": "{{gen_ai_request_model}}",
@@ -3980,13 +4001,34 @@
                   "values": false
                 },
                 "orientation": "horizontal",
-                "displayMode": "gradient",
+                "displayMode": "basic",
                 "showUnfilled": true
               },
               "fieldConfig": {
                 "defaults": {
                   "unit": "suffix: tok/s",
                   "min": 0,
+                  "mappings": [
+                    {
+                      "type": "special",
+                      "options": {
+                        "match": "null",
+                        "result": {
+                          "text": "No timed completions in this range",
+                          "color": "gray"
+                        }
+                      }
+                    }
+                  ],
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": null,
+                        "color": "green"
+                      }
+                    ]
+                  },
                   "noValue": "No timed completions in this range"
                 },
                 "overrides": []
@@ -4443,13 +4485,34 @@
                   "values": false
                 },
                 "orientation": "horizontal",
-                "displayMode": "gradient",
+                "displayMode": "basic",
                 "showUnfilled": true
               },
               "fieldConfig": {
                 "defaults": {
                   "unit": "currencyUSD",
                   "min": 0,
+                  "mappings": [
+                    {
+                      "type": "special",
+                      "options": {
+                        "match": "null",
+                        "result": {
+                          "text": "No Aperture completions counted in this range",
+                          "color": "gray"
+                        }
+                      }
+                    }
+                  ],
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": null,
+                        "color": "green"
+                      }
+                    ]
+                  },
                   "noValue": "No Aperture completions counted in this range"
                 },
                 "overrides": []
@@ -4510,13 +4573,34 @@
                   "values": false
                 },
                 "orientation": "horizontal",
-                "displayMode": "gradient",
+                "displayMode": "basic",
                 "showUnfilled": true
               },
               "fieldConfig": {
                 "defaults": {
                   "unit": "short",
                   "min": 0,
+                  "mappings": [
+                    {
+                      "type": "special",
+                      "options": {
+                        "match": "null",
+                        "result": {
+                          "text": "No Aperture completions counted in this range",
+                          "color": "gray"
+                        }
+                      }
+                    }
+                  ],
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": null,
+                        "color": "green"
+                      }
+                    ]
+                  },
                   "noValue": "No Aperture completions counted in this range"
                 },
                 "overrides": []
@@ -4577,13 +4661,34 @@
                   "values": false
                 },
                 "orientation": "horizontal",
-                "displayMode": "gradient",
+                "displayMode": "basic",
                 "showUnfilled": true
               },
               "fieldConfig": {
                 "defaults": {
                   "unit": "short",
                   "min": 0,
+                  "mappings": [
+                    {
+                      "type": "special",
+                      "options": {
+                        "match": "null",
+                        "result": {
+                          "text": "No Aperture completions counted in this range",
+                          "color": "gray"
+                        }
+                      }
+                    }
+                  ],
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": null,
+                        "color": "green"
+                      }
+                    ]
+                  },
                   "noValue": "No Aperture completions counted in this range"
                 },
                 "overrides": []
@@ -4644,13 +4749,34 @@
                   "values": false
                 },
                 "orientation": "horizontal",
-                "displayMode": "gradient",
+                "displayMode": "basic",
                 "showUnfilled": true
               },
               "fieldConfig": {
                 "defaults": {
                   "unit": "currencyUSD",
                   "min": 0,
+                  "mappings": [
+                    {
+                      "type": "special",
+                      "options": {
+                        "match": "null",
+                        "result": {
+                          "text": "No Aperture completions counted in this range",
+                          "color": "gray"
+                        }
+                      }
+                    }
+                  ],
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": null,
+                        "color": "green"
+                      }
+                    ]
+                  },
                   "noValue": "No Aperture completions counted in this range"
                 },
                 "overrides": []
@@ -4711,13 +4837,34 @@
                   "values": false
                 },
                 "orientation": "horizontal",
-                "displayMode": "gradient",
+                "displayMode": "basic",
                 "showUnfilled": true
               },
               "fieldConfig": {
                 "defaults": {
                   "unit": "short",
                   "min": 0,
+                  "mappings": [
+                    {
+                      "type": "special",
+                      "options": {
+                        "match": "null",
+                        "result": {
+                          "text": "No Aperture completions counted in this range",
+                          "color": "gray"
+                        }
+                      }
+                    }
+                  ],
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": null,
+                        "color": "green"
+                      }
+                    ]
+                  },
                   "noValue": "No Aperture completions counted in this range"
                 },
                 "overrides": []
@@ -4778,13 +4925,34 @@
                   "values": false
                 },
                 "orientation": "horizontal",
-                "displayMode": "gradient",
+                "displayMode": "basic",
                 "showUnfilled": true
               },
               "fieldConfig": {
                 "defaults": {
                   "unit": "short",
                   "min": 0,
+                  "mappings": [
+                    {
+                      "type": "special",
+                      "options": {
+                        "match": "null",
+                        "result": {
+                          "text": "No Aperture completions counted in this range",
+                          "color": "gray"
+                        }
+                      }
+                    }
+                  ],
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": null,
+                        "color": "green"
+                      }
+                    ]
+                  },
                   "noValue": "No Aperture completions counted in this range"
                 },
                 "overrides": []
@@ -4845,13 +5013,34 @@
                   "values": false
                 },
                 "orientation": "horizontal",
-                "displayMode": "gradient",
+                "displayMode": "basic",
                 "showUnfilled": true
               },
               "fieldConfig": {
                 "defaults": {
                   "unit": "currencyUSD",
                   "min": 0,
+                  "mappings": [
+                    {
+                      "type": "special",
+                      "options": {
+                        "match": "null",
+                        "result": {
+                          "text": "No Aperture completions counted in this range",
+                          "color": "gray"
+                        }
+                      }
+                    }
+                  ],
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": null,
+                        "color": "green"
+                      }
+                    ]
+                  },
                   "noValue": "No Aperture completions counted in this range"
                 },
                 "overrides": []
@@ -4912,13 +5101,34 @@
                   "values": false
                 },
                 "orientation": "horizontal",
-                "displayMode": "gradient",
+                "displayMode": "basic",
                 "showUnfilled": true
               },
               "fieldConfig": {
                 "defaults": {
                   "unit": "short",
                   "min": 0,
+                  "mappings": [
+                    {
+                      "type": "special",
+                      "options": {
+                        "match": "null",
+                        "result": {
+                          "text": "No Aperture completions counted in this range",
+                          "color": "gray"
+                        }
+                      }
+                    }
+                  ],
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": null,
+                        "color": "green"
+                      }
+                    ]
+                  },
                   "noValue": "No Aperture completions counted in this range"
                 },
                 "overrides": []
@@ -4979,13 +5189,34 @@
                   "values": false
                 },
                 "orientation": "horizontal",
-                "displayMode": "gradient",
+                "displayMode": "basic",
                 "showUnfilled": true
               },
               "fieldConfig": {
                 "defaults": {
                   "unit": "short",
                   "min": 0,
+                  "mappings": [
+                    {
+                      "type": "special",
+                      "options": {
+                        "match": "null",
+                        "result": {
+                          "text": "No Aperture completions counted in this range",
+                          "color": "gray"
+                        }
+                      }
+                    }
+                  ],
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": null,
+                        "color": "green"
+                      }
+                    ]
+                  },
                   "noValue": "No Aperture completions counted in this range"
                 },
                 "overrides": []
