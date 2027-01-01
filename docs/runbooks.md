@@ -952,8 +952,9 @@ is within the expected window for that source.
 **Rule:** `ts2o-aperture-quota-low`
 
 This paused advisory detects buckets with less than 20% remaining, including depleted buckets.
-It requires a successful Aperture quota scrape. The exporter reports aggregate balance bands
-and leaves bucket identity in Aperture.
+It requires a successful Aperture quota scrape. The quota poll reports aggregate balance bands
+without bucket identity. The separate [completion webhook](aperture-quotas.md#balances-by-bucket)
+can report balances by bucket.
 
 **First step.** Open **Exporter health → Aperture**. Check **Aperture quota poll success** and
 **Aperture quota poll staleness** before using **Aperture quota buckets by balance band** to

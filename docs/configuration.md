@@ -1868,13 +1868,13 @@ form at the top level and the [configuration reference](https://tailscale.com/do
 form under `metadata` are supported. Every other field is optional, and a value
 of the wrong type is ignored. The receiver cannot allow, block or modify a model request.
 
-A rejected delivery adds to `tailscale.aperture.rejected` with one of these `reason`
-values. The body checks return 400.
+With self-observability enabled, a rejected delivery adds to `tailscale.aperture.rejected`
+with one of these `reason` values. The body checks return 400.
 
 | Reason | Failed check |
 | --- | --- |
 | `method`, `unauthorized`, `inactive`, `busy`, `too_large`, `read_error` | The HTTP request, before its content is read as JSON. |
-| `invalid_json` | The body is a JSON object. |
+| `invalid_json` | The body can be decoded as a completion. |
 | `unexpected_stage` | `stage` is `post_complete`. |
 | `unexpected_events` | `events` holds only `entire_request`. |
 | `missing_request_id` | `request_id` is a non-empty string. |
@@ -1893,6 +1893,11 @@ reported zeroes and omits missing or null numbers. These are process-wide totals
 across senders. Select All for tailnet and provider on **Exporter health > Aperture**.
 These counters carry the provider, model and client, so new ones appear without a
 configuration change. See [Aperture usage breakdowns](aperture-tracing.md#break-down-requests-by-model).
+
+When upgrading, review queries and alerts for these counters: provider, model and client labels
+now split their series. Empty provider and model lists discover values rather than disabling the
+model breakdown, which can increase series counts. Set the lists and combination limit to bound
+the breakdown if needed. Deliveries without an estimate are now accepted and counted separately.
 
 Both logs also record the provider, model, client, full user agent, URL path, caller
 login, node ID, session ID, request ID and cost basis when reported. The caller is
