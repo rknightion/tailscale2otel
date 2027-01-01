@@ -33,7 +33,7 @@ For a device, network or policy question, open the group and choose its tab.
 | Tab path | What to check |
 |---|---|
 | **Overview** | Fleet health, key expiry, recent changes, features, settings and comparisons across tailnets. |
-| **Aperture** | Completions, tokens, estimated spend, model mix, gateway outcomes, quota balances and recent logs. |
+| **Aperture** | Completions, tokens, estimated spend, model mix and speed, gateway outcomes, quota balances and recent logs. |
 | **Fleet operations → Inventory & Hygiene** | Device status, sharing, stale or outdated clients, tags and version distribution. |
 | **Fleet operations → Posture & Security** | SSH, key expiry, simultaneous connections and per-device posture. |
 | **Fleet operations → Connectivity & Routing** | NAT, exit nodes, subnet routes, relay preference and latency. |
@@ -70,18 +70,27 @@ For a device, network or policy question, open the group and choose its tab.
 completion logs cover the exporter as a whole. Selecting one tailnet leaves these figures
 unchanged. The completion count uses records delivered to Loki in the selected range.
 Prometheus estimates token counts, spend and the [model breakdown](aperture-tracing.md#break-down-requests-by-model)
-from counter increases, along with breakdowns by model, client and, when enabled, caller. A new
-counter needs two samples. Calls with no cost reported have their own panel and stay out of the
-completion and cost totals. Token types can overlap, so avoid adding them together.
+from counter increases, along with breakdowns by model, client and, when enabled, caller. Range
+panels include the first sample of a series when no sample was seen in the preceding day. A series
+returning after a longer gap can therefore be overcounted; a restart within the range can leave an
+undercount. Calls with no cost reported have their own panel and stay out of the completion and cost
+totals. Token types can overlap, so avoid adding them together.
 
 The [completion webhook](configuration.md#aperture-asynchronous-ai-request-completions),
 [gateway metrics](aperture-metrics.md) and [quota poll](aperture-quotas.md) work independently.
 The gateway needs to grant `read_metrics` for the exporter to scrape `/metrics`. Quota access
 requires separate permission. A missing quota row gives no information about your balance.
 
+When the webhook and gateway metrics are available, **Aperture model speed** compares output
+tokens, including reasoning, with gateway response time by model. The time includes the wait for
+the first token and failed calls, so this measure can be lower than the model's token generation
+speed, especially for short replies. The time series uses ten-minute windows and can have gaps while
+calls are still being timed; the bar chart covers the selected range.
+
 **Exporter health → Aperture** appears when the receiver or an Aperture poll reports metrics.
 Check the last poll and its age before interpreting gateway or quota values.
-Gateway response counts cover the gateway's lifetime and can fall after a restart.
+Gateway responses, hook calls and failures are shown per minute. Failed or timed-out hook calls can
+leave completions missing from the usage totals.
 The duration panel compares averages for model responses, gateway hook calls and HTTP receipt
 by the exporter. Each operation has its own measurement window.
 
