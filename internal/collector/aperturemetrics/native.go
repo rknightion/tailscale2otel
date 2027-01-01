@@ -198,8 +198,8 @@ func (c *Collector) emit(s scrape, emitter telemetry.Emitter) {
 
 // emitHistograms forwards the observations made since the previous successful
 // scrape. The first successful scrape only records baselines. A series that
-// appears later started from zero, so all its observations count. Baselines
-// outlive a failed scrape and a scrape that omits their series.
+// appears later started from zero, so all its observations count. A baseline
+// stays for baselineTTL after its series was last seen.
 func (c *Collector) emitHistograms(s scrape, emitter telemetry.Emitter) {
 	sink, ok := emitter.(telemetry.HistogramSink)
 	if s == nil || !ok {
@@ -243,8 +243,12 @@ func (c *Collector) emitHistograms(s scrape, emitter telemetry.Emitter) {
 			})
 		}
 	}
+	maps.DeleteFunc(c.previous, func(_ string, b baseline) bool { return now.Sub(b.at) > baselineTTL })
 	c.scraped = now
 }
+
+// baselineTTL bounds the baselines held for series the gateway no longer exposes.
+const baselineTTL = time.Hour
 
 // baseline is one source histogram with disjoint bucket counts.
 type baseline struct {

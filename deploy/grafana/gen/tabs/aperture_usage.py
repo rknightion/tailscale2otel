@@ -32,8 +32,9 @@ def _counted(series, by, window="$__range", lookback="1d"):
 
     increase() cannot see a counter's first value, so a model's first calls would
     read as zero. A series that began inside the window grew from zero, so its
-    highest value is its growth unless the exporter restarted, when increase() is
-    larger. The lookback separates a new series from one that returns after a gap.
+    highest value is its growth. If the exporter also restarted inside the window,
+    the larger of the two figures is a lower bound, since PromQL cannot read a first
+    value. The lookback separates a new series from one that returns after a gap.
     """
     grouping = f" by ({', '.join(by)}) " if by else ""
     grown = f"increase({series}[{window}])"

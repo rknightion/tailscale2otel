@@ -239,6 +239,21 @@ func TestGatewayMetricsNewModelDurations(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Fatalf("durations = %q, want %q", got, want)
 	}
+
+	// A series the gateway stopped exposing long ago must not hold memory.
+	for key, b := range c.previous {
+		if strings.Contains(key, "fixture-new") {
+			b.at = b.at.Add(-2 * baselineTTL)
+			c.previous[key] = b
+		}
+	}
+	scrapes = append(scrapes, map[string]int{"fixture-old": 5})
+	if err := c.Collect(ctx, p.Emitter()); err != nil {
+		t.Fatal(err)
+	}
+	if len(c.previous) != 1 {
+		t.Fatalf("kept %d baselines, want 1", len(c.previous))
+	}
 }
 
 func TestGatewayMetricsModelCap(t *testing.T) {
