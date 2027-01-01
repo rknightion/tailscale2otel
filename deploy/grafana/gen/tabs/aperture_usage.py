@@ -10,6 +10,7 @@ from builder import (
     row,
     sentinel,
     stat_opts,
+    thr,
     ts_custom,
     ts_opts,
 )
@@ -68,6 +69,7 @@ def _usage_by(what, labels, late_slot, selector=""):
                     [prom_t(f"topk($topn, {expr})", legend=legend, instant=True)],
                     unit=unit,
                     min_=0,
+                    thresholds=thr([(None, "green")]),
                     options=bargauge_opts(),
                     novalue="No Aperture completions counted in this range",
                     desc=f"{desc}, from counter increases. Top N limits the bars.",
@@ -232,6 +234,7 @@ def tab_aperture_usage(scope):
         ],
         unit="short",
         min_=0,
+        thresholds=thr([(None, "green")]),
         options=bargauge_opts(),
         novalue="No model counts in range",
         desc="Estimated completions by provider and model. Values outside a configured "
@@ -251,6 +254,14 @@ def tab_aperture_usage(scope):
         )
         return f"{tokens} / ({seconds} > 0) > 0"
 
+    # Durations arrive up to a scrape after the tokens, so wait for the matching calls.
+    timed = (
+        "sum by (gen_ai_request_model) (increase("
+        "tailscale_aperture_gateway_response_duration_seconds_count"
+        '{source="llm", gen_ai_request_model!=""}[10m])) >= 0.9 * '
+        "sum by (gen_ai_request_model) (increase("
+        'tailscale_aperture_model_requests_total{gen_ai_request_model!=""}[10m]))'
+    )
     speed_desc = (
         "Output tokens, including reasoning, divided by the time the gateway spent on the "
         "model's responses. The time includes the wait for the first token and failed calls, so "
@@ -263,7 +274,7 @@ def tab_aperture_usage(scope):
                 "timeseries",
                 [
                     prom_t(
-                        tokens_per_second("10m", "1h"),
+                        f"({tokens_per_second('10m', '1h')}) and {timed}",
                         legend="{{gen_ai_request_model}}",
                     )
                 ],
@@ -272,7 +283,8 @@ def tab_aperture_usage(scope):
                 custom=ts_custom(),
                 options=ts_opts(placement="right"),
                 novalue="No timed completions in view",
-                desc=speed_desc + " Each point covers ten minutes.",
+                desc=speed_desc
+                + " Each point covers ten minutes. A gap means calls are still being timed.",
                 late_slot=52,
             ),
             16,
@@ -291,6 +303,7 @@ def tab_aperture_usage(scope):
                 ],
                 unit="suffix: tok/s",
                 min_=0,
+                thresholds=thr([(None, "green")]),
                 options=bargauge_opts(),
                 novalue="No timed completions in this range",
                 desc=speed_desc,
