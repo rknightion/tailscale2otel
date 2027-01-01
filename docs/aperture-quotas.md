@@ -41,5 +41,5 @@ A call reports only the buckets that applied to it, so a balance can be as old a
 A refill shows on the next call.
 The exporter keeps up to 256 buckets until it restarts and ignores new ones after that.
 
-A bucket name can contain an email address.
-Setting `pii_filter.emails` to `false` removes both gauges.
+A bucket name can contain an email address or a node ID.
+Setting `pii_filter.emails` or `pii_filter.node_ids` to `false` removes both gauges.

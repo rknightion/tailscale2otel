@@ -118,7 +118,7 @@ func (r *Redactor) redactKey(key string, value any) bool {
 		return r.anyIPOff && nonEmptyValue(value)
 	}
 	if cat, ok := keyCategory[key]; ok {
-		if r.disabled(cat) {
+		if second, ok := secondCategory[key]; r.disabled(cat) || (ok && r.disabled(second)) {
 			return true
 		}
 		if urlValueKeys[key] {

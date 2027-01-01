@@ -1,5 +1,11 @@
 package pii
 
+// secondCategory lists keys whose free-text value can also hold an identifier of
+// another category. Turning off either category redacts the key.
+var secondCategory = map[string]Category{
+	"tailscale.aperture.quota.name": CatNodeIDs, // also in keyCategory as CatEmails
+}
+
 // keyCategory maps a fixed-meaning attribute key to its category.
 var keyCategory = map[string]Category{
 	// PAM chooses the address class with its runtime AddrSet; do not classify
