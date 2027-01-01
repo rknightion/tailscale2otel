@@ -70,6 +70,8 @@ The response buckets are 0.1, 1, 5 and 30 seconds, so p50 and p95 are approximat
 
 `*.lifetime` metrics and the lifetime duration pair are gauges holding the gateway's own counters. They can
 fall when the gateway restarts, so they do not produce false rate spikes in the exporter.
+With gateway v0.0.102, saving the gateway configuration also reset the HTTP counters, while `start_time`
+and the model response counters carried on.
 Divide a positive duration count into its sum for the lifetime mean.
 HTTP request buckets are not forwarded.
 
