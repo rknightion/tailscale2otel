@@ -986,8 +986,8 @@ When data does arrive over more than one path, the shared **audit** and **flow**
 counters and log emitters. This is a **best-effort FAILSAFE, not a guarantee** - do not rely on it
 as a supported mode:
 
-- **Flow** poll↔stream de-dup is reliable: the key is the connection tuple
-  (`nodeId|start|end|proto|src|dst`), identical across both sources.
+- **Flow** poll↔stream de-dup is reliable: the connection identity includes the traffic class
+  (`nodeId|start|end|traffic_type|proto|src|dst`), identical across both sources.
 - **Audit** poll↔stream de-dup keys on the event identity `eventGroupID|action|target.id|property`
   (time-free, because a streamed audit record has no inner `eventTime` and is timed from the HEC
   envelope - its millisecond timestamp never matches the API's nanosecond `eventTime`). This is
