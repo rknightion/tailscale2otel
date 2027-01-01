@@ -337,6 +337,13 @@ td.details{max-width:420px;overflow-wrap:anywhere;font-size:var(--t2o-fs-xs);col
 @media (prefers-reduced-motion: reduce){
   *{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 }
+@media (forced-colors: active){
+  button.ctl,#btnApply{border:1px solid ButtonText}
+  button.ctl:disabled{border-color:GrayText}
+  .sev,.src{border:1px solid currentColor}
+  /* Forced colors remove the inset shadow. */
+  tr.bad>td:first-child{border-inline-start:3px solid CanvasText}
+}
 </style>
 <script>
   // Apply the persisted theme before first paint. This shares the console family's key.
