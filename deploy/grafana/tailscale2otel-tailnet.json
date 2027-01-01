@@ -3434,7 +3434,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "sum by (token_type) (increase(tailscale_aperture_tokens_total{tailscale2otel_provider=~\"$provider\"}[$__range]))",
+                        "expr": "(sum by (token_type) (increase(tailscale_aperture_tokens_total{tailscale2otel_provider=~\"$provider\"}[$__range])) + (sum by (token_type) (min_over_time(tailscale_aperture_tokens_total{tailscale2otel_provider=~\"$provider\"}[$__range]) unless max_over_time(tailscale_aperture_tokens_total{tailscale2otel_provider=~\"$provider\"}[1h] offset $__range)) or 0 * sum by (token_type) (increase(tailscale_aperture_tokens_total{tailscale2otel_provider=~\"$provider\"}[$__range]))))",
                         "instant": true,
                         "range": false,
                         "legendFormat": "{{token_type}}",
@@ -3482,7 +3482,7 @@
         "spec": {
           "id": 10032,
           "title": "Aperture estimated cost (this range)",
-          "description": "Estimated USD spend from counter increases for completions with reported costs. A new counter needs two samples before an increase can be calculated.",
+          "description": "Estimated USD spend from counter increases for completions with reported costs.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -3501,7 +3501,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "sum(increase(tailscale_aperture_estimated_cost_total{tailscale2otel_provider=~\"$provider\"}[$__range]))",
+                        "expr": "(sum(increase(tailscale_aperture_estimated_cost_total{tailscale2otel_provider=~\"$provider\"}[$__range])) + (sum(min_over_time(tailscale_aperture_estimated_cost_total{tailscale2otel_provider=~\"$provider\"}[$__range]) unless max_over_time(tailscale_aperture_estimated_cost_total{tailscale2otel_provider=~\"$provider\"}[1h] offset $__range)) or 0 * sum(increase(tailscale_aperture_estimated_cost_total{tailscale2otel_provider=~\"$provider\"}[$__range]))))",
                         "instant": true,
                         "range": false,
                         "legendFormat": "",
@@ -3801,7 +3801,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "topk($topn, sum by (gen_ai_provider_name, gen_ai_request_model) (increase(tailscale_aperture_model_requests_total{tailscale2otel_provider=~\"$provider\"}[$__range])))",
+                        "expr": "topk($topn, (sum by (gen_ai_provider_name, gen_ai_request_model) (increase(tailscale_aperture_model_requests_total{tailscale2otel_provider=~\"$provider\"}[$__range])) + (sum by (gen_ai_provider_name, gen_ai_request_model) (min_over_time(tailscale_aperture_model_requests_total{tailscale2otel_provider=~\"$provider\"}[$__range]) unless max_over_time(tailscale_aperture_model_requests_total{tailscale2otel_provider=~\"$provider\"}[1h] offset $__range)) or 0 * sum by (gen_ai_provider_name, gen_ai_request_model) (increase(tailscale_aperture_model_requests_total{tailscale2otel_provider=~\"$provider\"}[$__range])))))",
                         "instant": true,
                         "range": false,
                         "legendFormat": "{{gen_ai_provider_name}} / {{gen_ai_request_model}}",
@@ -3844,12 +3844,12 @@
           }
         }
       },
-      "panel-10036": {
+      "panel-10052": {
         "kind": "Panel",
         "spec": {
-          "id": 10036,
-          "title": "Aperture gateway responses & hooks by status (summary)",
-          "description": "Lifetime counts per gateway as seen by each exporter. A gateway restart can reduce the totals. HTTP 429 has its own group.",
+          "id": 10052,
+          "title": "Aperture output tokens per second by model",
+          "description": "Output tokens, including reasoning, divided by the time the gateway spent on the model's responses. The time includes the wait for the first token and failed calls, so the model writes faster than this. Short replies read lower.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -3868,10 +3868,161 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "(label_replace(tailscale_aperture_gateway_responses_lifetime_ratio{tailscale2otel_provider=~\"$provider\"}, \"operation\", \"responses\", \"\", \"\") or label_replace(tailscale_aperture_gateway_hook_calls_lifetime_ratio{tailscale2otel_provider=~\"$provider\"}, \"operation\", \"hooks\", \"\", \"\")) and on (job, instance, tailscale2otel_provider) (tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name=\"aperturemetrics\", tailscale2otel_provider=~\"$provider\"} == 1)",
+                        "expr": "sum by (gen_ai_request_model) (rate(tailscale_aperture_tokens_total{token_type=\"output\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval])) / (sum by (gen_ai_request_model) (rate(tailscale_aperture_gateway_response_duration_seconds_sum{source=\"llm\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval])) > 0) > 0",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "{{operation}} {{status_class}} \u00b7 {{job}} / {{instance}}",
+                        "legendFormat": "{{gen_ai_request_model}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "right",
+                  "showLegend": true,
+                  "calcs": []
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                },
+                "annotations": {
+                  "lines": {
+                    "width": 0
+                  },
+                  "regions": {
+                    "opacity": 0
+                  }
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "suffix: tok/s",
+                  "min": 0,
+                  "noValue": "No timed completions in view",
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 1,
+                    "fillOpacity": 15,
+                    "showPoints": "never",
+                    "gradientMode": "opacity",
+                    "axisPlacement": "auto"
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-10053": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10053,
+          "title": "Aperture output tokens per second by model (this range)",
+          "description": "Output tokens, including reasoning, divided by the time the gateway spent on the model's responses. The time includes the wait for the first token and failed calls, so the model writes faster than this. Short replies read lower.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "topk($topn, (sum by (gen_ai_request_model) (increase(tailscale_aperture_tokens_total{token_type=\"output\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[$__range])) + (sum by (gen_ai_request_model) (min_over_time(tailscale_aperture_tokens_total{token_type=\"output\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[$__range]) unless max_over_time(tailscale_aperture_tokens_total{token_type=\"output\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[1h] offset $__range)) or 0 * sum by (gen_ai_request_model) (increase(tailscale_aperture_tokens_total{token_type=\"output\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[$__range])))) / (sum by (gen_ai_request_model) (increase(tailscale_aperture_gateway_response_duration_seconds_sum{source=\"llm\", gen_ai_request_model!=\"\", tailscale2otel_provider=~\"$provider\"}[$__range])) > 0) > 0)",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "{{gen_ai_request_model}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "12.1.0",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "orientation": "horizontal",
+                "displayMode": "gradient",
+                "showUnfilled": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "suffix: tok/s",
+                  "min": 0,
+                  "noValue": "No timed completions in this range"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-10036": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10036,
+          "title": "Aperture gateway responses & hooks per minute by status (summary)",
+          "description": "Calls per minute from the gateway's own counters. Only outcomes that occurred are shown. HTTP 429 has its own group.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "(label_replace(60 * sum by (job, instance, tailscale2otel_provider, status_class) (rate(tailscale_aperture_gateway_responses_lifetime_ratio{tailscale2otel_provider=~\"$provider\"}[$__rate_interval])) > 0, \"operation\", \"responses\", \"\", \"\") or label_replace(60 * sum by (job, instance, tailscale2otel_provider, status_class) (rate(tailscale_aperture_gateway_hook_calls_lifetime_ratio{tailscale2otel_provider=~\"$provider\"}[$__rate_interval])) > 0, \"operation\", \"hooks\", \"\", \"\")) and on (job, instance, tailscale2otel_provider) (tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name=\"aperturemetrics\", tailscale2otel_provider=~\"$provider\"} == 1)",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "{{operation}} {{status_class}} \u00b7 {{instance}}",
                         "format": "time_series"
                       }
                     }
@@ -3931,8 +4082,8 @@
         "kind": "Panel",
         "spec": {
           "id": 10037,
-          "title": "Aperture gateway failures by kind (summary)",
-          "description": "Gateway lifetime failures by kind, shown separately for each exporter. Use Exporter health to investigate gaps in gateway polling.",
+          "title": "Aperture gateway failures per minute by kind (summary)",
+          "description": "Gateway failures per minute by kind. Zero means none in that interval. Use Exporter health to investigate gaps in gateway polling.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -3951,10 +4102,10 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "(tailscale_aperture_gateway_failures_lifetime_ratio{tailscale2otel_provider=~\"$provider\"}) and on (job, instance, tailscale2otel_provider) (tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name=\"aperturemetrics\", tailscale2otel_provider=~\"$provider\"} == 1)",
+                        "expr": "(60 * rate(tailscale_aperture_gateway_failures_lifetime_ratio{tailscale2otel_provider=~\"$provider\"}[$__rate_interval])) and on (job, instance, tailscale2otel_provider) (tailscale2otel_scrape_success_ratio{io_m7kni_exporter_collector_name=\"aperturemetrics\", tailscale2otel_provider=~\"$provider\"} == 1)",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "{{failure_kind}} \u00b7 {{job}} / {{instance}}",
+                        "legendFormat": "{{failure_kind}} \u00b7 {{instance}}",
                         "format": "time_series"
                       }
                     }
@@ -4245,7 +4396,7 @@
         "spec": {
           "id": 10043,
           "title": "Aperture spend by model (this range)",
-          "description": "Estimated spend in US dollars, from counter increases. The first call of a new combination needs a second sample before it counts. Top N limits the bars.",
+          "description": "Estimated spend in US dollars, from counter increases. Top N limits the bars.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -4264,7 +4415,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "topk($topn, label_replace(sum by (gen_ai_request_model) (increase(tailscale_aperture_estimated_cost_total{tailscale2otel_provider=~\"$provider\"}[$__range])), \"gen_ai_request_model\", \"not recorded\", \"gen_ai_request_model\", \"\"))",
+                        "expr": "topk($topn, label_replace((sum by (gen_ai_request_model) (increase(tailscale_aperture_estimated_cost_total{tailscale2otel_provider=~\"$provider\"}[$__range])) + (sum by (gen_ai_request_model) (min_over_time(tailscale_aperture_estimated_cost_total{tailscale2otel_provider=~\"$provider\"}[$__range]) unless max_over_time(tailscale_aperture_estimated_cost_total{tailscale2otel_provider=~\"$provider\"}[1h] offset $__range)) or 0 * sum by (gen_ai_request_model) (increase(tailscale_aperture_estimated_cost_total{tailscale2otel_provider=~\"$provider\"}[$__range])))), \"gen_ai_request_model\", \"not recorded\", \"gen_ai_request_model\", \"\"))",
                         "instant": true,
                         "range": false,
                         "legendFormat": "{{gen_ai_request_model}}",
@@ -4312,7 +4463,7 @@
         "spec": {
           "id": 10044,
           "title": "Aperture tokens by model (this range)",
-          "description": "Input plus output tokens, from counter increases. The first call of a new combination needs a second sample before it counts. Top N limits the bars.",
+          "description": "Input plus output tokens, from counter increases. Top N limits the bars.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -4331,7 +4482,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "topk($topn, label_replace(sum by (gen_ai_request_model) (increase(tailscale_aperture_tokens_total{token_type=~\"input|output\", tailscale2otel_provider=~\"$provider\"}[$__range])), \"gen_ai_request_model\", \"not recorded\", \"gen_ai_request_model\", \"\"))",
+                        "expr": "topk($topn, label_replace((sum by (gen_ai_request_model) (increase(tailscale_aperture_tokens_total{token_type=~\"input|output\", tailscale2otel_provider=~\"$provider\"}[$__range])) + (sum by (gen_ai_request_model) (min_over_time(tailscale_aperture_tokens_total{token_type=~\"input|output\", tailscale2otel_provider=~\"$provider\"}[$__range]) unless max_over_time(tailscale_aperture_tokens_total{token_type=~\"input|output\", tailscale2otel_provider=~\"$provider\"}[1h] offset $__range)) or 0 * sum by (gen_ai_request_model) (increase(tailscale_aperture_tokens_total{token_type=~\"input|output\", tailscale2otel_provider=~\"$provider\"}[$__range])))), \"gen_ai_request_model\", \"not recorded\", \"gen_ai_request_model\", \"\"))",
                         "instant": true,
                         "range": false,
                         "legendFormat": "{{gen_ai_request_model}}",
@@ -4379,7 +4530,7 @@
         "spec": {
           "id": 10045,
           "title": "Aperture calls by model (this range)",
-          "description": "Calls with a cost estimate, from counter increases. The first call of a new combination needs a second sample before it counts. Top N limits the bars.",
+          "description": "Calls with a cost estimate, from counter increases. Top N limits the bars.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -4398,7 +4549,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "topk($topn, label_replace(sum by (gen_ai_request_model) (increase(tailscale_aperture_requests_total{tailscale2otel_provider=~\"$provider\"}[$__range])), \"gen_ai_request_model\", \"not recorded\", \"gen_ai_request_model\", \"\"))",
+                        "expr": "topk($topn, label_replace((sum by (gen_ai_request_model) (increase(tailscale_aperture_requests_total{tailscale2otel_provider=~\"$provider\"}[$__range])) + (sum by (gen_ai_request_model) (min_over_time(tailscale_aperture_requests_total{tailscale2otel_provider=~\"$provider\"}[$__range]) unless max_over_time(tailscale_aperture_requests_total{tailscale2otel_provider=~\"$provider\"}[1h] offset $__range)) or 0 * sum by (gen_ai_request_model) (increase(tailscale_aperture_requests_total{tailscale2otel_provider=~\"$provider\"}[$__range])))), \"gen_ai_request_model\", \"not recorded\", \"gen_ai_request_model\", \"\"))",
                         "instant": true,
                         "range": false,
                         "legendFormat": "{{gen_ai_request_model}}",
@@ -4446,7 +4597,7 @@
         "spec": {
           "id": 10046,
           "title": "Aperture spend by client (this range)",
-          "description": "Estimated spend in US dollars, from counter increases. The first call of a new combination needs a second sample before it counts. Top N limits the bars.",
+          "description": "Estimated spend in US dollars, from counter increases. Top N limits the bars.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -4465,7 +4616,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "topk($topn, label_replace(sum by (user_agent_name) (increase(tailscale_aperture_estimated_cost_total{tailscale2otel_provider=~\"$provider\"}[$__range])), \"user_agent_name\", \"not recorded\", \"user_agent_name\", \"\"))",
+                        "expr": "topk($topn, label_replace((sum by (user_agent_name) (increase(tailscale_aperture_estimated_cost_total{tailscale2otel_provider=~\"$provider\"}[$__range])) + (sum by (user_agent_name) (min_over_time(tailscale_aperture_estimated_cost_total{tailscale2otel_provider=~\"$provider\"}[$__range]) unless max_over_time(tailscale_aperture_estimated_cost_total{tailscale2otel_provider=~\"$provider\"}[1h] offset $__range)) or 0 * sum by (user_agent_name) (increase(tailscale_aperture_estimated_cost_total{tailscale2otel_provider=~\"$provider\"}[$__range])))), \"user_agent_name\", \"not recorded\", \"user_agent_name\", \"\"))",
                         "instant": true,
                         "range": false,
                         "legendFormat": "{{user_agent_name}}",
@@ -4513,7 +4664,7 @@
         "spec": {
           "id": 10047,
           "title": "Aperture tokens by client (this range)",
-          "description": "Input plus output tokens, from counter increases. The first call of a new combination needs a second sample before it counts. Top N limits the bars.",
+          "description": "Input plus output tokens, from counter increases. Top N limits the bars.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -4532,7 +4683,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "topk($topn, label_replace(sum by (user_agent_name) (increase(tailscale_aperture_tokens_total{token_type=~\"input|output\", tailscale2otel_provider=~\"$provider\"}[$__range])), \"user_agent_name\", \"not recorded\", \"user_agent_name\", \"\"))",
+                        "expr": "topk($topn, label_replace((sum by (user_agent_name) (increase(tailscale_aperture_tokens_total{token_type=~\"input|output\", tailscale2otel_provider=~\"$provider\"}[$__range])) + (sum by (user_agent_name) (min_over_time(tailscale_aperture_tokens_total{token_type=~\"input|output\", tailscale2otel_provider=~\"$provider\"}[$__range]) unless max_over_time(tailscale_aperture_tokens_total{token_type=~\"input|output\", tailscale2otel_provider=~\"$provider\"}[1h] offset $__range)) or 0 * sum by (user_agent_name) (increase(tailscale_aperture_tokens_total{token_type=~\"input|output\", tailscale2otel_provider=~\"$provider\"}[$__range])))), \"user_agent_name\", \"not recorded\", \"user_agent_name\", \"\"))",
                         "instant": true,
                         "range": false,
                         "legendFormat": "{{user_agent_name}}",
@@ -4580,7 +4731,7 @@
         "spec": {
           "id": 10048,
           "title": "Aperture calls by client (this range)",
-          "description": "Calls with a cost estimate, from counter increases. The first call of a new combination needs a second sample before it counts. Top N limits the bars.",
+          "description": "Calls with a cost estimate, from counter increases. Top N limits the bars.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -4599,7 +4750,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "topk($topn, label_replace(sum by (user_agent_name) (increase(tailscale_aperture_requests_total{tailscale2otel_provider=~\"$provider\"}[$__range])), \"user_agent_name\", \"not recorded\", \"user_agent_name\", \"\"))",
+                        "expr": "topk($topn, label_replace((sum by (user_agent_name) (increase(tailscale_aperture_requests_total{tailscale2otel_provider=~\"$provider\"}[$__range])) + (sum by (user_agent_name) (min_over_time(tailscale_aperture_requests_total{tailscale2otel_provider=~\"$provider\"}[$__range]) unless max_over_time(tailscale_aperture_requests_total{tailscale2otel_provider=~\"$provider\"}[1h] offset $__range)) or 0 * sum by (user_agent_name) (increase(tailscale_aperture_requests_total{tailscale2otel_provider=~\"$provider\"}[$__range])))), \"user_agent_name\", \"not recorded\", \"user_agent_name\", \"\"))",
                         "instant": true,
                         "range": false,
                         "legendFormat": "{{user_agent_name}}",
@@ -4647,7 +4798,7 @@
         "spec": {
           "id": 10049,
           "title": "Aperture spend by caller (this range)",
-          "description": "Estimated spend in US dollars, from counter increases. The first call of a new combination needs a second sample before it counts. Top N limits the bars.",
+          "description": "Estimated spend in US dollars, from counter increases. Top N limits the bars.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -4666,7 +4817,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "topk($topn, label_replace(sum by (user_name) (increase(tailscale_aperture_estimated_cost_total{user_name!=\"\", tailscale2otel_provider=~\"$provider\"}[$__range])), \"user_name\", \"not recorded\", \"user_name\", \"\"))",
+                        "expr": "topk($topn, label_replace((sum by (user_name) (increase(tailscale_aperture_estimated_cost_total{user_name!=\"\", tailscale2otel_provider=~\"$provider\"}[$__range])) + (sum by (user_name) (min_over_time(tailscale_aperture_estimated_cost_total{user_name!=\"\", tailscale2otel_provider=~\"$provider\"}[$__range]) unless max_over_time(tailscale_aperture_estimated_cost_total{user_name!=\"\", tailscale2otel_provider=~\"$provider\"}[1h] offset $__range)) or 0 * sum by (user_name) (increase(tailscale_aperture_estimated_cost_total{user_name!=\"\", tailscale2otel_provider=~\"$provider\"}[$__range])))), \"user_name\", \"not recorded\", \"user_name\", \"\"))",
                         "instant": true,
                         "range": false,
                         "legendFormat": "{{user_name}}",
@@ -4714,7 +4865,7 @@
         "spec": {
           "id": 10050,
           "title": "Aperture tokens by caller (this range)",
-          "description": "Input plus output tokens, from counter increases. The first call of a new combination needs a second sample before it counts. Top N limits the bars.",
+          "description": "Input plus output tokens, from counter increases. Top N limits the bars.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -4733,7 +4884,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "topk($topn, label_replace(sum by (user_name) (increase(tailscale_aperture_tokens_total{token_type=~\"input|output\", user_name!=\"\", tailscale2otel_provider=~\"$provider\"}[$__range])), \"user_name\", \"not recorded\", \"user_name\", \"\"))",
+                        "expr": "topk($topn, label_replace((sum by (user_name) (increase(tailscale_aperture_tokens_total{token_type=~\"input|output\", user_name!=\"\", tailscale2otel_provider=~\"$provider\"}[$__range])) + (sum by (user_name) (min_over_time(tailscale_aperture_tokens_total{token_type=~\"input|output\", user_name!=\"\", tailscale2otel_provider=~\"$provider\"}[$__range]) unless max_over_time(tailscale_aperture_tokens_total{token_type=~\"input|output\", user_name!=\"\", tailscale2otel_provider=~\"$provider\"}[1h] offset $__range)) or 0 * sum by (user_name) (increase(tailscale_aperture_tokens_total{token_type=~\"input|output\", user_name!=\"\", tailscale2otel_provider=~\"$provider\"}[$__range])))), \"user_name\", \"not recorded\", \"user_name\", \"\"))",
                         "instant": true,
                         "range": false,
                         "legendFormat": "{{user_name}}",
@@ -4781,7 +4932,7 @@
         "spec": {
           "id": 10051,
           "title": "Aperture calls by caller (this range)",
-          "description": "Calls with a cost estimate, from counter increases. The first call of a new combination needs a second sample before it counts. Top N limits the bars.",
+          "description": "Calls with a cost estimate, from counter increases. Top N limits the bars.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -4800,7 +4951,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "topk($topn, label_replace(sum by (user_name) (increase(tailscale_aperture_requests_total{user_name!=\"\", tailscale2otel_provider=~\"$provider\"}[$__range])), \"user_name\", \"not recorded\", \"user_name\", \"\"))",
+                        "expr": "topk($topn, label_replace((sum by (user_name) (increase(tailscale_aperture_requests_total{user_name!=\"\", tailscale2otel_provider=~\"$provider\"}[$__range])) + (sum by (user_name) (min_over_time(tailscale_aperture_requests_total{user_name!=\"\", tailscale2otel_provider=~\"$provider\"}[$__range]) unless max_over_time(tailscale_aperture_requests_total{user_name!=\"\", tailscale2otel_provider=~\"$provider\"}[1h] offset $__range)) or 0 * sum by (user_name) (increase(tailscale_aperture_requests_total{user_name!=\"\", tailscale2otel_provider=~\"$provider\"}[$__range])))), \"user_name\", \"not recorded\", \"user_name\", \"\"))",
                         "instant": true,
                         "range": false,
                         "legendFormat": "{{user_name}}",
@@ -33903,6 +34054,63 @@
                                     "kind": "ElementReference",
                                     "name": "panel-10045"
                                   }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "kind": "RowsLayoutRow",
+                      "spec": {
+                        "title": "Aperture model speed",
+                        "collapse": false,
+                        "layout": {
+                          "kind": "GridLayout",
+                          "spec": {
+                            "items": [
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 0,
+                                  "y": 0,
+                                  "width": 16,
+                                  "height": 8,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-10052"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 16,
+                                  "y": 0,
+                                  "width": 8,
+                                  "height": 8,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-10053"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        "conditionalRendering": {
+                          "kind": "ConditionalRenderingGroup",
+                          "spec": {
+                            "visibility": "show",
+                            "condition": "and",
+                            "items": [
+                              {
+                                "kind": "ConditionalRenderingVariable",
+                                "spec": {
+                                  "variable": "has_usage_gateway",
+                                  "operator": "matches",
+                                  "value": ".+"
                                 }
                               }
                             ]

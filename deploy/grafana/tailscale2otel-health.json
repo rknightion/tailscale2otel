@@ -17968,8 +17968,8 @@
         "kind": "Panel",
         "spec": {
           "id": 10024,
-          "title": "Aperture gateway responses & hooks by status",
-          "description": "Cumulative model responses and hook calls from the gateway, grouped by status class. HTTP 429 is separate from other 4xx responses. Values can fall after a gateway restart or a change in the set of upstream series.",
+          "title": "Aperture gateway responses & hooks per minute by status",
+          "description": "Model responses and hook calls per minute from the gateway, grouped by status class. HTTP 429 is separate from other 4xx responses. Only outcomes that occurred are shown.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -17988,10 +17988,10 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "label_replace(sum by (status_class, job, instance) (tailscale_aperture_gateway_responses_lifetime_ratio{tailscale2otel_provider=~\"$provider\"}), \"aperture_series\", \"model responses\", \"\", \"\") or label_replace(tailscale_aperture_gateway_hook_calls_lifetime_ratio{tailscale2otel_provider=~\"$provider\"}, \"aperture_series\", \"hook calls\", \"\", \"\")",
+                        "expr": "label_replace(60 * sum by (status_class) (rate(tailscale_aperture_gateway_responses_lifetime_ratio{tailscale2otel_provider=~\"$provider\"}[$__rate_interval])) > 0, \"aperture_series\", \"model responses\", \"\", \"\") or label_replace(60 * sum by (status_class) (rate(tailscale_aperture_gateway_hook_calls_lifetime_ratio{tailscale2otel_provider=~\"$provider\"}[$__rate_interval])) > 0, \"aperture_series\", \"hook calls\", \"\", \"\")",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "{{aperture_series}} {{status_class}} \u00b7 {{job}} / {{instance}}",
+                        "legendFormat": "{{aperture_series}} {{status_class}}",
                         "format": "time_series"
                       }
                     }
@@ -18051,8 +18051,8 @@
         "kind": "Panel",
         "spec": {
           "id": 10025,
-          "title": "Aperture gateway failures by kind",
-          "description": "Cumulative gateway snapshots by failure kind. Absent input families are omitted. A change in the gateway's available series can lower these counts.",
+          "title": "Aperture gateway failures per minute by kind",
+          "description": "Gateway failures per minute by kind. Absent input families are omitted.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -18071,10 +18071,10 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "tailscale_aperture_gateway_failures_lifetime_ratio{tailscale2otel_provider=~\"$provider\"}",
+                        "expr": "60 * sum by (failure_kind) (rate(tailscale_aperture_gateway_failures_lifetime_ratio{tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "{{failure_kind}} \u00b7 {{job}} / {{instance}}",
+                        "legendFormat": "{{failure_kind}}",
                         "format": "time_series"
                       }
                     }
@@ -18469,7 +18469,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "histogram_quantile(0.5, sum by (le, source, gen_ai_request_model) (rate(tailscale_aperture_gateway_response_duration_seconds_bucket{tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
+                        "expr": "histogram_quantile(0.5, sum by (le, source, gen_ai_request_model) (rate(tailscale_aperture_gateway_response_duration_seconds_bucket{tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))) > 0",
                         "instant": false,
                         "range": true,
                         "legendFormat": "p50 {{source}} {{gen_ai_request_model}}",
@@ -18491,7 +18491,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "histogram_quantile(0.95, sum by (le, source, gen_ai_request_model) (rate(tailscale_aperture_gateway_response_duration_seconds_bucket{tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
+                        "expr": "histogram_quantile(0.95, sum by (le, source, gen_ai_request_model) (rate(tailscale_aperture_gateway_response_duration_seconds_bucket{tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))) > 0",
                         "instant": false,
                         "range": true,
                         "legendFormat": "p95 {{source}} {{gen_ai_request_model}}",
@@ -18554,8 +18554,8 @@
         "kind": "Panel",
         "spec": {
           "id": 10071,
-          "title": "Aperture gateway responses by model & status",
-          "description": "Cumulative gateway totals, which fall when the gateway restarts.",
+          "title": "Aperture gateway responses per minute by model & status",
+          "description": "From the gateway's own counters. Only models and outcomes with traffic are shown.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -18574,10 +18574,10 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "sum by (gen_ai_request_model, status_class, instance) (tailscale_aperture_gateway_responses_lifetime_ratio{tailscale2otel_provider=~\"$provider\"}) > 0",
+                        "expr": "60 * sum by (gen_ai_request_model, status_class) (rate(tailscale_aperture_gateway_responses_lifetime_ratio{tailscale2otel_provider=~\"$provider\"}[$__rate_interval])) > 0",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "{{gen_ai_request_model}} {{status_class}} \u00b7 {{instance}}",
+                        "legendFormat": "{{gen_ai_request_model}} {{status_class}}",
                         "format": "time_series"
                       }
                     }
@@ -18637,8 +18637,8 @@
         "kind": "Panel",
         "spec": {
           "id": 10072,
-          "title": "Aperture hook timeouts",
-          "description": "Cumulative hook calls the gateway reports as timed out.",
+          "title": "Aperture failed hook calls per minute",
+          "description": "Hook calls that timed out or failed. Completions from these calls can be missing from the usage totals.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -18657,10 +18657,10 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "tailscale_aperture_gateway_hook_calls_lifetime_ratio{status_class=\"timed_out\", tailscale2otel_provider=~\"$provider\"}",
+                        "expr": "60 * sum by (status_class) (rate(tailscale_aperture_gateway_hook_calls_lifetime_ratio{status_class=~\"timed_out|4xx|429|5xx|other\", tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "timed out \u00b7 {{instance}}",
+                        "legendFormat": "{{status_class}}",
                         "format": "time_series"
                       }
                     }
@@ -18720,8 +18720,8 @@
         "kind": "Panel",
         "spec": {
           "id": 10073,
-          "title": "Aperture gateway tokens by type",
-          "description": "Persisted types are disjoint and can be added. In request totals, input includes cache reads and output includes reasoning.",
+          "title": "Aperture gateway tokens per minute by type",
+          "description": "Persisted types are disjoint and can be added. In the request series, input includes cache reads and output includes reasoning.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -18740,10 +18740,32 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "label_replace(tailscale_aperture_gateway_generation_tokens_lifetime_ratio{tailscale2otel_provider=~\"$provider\"}, \"aperture_series\", \"persisted\", \"\", \"\") or label_replace(tailscale_aperture_gateway_tokens_lifetime_ratio{tailscale2otel_provider=~\"$provider\"}, \"aperture_series\", \"requests\", \"\", \"\")",
+                        "expr": "60 * sum by (token_type) (rate(tailscale_aperture_gateway_generation_tokens_lifetime_ratio{tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "{{aperture_series}} {{token_type}} \u00b7 {{instance}}",
+                        "legendFormat": "{{token_type}}",
+                        "format": "time_series"
+                      }
+                    }
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "B",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "version": "v0",
+                      "group": "",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "expr": "60 * sum by (token_type) (rate(tailscale_aperture_gateway_tokens_lifetime_ratio{tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))",
+                        "instant": false,
+                        "range": true,
+                        "legendFormat": "request {{token_type}}",
                         "format": "time_series"
                       }
                     }
@@ -19036,8 +19058,8 @@
         "kind": "Panel",
         "spec": {
           "id": 10077,
-          "title": "Aperture gateway HTTP requests by route",
-          "description": "Cumulative requests by route template, method and status code.",
+          "title": "Aperture gateway HTTP requests per minute by route",
+          "description": "Requests by route template, method and status code. Only routes with traffic are shown.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -19056,10 +19078,10 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "tailscale_aperture_gateway_http_requests_lifetime_ratio{tailscale2otel_provider=~\"$provider\"}",
+                        "expr": "60 * sum by (http_request_method, http_route, http_response_status_code) (rate(tailscale_aperture_gateway_http_requests_lifetime_ratio{tailscale2otel_provider=~\"$provider\"}[$__rate_interval])) > 0",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "{{http_request_method}} {{http_route}} {{http_response_status_code}} \u00b7 {{instance}}",
+                        "legendFormat": "{{http_request_method}} {{http_route}} {{http_response_status_code}}",
                         "format": "time_series"
                       }
                     }
@@ -19120,7 +19142,7 @@
         "spec": {
           "id": 10078,
           "title": "Aperture gateway mean HTTP duration by route",
-          "description": "Mean over the gateway's lifetime for each route template.",
+          "description": "Mean in each interval for routes with traffic. Streamed model responses count until they finish.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -19139,10 +19161,10 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "sum by (http_route, instance) (tailscale_aperture_gateway_http_duration_lifetime_sum_seconds{tailscale2otel_provider=~\"$provider\"}) / sum by (http_route, instance) (tailscale_aperture_gateway_http_requests_lifetime_ratio{tailscale2otel_provider=~\"$provider\"} > 0)",
+                        "expr": "sum by (http_route) (rate(tailscale_aperture_gateway_http_duration_lifetime_sum_seconds{tailscale2otel_provider=~\"$provider\"}[$__rate_interval])) / (sum by (http_route) (rate(tailscale_aperture_gateway_http_requests_lifetime_ratio{tailscale2otel_provider=~\"$provider\"}[$__rate_interval])) > 0)",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "{{http_route}} \u00b7 {{instance}}",
+                        "legendFormat": "{{http_route}}",
                         "format": "time_series"
                       }
                     }
@@ -19305,7 +19327,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "histogram_quantile(0.5, sum by (le, cost_basis) (rate(tailscale_aperture_gateway_pricing_resolve_duration_seconds_bucket{tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
+                        "expr": "histogram_quantile(0.5, sum by (le, cost_basis) (rate(tailscale_aperture_gateway_pricing_resolve_duration_seconds_bucket{tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))) > 0",
                         "instant": false,
                         "range": true,
                         "legendFormat": "p50 {{cost_basis}}",
@@ -19327,7 +19349,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "histogram_quantile(0.95, sum by (le, cost_basis) (rate(tailscale_aperture_gateway_pricing_resolve_duration_seconds_bucket{tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
+                        "expr": "histogram_quantile(0.95, sum by (le, cost_basis) (rate(tailscale_aperture_gateway_pricing_resolve_duration_seconds_bucket{tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))) > 0",
                         "instant": false,
                         "range": true,
                         "legendFormat": "p95 {{cost_basis}}",
@@ -19681,7 +19703,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "histogram_quantile(0.5, sum by (le) (rate(tailscale_aperture_gateway_chat_turn_gap_seconds_bucket{tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
+                        "expr": "histogram_quantile(0.5, sum by (le) (rate(tailscale_aperture_gateway_chat_turn_gap_seconds_bucket{tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))) > 0",
                         "instant": false,
                         "range": true,
                         "legendFormat": "p50 gap",
@@ -19703,7 +19725,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "histogram_quantile(0.95, sum by (le) (rate(tailscale_aperture_gateway_chat_turn_gap_seconds_bucket{tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
+                        "expr": "histogram_quantile(0.95, sum by (le) (rate(tailscale_aperture_gateway_chat_turn_gap_seconds_bucket{tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))) > 0",
                         "instant": false,
                         "range": true,
                         "legendFormat": "p95 gap",
@@ -19852,7 +19874,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "histogram_quantile(0.5, sum by (le) (rate(tailscale_aperture_gateway_chat_turn_envelope_size_bytes_bucket{tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
+                        "expr": "histogram_quantile(0.5, sum by (le) (rate(tailscale_aperture_gateway_chat_turn_envelope_size_bytes_bucket{tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))) > 0",
                         "instant": false,
                         "range": true,
                         "legendFormat": "p50 ",
@@ -19874,7 +19896,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "histogram_quantile(0.95, sum by (le) (rate(tailscale_aperture_gateway_chat_turn_envelope_size_bytes_bucket{tailscale2otel_provider=~\"$provider\"}[$__rate_interval])))",
+                        "expr": "histogram_quantile(0.95, sum by (le) (rate(tailscale_aperture_gateway_chat_turn_envelope_size_bytes_bucket{tailscale2otel_provider=~\"$provider\"}[$__rate_interval]))) > 0",
                         "instant": false,
                         "range": true,
                         "legendFormat": "p95 ",

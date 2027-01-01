@@ -27,6 +27,22 @@ _ALL_COMPLETIONS = (
 )
 
 
+def _counted(metric, by, selector=""):
+    """Counter growth over the range, including a series' first sample.
+
+    increase() cannot see a counter's first value, so a model's first calls would
+    read as zero. Add that value for each series that began inside the range.
+    """
+    series = f"tailscale_aperture_{metric}_total{{{selector}}}"
+    grouping = f" by ({', '.join(by)}) " if by else ""
+    grown = f"sum{grouping}(increase({series}[$__range]))"
+    first = (
+        f"sum{grouping}(min_over_time({series}[$__range]) "
+        f"unless max_over_time({series}[1h] offset $__range))"
+    )
+    return f"({grown} + ({first} or 0 * {grown}))"
+
+
 def _usage_by(what, labels, late_slot, selector=""):
     """Spend, tokens and calls for one breakdown, a third of the row each."""
     legend = " / ".join("{{" + label + "}}" for label in labels)
@@ -38,10 +54,7 @@ def _usage_by(what, labels, late_slot, selector=""):
     panels = []
     for offset, (name, metric, matcher, unit, desc) in enumerate(measures):
         matchers = ", ".join(m for m in (matcher, selector) if m)
-        expr = (
-            f"sum by ({', '.join(labels)}) "
-            f"(increase(tailscale_aperture_{metric}_total{{{matchers}}}[$__range]))"
-        )
+        expr = _counted(metric, labels, matchers)
         for label in labels:
             # Samples from before this breakdown existed have no such label.
             expr = f'label_replace({expr}, "{label}", "not recorded", "{label}", "")'
@@ -55,8 +68,7 @@ def _usage_by(what, labels, late_slot, selector=""):
                     min_=0,
                     options=bargauge_opts(),
                     novalue="No Aperture completions counted in this range",
-                    desc=f"{desc}, from counter increases. The first call of a new combination "
-                    "needs a second sample before it counts. Top N limits the bars.",
+                    desc=f"{desc}, from counter increases. Top N limits the bars.",
                     late_slot=late_slot + offset,
                 ),
                 8,
@@ -109,7 +121,7 @@ def tab_aperture_usage(scope):
                 "stat",
                 [
                     prom_t(
-                        "sum by (token_type) (increase(tailscale_aperture_tokens_total[$__range]))",
+                        _counted("tokens", ["token_type"]),
                         legend="{{token_type}}",
                         instant=True,
                     )
@@ -130,7 +142,7 @@ def tab_aperture_usage(scope):
                 "stat",
                 [
                     prom_t(
-                        "sum(increase(tailscale_aperture_estimated_cost_total[$__range]))",
+                        _counted("estimated_cost", []),
                         instant=True,
                     )
                 ],
@@ -138,7 +150,7 @@ def tab_aperture_usage(scope):
                 options=stat_opts(),
                 novalue="No reported cost samples",
                 desc="Estimated USD spend from counter increases for completions with reported "
-                "costs. A new counter needs two samples before an increase can be calculated.",
+                "costs.",
                 late_slot=32,
             ),
             5,
@@ -206,8 +218,9 @@ def tab_aperture_usage(scope):
         "bargauge",
         [
             prom_t(
-                "topk($topn, sum by (gen_ai_provider_name, gen_ai_request_model) "
-                "(increase(tailscale_aperture_model_requests_total[$__range])))",
+                "topk($topn, "
+                + _counted("model_requests", ["gen_ai_provider_name", "gen_ai_request_model"])
+                + ")",
                 legend="{{gen_ai_provider_name}} / {{gen_ai_request_model}}",
                 instant=True,
             )
@@ -220,29 +233,92 @@ def tab_aperture_usage(scope):
         "allowlist or the combination limit appear as other. Top N limits the bars.",
         late_slot=35,
     )
+    # The webhook has tokens and the gateway has durations, so this needs both.
+    output = 'token_type="output", gen_ai_request_model!=""'
+    timed = 'source="llm", gen_ai_request_model!=""'
+    duration = "tailscale_aperture_gateway_response_duration_seconds_sum"
+    speed_desc = (
+        "Output tokens, including reasoning, divided by the time the gateway spent on the "
+        "model's responses. The time includes the wait for the first token and failed calls, so "
+        "the model writes faster than this. Short replies read lower."
+    )
+    speed = [
+        (
+            panel(
+                "Aperture output tokens per second by model",
+                "timeseries",
+                [
+                    prom_t(
+                        "sum by (gen_ai_request_model) "
+                        f"(rate(tailscale_aperture_tokens_total{{{output}}}[{RI}])) "
+                        f"/ (sum by (gen_ai_request_model) (rate({duration}{{{timed}}}[{RI}])) > 0) > 0",
+                        legend="{{gen_ai_request_model}}",
+                    )
+                ],
+                unit="suffix: tok/s",
+                min_=0,
+                custom=ts_custom(),
+                options=ts_opts(placement="right"),
+                novalue="No timed completions in view",
+                desc=speed_desc,
+                late_slot=52,
+            ),
+            16,
+            8,
+        ),
+        (
+            panel(
+                "Aperture output tokens per second by model (this range)",
+                "bargauge",
+                [
+                    prom_t(
+                        f"topk($topn, {_counted('tokens', ['gen_ai_request_model'], output)} "
+                        "/ (sum by (gen_ai_request_model) "
+                        f"(increase({duration}{{{timed}}}[$__range])) > 0) > 0)",
+                        legend="{{gen_ai_request_model}}",
+                        instant=True,
+                    )
+                ],
+                unit="suffix: tok/s",
+                min_=0,
+                options=bargauge_opts(),
+                novalue="No timed completions in this range",
+                desc=speed_desc,
+                late_slot=53,
+            ),
+            8,
+            8,
+        ),
+    ]
     outcomes = [
         (
             panel(
-                "Aperture gateway responses & hooks by status (summary)",
+                "Aperture gateway responses & hooks per minute by status (summary)",
                 "timeseries",
                 [
                     prom_t(
                         _snapshot(
-                            "label_replace(tailscale_aperture_gateway_responses_lifetime_ratio, "
-                            '"operation", "responses", "", "") or '
-                            "label_replace(tailscale_aperture_gateway_hook_calls_lifetime_ratio, "
-                            '"operation", "hooks", "", "")',
+                            " or ".join(
+                                "label_replace(60 * sum by (job, instance, "
+                                "tailscale2otel_provider, status_class) "
+                                f"(rate(tailscale_aperture_gateway_{metric}_lifetime_ratio[{RI}])) "
+                                f'> 0, "operation", "{name}", "", "")'
+                                for name, metric in (
+                                    ("responses", "responses"),
+                                    ("hooks", "hook_calls"),
+                                )
+                            ),
                             "aperturemetrics",
                         ),
-                        legend="{{operation}} {{status_class}} · {{job}} / {{instance}}",
+                        legend="{{operation}} {{status_class}} · {{instance}}",
                     )
                 ],
                 unit="short",
                 custom=ts_custom(),
                 options=ts_opts(placement="right"),
                 novalue="No successful gateway snapshot",
-                desc="Lifetime counts per gateway as seen by each exporter. A gateway restart "
-                "can reduce the totals. HTTP 429 has its own group.",
+                desc="Calls per minute from the gateway's own counters. Only outcomes that occurred "
+                "are shown. HTTP 429 has its own group.",
                 late_slot=36,
             ),
             12,
@@ -250,21 +326,22 @@ def tab_aperture_usage(scope):
         ),
         (
             panel(
-                "Aperture gateway failures by kind (summary)",
+                "Aperture gateway failures per minute by kind (summary)",
                 "timeseries",
                 [
                     prom_t(
                         _snapshot(
-                            "tailscale_aperture_gateway_failures_lifetime_ratio", "aperturemetrics"
+                            f"60 * rate(tailscale_aperture_gateway_failures_lifetime_ratio[{RI}])",
+                            "aperturemetrics",
                         ),
-                        legend="{{failure_kind}} · {{job}} / {{instance}}",
+                        legend="{{failure_kind}} · {{instance}}",
                     )
                 ],
                 unit="short",
                 custom=ts_custom(),
                 options=ts_opts(placement="right"),
                 novalue="No successful gateway snapshot",
-                desc="Gateway lifetime failures by kind, shown separately for each exporter. "
+                desc="Gateway failures per minute by kind. Zero means none in that interval. "
                 "Use Exporter health to investigate gaps in gateway polling.",
                 late_slot=37,
             ),
@@ -326,6 +403,7 @@ def tab_aperture_usage(scope):
         row("Aperture usage · exporter-wide across all tailnets", totals),
         row("Aperture webhook traffic", [(traffic, 12, 7), (no_cost, 12, 7)]),
         row("Aperture usage by model", _usage_by("model", ["gen_ai_request_model"], 43)),
+        row("Aperture model speed", speed, present="has_usage_gateway"),
         row("Aperture usage by client", _usage_by("client", ["user_agent_name"], 46)),
         row(
             "Aperture usage by caller",

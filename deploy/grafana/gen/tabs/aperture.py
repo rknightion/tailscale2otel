@@ -28,7 +28,15 @@ def _series(expressions, legend="{{aperture_series}} {{job}} / {{instance}}"):
     )
 
 
-def _gateway_panel(title, slot, targets, desc, unit="short", width=12):
+def _gateway_panel(
+    title,
+    slot,
+    targets,
+    desc,
+    unit="short",
+    width=12,
+    novalue="No native Aperture samples in view",
+):
     """One native gateway timeseries that stays quiet until its series exist."""
     return (
         panel(
@@ -38,7 +46,7 @@ def _gateway_panel(title, slot, targets, desc, unit="short", width=12):
             unit=unit,
             custom=ts_custom(),
             options=ts_opts(placement="right"),
-            novalue="No native Aperture samples in view",
+            novalue=novalue,
             desc=desc,
             late_slot=slot,
         ),
@@ -57,12 +65,20 @@ def _gateway(expressions, labels=""):
     ]
 
 
+def _per_minute(metric, by, selector=""):
+    """A gateway lifetime counter as calls per minute. rate() absorbs its resets."""
+    return (
+        f"60 * sum by ({by}) "
+        f"(rate(tailscale_aperture_gateway_{metric}_lifetime_ratio{{{selector}}}[{RI}]))"
+    )
+
+
 def _quantiles(metric, by, legend=""):
     """p50 and p95 from the gateway's own coarse histogram buckets."""
     return [
         prom_t(
             f"histogram_quantile({q}, sum by ({by}) "
-            f"(rate(tailscale_aperture_gateway_{metric}_bucket[{RI}])))",
+            f"(rate(tailscale_aperture_gateway_{metric}_bucket[{RI}]))) > 0",
             legend=f"p{int(q * 100)} {legend}",
             refid=refid,
         )
@@ -85,39 +101,42 @@ def _gateway_rows():
             unit="s",
         ),
         _gateway_panel(
-            "Aperture gateway responses by model & status",
+            "Aperture gateway responses per minute by model & status",
             71,
             [
                 prom_t(
-                    "sum by (gen_ai_request_model, status_class, instance) "
-                    "(tailscale_aperture_gateway_responses_lifetime_ratio) > 0",
-                    legend="{{gen_ai_request_model}} {{status_class}} · {{instance}}",
+                    _per_minute("responses", "gen_ai_request_model, status_class") + " > 0",
+                    legend="{{gen_ai_request_model}} {{status_class}}",
                 )
             ],
-            "Cumulative gateway totals, which fall when the gateway restarts.",
+            "From the gateway's own counters. Only models and outcomes with traffic are shown.",
         ),
         _gateway_panel(
-            "Aperture hook timeouts",
+            "Aperture failed hook calls per minute",
             72,
             [
                 prom_t(
-                    'tailscale_aperture_gateway_hook_calls_lifetime_ratio{status_class="timed_out"}',
-                    legend="timed out · {{instance}}",
+                    _per_minute(
+                        "hook_calls", "status_class", 'status_class=~"timed_out|4xx|429|5xx|other"'
+                    ),
+                    legend="{{status_class}}",
                 )
             ],
-            "Cumulative hook calls the gateway reports as timed out.",
+            "Hook calls that timed out or failed. Completions from these calls can be missing "
+            "from the usage totals.",
         ),
         _gateway_panel(
-            "Aperture gateway tokens by type",
+            "Aperture gateway tokens per minute by type",
             73,
-            _gateway(
-                {
-                    "persisted": "generation_tokens_lifetime_ratio",
-                    "requests": "tokens_lifetime_ratio",
-                },
-                "{{token_type}}",
-            ),
-            "Persisted types are disjoint and can be added. In request totals, input includes "
+            [
+                prom_t(_per_minute("generation_tokens", "token_type"), legend="{{token_type}}"),
+                prom_t(
+                    _per_minute("tokens", "token_type"),
+                    legend="request {{token_type}}",
+                    refid="B",
+                ),
+            ],
+            "Persisted types are disjoint and can be added. In the request series, input includes "
             "cache reads and output includes reasoning.",
         ),
     ]
@@ -180,30 +199,34 @@ def _gateway_rows():
             "same-day header filtering incomplete.",
         ),
         _gateway_panel(
-            "Aperture gateway HTTP requests by route",
+            "Aperture gateway HTTP requests per minute by route",
             77,
             [
                 prom_t(
-                    "tailscale_aperture_gateway_http_requests_lifetime_ratio",
-                    legend="{{http_request_method}} {{http_route}} "
-                    "{{http_response_status_code}} · {{instance}}",
+                    _per_minute(
+                        "http_requests",
+                        "http_request_method, http_route, http_response_status_code",
+                    )
+                    + " > 0",
+                    legend="{{http_request_method}} {{http_route}} {{http_response_status_code}}",
                 )
             ],
-            "Cumulative requests by route template, method and status code.",
+            "Requests by route template, method and status code. Only routes with traffic are shown.",
         ),
         _gateway_panel(
             "Aperture gateway mean HTTP duration by route",
             78,
             [
                 prom_t(
-                    "sum by (http_route, instance) "
-                    "(tailscale_aperture_gateway_http_duration_lifetime_sum_seconds) "
-                    "/ sum by (http_route, instance) "
-                    "(tailscale_aperture_gateway_http_requests_lifetime_ratio > 0)",
-                    legend="{{http_route}} · {{instance}}",
+                    "sum by (http_route) "
+                    f"(rate(tailscale_aperture_gateway_http_duration_lifetime_sum_seconds[{RI}])) "
+                    "/ (sum by (http_route) "
+                    f"(rate(tailscale_aperture_gateway_http_requests_lifetime_ratio[{RI}])) > 0)",
+                    legend="{{http_route}}",
                 )
             ],
-            "Mean over the gateway's lifetime for each route template.",
+            "Mean in each interval for routes with traffic. Streamed model responses count until "
+            "they finish.",
             unit="s",
         ),
     ]
@@ -611,25 +634,24 @@ def tab_aperture(scope):
         ),
         (
             panel(
-                "Aperture gateway responses & hooks by status",
+                "Aperture gateway responses & hooks per minute by status",
                 "timeseries",
                 [
                     _series(
                         {
-                            "model responses": "sum by (status_class, job, instance) "
-                            "(tailscale_aperture_gateway_responses_lifetime_ratio)",
-                            "hook calls": "tailscale_aperture_gateway_hook_calls_lifetime_ratio",
+                            "model responses": _per_minute("responses", "status_class") + " > 0",
+                            "hook calls": _per_minute("hook_calls", "status_class") + " > 0",
                         },
-                        legend="{{aperture_series}} {{status_class}} · {{job}} / {{instance}}",
+                        legend="{{aperture_series}} {{status_class}}",
                     )
                 ],
                 unit="short",
                 custom=ts_custom(),
                 options=ts_opts(placement="right"),
                 novalue="No native Aperture response samples in view",
-                desc="Cumulative model responses and hook calls from the gateway, grouped by "
-                "status class. HTTP 429 is separate from other 4xx responses. Values can fall "
-                "after a gateway restart or a change in the set of upstream series.",
+                desc="Model responses and hook calls per minute from the gateway, grouped by "
+                "status class. HTTP 429 is separate from other 4xx responses. Only outcomes "
+                "that occurred are shown.",
                 late_slot=24,
             ),
             12,
@@ -637,20 +659,19 @@ def tab_aperture(scope):
         ),
         (
             panel(
-                "Aperture gateway failures by kind",
+                "Aperture gateway failures per minute by kind",
                 "timeseries",
                 [
                     prom_t(
-                        "tailscale_aperture_gateway_failures_lifetime_ratio",
-                        legend="{{failure_kind}} · {{job}} / {{instance}}",
+                        _per_minute("failures", "failure_kind"),
+                        legend="{{failure_kind}}",
                     )
                 ],
                 unit="short",
                 custom=ts_custom(),
                 options=ts_opts(placement="right"),
                 novalue="No native Aperture failure samples in view",
-                desc="Cumulative gateway snapshots by failure kind. Absent input families are "
-                "omitted. A change in the gateway's available series can lower these counts.",
+                desc="Gateway failures per minute by kind. Absent input families are omitted.",
                 late_slot=25,
             ),
             12,
