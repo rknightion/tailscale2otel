@@ -627,8 +627,10 @@ aperture:
   enabled: false                    # requires admin.enabled
   token: ""                         # dedicated bearer token via TS2OTEL_APERTURE__TOKEN
   agent_observability: false        # export eligible timed completions through OTLP. Requires aperture.enabled, tracing.enabled and both allowlists
-  providers: []                     # allowed provider identifiers, up to 32 entries, to enable provider/model request counts with models
-  models: []                        # allowed model identifiers, up to 32 entries. Unknown values are grouped as other
+  providers: []                     # optional restriction to these provider identifiers, up to 32 entries. Empty discovers every provider. Unmatched values are grouped as other
+  models: []                        # optional restriction to these model identifiers, up to 32 entries. Empty discovers every model. Unmatched values are grouped as other
+  caller_dimension: false           # add the caller login (user.name) to the usage counters. It can be an email address, so pii_filter.emails: false removes it
+  combination_limit: 1000           # cap on distinct provider, model, client and caller combinations per process (1 to 2500). Later combinations are grouped as other
   quotas_url: ""                    # optional independent poll of an authorised HTTPS /api/quotas endpoint
   metrics_url: ""                   # optional independent scrape of an authorised HTTPS /metrics endpoint
 

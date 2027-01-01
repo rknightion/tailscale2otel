@@ -22,7 +22,7 @@ own work.
 
 | Signals | Coverage |
 | --- | --- |
-| **420** metrics + **36** log-event types | across **18** collectors |
+| **423** metrics + **37** log-event types | across **18** collectors |
 
 ## Architecture
 
@@ -286,7 +286,7 @@ reference](https://m7kni.io/tailscale2otel/configuration/#reload-classifications
 | [Getting started](https://m7kni.io/tailscale2otel/getting-started/) | First telemetry through OTLP, Prometheus or stdout |
 | [Installation](https://m7kni.io/tailscale2otel/installation/) | Docker, Helm, compose, binaries |
 | [Configuration](https://m7kni.io/tailscale2otel/configuration/) | Every key, default and gotcha |
-| [Metrics catalogue](https://m7kni.io/tailscale2otel/metrics/) | All 420 metrics and 36 log events |
+| [Metrics catalogue](https://m7kni.io/tailscale2otel/metrics/) | All 423 metrics and 37 log events |
 | [Node metrics](https://m7kni.io/tailscale2otel/node-metrics/) | Central `tailscaled` scraping |
 | [Streaming & webhooks](https://m7kni.io/tailscale2otel/streaming-webhooks/) | HEC receiver and webhooks |
 | [Architecture](https://m7kni.io/tailscale2otel/architecture/) | How it fits together |

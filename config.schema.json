@@ -118,6 +118,16 @@
           "description": "export eligible timed completions through OTLP. Requires aperture.enabled, tracing.enabled and both allowlists",
           "type": "boolean"
         },
+        "caller_dimension": {
+          "default": false,
+          "description": "add the caller login (user.name) to the usage counters. It can be an email address, so pii_filter.emails: false removes it",
+          "type": "boolean"
+        },
+        "combination_limit": {
+          "default": 1000,
+          "description": "cap on distinct provider, model, client and caller combinations per process (1 to 2500). Later combinations are grouped as other",
+          "type": "integer"
+        },
         "enabled": {
           "default": false,
           "description": "requires admin.enabled",
@@ -129,14 +139,14 @@
           "type": "string"
         },
         "models": {
-          "description": "allowed model identifiers, up to 32 entries. Unknown values are grouped as other",
+          "description": "optional restriction to these model identifiers, up to 32 entries. Empty discovers every model. Unmatched values are grouped as other",
           "items": {
             "type": "string"
           },
           "type": "array"
         },
         "providers": {
-          "description": "allowed provider identifiers, up to 32 entries, to enable provider/model request counts with models",
+          "description": "optional restriction to these provider identifiers, up to 32 entries. Empty discovers every provider. Unmatched values are grouped as other",
           "items": {
             "type": "string"
           },

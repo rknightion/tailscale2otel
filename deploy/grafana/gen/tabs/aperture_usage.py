@@ -15,6 +15,55 @@ from builder import (
 )
 
 _COMPLETIONS = '{service_name="tailscale2otel"} | event_name=`tailscale.aperture.completed`'
+_ALL_COMPLETIONS = (
+    '{service_name="tailscale2otel"} '
+    "| event_name=~`tailscale.aperture.completed|tailscale.aperture.no_cost_reported` "
+    "| line_format `{{ __line__ }}"
+    "{{ if .gen_ai_request_model }} · {{ .gen_ai_provider_name }} / {{ .gen_ai_request_model }}{{ end }}"
+    "{{ if .user_agent_name }} · {{ .user_agent_name }}{{ end }}"
+    "{{ if .user_name }} · {{ .user_name }}{{ end }}"
+    "{{ if .url_path }} · {{ .url_path }}{{ end }}"
+    "{{ if .estimated_dollars }} · {{ .estimated_dollars }} USD{{ end }}`"
+)
+
+
+def _usage_by(what, labels, late_slot, selector=""):
+    """Spend, tokens and calls for one breakdown, a third of the row each."""
+    legend = " / ".join("{{" + label + "}}" for label in labels)
+    measures = [
+        ("spend", "estimated_cost", "", "currencyUSD", "Estimated spend in US dollars"),
+        ("tokens", "tokens", 'token_type=~"input|output"', "short", "Input plus output tokens"),
+        ("calls", "requests", "", "short", "Calls with a cost estimate"),
+    ]
+    panels = []
+    for offset, (name, metric, matcher, unit, desc) in enumerate(measures):
+        matchers = ", ".join(m for m in (matcher, selector) if m)
+        expr = (
+            f"sum by ({', '.join(labels)}) "
+            f"(increase(tailscale_aperture_{metric}_total{{{matchers}}}[$__range]))"
+        )
+        for label in labels:
+            # Samples from before this breakdown existed have no such label.
+            expr = f'label_replace({expr}, "{label}", "not recorded", "{label}", "")'
+        panels.append(
+            (
+                panel(
+                    f"Aperture {name} by {what} (this range)",
+                    "bargauge",
+                    [prom_t(f"topk($topn, {expr})", legend=legend, instant=True)],
+                    unit=unit,
+                    min_=0,
+                    options=bargauge_opts(),
+                    novalue="No Aperture completions counted in this range",
+                    desc=f"{desc}, from counter increases. The first call of a new combination "
+                    "needs a second sample before it counts. Top N limits the bars.",
+                    late_slot=late_slot + offset,
+                ),
+                8,
+                7,
+            )
+        )
+    return panels
 
 
 def _snapshot(expr, collector):
@@ -33,6 +82,8 @@ def tab_aperture_usage(scope):
         scope,
     )
     sentinel("has_usage_quota", "tailscale_aperture_quota_buckets_ratio", scope)
+    sentinel("has_usage_caller", 'tailscale_aperture_requests_total{user_name!=""}', scope)
+    sentinel("has_usage_balance", "tailscale_aperture_quota_remaining", scope)
 
     # Count individual records so even the first receipt on a new exporter counts.
     totals = [
@@ -131,6 +182,25 @@ def tab_aperture_usage(scope):
         "The rate window adapts to the selected time range.",
         late_slot=34,
     )
+    no_cost = panel(
+        "Aperture calls with no cost reported per minute",
+        "timeseries",
+        [
+            prom_t(
+                "60 * sum by (gen_ai_provider_name, gen_ai_request_model) "
+                f"(rate(tailscale_aperture_no_cost_reported_total[{RI}]))",
+                legend="{{gen_ai_provider_name}} / {{gen_ai_request_model}}",
+            )
+        ],
+        unit="short",
+        custom=ts_custom(),
+        options=ts_opts(),
+        novalue="No calls without a cost",
+        desc="Accepted completions that carried no cost estimate. The gateway does not say why. "
+        "Compare with its response status panel: the upstream call can have failed, or the "
+        "model can be unpriced. Completions per minute excludes these calls.",
+        late_slot=41,
+    )
     models = panel(
         "Aperture completions by provider and model (this range)",
         "bargauge",
@@ -146,8 +216,8 @@ def tab_aperture_usage(scope):
         min_=0,
         options=bargauge_opts(),
         novalue="No model counts in range",
-        desc="Estimated completions by configured provider and model. Unrecognised values "
-        "appear as other. Top N limits the number of combinations.",
+        desc="Estimated completions by provider and model. Values outside a configured "
+        "allowlist or the combination limit appear as other. Top N limits the bars.",
         late_slot=35,
     )
     outcomes = [
@@ -223,20 +293,48 @@ def tab_aperture_usage(scope):
         "above zero. Depleted means zero or less. Paused buckets can be in any band.",
         late_slot=38,
     )
+    balances = panel(
+        "Aperture quota balance and capacity by bucket",
+        "bargauge",
+        [
+            prom_t(
+                "topk($topn, max by (tailscale_aperture_quota_name) "
+                f"(tailscale_aperture_quota_{kind}))",
+                legend="{{tailscale_aperture_quota_name}} " + kind,
+                refid=refid,
+                instant=True,
+            )
+            for refid, kind in (("A", "remaining"), ("B", "capacity"))
+        ],
+        unit="currencyUSD",
+        options=bargauge_opts(),
+        novalue="No quota state received",
+        desc="Latest state of each bucket that applied to a recent call, in US dollars. A bucket "
+        "changes here only when a call uses it, so a refill shows on the next call.",
+        late_slot=42,
+    )
     logs = panel(
         "Aperture completion logs (summary)",
         "logs",
-        [loki_t(_COMPLETIONS, maxlines=100)],
+        [loki_t(_ALL_COMPLETIONS, maxlines=100)],
         options=logs_opts(),
-        desc="Up to 100 recent completion records across exporters. Expand a record for "
-        "reported token counts and estimated cost.",
+        desc="Up to 100 recent completion records across exporters, with or without a cost. "
+        "Expand a record for the session, node, request ID, token counts and cost basis.",
         late_slot=39,
     )
     return [
         row("Aperture usage · exporter-wide across all tailnets", totals),
-        row("Aperture webhook traffic", [(traffic, 24, 7)]),
+        row("Aperture webhook traffic", [(traffic, 12, 7), (no_cost, 12, 7)]),
+        row("Aperture usage by model", _usage_by("model", ["gen_ai_request_model"], 43)),
+        row("Aperture usage by client", _usage_by("client", ["user_agent_name"], 46)),
+        row(
+            "Aperture usage by caller",
+            _usage_by("caller", ["user_name"], 49, 'user_name!=""'),
+            present="has_usage_caller",
+        ),
         row("Aperture model mix", [(models, 24, 7)], present="has_usage_models"),
         row("Aperture gateway outcomes", outcomes, present="has_usage_gateway"),
         row("Aperture quota summary", [(quotas, 24, 7)], present="has_usage_quota"),
+        row("Aperture quota balances", [(balances, 24, 7)], present="has_usage_balance"),
         row("Recent Aperture completions", [(logs, 24, 8)]),
     ]

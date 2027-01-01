@@ -1860,10 +1860,18 @@ config: # @schema additionalProperties:false
     # -- Export eligible timed completions through OTLP for Grafana Agent Observability.
     # Requires the receiver, tracing and both allowlists.
     agent_observability: false
-    # -- Allowed provider identifiers for the request count breakdown. Set with models.
+    # -- Optional restriction to these provider identifiers. Empty discovers every provider.
+    # Unmatched values are grouped as other.
     providers: [] # @schema item: string;maxItems:32;uniqueItems:true
-    # -- Allowed model identifiers for the request count breakdown. Set with providers.
+    # -- Optional restriction to these model identifiers. Empty discovers every model.
+    # Unmatched values are grouped as other.
     models: [] # @schema item: string;maxItems:32;uniqueItems:true
+    # -- Add the caller login (user.name) to the usage counters. It can be an email address.
+    # Setting pii_filter.emails to false removes it.
+    caller_dimension: false
+    # -- Cap on distinct provider, model, client and caller combinations per process.
+    # Later combinations are grouped as other.
+    combination_limit: 1000 # @schema minimum:1;maximum:2500
     # -- HTTPS /api/quotas endpoint for independent, read-only quota polling.
     quotas_url: ""
     # -- HTTPS /metrics endpoint for independent native gateway metrics.

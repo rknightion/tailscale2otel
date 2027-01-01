@@ -407,6 +407,8 @@ fields as a commented file, see
 | `TS2OTEL_APERTURE__AGENT_OBSERVABILITY` | `restart` | single value |
 | `TS2OTEL_APERTURE__PROVIDERS` | `restart` | comma-separated list |
 | `TS2OTEL_APERTURE__MODELS` | `restart` | comma-separated list |
+| `TS2OTEL_APERTURE__CALLER_DIMENSION` | `restart` | single value |
+| `TS2OTEL_APERTURE__COMBINATION_LIMIT` | `restart` | single value |
 | `TS2OTEL_APERTURE__QUOTAS_URL` | `restart` | single value |
 | `TS2OTEL_APERTURE__METRICS_URL` | `restart` | single value |
 | `TS2OTEL_WEBHOOK__ENABLED` | `restart` | single value |

@@ -1827,8 +1827,10 @@ relevant log collector(s) to `source: stream` so each log type is ingested by ex
 | `aperture.enabled` | `false` | Accept `POST /aperture-events` on the admin listener. Requires `admin.enabled: true`. |
 | `aperture.token` | `""` | Required when enabled. Set a dedicated random bearer token without whitespace via `TS2OTEL_APERTURE__TOKEN`. Keep it separate from the admin token. Restart after rotation. |
 | `aperture.agent_observability` | `false` | Export eligible timed inference spans through OTLP for Grafana Agent Observability. Requires `aperture.enabled`, `tracing.enabled` and both allowlists. |
-| `aperture.providers` | `[]` | Exact provider identifiers to include in the optional request breakdown. Set both allowlists to enable the breakdown. |
-| `aperture.models` | `[]` | Exact model identifiers for the same breakdown. Each allowlist accepts up to 32 distinct identifiers of 1 to 128 ASCII characters. Start with a letter or digit and use letters, digits, dots, underscores, colons, slashes and hyphens. `other` is reserved for unmatched values. |
+| `aperture.providers` | `[]` | Optional restriction to exact provider identifiers. Empty discovers every provider. |
+| `aperture.models` | `[]` | Optional restriction to exact model identifiers. Empty discovers every model. Each list works alone and accepts up to 32 distinct identifiers of 1 to 128 ASCII characters. Start with a letter or digit and use letters, digits, dots, underscores, colons, slashes and hyphens. `other` is reserved for unmatched values. |
+| `aperture.caller_dimension` | `false` | Add the caller's login to the usage counters as `user.name`. It can be an email address, so `pii_filter.emails: false` removes it. |
+| `aperture.combination_limit` | `1000` | Cap on distinct provider, model, client and caller combinations per process, from 1 to 2500. Later combinations become `other` on every dimension. |
 | `aperture.quotas_url` | `""` | Enable independent read-only polling of an authorised HTTPS endpoint with the exact path `/api/quotas`. The URL accepts an optional port and excludes credentials, query and fragment. |
 | `aperture.metrics_url` | `""` | Enable independent scraping of native gateway metrics through HTTPS at the exact path `/metrics`. The URL accepts an optional port and excludes credentials, query and fragment. The exporter identity needs the [Aperture `read_metrics` grant](https://tailscale.com/docs/aperture/configuration). |
 
@@ -1853,28 +1855,51 @@ requests you want to measure, using the same hook name.
 ```json
 {
   "send_hooks": [
-    {"name": "usage", "events": ["entire_request"], "send": ["estimated_cost"]}
+    {"name": "usage", "events": ["entire_request"], "send": ["estimated_cost", "quotas"]}
   ]
 }
 ```
 
 A grant in tailnet policy also needs `dst` targeting the Aperture device. A hook
 definition alone sends nothing. This asynchronous receiver accepts only the
-`post_complete` stage with that single event, a non-empty request ID and an
-`estimated_cost` object. Both the [webhook guide](https://tailscale.com/docs/aperture/how-to/build-custom-webhook)
+`post_complete` stage with that single event and a non-empty request ID.
+`quotas` is optional. For the estimate, both the [webhook guide](https://tailscale.com/docs/aperture/how-to/build-custom-webhook)
 form at the top level and the [configuration reference](https://tailscale.com/docs/aperture/configuration)
-form under `metadata` are supported. Supplying two estimates returns 400.
-The receiver cannot allow, block or modify a model request.
+form under `metadata` are supported. Every other field is optional, and a value
+of the wrong type is ignored. The receiver cannot allow, block or modify a model request.
 
-Each accepted completion adds to `tailscale.aperture.requests`. When supplied,
+A rejected delivery adds to `tailscale.aperture.rejected` with one of these `reason`
+values. The body checks return 400.
+
+| Reason | Failed check |
+| --- | --- |
+| `method`, `unauthorized`, `inactive`, `busy`, `too_large`, `read_error` | The HTTP request, before its content is read as JSON. |
+| `invalid_json` | The body is a JSON object. |
+| `unexpected_stage` | `stage` is `post_complete`. |
+| `unexpected_events` | `events` holds only `entire_request`. |
+| `missing_request_id` | `request_id` is a non-empty string. |
+| `conflicting_cost` | The estimate is in one position. |
+| `negative_cost`, `negative_tokens` | Reported amounts are zero or more. |
+
+Each accepted completion with an estimate adds to `tailscale.aperture.requests`. When supplied,
 `dollars` adds to `tailscale.aperture.estimated_cost` in USD and usage adds to
 `tailscale.aperture.tokens` by `token_type` (input, output, cached or reasoning).
-Types can overlap. The `tailscale.aperture.completed` log at receipt time preserves
+Types can overlap. A completion without an `estimated_cost` object adds to
+`tailscale.aperture.no_cost_reported` instead and writes a log of the same name. The
+hook has no status field, so this can mean a failed upstream call or a successful call
+to an unpriced model. The `tailscale.aperture.completed` log at receipt time preserves
 reported zeroes and omits missing or null numbers. These are process-wide totals
 across senders. Select All for tailnet and provider on **Exporter health > Aperture**.
-The receiver omits request content, tools, identities, URLs and authentication data.
-Provider and model breakdowns require both allowlists. Set them in YAML or supply
-comma-separated values via `TS2OTEL_APERTURE__PROVIDERS` and `TS2OTEL_APERTURE__MODELS`.
+These counters carry the provider, model and client, so new ones appear without a
+configuration change. See [Aperture usage breakdowns](aperture-tracing.md#break-down-requests-by-model).
+
+Both logs also record the provider, model, client, full user agent, URL path, caller
+login, node ID, session ID, request ID and cost basis when reported. The caller is
+logged even when `aperture.caller_dimension` is off. Use `pii_filter` to remove it
+(`emails`), the node (`node_ids`), the session (`user_ids`), the path (`endpoint_paths`) or the
+full user agent (`free_text_details`). The receiver never reads prompts, replies or tool
+calls, and it drops the URL's host, credentials and query string.
+
 Enable inference spans only for traffic without existing agent instrumentation.
 See [Aperture tracing](aperture-tracing.md) for the timed completion format,
 [gateway metrics](aperture-metrics.md) for native monitoring and
@@ -1889,7 +1914,8 @@ local receipt. The payload supplies no reliable event time for the event-age pan
 
 A 204 acknowledges local processing or a duplicate, without waiting for OTLP
 delivery. The receiver keeps only digests of the last 4096 distinct request IDs
-in memory. Replays after eviction, restart or delivery to another replica can
+in memory. Deliveries with and without an estimate are tracked separately, so a no-cost
+delivery never hides a later cost for the same request. Replays after eviction, restart or delivery to another replica can
 count again. Use one receiver per ID namespace. There is no disk queue or
 guaranteed delivery. Authentication failures return 401, malformed notifications
 400, bodies over 64 KiB 413 and more than 16 concurrent deliveries 429.

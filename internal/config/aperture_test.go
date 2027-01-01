@@ -69,6 +69,18 @@ func TestApertureTelemetryConfigLoad(t *testing.T) {
 			t.Fatal("gateway metrics must work independently of quota polling and the receiver")
 		}
 	})
+	t.Run("one restriction and the opt-in caller", func(t *testing.T) {
+		cfg, err := load(t, "aperture:\n  providers: [provider-a]\n")
+		if err != nil || cfg.Aperture.CallerDimension || cfg.Aperture.CombinationLimit < 1 {
+			t.Fatalf("one allowlist alone must load with the caller off and a limit set, got %+v, %v", cfg, err)
+		}
+		t.Setenv("TS2OTEL_APERTURE__CALLER_DIMENSION", "true")
+		t.Setenv("TS2OTEL_APERTURE__COMBINATION_LIMIT", "7")
+		cfg, err = load(t, "{}")
+		if err != nil || !cfg.Aperture.CallerDimension || cfg.Aperture.CombinationLimit != 7 {
+			t.Fatalf("environment overrides were not applied: %v", err)
+		}
+	})
 	t.Run("environment overlay", func(t *testing.T) {
 		t.Setenv("TS2OTEL_APERTURE__MODELS", " one , vendor/model:beta ")
 		t.Setenv("TS2OTEL_APERTURE__AGENT_OBSERVABILITY", "true")
@@ -91,7 +103,9 @@ func TestApertureTelemetryConfigLoad(t *testing.T) {
 		key       string
 		noTracing bool
 	}{
-		{"only one allowlist", "  providers: [provider-a]\n", "aperture.providers", false},
+		{"agent with one allowlist", "  enabled: true\n  token: synthetic-hook\n  agent_observability: true\n  providers: [provider-a]\n", "aperture.providers", false},
+		{"zero combinations", "  combination_limit: 0\n", "aperture.combination_limit", false},
+		{"too many combinations", "  combination_limit: 2501\n", "aperture.combination_limit", false},
 		{"duplicates", "  providers: [provider-a, provider-a]\n  models: [model-a]\n", "aperture.providers", false},
 		{"reserved label", "  providers: [provider-a]\n  models: [Other]\n", "aperture.models", false},
 		{"long identifier", "  providers: [provider-a]\n  models: [" + strings.Repeat("x", 200) + "]\n", "aperture.models", false},

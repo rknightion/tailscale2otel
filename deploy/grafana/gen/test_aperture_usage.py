@@ -29,6 +29,46 @@ class ApertureUsageTest(unittest.TestCase):
         self.assertEqual(set(self.queries(self.overview)), {10040})
         self.assertIn("tailscale_aperture_requests_total", self.queries(self.overview)[10040])
 
+    def test_breakdowns_work_before_the_labels_exist(self):
+        rows = {r["spec"]["title"]: r["spec"] for r in self.usage["layout"]["spec"]["rows"]}
+        for what, label in (
+            ("model", "gen_ai_request_model"),
+            ("client", "user_agent_name"),
+            ("caller", "user_name"),
+        ):
+            refs = _refs(rows[f"Aperture usage by {what}"]["layout"])
+            exprs = [
+                self.doc["elements"][ref]["spec"]["data"]["spec"]["queries"][0]["spec"]["query"][
+                    "spec"
+                ]["expr"]
+                for ref in refs
+            ]
+            self.assertEqual(len(exprs), 3)
+            for expr in exprs:
+                self.assertIn(f"sum by ({label})", expr)
+                self.assertIn(f'"{label}", "not recorded", "{label}", ""', expr)
+                self.assertNotIn("tailscale_tailnet", expr)
+        # Only the caller is opt-in, so only its row depends on the label.
+        self.assertIn("has_usage_caller", json.dumps(rows["Aperture usage by caller"]))
+        self.assertNotIn("conditionalRendering", rows["Aperture usage by client"])
+
+    def test_logs_and_quota_balances_are_scoped_to_the_process(self):
+        queries = [
+            q["spec"]["query"]["spec"]["expr"]
+            for ref in _refs(self.usage["layout"])
+            for q in self.doc["elements"][ref]["spec"]["data"]["spec"]["queries"]
+        ]
+        (logs,) = [q for q in queries if "no_cost_reported|" in q or "|tailscale.aperture.no" in q]
+        self.assertNotIn("tailscale_tailnet", logs)
+        self.assertIn('tailscale2otel_provider=~"$provider"', logs)
+        for kind in ("remaining", "capacity"):
+            self.assertTrue(
+                any(
+                    f'tailscale_aperture_quota_{kind}{{tailscale2otel_provider=~"$provider"}}' in q
+                    for q in queries
+                )
+            )
+
     def test_pickers_do_not_shadow_globals_or_require_a_tailnet_label(self):
         names = [v["spec"]["name"] for v in self.doc["variables"] + self.usage["variables"]]
         for key in ("provider", "log_filter", "topn"):

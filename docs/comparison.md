@@ -12,7 +12,7 @@ reader: operator
 # Why this exporter
 
 Use tailscale2otel when you want tailnet state and derived signals in the telemetry backend you
-already operate. A single static Go binary reads the Tailscale API and derives 420 metrics and 36 log-event types across 18 collectors.
+already operate. A single static Go binary reads the Tailscale API and derives 423 metrics and 37 log-event types across 18 collectors.
 
 ## Sources and alternatives
 
@@ -49,7 +49,7 @@ runs a reduced collector set: devices, users, keys, ACL and node metrics.
 
 CI checks the catalog against generated dashboards and alert rules. The [signal coverage
 ledger](signal-coverage.md) records panel, variable and rule references, including structural
-exceptions. The [metrics catalog](metrics.md) lists all 420 metrics and 36 log-event types.
+exceptions. The [metrics catalog](metrics.md) lists all 423 metrics and 37 log-event types.
 
 ## Limits
 

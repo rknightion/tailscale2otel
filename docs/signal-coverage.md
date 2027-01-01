@@ -50,7 +50,7 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 
 | surface | signals | visualized | alertable | recorded | drives a variable |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| operational | 346 | 345 | 73 | 12 | 73 |
+| operational | 350 | 349 | 73 | 12 | 74 |
 | self_obs | 110 | 110 | 44 | 10 | 13 |
 
 ## Operational signals
@@ -62,6 +62,7 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale.acl.risky_rule` | log_event | `event_name="tailscale.acl.risky_rule"` | visualized | #526 wave 2/3: panel scheduled on tailnet/Security & Audit > Risk & ACL. |
 | `tailscale.acl.validation_issue` | log_event | `event_name="tailscale.acl.validation_issue"` | visualized |  |
 | `tailscale.aperture.completed` | log_event | `event_name="tailscale.aperture.completed"` | visualized |  |
+| `tailscale.aperture.no_cost_reported` | log_event | `event_name="tailscale.aperture.no_cost_reported"` | visualized |  |
 | `tailscale.config.audit` | log_event | `event_name="tailscale.config.audit"` | visualized, alertable, drives_a_variable |  |
 | `tailscale.device.attribute.expiring` | log_event | `event_name="tailscale.device.attribute.expiring"` | visualized | #526 wave 2/3: panel scheduled on tailnet/Security & Audit > Posture & Compliance. |
 | `tailscale.device.change` | log_event | `event_name="tailscale.device.change"` | visualized |  |
@@ -159,8 +160,11 @@ A signal can carry more than one disposition, so the columns do not sum to the t
 | `tailscale.aperture.inflight` | metric | `tailscale_aperture_inflight` | visualized, drives_a_variable |  |
 | `tailscale.aperture.last_received_timestamp` | metric | `tailscale_aperture_last_received_timestamp_seconds` | visualized |  |
 | `tailscale.aperture.model.requests` | metric | `tailscale_aperture_model_requests_total` | visualized, drives_a_variable |  |
+| `tailscale.aperture.no_cost_reported` | metric | `tailscale_aperture_no_cost_reported_total` | visualized |  |
 | `tailscale.aperture.quota.buckets` | metric | `tailscale_aperture_quota_buckets_ratio` | visualized, alertable, drives_a_variable |  |
+| `tailscale.aperture.quota.capacity` | metric | `tailscale_aperture_quota_capacity` | visualized |  |
 | `tailscale.aperture.quota.paused` | metric | `tailscale_aperture_quota_paused_ratio` | visualized |  |
+| `tailscale.aperture.quota.remaining` | metric | `tailscale_aperture_quota_remaining` | visualized, drives_a_variable |  |
 | `tailscale.aperture.rejected` | metric | `tailscale_aperture_rejected_total` | visualized, alertable, recorded |  |
 | `tailscale.aperture.request.duration` | metric | `tailscale_aperture_request_duration_seconds` | visualized, alertable, drives_a_variable |  |
 | `tailscale.aperture.requests` | metric | `tailscale_aperture_requests_total` | visualized, drives_a_variable |  |

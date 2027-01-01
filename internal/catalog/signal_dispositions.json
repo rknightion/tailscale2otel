@@ -68,6 +68,14 @@
     },
     {
       "kind": "log_event",
+      "name": "tailscale.aperture.no_cost_reported",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "log_event",
       "name": "tailscale.config.audit",
       "surface": "operational",
       "dispositions": [
@@ -996,6 +1004,15 @@
     },
     {
       "kind": "metric",
+      "name": "tailscale.aperture.no_cost_reported",
+      "prom_name": "tailscale_aperture_no_cost_reported_total",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
       "name": "tailscale.aperture.quota.buckets",
       "prom_name": "tailscale_aperture_quota_buckets_ratio",
       "surface": "operational",
@@ -1007,11 +1024,30 @@
     },
     {
       "kind": "metric",
+      "name": "tailscale.aperture.quota.capacity",
+      "prom_name": "tailscale_aperture_quota_capacity",
+      "surface": "operational",
+      "dispositions": [
+        "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
       "name": "tailscale.aperture.quota.paused",
       "prom_name": "tailscale_aperture_quota_paused_ratio",
       "surface": "operational",
       "dispositions": [
         "visualized"
+      ]
+    },
+    {
+      "kind": "metric",
+      "name": "tailscale.aperture.quota.remaining",
+      "prom_name": "tailscale_aperture_quota_remaining",
+      "surface": "operational",
+      "dispositions": [
+        "visualized",
+        "drives_a_variable"
       ]
     },
     {

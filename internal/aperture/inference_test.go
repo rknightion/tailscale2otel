@@ -50,7 +50,7 @@ func TestApertureAdapter(t *testing.T) {
 				}
 				return true
 			}, nil, aperture.Options{
-				Tracer: tp.Tracer("fixture"), RemoteParent: "trust", Providers: []string{"openai"}, Models: []string{"test-model"}, AgentObservability: !tt.disabled,
+				Tracer: tp.Tracer("fixture"), RemoteParent: "trust", Providers: []string{"openai"}, Models: []string{"test-model"}, AgentObservability: !tt.disabled, CombinationLimit: 10,
 			})
 			server := httptest.NewServer(handler)
 			defer server.Close()
@@ -58,7 +58,7 @@ func TestApertureAdapter(t *testing.T) {
 			if tt.unknown {
 				model, wantModel = "private-model", "other"
 			}
-			payload := fmt.Sprintf(`{"metadata":{"stage":"post_complete","events":["entire_request"],"request_id":"private-id","model":%q,"provider":"openai"},"estimated_cost":{"usage":{"input_tokens":4}},"inference":%s,"request_body":"private-content"}`, model, tt.extension)
+			payload := fmt.Sprintf(`{"metadata":{"stage":"post_complete","events":["entire_request"],"request_id":"synthetic-id","model":%q,"provider":"openai"},"estimated_cost":{"usage":{"input_tokens":4}},"inference":%s,"request_body":"private-content"}`, model, tt.extension)
 			for range 2 {
 				r, err := http.NewRequestWithContext(t.Context(), http.MethodPost, server.URL+"/aperture-events", strings.NewReader(payload))
 				if err != nil {

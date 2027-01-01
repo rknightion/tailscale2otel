@@ -52,6 +52,8 @@ UNSUFFIXED = {
     "tailscale2otel_nodemetrics_discovery_targets",
     "tailscale2otel_metrics_scrape_in_flight",
     "tailscale_aperture_inflight",
+    "tailscale_aperture_quota_remaining",
+    "tailscale_aperture_quota_capacity",
     "tailscale_stream_inflight",
     "tailscale_webhook_inflight",
     "tailscale_network_unique_dst_peers",

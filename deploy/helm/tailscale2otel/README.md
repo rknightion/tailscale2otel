@@ -1,6 +1,6 @@
 # tailscale2otel
 
-![Version: 0.38.5](https://img.shields.io/badge/Version-0.38.5-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square)
+![Version: 0.39.0](https://img.shields.io/badge/Version-0.39.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square)
 
 Tailscale exporter for OpenTelemetry and Prometheus — device fleet, network flow logs and audit logs over OTLP. Grafana Cloud ready. Headscale supported.
 
@@ -297,10 +297,12 @@ extraVolumeMounts:
 | config.admin.tls.client_ca_file | string | `""` | Require a client certificate signed by this CA. Needs cert_file/key_file. |
 | config.admin.tls.key_file | string | `""` | HTTPS private key paired with cert_file. Both paths must exist and be readable at startup. |
 | config.aperture.agent_observability | bool | `false` | Export eligible timed completions through OTLP for Grafana Agent Observability. Requires the receiver, tracing and both allowlists. |
+| config.aperture.caller_dimension | bool | `false` | Add the caller login (user.name) to the usage counters. It can be an email address. Setting pii_filter.emails to false removes it. |
+| config.aperture.combination_limit | int | `1000` | Cap on distinct provider, model, client and caller combinations per process. Later combinations are grouped as other. |
 | config.aperture.enabled | bool | `false` | Accept Aperture completion notifications at /aperture-events on the admin listener. |
 | config.aperture.metrics_url | string | `""` | HTTPS /metrics endpoint for independent native gateway metrics. |
-| config.aperture.models | list | `[]` | Allowed model identifiers for the request count breakdown. Set with providers. |
-| config.aperture.providers | list | `[]` | Allowed provider identifiers for the request count breakdown. Set with models. |
+| config.aperture.models | list | `[]` | Optional restriction to these model identifiers. Empty discovers every model. Unmatched values are grouped as other. |
+| config.aperture.providers | list | `[]` | Optional restriction to these provider identifiers. Empty discovers every provider. Unmatched values are grouped as other. |
 | config.aperture.quotas_url | string | `""` | HTTPS /api/quotas endpoint for independent, read-only quota polling. |
 | config.aperture.token | string | `""` | Dedicated bearer token. Prefer TS2OTEL_APERTURE__TOKEN from a Secret. |
 | config.cardinality.critical_threshold | int | `8000` | Status-page cardinality view flags a metric critically at/above this count (>= warning_threshold; <= metric_limit when set; 0 disables). |

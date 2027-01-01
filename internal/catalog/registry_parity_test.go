@@ -53,8 +53,8 @@ func compareRegistryAndCatalog(declaredSlice []metricdoc.Metric, regSlice []tsem
 		wantAttrs := slices.Sorted(slices.Values(want.Attributes))
 		// The gen_ai keys belong to the separate GenAI registry, which is not a
 		// dependency here; TestWeaverFeatureMetricsMatchCatalog pins them.
-		if want.Name == tsemconv.TailscaleApertureModelRequestsName {
-			wantAttrs = []string{"gen_ai.provider.name", "gen_ai.request.model"}
+		if strings.HasPrefix(want.Name, "tailscale.aperture.") {
+			gotAttrs = slices.DeleteFunc(gotAttrs, func(key string) bool { return strings.HasPrefix(key, "gen_ai.") })
 		}
 		gotAttrs = slices.DeleteFunc(gotAttrs, func(key string) bool {
 			return strings.HasPrefix(key, "gen_ai.") && want.Name != tsemconv.TailscaleApertureModelRequestsName

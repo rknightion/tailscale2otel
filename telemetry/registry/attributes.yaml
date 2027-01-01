@@ -511,6 +511,11 @@ groups:
         stability: development
         brief: ACL policy ETag revision reported by the Tailscale API.
         examples: ["etag-1"]
+      - id: tailscale.aperture.quota.name
+        type: string
+        stability: development
+        brief: "Aperture quota bucket name. A per-person bucket can contain an email address."
+        examples: ["daily:alice@example.com"]
       - id: tailscale.api.operation
         type: string
         stability: development

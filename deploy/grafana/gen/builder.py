@@ -923,6 +923,8 @@ _SENTINEL_ORDER = [
     "has_usage_models",
     "has_usage_gateway",
     "has_usage_quota",
+    "has_usage_caller",
+    "has_usage_balance",
     "has_infrastructure",
     "has_infrastructure_scrapes",
     "has_infrastructure_sidecar",

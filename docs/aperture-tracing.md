@@ -21,25 +21,33 @@ supplies no reliable inference timing.
 
 ## Break down requests by model
 
-Set both lists to the exact public identifiers you want to export. Leave
-both empty to omit this breakdown. Keep the dedicated webhook token in
-`TS2OTEL_APERTURE__TOKEN`. Merge the following into a configuration with
-the admin listener already enabled.
+The request, token, cost and no-cost counters carry these labels. New providers,
+models and clients appear on their first call.
+
+| Label | Value |
+| --- | --- |
+| `gen_ai.provider.name`, `gen_ai.request.model` | As reported by the gateway. |
+| `user_agent.name` | First product in the user agent, without its version. `example-cli/2.7.0` becomes `example-cli`. |
+| `user.name` | Caller login or tag. Only with `aperture.caller_dimension: true`. |
+
+`tailscale.aperture.model.requests` counts the same requests by provider and model alone.
+An absent or unusable value becomes `other` on its own label. Provider and model
+names can have up to 128 printable characters and client names up to 64.
+
+`aperture.combination_limit` caps the distinct combinations for the process. Once 1,000
+exist, a new one becomes `other` on every label while known ones keep counting, so
+totals stay correct. Tokens have four types, so the default allows about 4,000 token
+series. A restart clears the set.
+
+To export only some identifiers, list them. Other values become `other` in metrics
+and logs.
 
 ```yaml
 aperture:
   enabled: true
   providers: [openai]
   models: [gpt-4o]
-  agent_observability: false
 ```
-
-Each unique completion increments `tailscale.aperture.model.requests`
-with `gen_ai.provider.name` and `gen_ai.request.model`. An absent or
-unrecognised value becomes `other` on that dimension. With 32 values in
-each list and one fallback each, the maximum is 1,089 combinations per
-process. Never put personal names or confidential aliases in the lists.
-The existing total already includes these requests.
 
 ## Send timed generations to Grafana
 

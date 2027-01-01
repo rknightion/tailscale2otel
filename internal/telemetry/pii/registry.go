@@ -63,6 +63,9 @@ var keyCategory = map[string]Category{
 	"tailscale.k8s.field_selector":  CatFreeTextDetails,
 	"tailscale.k8s.pod":             CatFreeTextDetails,
 	"tailscale.k8s.container":       CatFreeTextDetails,
+	"tailscale.aperture.quota.name": CatEmails,          // per-person buckets embed the login
+	"user_agent.original":           CatFreeTextDetails, // client-controlled text
+	"session.id":                    CatUserIDs,         // links one person's calls, and some clients choose it
 	"tailscale.pam.session.command": CatCommandText,
 	"tailscale.k8s.command":         CatCommandText, // human-typed; may contain a pasted secret
 
@@ -125,6 +128,7 @@ var identityKeys = map[string]bool{
 	"tailscale.pam.connector.name":     true,
 	"tailscale.pam.service.name":       true,
 	"tailscale.pam.policy.name":        true,
+	"tailscale.aperture.quota.name":    true,
 }
 
 // geoNonIdentifier are GeoIP-enrichment keys (#461). The flow processor
@@ -170,6 +174,10 @@ var nonIdentifier = map[string]bool{
 	// Model service identifiers, validated and capped. The aperture.providers and
 	// aperture.models lists restrict them when set; the rest fall back to other.
 	"gen_ai.provider.name": true, "gen_ai.request.model": true,
+	// The product token alone. The receiver refuses email and IP address shapes.
+	"user_agent.name": true,
+	// A gateway-generated request ID and the name of a pricing entry.
+	"tailscale.aperture.request.id": true, "tailscale.aperture.cost_basis": true,
 	// Aperture usage uses four fixed token classes and numeric usage and cost.
 	"token_type": true, "estimated_dollars": true,
 	"input_tokens": true, "output_tokens": true,
