@@ -1,5 +1,27 @@
 # Changelog
 
+## [6.2.0](https://github.com/rknightion/tailscale2otel/compare/v6.1.3...v6.2.0) (2027-01-02)
+
+
+### Features
+
+* **aperture:** break usage down by model, client and caller ([#1850](https://github.com/rknightion/tailscale2otel/issues/1850)) ([f3be19e](https://github.com/rknightion/tailscale2otel/commit/f3be19e7cf8a7e77166e0b6edb5379d58265fa74))
+* **aperture:** export the native gateway metrics in detail ([#1848](https://github.com/rknightion/tailscale2otel/issues/1848)) ([89ebf15](https://github.com/rknightion/tailscale2otel/commit/89ebf15aec1e25487ed47b03046263e4d8506fae))
+* **grafana:** chart Aperture model speed and count a model's first calls ([#1857](https://github.com/rknightion/tailscale2otel/issues/1857)) ([ecf84dd](https://github.com/rknightion/tailscale2otel/commit/ecf84dd8917cbf3c44678be02b01c65f214affce))
+
+
+### Bug Fixes
+
+* **aperture:** apply the model restriction to gateway metrics ([#1849](https://github.com/rknightion/tailscale2otel/issues/1849)) ([8bb8bcf](https://github.com/rknightion/tailscale2otel/commit/8bb8bcf4cc68d625e136f135f1302d197e91c367))
+* **console:** keep state and charts visible across themes and forced colors ([#1844](https://github.com/rknightion/tailscale2otel/issues/1844)) ([f686359](https://github.com/rknightion/tailscale2otel/commit/f6863594f5693b6aeefa9c0b95cea99f925f1252))
+* **grafana:** wait for timed calls before charting Aperture speed ([#1858](https://github.com/rknightion/tailscale2otel/issues/1858)) ([bd3a84d](https://github.com/rknightion/tailscale2otel/commit/bd3a84dc239091473841595aacd166e5eb8e96b0))
+
+
+### Performance
+
+* **flowlog:** decode each connection once ([#1845](https://github.com/rknightion/tailscale2otel/issues/1845)) ([9d3f599](https://github.com/rknightion/tailscale2otel/commit/9d3f5995ff944c723ffbfb3eadb7221924d85d9d))
+* **flowlogs:** hash each polled connection identity once ([#1843](https://github.com/rknightion/tailscale2otel/issues/1843)) ([99ac210](https://github.com/rknightion/tailscale2otel/commit/99ac21006e181e6b7459e90c9394d6002379b4bc))
+
 ## [6.1.3](https://github.com/rknightion/tailscale2otel/compare/v6.1.2...v6.1.3) (2026-12-29)
 
 
